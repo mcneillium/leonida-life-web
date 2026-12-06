@@ -4,7 +4,7 @@
 // out when its target does not exist, nothing is written to the playthrough, and there are no numbers, message
 // threads, likes or accounts. They are reference screens laid out as a list and a feed.
 
-const peopleHubOpen = (app, cls) => '<article class="hub '+cls+'" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'">';
+const peopleHubOpen = (app, cls) => '<article class="hub '+cls+'" style="'+appPaint(app)+'">';
 const peopleHubHero = app => '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p><h1>'+esc(app.name)+'</h1><p>'+esc(app.description)+'</p></div></header>';
 
 // Map pins that carry exactly this name. Pins in the layers the spoiler setting covers are left out while it is on.

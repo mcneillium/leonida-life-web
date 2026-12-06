@@ -11,40 +11,40 @@
 //   page     launcher page (1, 2 or 3)
 //   screen   the app draws its own screen at #app/<id> through hubScreens[id] (set `hub:true` as well)
 // Shown in Settings. Keep in step with versionName in android/build.gradle and the CHANGELOG entry.
-const leonidaVersion = '2.2.0 beta';
+const leonidaVersion = '2.3.0 beta';
 const phoneGlyphs = {
   map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14"/>',
-  vehicles:'<path d="m3 13 2-5.500A2 2 0 0 1 6.900 6h10.200A2 2 0 0 1 19 7.500L21 13v5h-3v-2H6v2H3zm0 0h18"/><path d="M7 14.500h.010M17 14.500h.010"/>',
+  vehicles:'<path d="M5.200 17H4a1.500 1.500 0 0 1-1.500-1.500V13a1.500 1.500 0 0 1 1.100-1.450l2.900-.850 2.200-4A1.500 1.500 0 0 1 10 6h4.600a1.500 1.500 0 0 1 1.200.600l2.900 4 1.700.450a1.500 1.500 0 0 1 1.100 1.450v3A1.500 1.500 0 0 1 20 17h-1.200m-9 0h4.400M6.500 10.700h12.200"/><circle cx="7.500" cy="17" r="2.300"/><circle cx="16.500" cy="17" r="2.300"/>',
   weapons:'<circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/>',
-  cheats:'<path d="M7 8h10a5 5 0 0 1 5 5v1a3 3 0 0 1-5.600 1.500L15.500 14h-7l-.900 1.500A3 3 0 0 1 2 14v-1a5 5 0 0 1 5-5zm0 2.500v3M5.500 12h3"/><path d="M16 11h.010M18 13h.010"/>',
-  eggs:'<path d="M12 3c3.500 0 6.500 5 6.500 9.500a6.500 6.500 0 0 1-13 0C5.500 8 8.500 3 12 3z"/><path d="m6 12.500 2.500 2 3.500-3 3.500 3 2.500-2"/>',
-  secrets:'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 3 3m-6 0 2 2"/>',
+  cheats:'<path d="M5.500 5.500h5v4h4v5h-4v4h-5v-4h-4v-5h4z"/><circle cx="20" cy="8.500" r="2.300"/><circle cx="18.300" cy="15.500" r="2.300"/>',
+  eggs:'<path d="M12 2.500c3.800 0 7 5.200 7 10.500a7 7 0 0 1-14 0c0-5.300 3.200-10.500 7-10.500z"/><path d="m5.500 12 3 2.500 3.500-3 3.500 3 3-2.500"/>',
+  secrets:'<path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11V8.500A4.500 4.500 0 0 1 7.500 4h9A4.500 4.500 0 0 1 21 8.500V11M10.500 9.500h3v4h-3z"/>',
   collectibles:'<path d="M6 3h12l4 6-10 12L2 9zM2 9h20M9 3 7 9l5 12 5-12-2-6"/>',
   missions:'<path d="M5 21V4h11l-2 4 2 4H5"/>',
   characters:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 4.600a3.500 3.500 0 0 1 0 6.800m2 3.100a6.500 6.500 0 0 1 3.500 5.500"/>',
-  properties:'<path d="m3 11 9-8 9 8M5 9.500V21h14V9.500M10 21v-6h4v6"/>',
+  properties:'<path d="M4 21V4.500A1.500 1.500 0 0 1 5.500 3h5A1.500 1.500 0 0 1 12 4.500V21m0-7.500L16.500 10l4.500 3.500M20 12.800V21M2.500 21h19M7 7.500h2m-2 4h2m-2 4h2"/>',
   businesses:'<path d="m3 9 1.500-5h15L21 9M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12v9h14v-9M9 21v-5h6v5"/>',
-  activities:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.600 5.600c3 2.500 3 10.300 0 12.800M18.400 5.600c-3 2.500-3 10.300 0 12.800"/>',
+  activities:'<path d="M3.870 11.650l.710-.710a1.500 1.500 0 0 1 2.120 0l6.360 6.360a1.500 1.500 0 0 1 0 2.120l-.710.710a1.500 1.500 0 0 1-2.120 0l-6.360-6.360a1.500 1.500 0 0 1 0-2.120zM10.940 4.580l.710-.710a1.500 1.500 0 0 1 2.120 0l6.360 6.360a1.500 1.500 0 0 1 0 2.120l-.710.710a1.500 1.500 0 0 1-2.120 0l-6.360-6.360a1.500 1.500 0 0 1 0-2.120zM9.880 14.120l4.240-4.240M3.660 17.520l2.820 2.820M17.520 3.660l2.820 2.820"/>',
   radio:'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="m7 8 9-5"/><circle cx="8.500" cy="14" r="2.500"/><path d="M14 12h4m-4 4h4"/>',
   guides:'<path d="M4 4.500A2.500 2.500 0 0 1 6.500 2H20v15H6.500A2.500 2.500 0 0 0 4 19.500zm0 15A2.500 2.500 0 0 0 6.500 22H20v-5M8 6.500h8m-8 4h5"/>',
   search:'<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5.500 5.500"/>',
-  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.900 4.900 7 7m10 10 2.100 2.100M4.900 19.100 7 17m10-10 2.100-2.100"/>',
+  settings:'<path d="M4 7h4m5 0h7M4 12h9m5 0h2M4 17h2m5 0h9"/><circle cx="10.500" cy="7" r="2.500"/><circle cx="15.500" cy="12" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/>',
   scores:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 10v4m12-4v4"/>',
   wildlife:'<circle cx="6" cy="10" r="2"/><circle cx="10" cy="5.500" r="2"/><circle cx="14" cy="5.500" r="2"/><circle cx="18" cy="10" r="2"/><path d="M12 11c-3 0-5.500 3-5.500 5.500 0 2 1.500 3 3 3 1 0 1.500-.500 2.500-.500s1.500.500 2.500.500c1.500 0 3-1 3-3 0-2.500-2.500-5.500-5.500-5.500z"/>',
   wardrobe:'<path d="M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3a4 4 0 0 1-8 0z"/>',
-  saved:'<path d="M6 3h12v18l-6-4.500L6 21z"/>',
+  saved:'<path d="M4 5a2 2 0 0 1 2-2h10.500L20 6.500V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM8 3v4.500h6V3M7.500 21v-6.500h9V21"/>',
   routes:'<circle cx="6" cy="18" r="2.500"/><circle cx="18" cy="6" r="2.500"/><path d="M8.500 18H15a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h6.500"/>',
-  dispatch:'<path d="M4 5h16v11H9l-5 4zm4 4h8m-8 3.500h5"/>',
-  photos:'<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.500"/>',
+  dispatch:'<path d="M4.750 13v-1.250a7.250 7.250 0 0 1 14.500 0V13m0 6.500v.500a2 2 0 0 1-2 2H13.500"/><rect x="2.500" y="13" width="4.500" height="6.500" rx="1.800"/><rect x="17" y="13" width="4.500" height="6.500" rx="1.800"/>',
+  photos:'<rect x="3" y="7" width="15" height="13" rx="2"/><path d="M7 7V5.500A1.500 1.500 0 0 1 8.500 4h11A1.500 1.500 0 0 1 21 5.500v10a1.500 1.500 0 0 1-1.500 1.500H18M3.500 17.500 7 14l3 3 2.500-2 5 4"/><circle cx="7.500" cy="11" r="1.300"/>',
   trophies:'<path d="M8 3h8v6a4 4 0 0 1-8 0zm0 2H4v1a4 4 0 0 0 4 4m8-5h4v1a4 4 0 0 1-4 4m-4 3v4m-4 4h8"/>',
-  tonight:'<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/>',
-  field:'<circle cx="12" cy="12" r="9"/><path d="m15.500 8.500-2 5-5 2 2-5z"/>',
+  tonight:'<rect x="3.500" y="5" width="17" height="16" rx="2.500"/><path d="M8 3v4m8-4v4M15.800 15.600a4.300 4.300 0 1 1-4.600-5.900 3.600 3.600 0 0 0 4.600 5.900z"/>',
+  field:'<path d="M12 21c-2-1.500-5-2-9.500-2v-8c4.500 0 7.500.500 9.500 2 2-1.500 5-2 9.500-2v8c-4.500 0-7.500.500-9.500 2zm0-8v8"/><path d="M12 9.500C8.500 9 7 6.500 7.500 2.500c4-.500 6.500 1.500 6 5.500m-4-3 2.500 4.500"/>',
   database:'<ellipse cx="12" cy="5.500" rx="8" ry="3"/><path d="M4 5.500v6c0 1.700 3.600 3 8 3s8-1.300 8-3v-6m-16 6v6c0 1.700 3.600 3 8 3s8-1.300 8-3v-6"/>',
-  legacy:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>',
-  friends:'<path d="M12 20s-7-4.300-7-9.500A3.500 3.500 0 0 1 12 8a3.500 3.500 0 0 1 7 2.500c0 5.200-7 9.500-7 9.500z"/>',
+  legacy:'<path d="M4 5h16M4 19h16M7 5v14m5-14v14m5-14v14"/>',
+  friends:'<circle cx="9.500" cy="8" r="4"/><path d="M2.500 20.500a7 7 0 0 1 14 0M19 8v6m-3-3h6"/>',
   online:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18m0-18c-3 3-3 15 0 18"/>',
-  classic:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.500" cy="11.500" r="2"/><circle cx="15.500" cy="11.500" r="2"/><path d="M8.500 13.500h7M7 19l1.500-2.500h7L17 19"/>',
-  about:'<path d="m12 3 2.700 5.700 6.300.800-4.600 4.400 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.500l6.300-.800z"/>',
+  classic:'<path d="M3 4.500A2.500 2.500 0 0 1 5.500 2H21v15H5.500A2.500 2.500 0 0 0 3 19.500zm0 15A2.500 2.500 0 0 0 5.500 22H21v-5M7.800 5h3.400v2.800H14v3.400h-2.800V14H7.800v-2.800H5V7.800h2.800z"/><path d="M17.500 7v.010M16.300 12v.010"/>',
+  about:'<circle cx="12" cy="12" r="9"/><path d="M12 11.500v5m0-9v.010"/>',
   home:'<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',
   back:'<path d="m14.500 5-7 7 7 7"/>',
   phone:'<rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M10.500 18.500h3"/>',
@@ -65,16 +65,25 @@ const phoneGlyphs = {
   more:'<path d="M5 12h.010M12 12h.010M19 12h.010"/>',
   music:'<path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>',
   signal:'<path d="M3 20h2v-4H3zm5 0h2v-7H8zm5 0h2V9h-2zm5 0h2V4h-2z" fill="currentColor" stroke="none"/>',
-  progress:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9h-9z" fill="currentColor" stroke="none"/><path d="m8.500 13.500 2.500 2.500 4.500-5"/>',
+  progress:'<path d="M20.690 9.670A9 9 0 1 1 14.330 3.310M8 12.500l3 3 5.500-6.500"/>',
   reminders:'<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.500 2 6.500H4S6 15 6 10zm4 9.500a2 2 0 0 0 4 0"/>',
-  heat:'<path d="M12 3 4 6v5.500c0 4.500 3.200 8 8 9.500 4.800-1.500 8-5 8-9.500V6z"/><path d="M12 8v4.500m0 3v.100"/>',
-  contacts:'<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M2.500 7.500h3m-3 4.500h3m-3 4.500h3"/><circle cx="12.500" cy="10" r="2.500"/><path d="M8.500 17a4 4 0 0 1 8 0"/>',
-  feed:'<rect x="4" y="3" width="16" height="11" rx="2"/><path d="m4 11 4-3.500 3.500 3 3-2.500L20 12M4 17.500h16M4 21h10"/>',
+  heat:'<path d="M7.500 17.500V13a4.500 4.500 0 0 1 9 0v4.500"/><rect x="4.500" y="17.500" width="15" height="3.500" rx="1"/><path d="M12 2.500V5M4.500 6l1.800 1.800M19.500 6l-1.800 1.800M2 12.500h2m16 0h2"/>',
+  contacts:'<rect x="5.500" y="2.500" width="15" height="19" rx="2.500"/><path d="M2.500 7.500h3m-3 4.500h3m-3 4.500h3"/><circle cx="13" cy="9.300" r="2.600"/><path d="M8.800 17.300a4.200 4.200 0 0 1 8.400 0"/>',
+  feed:'<path d="M12 20H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v4.500M3.500 16l4.500-4.500 3 3M17.500 22s-3.500-3.200-3.500-6a3.500 3.500 0 0 1 7 0c0 2.800-3.500 6-3.500 6z"/><circle cx="8" cy="7.500" r="1.300"/>',
   second:'<rect x="2" y="4" width="14" height="10" rx="1.500"/><path d="M6 18h6m-3-4v4"/><rect x="17.500" y="9" width="5" height="11" rx="1.200"/>',
-  beta:'<rect x="6" y="2.500" width="12" height="19" rx="2.500"/><path d="M12 7v7m-3-3 3 3 3-3M10 18.500h4"/>',
-  news:'<path d="M4 5h13v13a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v9a2 2 0 0 1-4 0M7.500 9h6M7.500 12.500h6M7.500 16h3.500"/>',
+  beta:'<path d="M8.500 3h7M10 3v6.200L4.600 18.200A1.900 1.900 0 0 0 6.200 21h11.600a1.900 1.900 0 0 0 1.600-2.800L14 9.200V3M7.400 14.500h9.200"/>',
+  news:'<path d="M4 10v4a1 1 0 0 0 1 1h2l8 4.500v-15L7 9H5a1 1 0 0 0-1 1zm3.500 5.300v3.200a1.750 1.750 0 0 0 3.500 0V17m7.500-8a4 4 0 0 1 0 6"/>',
   offline:'<path d="M3 20h2v-4H3zm5 0h2v-7H8z" fill="currentColor" stroke="none"/><path d="m14 10 6 6m0-6-6 6"/>',
 };
+// An app's paint for a disc: its two palette colours and the colour of the symbol. The symbol is white, or near-black
+// on a disc too pale for white (CIE lightness of the deeper colour above 55). Worked out here, not in CSS, so every
+// browser draws the same thing.
+const discInk = hex => {
+  const [r, g, b] = [1, 3, 5].map(at => { const v = parseInt(hex.slice(at, at + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+  const y = .2126 * r + .7152 * g + .0722 * b;
+  return (y > .008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y) > 55 ? '#1b1620' : '#fff';
+};
+const appPaint = app => '--a:'+app.palette[0]+';--b:'+app.palette[1]+';--disc-ink:'+discInk(app.palette[1]);
 const phoneGlyph = (key, cls='') =>
   '<svg class="glyph '+cls+'" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">'+(phoneGlyphs[key] || '')+'</svg>';
 

@@ -103,7 +103,7 @@ hubScreens.trophies = (app, parts, keep) => {
   const unit = platform === 'xbox' ? 'achievements' : 'trophies';
   const find = keep?.find ?? trophyFindKept;
   trophyFindKept = '';
-  main.innerHTML = '<article class="hub trophies" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'">' +
+  main.innerHTML = '<article class="hub trophies" style="'+appPaint(app)+'">' +
     '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p>' +
     '<h1>'+esc(app.name)+'</h1><p>'+esc(app.description)+'</p></div></header>' +
     '<div class="trophy-platform" role="group" aria-label="Your console">' +

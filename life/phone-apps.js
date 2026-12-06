@@ -50,7 +50,7 @@ function renderAppHub() {
   const picked = setIndex !== undefined ? sets.find(entry => String(entry.index) === setIndex) : null;
   if (picked) return renderHubList(app, picked);
   const total = sets.reduce((sum, entry) => sum + entry.rows.length, 0), found = sets.reduce((sum, entry) => sum + entry.found, 0);
-  main.innerHTML = '<article class="hub" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'">' +
+  main.innerHTML = '<article class="hub" style="'+appPaint(app)+'">' +
     '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p><h1>'+esc(app.name)+'</h1><p>'+esc(app.description)+'</p></div>' +
     (total ? '<div class="hub-progress"><strong>'+found.toLocaleString('en-GB')+'<small> / '+total.toLocaleString('en-GB')+'</small></strong><span>found on this playthrough</span>'+hubMeter(found, total)+'</div>' : '') + '</header>' +
     (app.links?.length ? '<section class="hub-links" aria-label="Sections">'+app.links.map(([title, note, hash]) =>
@@ -65,7 +65,7 @@ function renderHubList(app, entry) {
   const key = app.id+'/'+entry.index;
   if (hubListState.key !== key) hubListState = {key, query:'', district:'', limit:60, hideFound:false};
   const districts = [...new Set(entry.rows.map(row => row.district).filter(Boolean))].sort();
-  main.innerHTML = '<article class="hub hub-list" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'">' +
+  main.innerHTML = '<article class="hub hub-list" style="'+appPaint(app)+'">' +
     '<header class="hub-list-head"><a class="hub-up" href="#app/'+app.id+'">'+phoneGlyph('back')+esc(app.name)+'</a><h1>'+esc(entry.label)+'</h1>' +
     '<div class="hub-list-progress"></div>' +
     '<div class="hub-list-tools"><label class="hub-search">'+phoneGlyph('search')+'<input type="search" maxlength="80" placeholder="Filter this list…" aria-label="Filter '+esc(entry.label)+'" value="'+esc(hubListState.query)+'"></label>' +
@@ -126,6 +126,9 @@ function renderSettings() {
       '<button type="button" role="radio" aria-checked="'+(phoneWallpaper() === id)+'" data-wallpaper="'+id+'" data-shell-wall="'+id+'"><i aria-hidden="true"></i><span>'+esc(name)+'</span></button>').join('')+'</div></div>' +
     '<div class="set-row set-stack"><span><strong>Dock</strong><small>Choose up to four apps to keep at the bottom of the home screen.</small></span><div class="set-dock">'+phoneApps.map(app =>
       '<label><input type="checkbox" data-shell-dock="'+app.id+'"'+(dock.includes(app.id) ? ' checked' : '')+'><span>'+esc(app.name)+'</span></label>').join('')+'</div></div>' +
+    '<div class="set-row set-stack"><span><strong>Icon shape</strong><small>The outline of every app icon, here and across the app.</small></span><div class="set-shapes" role="radiogroup" aria-label="Icon shape">'+phoneIconShapes.map(([id, name]) =>
+      '<button type="button" role="radio" aria-checked="'+(phoneIconShape() === id)+'" data-shell-shape="'+id+'"><i class="shell-chip" data-icon-shape="'+id+'" aria-hidden="true">'+phoneGlyph('settings')+'</i><span>'+esc(name)+'</span></button>').join('')+'</div></div>' +
+    row('Show app names', 'Smaller icons with each app’s name underneath.', toggle('appNames', prefs.appNames === true, 'Show app names')) +
     ('vibrate' in navigator ? row('Haptic feedback', 'A short vibration on taps, where the device supports it.', toggle('haptics', prefs.haptics, 'Haptic feedback')) : '') +
     ('wakeLock' in navigator ? row('Keep the screen awake', 'Handy while the phone sits beside your controller.', toggle('wake', prefs.wake, 'Keep the screen awake')) : '') +
     row('Colour scheme', '', open('Choose', 'data-preferences="palette"')) + '</section>' +
@@ -163,7 +166,23 @@ function renderSettings() {
     setShellPref('musicVolume', volume);
     leonidaScore.setVolume(volume);
   });
+  // Arrow keys step through a group of choices (wallpaper, icon shape), as they do through radio buttons.
+  page.addEventListener('keydown', event => {
+    const radio = event.target.closest?.('[role=radio]'), step = {ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1}[event.key];
+    if (!radio || !step || event.ctrlKey || event.metaKey || event.altKey) return;
+    const group = [...radio.closest('[role=radiogroup]').querySelectorAll('[role=radio]')];
+    const next = group[(group.indexOf(radio) + step + group.length) % group.length];
+    event.preventDefault();
+    next.focus();
+    next.click();
+  });
   page.addEventListener('click', async event => {
+    const shape = event.target.closest('[data-shell-shape]');
+    if (shape) {
+      setShellPref('iconShape', shape.dataset.shellShape);
+      for (const button of page.querySelectorAll('[data-shell-shape]')) button.setAttribute('aria-checked', String(button === shape));
+      return;
+    }
     const wall = event.target.closest('[data-shell-wall]');
     if (wall) {
       setShellPref('wallpaper', wall.dataset.shellWall);

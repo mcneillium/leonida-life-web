@@ -172,7 +172,7 @@ function secondResumeLink() {
 const secondLink = ([title, note, hash]) =>
   '<a class="hub-link" href="'+esc(hash)+'"><span><strong>'+esc(title)+'</strong>'+(note ? '<small>'+esc(note)+'</small>' : '')+'</span>'+phoneGlyph('chevron')+'</a>';
 function secondMenu(app, inner) {
-  main.innerHTML = '<article class="hub second second-menu" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'">'+inner+'</article>';
+  main.innerHTML = '<article class="hub second second-menu" style="'+appPaint(app)+'">'+inner+'</article>';
   secondWakePaint();
 }
 const secondMenuHead = (app, title, text, up = ['#app/second', app.name]) =>

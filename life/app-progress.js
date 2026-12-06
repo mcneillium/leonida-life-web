@@ -154,7 +154,7 @@ function completionRefresh() {
 }
 function renderCompletion(app) {
   const lines = completionLines(), estimate = completionEstimate(lines);
-  main.innerHTML = '<article class="hub prog" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'">' +
+  main.innerHTML = '<article class="hub prog" style="'+appPaint(app)+'">' +
     '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p><h1>'+esc(app.name)+'</h1><p>'+esc(app.description)+'</p></div>' +
     '<div class="hub-progress">'+completionHeadline(estimate)+'</div></header>' +
     '<p class="prog-how">Each line is worth the share shown beside it, as listed in the '+outLink(completionSource, 'GTA Base 100% completion guide', 'prog-source')+' (checked 6 December 2026). ' +
@@ -347,7 +347,7 @@ function reminderSetDismissed(ids) {
 }
 function renderReminders(app, focus) {
   const data = reminderData(), count = data.items.length;
-  main.innerHTML = '<article class="hub rem" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'">' +
+  main.innerHTML = '<article class="hub rem" style="'+appPaint(app)+'">' +
     '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p><h1>'+esc(app.name)+'</h1><p>'+esc(app.description)+'</p></div>' +
     '<div class="hub-progress"><strong>'+count+'</strong><span>'+(count === 1 ? 'reminder' : 'reminders')+' today</span></div></header>' +
     (count ? '<ol class="rem-list" aria-label="Reminders">'+data.items.map(reminderRow).join('')+'</ol>'

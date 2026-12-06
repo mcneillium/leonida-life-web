@@ -36,7 +36,7 @@ hubScreens.news = (app, parts) => {
   const rows = newsFacts.rows.filter(row => kind === 'all' || row.kind === kind);
   const today = newsToday(), seen = shellPrefs().newsSeen;
   const upcoming = newsFacts.rows.filter(row => row.due && row.due >= today).sort((a, b) => a.due.localeCompare(b.due));
-  main.innerHTML = '<article class="hub news" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'">' +
+  main.innerHTML = '<article class="hub news" style="'+appPaint(app)+'">' +
     '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p>' +
     '<h1>'+esc(app.name)+'</h1><p>'+esc(app.description)+'</p></div></header>' +
     (upcoming.length ? '<section class="news-soon" aria-labelledby="news-soon-title"><h2 id="news-soon-title">Coming up</h2><ul>' +

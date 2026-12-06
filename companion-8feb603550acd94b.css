@@ -5202,6 +5202,11 @@ body:not([data-view="discover"]):not([data-view="atlas"]) #utility-dialog[data-u
 }
 body[data-shell=phone]{--bar:var(--sh-bar);background:#0d0a14}
 .glyph{width:22px;height:22px;flex:none;display:block}
+/* The outline of every app disc: "Icon shape" in Settings sets data-icon-shape on <html> (phone.js). --disc-ring is the
+   same corner 5px further out, for the highlight ring. The previews in Settings carry the attribute themselves. */
+:root,[data-icon-shape=circle]{--disc-radius:50%;--disc-ring:50%}
+[data-icon-shape=rounded]{--disc-radius:24%;--disc-ring:calc(24% + 2.6px)}
+[data-icon-shape=square]{--disc-radius:8%;--disc-ring:calc(8% + 4.2px)}
 
 /* Top bar */
 #topbar.shell-bar{display:flex;align-items:center;gap:12px;min-height:0;height:calc(var(--sh-bar) + var(--sh-safe-top));padding:var(--sh-safe-top) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));
@@ -5210,8 +5215,8 @@ body[data-shell=phone]{--bar:var(--sh-bar);background:#0d0a14}
 .shell-brand img{height:30px;width:auto;display:block}
 .shell-crumb{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
 .shell-crumb strong{font:700 1.02rem/1.1 var(--ll-body);letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.shell-chip{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:linear-gradient(140deg,var(--a),var(--b));color:#fff;box-shadow:inset 0 1px 0 #fff5,0 2px 6px #0006;flex:none}
-.shell-chip .glyph{width:18px;height:18px}
+.shell-chip{display:grid;place-items:center;width:30px;height:30px;border-radius:var(--disc-radius);box-shadow:inset 0 0 0 1.5px #ffffff3d,0 2px 5px #0000004d;flex:none}
+.shell-chip .glyph{width:18px;height:18px;stroke-width:2}
 .shell-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
 .shell-round{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--sh-text);background:#ffffff14;border:1px solid transparent;cursor:pointer;flex:none;transition:background .15s,transform .12s}
 .shell-round:hover{background:#ffffff26}.shell-round:active{transform:scale(.92)}
@@ -5260,27 +5265,85 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 .phone-meter i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--sh-teal),#8df0a8)}
 .phone-pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:-18px;overscroll-behavior-x:contain}
 .phone-pages::-webkit-scrollbar{display:none}
-/* Each grid is a size container, so an icon is sized from its own cell: the row's height less the label and a clear gap
-   to the next row. Rows can then never run into each other, whatever the screen. */
-.phone-grid{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:0 2px;padding:0 10px;min-height:0;container:appgrid/size}
-.phone-app{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:0;color:#fff;text-decoration:none;border-radius:18px;-webkit-tap-highlight-color:transparent}
-/* Round, flat icons with a bold white symbol and a faint rim, in the manner of the phone in the game (our own symbols and colours). */
-.phone-icon{position:relative;display:grid;place-items:center;flex:none;width:clamp(36px,min(15.5cqw,25cqh - 34px),62px);aspect-ratio:1;border-radius:50%;background:linear-gradient(165deg,var(--a) -25%,var(--b) 115%);box-shadow:inset 0 0 0 2px #ffffff2e,0 4px 12px #0006;transition:transform .16s var(--sh-ease),filter .16s}
-.phone-icon .glyph{width:52%;height:52%;stroke-width:2.300}
-.phone-app:hover .phone-icon{transform:translateY(-2px) scale(1.04)}
-.phone-app:active .phone-icon{transform:scale(.9);filter:brightness(.82)}
-.phone-app[aria-current=page] .phone-icon{box-shadow:inset 0 0 0 2px #ffffff2e,0 0 0 3px #fff,0 4px 12px #0006}
-.phone-label{flex:none;max-width:calc(100% + 8px);margin-inline:-4px;padding:2px 4px;border-radius:999px;font:600 clamp(.62rem,3.1cqw,.72rem)/1.15 var(--ll-body);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px #000c;transition:background .15s}
-.phone-app:is(:hover,:focus-visible) .phone-label{background:#151a26e6;text-shadow:none}
-.phone-flag{position:absolute;top:-5px;left:50%;transform:translateX(-50%);padding:2px 5px;border-radius:8px;background:#fff;color:#1b1026;font:800 .5rem/1 var(--ll-body);letter-spacing:.04em;text-transform:uppercase;box-shadow:0 2px 6px #0007}
-/* Icon badges (app-progress.js): a count, the word New, or a ringed dot for "in progress". */
-.phone-badge{position:absolute;top:-4px;right:-6px;display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#fff;color:#1b1026;font:800 .64rem/1 var(--ll-body);box-shadow:0 2px 6px #0007}
-.phone-badge.is-new{height:auto;padding:2px 5px;border-radius:8px;font-size:.5rem;letter-spacing:.04em;text-transform:uppercase}
-.phone-badge.is-dot{top:0;right:0;min-width:0;width:13px;height:13px;padding:0;border-radius:50%;background:var(--sh-accent);border:2.5px solid #fff}
+/* Each grid is a size container, so an icon is sized from its own cell: a fifth of the grid's width, or the row's height
+   less a clear gap to the next row, whichever is smaller. Rows can then never run into each other, whatever the screen. */
+.phone-grid{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:0;padding:0 10px;min-height:0;container:appgrid/size}
+.phone-app{position:relative;display:grid;place-items:center;min-width:0;min-height:0;color:#fff;text-decoration:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* App discs, in the manner of the phone in the game (our own symbols and colours): round and flat, the app's deeper
+   colour with a little of the lighter one at the top, a hairline rim, a bold symbol and no caption. The symbol is white,
+   or near-black on a disc too pale for white: appPaint() in app-registry.js sets --disc-ink. Browsers without color-mix
+   get a plainer gradient of the same two colours. */
+.phone-icon,.hub-icon,.shell-chip,.phone-remind-icon,.rem-icon{background:linear-gradient(160deg,var(--a) -60%,var(--b) 55%);color:var(--disc-ink,#fff)}
+@supports (background:color-mix(in srgb,red 50%,blue)){.phone-icon,.hub-icon,.shell-chip,.phone-remind-icon,.rem-icon{background:linear-gradient(160deg,color-mix(in srgb,var(--a) 36%,var(--b)),var(--b) 50%,color-mix(in srgb,var(--b) 86%,#0d0a14))}}
+.phone-icon{position:relative;display:grid;place-items:center;flex:none;width:clamp(44px,min(19.5cqw,25cqh - 14px),100px);aspect-ratio:1;border-radius:var(--disc-radius);box-shadow:inset 0 0 0 1.5px #ffffff3d,0 2px 5px #0000004d;transition:transform .16s var(--sh-ease),filter .16s}
+.phone-icon .glyph{width:54%;height:54%;stroke-width:2.300}
+/* The highlighted app (pointed at, focused or held) wears a ring, and its name shows in .phone-name. With nothing
+   highlighted the ring falls back to the open app's icon in the grid (the dock copy is left plain: one ring at a time). */
+.phone-icon::after{content:"";position:absolute;inset:-5px;border-radius:var(--disc-ring);border:2.5px solid #fff;opacity:0;transform:scale(.9);transition:opacity .14s,transform .16s var(--sh-ease);pointer-events:none}
+.phone-app[data-lit] .phone-icon::after,.phone-home:not([data-lit-on]) .phone-grid .phone-app[aria-current=page] .phone-icon::after{opacity:1;transform:none}
+.phone-home .phone-app:focus-visible,#phone-device .phone-app:focus-visible{outline:0}
+.phone-app:focus-visible .phone-icon::after{opacity:1;transform:none;border:3px solid var(--ll-focus);box-shadow:0 0 0 2px #0d0a14,inset 0 0 0 2px #0d0a14}
+.phone-app:active .phone-icon{transform:scale(.94);filter:brightness(.85)}
+/* The caption is kept for screen readers only: it is the link's name. */
+.phone-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.phone-flag{position:absolute;z-index:1;top:-5px;left:50%;transform:translateX(-50%);padding:3px 6px;border-radius:9px;background:#fff;color:#1b1026;font:800 .56rem/1 var(--ll-body);letter-spacing:.04em;text-transform:uppercase;box-shadow:0 2px 6px #0007}
+/* Icon badges (app-progress.js), on the rim at the top left: a count or a ringed dot for "in progress" in the accent
+   colour, and the word New as a white label like the flag. None depends on colour alone. */
+.phone-badge{position:absolute;z-index:1;top:-3px;left:-3px;display:grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--sh-accent);color:#1b1026;font:800 .74rem/1 var(--ll-body);box-shadow:0 0 0 2px #fff,0 2px 6px #0007}
+.phone-badge.is-new{top:-5px;left:-6px;height:auto;padding:3px 6px;border-radius:9px;background:#fff;font-size:.56rem;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 2px 6px #0007}
+.phone-badge.is-dot{top:1px;left:1px;min-width:0;width:14px;height:14px;padding:0}
+/* A disc with corners has its rim at the corner, not a little way in. */
+[data-icon-shape=rounded] .phone-badge.is-dot{top:-2px;left:-2px}
+[data-icon-shape=square] .phone-badge.is-dot{top:-4px;left:-4px}
+/* The name of the highlighted app, in one place, as the game's phone has it. Empty on a touch screen it says how to ask,
+   until the first hold on this device (data-hint is then left out). */
+.phone-name{flex:none;align-self:center;display:flex;align-items:center;justify-content:center;box-sizing:border-box;max-width:100%;height:28px;margin:0;padding:0 14px;border-radius:14px;background:#0d0a14cc;border:1px solid #ffffff24;color:#fff;font:650 .86rem/1 var(--ll-body);white-space:nowrap;overflow:hidden}
+.phone-name:empty{visibility:hidden}
+@media (hover:none){.phone-name:empty{visibility:visible}.phone-name:empty::before{content:attr(data-hint);font-weight:500;opacity:.86}.phone-name:empty:not([data-hint]){visibility:hidden}}
+/* Captions. Two things draw each app's name under a smaller disc, in the grid: "Show app names" in Settings (data-names
+   on .phone-home; phone.js) and Windows high contrast. Both take the disc's size from --disc-cap (the sideways launcher
+   sets its own below): the row's height less --cap-room, the room kept for the gap, the caption and the badges. The dock
+   keeps its clipped captions either way: its apps are in the grid too, and it stays one row of discs as it was in 1.x.
+   CSS cannot give one rule to an attribute and to a media query, so the rules that lay the caption out are written twice.
+   With the switch on, a name wider than its cell ("Second Screen" on a narrow phone) goes onto a second line. Every cell
+   keeps room for two lines (--cap-slot), so the discs of a row stay level and a caption never leaves its own cell, and
+   6px above the disc, where a badge or a flag needs that much; on the shortest screens that is all there is. A third
+   line is cut off, and a single word wider than the cell ends in an ellipsis. White with a shadow, as the 1.x captions
+   were, to read on any wallpaper.
+   The caption is .72rem (--cap-font), but never over 13px, nor over what lets the longest single name ("Collectibles")
+   into a cell (--cap-max, a share of the grid's width), so a large default text size cannot push a name out of its cell;
+   the slot and the room are worked out from it. The values are set on the cell, so a rule below can change one of them
+   and the rest follow. */
+.phone-grid .phone-app{--cap-room:34px;--cap-max:min(13px,3.9cqw);--cap-lines:2.2;--cap-font:clamp(10px,.72rem,var(--cap-max));--cap-slot:calc(var(--cap-font)*var(--cap-lines) + 2px);--disc-cap:clamp(36px,min(15.5cqw,25cqh - var(--cap-room)),62px)}
+.phone-home[data-names] .phone-grid .phone-app{--cap-room:calc(var(--cap-slot) + 11px);grid-template-rows:auto var(--cap-slot);align-content:center;gap:5px;padding-top:6px}
+.phone-home[data-names] .phone-grid .phone-icon{width:var(--disc-cap)}
+.phone-home[data-names] .phone-grid .phone-label{position:static;align-self:start;box-sizing:border-box;width:auto;height:auto;max-width:100%;max-height:var(--cap-slot);padding:0 3px 2px;overflow:hidden;clip-path:none;white-space:normal;text-align:center;text-overflow:ellipsis;font:600 var(--cap-font)/1.1 var(--ll-body);text-shadow:0 1px 1px #000,0 0 3px #000,0 0 5px #000}
+/* Where four rows cannot hold a 36px disc and two lines each (a split window, or a very large default text size that
+   leaves the grid less of the screen), the caption keeps to one line and is cut with an ellipsis. The heights are the
+   room four rows need at the largest caption, 13px, and at the largest a 320px phone gets. */
+@container appgrid ((max-height:311px) and (min-width:305.01px)) or (max-height:301px){
+  .phone-home[data-names] .phone-grid .phone-app{--cap-lines:1.1}
+  .phone-home[data-names] .phone-grid .phone-label{white-space:nowrap}
+}
+/* A count on a small disc must not sit on the symbol: it is smaller here and further out, its white edge within the 6px
+   kept above the disc. */
+.phone-home[data-names] .phone-badge.is-count{top:-4px;left:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;font-size:11px}
+/* With every name on show there is nothing for the name line to say: it gives its height to the icons, and the dock's
+   discs step down with the grid's (the 1.x proportions). */
+.phone-home[data-names] .phone-name{display:none}
+.phone-home[data-names] .phone-dock .phone-icon{width:clamp(40px,min(13.5cqw,7.6cqh),56px)}
+/* Windows high contrast removes the disc fills and the wallpaper's help, so the discs get a system fill and edge and
+   the captions come back under smaller discs, whatever the switch says. */
+@media (forced-colors:active){
+  .phone-icon,.hub-icon,.shell-chip,.phone-remind-icon,.rem-icon{background:Canvas;color:CanvasText;border:2px solid CanvasText;box-shadow:none}
+  .phone-home .phone-grid .phone-app{align-content:center;gap:5px}
+  .phone-home .phone-grid .phone-icon{width:var(--disc-cap)}
+  .phone-home .phone-grid .phone-label{position:static;width:auto;height:auto;max-width:100%;overflow:hidden;clip-path:none;text-overflow:ellipsis;font:600 .68rem/1.1 var(--ll-body);background:Canvas;color:CanvasText}
+}
 /* Reminder strip (app-progress.js): one row between the map card and the apps, only when there is a reminder. */
 .phone-remind{display:flex;align-items:center;gap:10px;min-height:46px;padding:5px 10px 5px 6px;border-radius:18px;background:#120e1bb8;-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border:1px solid #ffffff2b;color:#fff;text-decoration:none;flex:none;transition:transform .15s}
 .phone-remind:active{transform:scale(.98)}
-.phone-remind-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(165deg,#ff9f6e -25%,#c2413a 115%);box-shadow:inset 0 0 0 2px #ffffff2e;flex:none}
+.phone-remind-icon{--a:#ff9f6e;--b:#c2413a;display:grid;place-items:center;width:34px;height:34px;border-radius:var(--disc-radius);box-shadow:inset 0 0 0 1.5px #ffffff3d;flex:none}
 .phone-remind-icon .glyph{width:18px;height:18px;stroke-width:2.200}
 .phone-remind-copy{display:grid;gap:3px;min-width:0;flex:1}
 .phone-remind-copy small,.phone-remind-copy strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -5291,10 +5354,9 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 .phone-dots button{width:24px;height:20px;display:grid;place-items:center;cursor:pointer}
 .phone-dots button::before{content:"";width:7px;height:7px;border-radius:50%;background:#ffffff66;transition:background .2s,transform .2s}
 .phone-dots button[aria-selected=true]::before{background:#fff;transform:scale(1.2)}
-.phone-dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:10px 8px;border-radius:28px;background:#ffffff26;-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);border:1px solid #ffffff2b;flex:none}
-.phone-dock .phone-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.phone-dock .phone-app{position:relative}
-.phone-dock .phone-icon{width:clamp(40px,min(13.5cqw,7.6cqh),56px)}
+.phone-dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:9px 8px;border-radius:28px;background:#ffffff26;-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);border:1px solid #ffffff2b;flex:none}
+.phone-dock .phone-app{min-height:48px}
+.phone-dock .phone-icon{width:clamp(44px,min(16cqw,8.4cqh),80px)}
 
 /* Phones and small tablets: the device is the phone */
 @media (max-width:820px),(pointer:coarse) and (max-width:1024px) and (max-height:540px){
@@ -5319,7 +5381,7 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 /* The home screen sheds its clock, then its map card, as the screen gets shorter. */
 @container phone (max-height:760px){.phone-greet{display:flex;align-items:baseline;gap:10px;flex-direction:row-reverse;justify-content:flex-end}.phone-greet .phone-clock{font-size:2rem}}
 @container phone (max-height:690px){.phone-greet{display:none}}
-@container phone (max-height:600px){.phone-home{gap:8px}.phone-searchbar{height:42px}.phone-dots button{height:14px}.phone-dock{padding-block:7px}.phone-map-widget{min-height:58px;padding-block:5px}.phone-map-art{width:46px;height:46px;border-radius:12px}.phone-map-copy em,.phone-map-copy .phone-meter{display:none}}
+@container phone (max-height:600px){.phone-home{gap:8px}.phone-searchbar{height:42px}.phone-dots button{height:14px}.phone-name{height:24px;font-size:.8rem}.phone-dock{padding-block:7px}.phone-map-widget{min-height:58px;padding-block:5px}.phone-map-art{width:46px;height:46px;border-radius:12px}.phone-map-copy em,.phone-map-copy .phone-meter{display:none}}
 @container phone (max-height:520px){.phone-map-widget{display:none}}
 /* The reminder strip must not cost the app grid its room: it is dropped on short screens, and on middling ones
    the clock steps down a size early to pay for it (the status bar still shows the time). */
@@ -5329,9 +5391,12 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 @media (pointer:coarse) and (max-height:540px) and (orientation:landscape){
   .phone-greet,.phone-map-widget,.phone-remind{display:none}
   .phone-grid{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
-  .phone-grid .phone-icon{width:clamp(34px,min(8cqw,50cqh - 34px),56px)}
+  .phone-grid .phone-icon{width:clamp(44px,min(9.6cqw,50cqh - 14px),84px)}
+  .phone-grid .phone-app{--cap-max:min(13px,1.95cqw);--disc-cap:clamp(36px,min(9.6cqw,50cqh - var(--cap-room)),62px)}
+  /* Two rows here, so two lines fit down to half the height they need upright. */
+  @container appgrid (min-height:156px) or ((min-height:147px) and (max-width:560px)){.phone-home[data-names] .phone-grid .phone-app{--cap-lines:2.2}.phone-home[data-names] .phone-grid .phone-label{white-space:normal}}
   .phone-dock{display:none}
-  .phone-home{gap:8px}.phone-searchbar{height:40px}.phone-dots button{height:14px}
+  .phone-home{gap:8px}.phone-searchbar{height:40px}.phone-dots button{height:14px}.phone-name{height:24px;font-size:.8rem}
   body[data-shell=phone]{--nav-height:calc(46px + var(--sh-safe-bottom))}
   #phone-nav button{flex-direction:row;gap:8px;font-size:.74rem}
   .phone-dock{max-width:440px;margin-inline:auto}
@@ -5357,6 +5422,9 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
   .phone-homebar{position:absolute;bottom:10px;left:50%;width:150px;height:22px;margin-left:-75px;cursor:pointer;z-index:3}
   .phone-homebar::before{content:"";position:absolute;left:10px;right:10px;bottom:7px;height:5px;border-radius:3px;background:#ffffffb3;transition:background .2s,transform .2s}
   .phone-homebar:hover::before{background:#fff;transform:scaleX(1.06)}
+  /* Settings changes what the phone shows, so the two are used side by side: while the phone is open over Settings the
+     page keeps clear of it (the device is 372px wide, 20px from the edge), and its switches stay within reach. */
+  body[data-phone=open] .hub.settings{margin-right:max(404px,calc(50% - 520px))}
 }
 
 /* Hub screens */
@@ -5364,8 +5432,8 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 .hub-hero{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(14px,2.4vw,28px);align-items:center;padding:clamp(18px,3vw,34px);border-radius:28px;overflow:hidden;isolation:isolate;
   background:linear-gradient(135deg,color-mix(in srgb,var(--a) 38%,#14101d),color-mix(in srgb,var(--b) 30%,#14101d));border:1px solid #ffffff24;box-shadow:0 18px 50px -24px var(--b)}
 .hub-hero::before{content:"";position:absolute;inset:-40% -10% auto auto;width:60%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--a) 55%,transparent),transparent);z-index:-1}
-.hub-icon{display:grid;place-items:center;width:clamp(60px,9vw,88px);aspect-ratio:1;border-radius:50%;background:linear-gradient(165deg,var(--a) -25%,var(--b) 115%);box-shadow:inset 0 0 0 2px #ffffff2e,0 10px 24px #0007}
-.hub-icon .glyph{width:54%;height:54%}
+.hub-icon{display:grid;place-items:center;width:clamp(60px,9vw,88px);aspect-ratio:1;border-radius:var(--disc-radius);box-shadow:inset 0 0 0 2px #ffffff3d,0 10px 24px #0007}
+.hub-icon .glyph{width:54%;height:54%;stroke-width:2.200}
 .hub-brow{margin:0 0 4px;font:700 .7rem/1 var(--ll-body);letter-spacing:.2em;text-transform:uppercase;opacity:.8}
 .hub h1{margin:0;font:700 clamp(2.2rem,6vw,4rem)/.95 var(--ll-display);letter-spacing:.01em;text-transform:uppercase}
 .hub-hero p:last-child{margin:8px 0 0;max-width:52ch;font:400 .98rem/1.45 var(--ll-body);opacity:.92}
@@ -5441,12 +5509,20 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 .set-switch input:checked+i{background:linear-gradient(90deg,var(--sh-accent),var(--sh-accent-2))}
 .set-switch input:checked+i::after{transform:translateX(20px)}
 .set-switch input:focus-visible+i{outline:2px solid var(--ll-focus);outline-offset:3px}
+/* Windows high contrast paints both parts of a switch in the page colour: give it an edge, a knob and a filled "on". */
+@media (forced-colors:active){.set-switch i{border:2px solid ButtonText}.set-switch i::after{top:1px;left:1px;background:ButtonText;box-shadow:none}.set-switch input:checked+i{background:Highlight;border-color:Highlight}.set-switch input:checked+i::after{background:HighlightText}}
 .set-row input[type=range]{flex:0 1 220px;min-width:120px;accent-color:var(--sh-accent);height:32px}
 .set-walls{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));align-items:start;gap:10px;width:100%}
 .set-walls button{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:0;color:var(--sh-dim);font:600 .72rem/1.2 var(--ll-body);cursor:pointer}
 .set-walls i{display:block;flex:none;width:100%;aspect-ratio:9/14;border-radius:16px;background-color:#1b1230;background-position:center;background-size:cover;background-repeat:no-repeat;border:2px solid transparent;box-shadow:0 6px 16px #0007;transition:transform .15s,border-color .15s}
 .set-walls button:hover i{transform:translateY(-2px)}
 .set-walls button[aria-checked=true]{color:#fff}.set-walls button[aria-checked=true] i{border-color:var(--sh-accent)}
+.set-shapes{display:flex;flex-wrap:wrap;gap:8px}
+.set-shapes button{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:92px;min-height:44px;padding:10px 8px 8px;border-radius:16px;background:#ffffff0c;border:1px solid var(--sh-line);color:var(--sh-dim);font:600 .72rem/1.2 var(--ll-body);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.set-shapes button:hover{background:#ffffff1c}
+.set-shapes .shell-chip{width:44px;height:44px}.set-shapes .shell-chip .glyph{width:24px;height:24px;stroke-width:2.200}
+.set-shapes button[aria-checked=true]{color:#fff;border-color:var(--sh-accent);box-shadow:inset 0 0 0 1px var(--sh-accent)}
+@media (forced-colors:active){.set-shapes button[aria-checked=true]{outline:2px solid Highlight;outline-offset:-4px}}
 .set-dock{display:flex;flex-wrap:wrap;gap:8px}
 .set-dock label{position:relative;cursor:pointer}
 .set-dock input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
@@ -5462,7 +5538,7 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
   .set-row{flex-wrap:wrap}
 }
 @media (prefers-reduced-motion:reduce){
-  #phone-device,.phone-icon,.shell-round,.hub-link,.set-switch i::after{transition:none!important}
+  #phone-device,.phone-icon,.phone-icon::after,.shell-round,.hub-link,.set-switch i::after{transition:none!important}
 }
 /* Search sits near the top so the field stays put while results come and go. */
 #utility-dialog[data-utility="search"]{margin-top:min(10vh,88px);margin-bottom:auto}
@@ -5515,7 +5591,8 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 .rem-row{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--sh-radius) 10px 10px var(--sh-radius);background:#ffffff0f;border:1px solid var(--sh-line);color:var(--sh-text);text-decoration:none;transition:background .15s}
 .rem-row:hover{background:#ffffff1c}
 .rem-row>.glyph{width:18px;height:18px;opacity:.7}
-.rem-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:linear-gradient(165deg,var(--a) -25%,var(--b) 115%);box-shadow:inset 0 0 0 2px #ffffff2e}
+/* The fill and the symbol's colour come from the shared disc rule in phone.css. */
+.rem-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--disc-radius,50%);box-shadow:inset 0 0 0 1.5px #ffffff3d}
 .rem-icon .glyph{width:20px;height:20px;stroke-width:2.100}
 .rem-copy{display:grid;gap:3px;min-width:0}
 .rem-copy small{font:700 .66rem/1.1 var(--ll-body);letter-spacing:.16em;text-transform:uppercase;color:var(--sh-accent-2)}

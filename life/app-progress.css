@@ -44,7 +44,8 @@
 .rem-row{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--sh-radius) 10px 10px var(--sh-radius);background:#ffffff0f;border:1px solid var(--sh-line);color:var(--sh-text);text-decoration:none;transition:background .15s}
 .rem-row:hover{background:#ffffff1c}
 .rem-row>.glyph{width:18px;height:18px;opacity:.7}
-.rem-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:linear-gradient(165deg,var(--a) -25%,var(--b) 115%);box-shadow:inset 0 0 0 2px #ffffff2e}
+/* The fill and the symbol's colour come from the shared disc rule in phone.css. */
+.rem-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--disc-radius,50%);box-shadow:inset 0 0 0 1.5px #ffffff3d}
 .rem-icon .glyph{width:20px;height:20px;stroke-width:2.100}
 .rem-copy{display:grid;gap:3px;min-width:0}
 .rem-copy small{font:700 .66rem/1.1 var(--ll-body);letter-spacing:.16em;text-transform:uppercase;color:var(--sh-accent-2)}

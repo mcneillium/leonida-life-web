@@ -49,7 +49,7 @@ function heatAnswerMarkup() {
 }
 hubScreens.heat = app => {
   const date = new Date(heatFacts.checked+'T12:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'});
-  main.innerHTML = '<article class="hub heat" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'">' +
+  main.innerHTML = '<article class="hub heat" style="'+appPaint(app)+'">' +
     '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p><h1>'+esc(app.name)+'</h1><p>'+esc(heatFacts.intro)+'</p></div></header>' +
     '<section class="heat-pick" aria-labelledby="heat-pick-title"><h2 id="heat-pick-title">What do the police know?</h2>' +
     '<div class="heat-chips" role="group" aria-label="Marks under your stars">'+heatFacts.known.map(item =>

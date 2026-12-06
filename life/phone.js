@@ -23,6 +23,19 @@ function phoneDock() {
   const valid = (Array.isArray(dock) ? dock : []).filter(id => phoneAppById.has(id)).slice(0, 4);
   return valid.length ? valid : shellDefaults.dock;
 }
+// "Show app names" in Settings: smaller discs with each app's name under it, in place of the one name line.
+// A device preference (appNames in leonida.shell.v1); only a stored true turns it on. The launcher carries it as
+// data-names on .phone-home, which phone.css and wirePhoneNames() both read.
+const phoneNamesOn = () => shellPrefs().appNames === true;
+// "Icon shape" in Settings: the outline of every app disc (launcher, dock, hub heroes, the bar chip, reminder rows).
+// A device preference (iconShape in leonida.shell.v1); anything but these three is the circle. It is carried as
+// data-icon-shape on <html>, set before the first screen is drawn, and phone.css turns it into --disc-radius.
+const phoneIconShapes = [['circle','Circle'],['rounded','Rounded square'],['square','Square']];
+function phoneIconShape() {
+  const choice = shellPrefs().iconShape;
+  return phoneIconShapes.some(([id]) => id === choice) ? choice : 'circle';
+}
+function applyPhoneIconShape() { document.documentElement.dataset.iconShape = phoneIconShape(); }
 function phoneTime() {
   const now = new Date();
   return {clock: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}),
@@ -39,7 +52,8 @@ function phoneAppIcon(app, extra = '') {
   const current = phoneAppForRoute()?.id === app.id && route?.view !== 'phone';
   // A count, "New" or an in-progress dot from app-progress.js: drawn on the icon, read out after the name.
   const badge = typeof phoneAppBadge === 'function' ? phoneAppBadge(app) : null;
-  return '<a class="phone-app'+extra+'" href="'+esc(app.route)+'" data-action="phone-launch" data-id="'+app.id+'" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'"' +
+  // No caption is drawn: .phone-label is the link's name for screen readers, and wirePhoneNames() shows it in .phone-name.
+  return '<a class="phone-app'+extra+'" href="'+esc(app.route)+'" data-action="phone-launch" data-id="'+app.id+'" draggable="false" style="'+appPaint(app)+'"' +
     (current ? ' aria-current="page"' : '')+' title="'+esc(app.description)+'"><span class="phone-icon">'+phoneGlyph(app.icon) +
     (app.flag ? '<b class="phone-flag">'+esc(app.flag)+'</b>' : '')+(badge ? badge.mark : '')+'</span><span class="phone-label">'+esc(app.name)+'</span>' +
     (badge ? '<span class="sr-only">, '+esc(badge.text)+'</span>' : '')+'</a>';
@@ -52,7 +66,7 @@ function phoneHomeMarkup() {
   const {clock, date} = phoneTime(), progress = phoneFoundSummary(), memory = mapMemory()?.view;
   const world = discoveryWorld, x = memory ? (memory.x - world.x) / world.w : .5, y = memory ? (memory.y - world.y) / world.h : .5;
   const pages = [...new Set(phoneApps.map(app => app.page))].sort().map(page => phoneApps.filter(app => app.page === page));
-  return '<div class="phone-home" data-wallpaper="'+phoneWallpaper()+'">' +
+  return '<div class="phone-home" data-wallpaper="'+phoneWallpaper()+'"'+(phoneNamesOn() ? ' data-names' : '')+'>' +
     '<div class="phone-wall" aria-hidden="true"></div>' +
     '<header class="phone-greet"><p data-phone-date>'+esc(date)+'</p><p class="phone-clock" data-phone-clock>'+clock+'</p></header>' +
     '<button type="button" class="phone-searchbar" data-action="search">'+phoneGlyph('search')+'<span>Search Leonida</span><kbd>Ctrl K</kbd></button>' +
@@ -67,14 +81,83 @@ function phoneHomeMarkup() {
       '<section class="phone-grid" aria-label="'+(index ? 'More apps' : 'Apps')+'">'+apps.map(app => phoneAppIcon(app)).join('')+'</section>').join('') + '</div>' +
     '<div class="phone-dots" role="tablist" aria-label="App pages">'+pages.map((_, index) =>
       '<button type="button" role="tab" data-phone-page="'+index+'" aria-selected="'+(index === 0)+'" aria-label="App page '+(index + 1)+'"></button>').join('')+'</div>' +
+    '<p class="phone-name" aria-hidden="true"'+(shellPrefs().iconHold === true ? '' : ' data-hint="Hold an icon to see its name"')+'></p>' +
     '<nav class="phone-dock" aria-label="Pinned apps">'+phoneDock().map(id => phoneAppIcon(phoneAppById.get(id), ' in-dock')).join('')+'</nav></div>';
+}
+// The icons carry no captions. As on the phone in the game, one app at a time is highlighted and its name is shown in
+// one place (.phone-name, above the dock). An app is highlighted while the mouse is on it or the keyboard is. On a touch
+// screen a tap opens the app and shows nothing; a press held for 450ms rings the icon, shows its name and does not open
+// the app, so nobody has to open an app to learn what it is. The ring and the name appear only when the hold has taken,
+// which is the sign that letting go is safe; they clear two seconds after the finger lifts.
+// With nothing highlighted the line names the app that is open, if the launcher is over one.
+// Device note in leonida.shell.v1: iconHold (true once a hold has been made here; the hint is then no longer shown).
+// With "Show app names" on (data-names on the launcher) every icon in the grid has its caption, the name line is not
+// drawn and a hold is nothing special: no ring, no hint used up, and the click that may follow it is left alone.
+function wirePhoneNames(home) {
+  const line = home.querySelector('.phone-name');
+  let held = null, timer = 0, fade = 0, touch = false;
+  const noHover = matchMedia('(hover:none)');
+  const appOf = event => event.target.closest?.('.phone-app');
+  const light = app => {
+    if (app) clearTimeout(fade);
+    for (const lit of home.querySelectorAll('.phone-app[data-lit]')) if (lit !== app) lit.removeAttribute('data-lit');
+    app?.setAttribute('data-lit', '');
+    home.toggleAttribute('data-lit-on', Boolean(app));
+    // Where nothing can hover and no hold has been made yet, the line is left empty at rest so that the hint shows.
+    const open = line.hasAttribute('data-hint') && noHover.matches ? null : home.querySelector('.phone-app[aria-current=page]');
+    line.textContent = (app || open)?.querySelector('.phone-label').textContent || '';
+  };
+  // At rest the highlight goes back to the app the keyboard is on, if there is one.
+  const rest = () => { const at = document.activeElement; light(home.contains(at) && at.matches('.phone-app:focus-visible') ? at : null); };
+  home.addEventListener('pointerover', event => { const app = event.pointerType === 'mouse' && appOf(event); if (app) light(app); });
+  home.addEventListener('pointerout', event => { if (event.pointerType === 'mouse' && appOf(event) && !appOf(event).contains(event.relatedTarget)) rest(); });
+  // Only the keyboard's focus highlights: the launcher is also focused by script when it opens, and by a tap.
+  home.addEventListener('focusin', event => { const app = appOf(event); if (app?.matches(':focus-visible')) light(app); });
+  // Focus leaving the highlighted icon ends its highlight; focus leaving some other icon (a held one keeps its name) does not.
+  home.addEventListener('focusout', event => { if (appOf(event)?.hasAttribute('data-lit')) rest(); });
+  home.addEventListener('pointerdown', event => {
+    const app = appOf(event);
+    clearTimeout(timer); clearTimeout(fade);
+    held = null;
+    touch = event.pointerType !== 'mouse';
+    if (!touch) { if (app) light(app); return; }
+    light(null);
+    if (app && !home.hasAttribute('data-names')) timer = setTimeout(() => {
+      held = app; light(app); phoneTap(12);
+      if (line.hasAttribute('data-hint')) { line.removeAttribute('data-hint'); setShellPref('iconHold', true); }
+    }, 450);
+  });
+  // After a hold the click that follows is swallowed (below). Where no click follows, the hold must not swallow a
+  // later key press or switch activation, so it is forgotten shortly after the finger lifts.
+  const lift = () => {
+    clearTimeout(timer);
+    if (!held) return;
+    const was = held;
+    setTimeout(() => { if (held === was) held = null; }, 350);
+    fade = setTimeout(rest, 2000);
+  };
+  home.addEventListener('pointerup', lift);
+  // The browser takes the touch over when it becomes a swipe between pages.
+  home.addEventListener('pointercancel', () => { if (held) lift(); else { clearTimeout(timer); rest(); } });
+  home.addEventListener('click', event => {
+    if (held && appOf(event) === held) { event.preventDefault(); event.stopPropagation(); }
+    held = null;
+  }, true);
+  // A held touch must not bring up the browser's menu for the link; a right click still does.
+  home.addEventListener('contextmenu', event => { if (touch && appOf(event)) event.preventDefault(); });
+  rest();
+  return rest;
 }
 function wirePhoneHome(root) {
   const pages = root.querySelector('.phone-pages'), dots = [...root.querySelectorAll('[data-phone-page]')];
   if (!pages) return;
+  const rest = wirePhoneNames(root.querySelector('.phone-home'));
+  let shown = 0;
   pages.addEventListener('scroll', () => {
     const index = Math.round(pages.scrollLeft / Math.max(1, pages.clientWidth));
     dots.forEach((dot, i) => dot.setAttribute('aria-selected', String(i === index)));
+    // The highlight does not follow an app off the screen.
+    if (index !== shown) { shown = index; rest(); }
   }, {passive:true});
   for (const dot of dots) dot.addEventListener('click', () =>
     pages.scrollTo({left: pages.clientWidth * Number(dot.dataset.phonePage), behavior: reduced.matches ? 'auto' : 'smooth'}));
@@ -110,7 +193,7 @@ let shellNoticeWatch = null; // started on the first header draw: #main is decla
 
 function renderShellHeader() {
   const bar = document.querySelector('#topbar'), view = route.view, app = phoneAppForRoute();
-  const chip = app ? '<span class="shell-chip" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'">'+phoneGlyph(app.icon)+'</span>' : '';
+  const chip = app ? '<span class="shell-chip" style="'+appPaint(app)+'">'+phoneGlyph(app.icon)+'</span>' : '';
   const title = view === 'phone' ? 'Home' : app?.name || {welcome:'Welcome'}[view] || 'Leonida Life';
   // The browser tab, history and bookmarks name the screen (the map and the opening keep the plain title).
   document.title = view === 'welcome' || view === 'discover' && !mobileNavigation.matches || title === 'Leonida Life' ? shellBaseTitle : title+' · Leonida Life';
@@ -170,7 +253,12 @@ function setPhoneOpen(open) {
   if (route?.view === 'discover') setShellPref('phone', open ? 'open' : 'closed');
   else phoneShell.overlay = open;
   syncPhoneShell();
-  if (open) phoneShell.device.querySelector('.phone-app')?.focus({preventScroll:true});
+  if (!open) return;
+  // The launcher opens on the page that holds the open app, with the focus on its icon; otherwise on the first icon.
+  const at = phoneShell.device.querySelector('.phone-grid .phone-app[aria-current=page]') || phoneShell.device.querySelector('.phone-app');
+  const pages = phoneShell.device.querySelector('.phone-pages'), grid = at?.closest('.phone-grid');
+  if (pages && grid) pages.scrollTo({left: pages.clientWidth * [...pages.children].indexOf(grid), behavior: 'auto'});
+  at?.focus({preventScroll:true});
 }
 function phoneGoMap() {
   const memory = mapMemory();
@@ -227,6 +315,7 @@ async function phoneWakeLock() {
 }
 
 function mountPhoneShell() {
+  applyPhoneIconShape();
   const nav = phoneShell.nav = document.createElement('nav');
   nav.id = 'phone-nav';
   nav.setAttribute('aria-label', 'Phone navigation');
@@ -254,6 +343,9 @@ function mountPhoneShell() {
   });
   window.addEventListener('leonida:prefs', event => {
     if (['wallpaper','dock'].includes(event.detail.key)) refreshPhoneHome();
+    if (event.detail.key === 'iconShape') applyPhoneIconShape();
+    // Every launcher that is drawn follows the switch at once, on the page it is showing; one drawn later reads the preference.
+    if (event.detail.key === 'appNames') for (const home of document.querySelectorAll('.phone-home')) home.toggleAttribute('data-names', phoneNamesOn());
     if (event.detail.key === 'wake') phoneWakeLock();
   });
   document.addEventListener('visibilitychange', phoneWakeLock);

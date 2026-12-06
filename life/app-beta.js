@@ -50,7 +50,7 @@ function betaRemoveView() {
 
 hubScreens.beta = app => {
   const joined = shellPrefs().betaJoined === true;
-  main.innerHTML = '<article class="hub beta" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'">' +
+  main.innerHTML = '<article class="hub beta" style="'+appPaint(app)+'">' +
     '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">Google Play · free</p>' +
     '<h1>'+esc(app.name)+'</h1><p>'+esc(app.description)+'</p></div></header>' +
     (betaInAndroid ? '<p class="beta-intro">You already have the Android app. Share leonidalife.app with a friend who wants to try it.</p>' :
