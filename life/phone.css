@@ -65,17 +65,33 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 .phone-meter i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--sh-teal),#8df0a8)}
 .phone-pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:-18px;overscroll-behavior-x:contain}
 .phone-pages::-webkit-scrollbar{display:none}
-.phone-grid{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:2px 4px;padding:2px 14px;min-height:0}
-.phone-app{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:0;color:#fff;text-decoration:none;border-radius:18px;-webkit-tap-highlight-color:transparent}
+/* Each grid is a size container, so an icon is sized from its own cell: the row's height less the label and a clear gap
+   to the next row. Rows can then never run into each other, whatever the screen. */
+.phone-grid{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:0 2px;padding:0 10px;min-height:0;container:appgrid/size}
+.phone-app{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:0;color:#fff;text-decoration:none;border-radius:18px;-webkit-tap-highlight-color:transparent}
 /* Round, flat icons with a bold white symbol and a faint rim, in the manner of the phone in the game (our own symbols and colours). */
-.phone-icon{position:relative;display:grid;place-items:center;width:clamp(44px,min(14.5cqw,8.2cqh),62px);aspect-ratio:1;border-radius:50%;background:linear-gradient(165deg,var(--a) -25%,var(--b) 115%);box-shadow:inset 0 0 0 2px #ffffff2e,0 4px 12px #0006;transition:transform .16s var(--sh-ease),filter .16s}
+.phone-icon{position:relative;display:grid;place-items:center;flex:none;width:clamp(36px,min(15.5cqw,25cqh - 34px),62px);aspect-ratio:1;border-radius:50%;background:linear-gradient(165deg,var(--a) -25%,var(--b) 115%);box-shadow:inset 0 0 0 2px #ffffff2e,0 4px 12px #0006;transition:transform .16s var(--sh-ease),filter .16s}
 .phone-icon .glyph{width:52%;height:52%;stroke-width:2.300}
 .phone-app:hover .phone-icon{transform:translateY(-2px) scale(1.04)}
 .phone-app:active .phone-icon{transform:scale(.9);filter:brightness(.82)}
 .phone-app[aria-current=page] .phone-icon{box-shadow:inset 0 0 0 2px #ffffff2e,0 0 0 3px #fff,0 4px 12px #0006}
-.phone-label{max-width:100%;padding:2px 7px;border-radius:999px;font:600 .7rem/1.15 var(--ll-body);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px #000c;transition:background .15s}
+.phone-label{flex:none;max-width:calc(100% + 8px);margin-inline:-4px;padding:2px 4px;border-radius:999px;font:600 clamp(.62rem,3.1cqw,.72rem)/1.15 var(--ll-body);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px #000c;transition:background .15s}
 .phone-app:is(:hover,:focus-visible) .phone-label{background:#151a26e6;text-shadow:none}
-.phone-flag{position:absolute;top:-5px;right:-9px;padding:3px 5px;border-radius:8px;background:#fff;color:#1b1026;font:800 .52rem/1 var(--ll-body);letter-spacing:.04em;text-transform:uppercase;box-shadow:0 2px 6px #0007}
+.phone-flag{position:absolute;top:-5px;left:50%;transform:translateX(-50%);padding:2px 5px;border-radius:8px;background:#fff;color:#1b1026;font:800 .5rem/1 var(--ll-body);letter-spacing:.04em;text-transform:uppercase;box-shadow:0 2px 6px #0007}
+/* Icon badges (app-progress.js): a count, the word New, or a ringed dot for "in progress". */
+.phone-badge{position:absolute;top:-4px;right:-6px;display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#fff;color:#1b1026;font:800 .64rem/1 var(--ll-body);box-shadow:0 2px 6px #0007}
+.phone-badge.is-new{height:auto;padding:2px 5px;border-radius:8px;font-size:.5rem;letter-spacing:.04em;text-transform:uppercase}
+.phone-badge.is-dot{top:0;right:0;min-width:0;width:13px;height:13px;padding:0;border-radius:50%;background:var(--sh-accent);border:2.5px solid #fff}
+/* Reminder strip (app-progress.js): one row between the map card and the apps, only when there is a reminder. */
+.phone-remind{display:flex;align-items:center;gap:10px;min-height:46px;padding:5px 10px 5px 6px;border-radius:18px;background:#120e1bb8;-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border:1px solid #ffffff2b;color:#fff;text-decoration:none;flex:none;transition:transform .15s}
+.phone-remind:active{transform:scale(.98)}
+.phone-remind-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(165deg,#ff9f6e -25%,#c2413a 115%);box-shadow:inset 0 0 0 2px #ffffff2e;flex:none}
+.phone-remind-icon .glyph{width:18px;height:18px;stroke-width:2.200}
+.phone-remind-copy{display:grid;gap:3px;min-width:0;flex:1}
+.phone-remind-copy small,.phone-remind-copy strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phone-remind-copy small{font:700 .64rem/1 var(--ll-body);letter-spacing:.12em;text-transform:uppercase;color:var(--sh-accent-2)}
+.phone-remind-copy strong{font:650 .88rem/1.15 var(--ll-body)}
+.phone-remind>.glyph{width:18px;height:18px;opacity:.8}
 .phone-dots{display:flex;justify-content:center;gap:2px;flex:none}
 .phone-dots button{width:24px;height:20px;display:grid;place-items:center;cursor:pointer}
 .phone-dots button::before{content:"";width:7px;height:7px;border-radius:50%;background:#ffffff66;transition:background .2s,transform .2s}
@@ -83,6 +99,7 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 .phone-dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:10px 8px;border-radius:28px;background:#ffffff26;-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);border:1px solid #ffffff2b;flex:none}
 .phone-dock .phone-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .phone-dock .phone-app{position:relative}
+.phone-dock .phone-icon{width:clamp(40px,min(13.5cqw,7.6cqh),56px)}
 
 /* Phones and small tablets: the device is the phone */
 @media (max-width:820px),(pointer:coarse) and (max-width:1024px) and (max-height:540px){
@@ -93,9 +110,10 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
   /* --radio-safe makes room for the radio bar when a station preview is on. */
   .phone-home-view{position:fixed;inset:0 0 calc(var(--nav-height) + var(--radio-safe)) 0}
   .phone-home-view .phone-home{padding-top:calc(40px + var(--sh-safe-top))}
-  #phone-nav{position:fixed;inset:auto 0 0 0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);height:var(--nav-height);padding:0 max(6px,env(safe-area-inset-right)) var(--sh-safe-bottom) max(6px,env(safe-area-inset-left));
+  #phone-nav{position:fixed;inset:auto 0 0 0;z-index:20;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:var(--nav-height);padding:0 max(6px,env(safe-area-inset-right)) var(--sh-safe-bottom) max(6px,env(safe-area-inset-left));
     background:#0d0a14f2;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid var(--sh-line)}
   #phone-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--sh-dim);font:600 .66rem/1 var(--ll-body);cursor:pointer;border-radius:14px;-webkit-tap-highlight-color:transparent;transition:color .15s,transform .12s}
+  #phone-nav button[hidden]{display:none}
   #phone-nav button:active{transform:scale(.92)}
   #phone-nav button[aria-current=page]{color:#fff}
   #phone-nav button[aria-current=page] .glyph{color:var(--sh-accent);filter:drop-shadow(0 0 8px #ff7ab099)}
@@ -106,16 +124,21 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 /* The home screen sheds its clock, then its map card, as the screen gets shorter. */
 @container phone (max-height:760px){.phone-greet{display:flex;align-items:baseline;gap:10px;flex-direction:row-reverse;justify-content:flex-end}.phone-greet .phone-clock{font-size:2rem}}
 @container phone (max-height:690px){.phone-greet{display:none}}
-@container phone (max-height:600px){.phone-map-widget{min-height:58px;padding-block:5px}.phone-map-art{width:46px;height:46px;border-radius:12px}.phone-map-copy em,.phone-map-copy .phone-meter{display:none}}
+@container phone (max-height:600px){.phone-home{gap:8px}.phone-searchbar{height:42px}.phone-dots button{height:14px}.phone-dock{padding-block:7px}.phone-map-widget{min-height:58px;padding-block:5px}.phone-map-art{width:46px;height:46px;border-radius:12px}.phone-map-copy em,.phone-map-copy .phone-meter{display:none}}
 @container phone (max-height:520px){.phone-map-widget{display:none}}
+/* The reminder strip must not cost the app grid its room: it is dropped on short screens, and on middling ones
+   the clock steps down a size early to pay for it (the status bar still shows the time). */
+@container phone (max-height:840px){.phone-home:has(.phone-remind) .phone-greet{display:flex;align-items:baseline;gap:10px;flex-direction:row-reverse;justify-content:flex-end}.phone-home:has(.phone-remind) .phone-greet .phone-clock{font-size:2rem}}
+@container phone (max-height:760px){.phone-home:has(.phone-remind) .phone-greet{display:none}}
+@container phone (max-height:690px){.phone-remind{display:none}}
 @media (pointer:coarse) and (max-height:540px) and (orientation:landscape){
-  .phone-greet,.phone-map-widget{display:none}
+  .phone-greet,.phone-map-widget,.phone-remind{display:none}
   .phone-grid{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
-  .phone-icon{width:clamp(40px,11vh,52px)}
+  .phone-grid .phone-icon{width:clamp(34px,min(8cqw,50cqh - 34px),56px)}
+  .phone-dock{display:none}
+  .phone-home{gap:8px}.phone-searchbar{height:40px}.phone-dots button{height:14px}
   body[data-shell=phone]{--nav-height:calc(46px + var(--sh-safe-bottom))}
   #phone-nav button{flex-direction:row;gap:8px;font-size:.74rem}
-  .phone-grid{row-gap:12px}
-  .phone-flag{top:0}
   .phone-dock{max-width:440px;margin-inline:auto}
 }
 /* Touch screens have no keyboard shortcut to show. */
@@ -161,6 +184,9 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 .hub-link>span{display:grid;gap:3px;flex:1;min-width:0}
 .hub-link strong{font:700 1.02rem/1.2 var(--ll-body)}.hub-link small{font:400 .82rem/1.35 var(--ll-body);color:var(--sh-dim)}
 .hub-link em{font:600 .75rem/1.3 var(--ll-mono);font-style:normal;color:var(--sh-dim)}
+.hub-covers{display:flex;gap:6px;margin-top:7px;overflow:hidden}
+.hub-set .hub-covers{margin-top:3px}.hub-set .hub-covers img{aspect-ratio:16/9}
+.hub-covers img{flex:0 1 64px;min-width:0;width:64px;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:#0005;border:1px solid var(--sh-line)}
 .hub-sets{margin-top:26px}
 .hub h2{margin:0 0 10px;font:700 .78rem/1 var(--ll-body);letter-spacing:.2em;text-transform:uppercase;color:var(--sh-dim)}
 .hub-sets ul,.hub-rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -197,6 +223,8 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 .hub-check input:focus-visible+span{outline:2px solid var(--ll-focus);outline-offset:3px}
 .hub-check .glyph{width:16px;height:16px;stroke-width:3}
 .hub-row{flex:1;min-width:0;display:grid;align-content:center;gap:3px;padding:8px 14px;border-radius:10px;background:#ffffff0f;border:1px solid var(--sh-line);color:var(--sh-text);text-decoration:none;transition:background .15s}
+.hub-row:has(.hub-thumb){grid-template-columns:76px minmax(0,1fr);column-gap:12px;padding-left:8px}
+.hub-thumb{grid-row:1/3;align-self:center;width:76px;aspect-ratio:16/9;object-fit:cover;border-radius:7px;background:#0005}
 .hub-row strong{font:650 .95rem/1.25 var(--ll-body);overflow-wrap:anywhere}.hub-row small{font:400 .76rem/1.3 var(--ll-body);color:var(--sh-dim)}
 .is-found .hub-row strong{text-decoration:line-through;text-decoration-color:#ffffff66;opacity:.72}
 .hub-rows .hub-map{min-width:52px;padding:0}

@@ -1,6 +1,14 @@
 // In this view, one map unit is 32 game units. Source Y increases southward.
 const discoverySource = 'https://github.com/fbritoferreira/gta6/tree/' + discoveryData.rev;
 const discoveryCaptureBase = ASSETS + 'discovery/captures/';
+// A pin's capture is shown wherever the pin is listed. Two layers are the exception while spoilers are hidden: a picture
+// of a random event or a gang operation gives more away than its name, so those stay behind a tap.
+const discoverySpoilerLayers = new Set(['Random events','Gang operations']);
+const discoveryThumbOk = row => !!row?.shot && !(state.spoilers && discoverySpoilerLayers.has(discoveryLayer(row)));
+const discoveryThumb = (row, cls) => discoveryThumbOk(row)
+  ? '<img class="'+cls+'" data-thumb src="'+esc(discoveryCaptureBase+encodeURIComponent(row.shot))+'" alt="" loading="lazy" decoding="async">' : '';
+// A thumbnail that cannot load (offline, or not yet cached by the Android app) leaves no broken frame behind.
+document.addEventListener('error', event => { if (event.target instanceof HTMLImageElement && event.target.hasAttribute('data-thumb')) event.target.remove(); }, true);
 const discoveryThemes = ['day','night','field','street','gtadb-day'];
 const discoveryIconNames = new Set(openMapData.icons);
 let discoveryIndex;
@@ -382,7 +390,7 @@ function discoveryResults() {
       const active=row.id===view.active?.id;
       return '<li><a class="discovery-result" href="'+discoveryPinHref(row.id)+'" data-discovery="pin" data-pin="'+esc(row.id)+'"'+(active?' aria-current="location"':'')+'>'+
         '<span class="discovery-result-mark" aria-hidden="true">'+(view.found.has(row.id)?'✓':'◆')+'</span><span><strong>'+esc(row.name)+'</strong><small>'+
-        esc([row.type,discoveryArea(row)].filter(Boolean).join(' · '))+'</small></span></a></li>';
+        esc([row.type,discoveryArea(row)].filter(Boolean).join(' · '))+'</small></span>'+discoveryThumb(row,'discovery-result-thumb')+'</a></li>';
     }).join('')+'</ol>':'<p class="discovery-empty">No matches. Try a shorter search or another layer.</p>')+
     (rows.length>view.limit?'<button type="button" class="discovery-more" data-discovery="more">Show more locations</button>':'');
   mapWorkspaceSync();
@@ -504,7 +512,7 @@ function discoveryDetails() {
   }
   if (!row) {
     const hold=matchMedia('(pointer:coarse)').matches ? 'Hold' : 'Right-click';
-    panel.innerHTML='<p class="discovery-hint">Choose a pin to see its notes, coordinates and source. '+hold+' the map to check any other spot and record a find there.</p>';
+    panel.innerHTML='<p class="discovery-hint">Choose a pin to see its notes, coordinates and source. '+hold+' the map to check any other spot and record a find there.</p>'+mapNearestMarkup();
     return;
   }
   const found=view.found.has(row.id), direct=discoveryPinHref(row.id);
@@ -529,8 +537,28 @@ function discoveryDetails() {
     discoveryAddButton(row.id)+'</div>'+privatePinEditor(row)+discoveryReportForm(false)+
     (nearby.length?'<details class="discovery-near"><summary>Nearby unfound locations in this layer</summary><ul>'+nearby.map(other=>'<li><a href="'+discoveryPinHref(other.id)+'" data-discovery="pin" data-pin="'+esc(other.id)+'">'+esc(other.name)+'</a><small>'+discoveryDirections(row,other)+'</small></li>').join('')+'</ul></details>':'')+
     '<p class="discovery-attribution">Community-reported position. Check individual reports in game.</p></article>';
+  // The pin's own picture opens with the panel; it used to wait behind the button.
+  if (discoveryThumbOk(row)) discoveryShowCapture(row, panel.querySelector('[data-discovery=photo]'), true);
 }
 
+// Loads a pin's capture into its panel. `quiet` is the automatic load: if the picture cannot be fetched the button
+// simply comes back, with no error line under every pin when the device is offline.
+function discoveryShowCapture(row, button, quiet) {
+  const area=button?.parentElement?.querySelector('.discovery-photo');
+  if (!area || !row?.shot) return;
+  const wrapper=document.createElement('button');
+  wrapper.type='button'; wrapper.disabled=true;
+  const img=new Image(); img.alt=row.name+' · contributor capture'; img.decoding='async';
+  const caption=document.createElement('small');caption.textContent='Loading location capture…';
+  img.onerror=()=>{
+    if (quiet) wrapper.remove(); else { wrapper.replaceWith(caption);caption.textContent='This capture could not load.'; }
+    button.hidden=false;
+  };
+  img.onload=()=>{caption.textContent='Enlarge location capture';wrapper.disabled=false;};
+  wrapper.onclick=()=>openUtility('capture',img);
+  wrapper.append(img,caption); area.replaceChildren(wrapper); button.hidden=true;
+  img.src=discoveryCaptureBase+encodeURIComponent(row.shot);
+}
 function activeDiscoveryTrail() {
   const book=state.discoveryTrails;
   const active=Array.isArray(book?.routes) && book.routes.find(row=>row?.id===book.active);
@@ -687,18 +715,8 @@ async function discoveryClick(event) {
       if (!save()) { state.discoveryFound=previous;notifyUser('Could not save this location on this device.'); }
       discoveryRefresh(); view.page.querySelector('[data-discovery=found]')?.focus({preventScroll:true}); break;
     }
-    case 'photo': {
-      const row=view.active,url=discoveryCaptureBase+encodeURIComponent(row.shot);
-      const area=view.page.querySelector('.discovery-photo');
-      const wrapper=document.createElement('button');
-      wrapper.type='button'; wrapper.disabled=true;
-      const img=new Image(); img.alt=row.name+' · contributor capture'; img.decoding='async';
-      const caption=document.createElement('small');caption.textContent='Loading location capture…';
-      img.onerror=()=>{wrapper.replaceWith(caption);caption.textContent='This capture could not load.';target.hidden=false;};
-      img.onload=()=>{caption.textContent='Enlarge location capture';wrapper.disabled=false;};
-      wrapper.onclick=()=>openUtility('capture',img);
-      wrapper.append(img,caption); area.replaceChildren(wrapper); target.hidden=true; img.src=url;break;
-    }
+    case 'photo': discoveryShowCapture(view.active, target, false); break;
+    case 'nearest': mapNearestGo(target.dataset.type); break;
     case 'copy':
     case 'copy-view': {
       let hash=target.hash;

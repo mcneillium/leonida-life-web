@@ -142,12 +142,8 @@ dialog[data-utility="capture"] { width:min(94vw,1250px); max-width:96vw; }
 .studio-about .about-signature{width:158px;height:auto}
 .studio-about h1{margin:.28em 0 .18em;font-size:clamp(2.4rem,6vw,5.6rem);line-height:1}
 .studio-about p{max-width:58ch;margin:0 0 1.15em;font-size:clamp(1rem,1.45vw,1.2rem);line-height:1.55}
-.studio-portraits{display:grid;grid-template-columns:960fr 593fr 960fr;gap:clamp(5px,1vw,16px);align-items:start}
+.studio-portraits{max-width:min(100%,480px)}
 .studio-portraits img{display:block;width:100%;height:auto;border-radius:4px}
-@media(max-width:600px){
-  .studio-portraits{grid-template-columns:593fr 960fr;gap:10px}
-  .studio-portraits img:first-child{grid-column:1/-1}
-}
 /* The unofficial notice carried by Welcome, About and Credits (DESIGN_SYSTEM principle 5). */
 .unofficial-notice{max-width:60ch;margin:0 0 1em;font-size:.85rem;line-height:1.45;opacity:.88}
 .cinematic-opening .unofficial-notice{margin:0 0 14px;color:#fff4e5;font-size:.8rem;text-shadow:0 1px 3px #000b}

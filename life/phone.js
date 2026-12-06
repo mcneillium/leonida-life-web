@@ -37,9 +37,12 @@ function phoneStatusMarkup() {
 }
 function phoneAppIcon(app, extra = '') {
   const current = phoneAppForRoute()?.id === app.id && route?.view !== 'phone';
+  // A count, "New" or an in-progress dot from app-progress.js: drawn on the icon, read out after the name.
+  const badge = typeof phoneAppBadge === 'function' ? phoneAppBadge(app) : null;
   return '<a class="phone-app'+extra+'" href="'+esc(app.route)+'" data-action="phone-launch" data-id="'+app.id+'" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'"' +
     (current ? ' aria-current="page"' : '')+' title="'+esc(app.description)+'"><span class="phone-icon">'+phoneGlyph(app.icon) +
-    (app.flag ? '<b class="phone-flag">'+esc(app.flag)+'</b>' : '')+'</span><span class="phone-label">'+esc(app.name)+'</span></a>';
+    (app.flag ? '<b class="phone-flag">'+esc(app.flag)+'</b>' : '')+(badge ? badge.mark : '')+'</span><span class="phone-label">'+esc(app.name)+'</span>' +
+    (badge ? '<span class="sr-only">, '+esc(badge.text)+'</span>' : '')+'</a>';
 }
 function phoneFoundSummary() {
   const total = discoveryRecords().rows.length, found = new Set(state.discoveryFound || []).size;
@@ -48,7 +51,7 @@ function phoneFoundSummary() {
 function phoneHomeMarkup() {
   const {clock, date} = phoneTime(), progress = phoneFoundSummary(), memory = mapMemory()?.view;
   const world = discoveryWorld, x = memory ? (memory.x - world.x) / world.w : .5, y = memory ? (memory.y - world.y) / world.h : .5;
-  const pages = [1, 2].map(page => phoneApps.filter(app => app.page === page));
+  const pages = [...new Set(phoneApps.map(app => app.page))].sort().map(page => phoneApps.filter(app => app.page === page));
   return '<div class="phone-home" data-wallpaper="'+phoneWallpaper()+'">' +
     '<div class="phone-wall" aria-hidden="true"></div>' +
     '<header class="phone-greet"><p data-phone-date>'+esc(date)+'</p><p class="phone-clock" data-phone-clock>'+clock+'</p></header>' +
@@ -59,6 +62,7 @@ function phoneHomeMarkup() {
     '<span class="phone-meter"><i style="width:'+Math.max(1.5, progress.share * 100).toFixed(1)+'%"></i></span>' +
     '<em>'+progress.found.toLocaleString('en-GB')+' of '+progress.total.toLocaleString('en-GB')+' locations found</em></span>' +
     '<span class="phone-map-go" aria-hidden="true">'+phoneGlyph('expand')+'</span></a>' +
+    (typeof phoneReminderStrip === 'function' ? phoneReminderStrip() : '') +
     '<div class="phone-pages" tabindex="-1">' + pages.map((apps, index) =>
       '<section class="phone-grid" aria-label="'+(index ? 'More apps' : 'Apps')+'">'+apps.map(app => phoneAppIcon(app)).join('')+'</section>').join('') + '</div>' +
     '<div class="phone-dots" role="tablist" aria-label="App pages">'+pages.map((_, index) =>
@@ -118,6 +122,8 @@ function syncPhoneShell() {
   document.body.dataset.phone = open ? 'open' : 'closed';
   document.body.dataset.form = phoneDesktop() ? 'desktop' : 'phone';
   for (const button of phoneShell.nav.querySelectorAll('[data-nav]')) {
+    // There is nowhere to go back to from the home screen.
+    if (button.dataset.nav === 'back') button.hidden = view === 'phone';
     const current = button.dataset.nav === (view === 'phone' ? 'home' : view === 'discover' ? 'map' : '');
     if (current) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
   }

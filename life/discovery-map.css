@@ -52,6 +52,8 @@
 .discovery-result { display: grid; grid-template-columns: 13px minmax(0,1fr); gap: .55em; padding: .68rem 1.1rem; align-items: start; border-top: 1px solid #323a3e; text-decoration: none; color: var(--ll-bone); min-height: 48px; }
 .discovery-result:hover,.discovery-result[aria-current] { background: #352a24; }
 .discovery-result-mark { font-size: .63rem; color: #edac79; margin-top: .45em; }
+.discovery-result:has(.discovery-result-thumb) { grid-template-columns: 13px minmax(0,1fr) 72px; }
+.discovery-result-thumb { width: 72px; aspect-ratio: 16/9; object-fit: cover; border-radius: 5px; background: #0006; align-self: center; }
 .discovery-result strong { font-weight: 620; display: block; font-size: .95rem; line-height: 1.35; }
 .discovery-result small, .discovery-area, .discovery-hint,.discovery-credit,.discovery-attribution,.discovery-near small { color: var(--ll-muted); }
 .discovery-result small { display: block; margin-top: .2em; line-height: 1.4; font-size: .76rem; }

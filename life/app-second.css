@@ -1,0 +1,103 @@
+/* Leonida Life: app-second.css */
+/* Second Screen (#app/second). The chooser pages use the hub look from phone.css.
+   The reader (.second-stage) is its own dim stage: one thing in large type, Back and Next. */
+
+/* Chooser pages */
+.second-set{margin-top:24px}
+.second-set .hub-links{margin-top:0}
+.second-head{display:grid;gap:6px;margin-bottom:4px}
+.second-head h1{font-size:clamp(1.9rem,5vw,3rem)}
+.second-head p{margin:0;max-width:60ch;font:400 .98rem/1.45 var(--ll-body);color:var(--sh-dim)}
+.second-menu .hub-search{flex:none;max-width:460px;margin-bottom:10px}
+.second-menu .hub-link{overflow-wrap:anywhere}
+.second-more{margin:14px 0 0}
+.second-awake{padding:16px 18px 18px;border-radius:24px;background:#ffffff0c;border:1px solid var(--sh-line)}
+.second-wake-line{display:flex;align-items:center;gap:8px;margin:0;font:600 .98rem/1.35 var(--ll-body)}
+.second-wake-line:empty{display:none}
+.second-wake-line::before,.second-wake:not(:empty)::before{content:"";flex:none;display:inline-block;width:8px;height:8px;border-radius:50%;background:#8a8478}
+.second-wake-line[data-tone=on]::before,.second-wake[data-tone=on]::before{background:#7fb58a}
+.second-times{display:flex;flex-wrap:wrap;gap:8px;min-width:0;margin:14px 0 0;padding:0;border:0}
+.second-times legend{padding:0;margin-bottom:8px;font:600 .82rem/1.2 var(--ll-body);color:var(--sh-dim)}
+.second-times label{position:relative;display:inline-flex;cursor:pointer}
+.second-times input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.second-times span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;background:#ffffff0f;border:1px solid var(--sh-line);font:600 .9rem/1 var(--ll-body);color:var(--sh-text)}
+.second-times input:checked+span{background:color-mix(in srgb,var(--a) 26%,#ffffff0f);border-color:color-mix(in srgb,var(--a) 70%,transparent)}
+.second-times input:focus-visible+span{outline:2px solid var(--ll-focus);outline-offset:2px}
+.second-menu>.second-times{margin-top:18px}
+
+/* Shown when the screen is no longer being kept awake. */
+.second-sleep{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:8px 8px 8px 14px;border-radius:14px;background:#161a1f;border:1px solid #ffffff1f;color:#d8d2c4;font:600 .9rem/1.3 var(--ll-body)}
+.second-awake .second-sleep{margin-top:14px}
+.second-sleep span{min-width:0}
+.second-sleep button{flex:none;min-height:44px;padding:0 14px;border-radius:10px;background:#252c33;border:1px solid #ffffff24;color:#e6e0d2;font:700 .88rem/1 var(--ll-body);cursor:pointer}
+
+/* Reader */
+.second-stage{--second-scale:1;--ink:#d8d2c4;--ink-dim:#989285;--line:#ffffff1c;--slab:#11151a;--glow:#c8a36c;
+  container:second/size;display:grid;grid-template:"top top" auto "card card" minmax(0,1fr) "sleep sleep" auto "back next" auto/minmax(0,1fr) minmax(0,2fr);gap:10px;
+  height:calc(100dvh - var(--bar-actual,var(--sh-bar)) - var(--radio-safe,0px));padding:12px max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  background:#06080b;color:var(--ink);overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:pan-y}
+.second-stage :focus-visible{outline:3px solid var(--ll-focus);outline-offset:2px}
+.second-top{grid-area:top;display:flex;align-items:center;gap:10px;min-width:0}
+.second-exit{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 14px 0 8px;border-radius:12px;background:#ffffff0a;color:var(--ink);text-decoration:none;font:600 .9rem/1 var(--ll-body)}
+.second-exit .glyph{width:18px;height:18px}
+.second-kicker{flex:1;min-width:0;max-width:none;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 .9rem/1.2 var(--ll-body);color:var(--ink-dim)}
+.second-wake{flex:0 1 auto;display:flex;align-items:center;gap:7px;max-width:42%;margin:0;font:600 .74rem/1.25 var(--ll-body);color:var(--ink-dim)}
+.second-wake:empty{display:none}
+.second-stage .second-sleep{grid-area:sleep}
+
+.second-card{grid-area:card;display:flex;flex-direction:column;gap:clamp(4px,1.6cqh,14px);min-width:0;min-height:0;padding:3px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin}
+.second-place{flex:none;display:flex;align-items:center;gap:10px;min-width:0}
+.second-count{flex:none;margin:0;font:700 clamp(.84rem,min(3.7cqw,4.6cqh),1.2rem)/1.1 var(--ll-body);letter-spacing:.14em;text-transform:uppercase;color:var(--glow)}
+.second-flag{flex:none;padding:4px 9px;border-radius:9px;background:#7fb58a24;color:#a5cdae;font:700 .72rem/1 var(--ll-body);letter-spacing:.08em;text-transform:uppercase}
+.second-meter{flex:1;min-width:20px;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
+.second-meter i{display:block;height:100%;border-radius:2px;background:var(--glow);opacity:.75}
+/* Auto margins centre the text while there is room and let it start at the top when it has to scroll. */
+.second-text{display:grid;gap:clamp(6px,2.2cqh,22px);min-width:0;margin-block:auto;padding-block:2px}
+.second-text p{max-width:none}
+.second-main{margin:0;font:700 min(9rem,calc(clamp(1.8rem,min(10.5cqw,15cqh),7rem)*var(--second-scale)))/1.04 var(--ll-display);letter-spacing:.005em;text-wrap:balance}
+.second-main.second-long{font:600 min(5rem,calc(clamp(1.3rem,min(6.4cqw,9.2cqh),3.6rem)*var(--second-scale)))/1.2 var(--ll-body);letter-spacing:0;text-wrap:pretty}
+.second-stage[data-source=cheats] .second-main{font-size:min(4.6rem,calc(clamp(1.6rem,min(8.5cqw,10cqh),4rem)*var(--second-scale)))}
+.second-card.is-tight .second-main{overflow-wrap:anywhere}
+.second-sub{margin:0;font:600 max(.9rem,min(2.6rem,calc(clamp(1rem,min(4.4cqw,6cqh),2rem)*var(--second-scale))))/1.25 var(--ll-body);color:var(--ink-dim);overflow-wrap:anywhere}
+.second-body{margin:0;font:400 max(.95rem,min(2.8rem,calc(clamp(1.05rem,min(4.7cqw,6.4cqh),2.3rem)*var(--second-scale))))/1.4 var(--ll-body);color:#beb8ab;overflow-wrap:anywhere}
+.second-text .second-body{max-width:62ch}
+.second-text .second-fine{font-size:clamp(.84rem,min(3.4cqw,2.2cqh),1.05rem);color:var(--ink-dim)}
+.second-stage[data-source=cheats] .second-sub{font-size:clamp(.9rem,min(3.8cqw,4.8cqh),1.5rem)}
+.second-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.second-chip{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:6px 16px;border-radius:14px;background:#141a1f;border:1px solid var(--line);color:var(--ink);text-align:left;text-decoration:none;font:700 .95rem/1.15 var(--ll-body);cursor:pointer}
+.second-chip .glyph{width:20px;height:20px}
+.second-chip.is-done{color:#a5cdae;border-color:#7fb58a55}
+.second-card.is-turning .second-text{animation:second-fade .18s ease-out}
+@keyframes second-fade{from{opacity:0}to{opacity:1}}
+
+/* The cheat book's own button row, drawn larger. Upright it makes two even rows; on a short, wide screen one row. */
+.second-pad{min-width:0}
+.second-stage .cheat-sequence{--cols:var(--half,5);--tile:clamp(48px,17cqh,150px);container:second-pad/inline-size;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:max(4px,1.6cqw);
+  width:min(100%,calc(var(--cols)*var(--tile)*var(--second-scale)));max-width:none;margin:0;padding:0;list-style:none}
+.second-stage .cheat-sequence li{display:grid;justify-items:center;align-content:start;gap:calc(4cqi/var(--cols));min-width:0;padding:calc(7cqi/var(--cols)) calc(4cqi/var(--cols)) calc(9cqi/var(--cols));border-radius:calc(14cqi/var(--cols));background:#12171c;border:1px solid var(--line);line-height:1.1;overflow:hidden}
+.second-stage .cheat-sequence small{justify-self:start;font:600 max(9px,calc(13cqi/var(--cols)))/1 var(--ll-mono);color:var(--ink-dim)}
+.second-stage .cheat-sequence img{width:60%;height:auto;aspect-ratio:1;object-fit:contain;opacity:.92}
+.second-stage .cheat-sequence strong{font:700 max(11px,calc(17cqi/var(--cols)))/1.1 var(--ll-body);color:var(--ink)}
+@container second (min-aspect-ratio:8/5) and (max-height:560px){.second-stage .cheat-sequence{--cols:var(--n,10);--tile:clamp(44px,27cqh,120px);gap:max(4px,.8cqw)}}
+@container second (max-height:699px){.second-text .second-fine{display:none}}
+
+.second-turn{display:flex;align-items:center;justify-content:center;gap:8px;min-width:64px;min-height:72px;border-radius:18px;background:var(--slab);border:1px solid var(--line);color:var(--ink);font:700 1.1rem/1 var(--ll-body);cursor:pointer;touch-action:manipulation}
+.second-turn .glyph{width:26px;height:26px}
+.second-back{grid-area:back}
+.second-next{grid-area:next;background:#181d23;border-color:#ffffff2b}
+.second-turn[aria-disabled=true]{opacity:.38;cursor:default}
+.second-turn[aria-disabled=true]:active{filter:none}
+@media (hover:hover){.second-turn:not([aria-disabled=true]):hover,.second-chip:hover,.second-exit:hover{background:#1e252c}}
+
+/* On its side: Back and Next move to the edges, where the thumbs are. */
+@media (orientation:landscape) and (min-aspect-ratio:5/4){
+  .second-stage{grid-template:"back top next" auto "back card next" minmax(0,1fr) "back sleep next" auto/minmax(76px,11vw) minmax(0,1fr) minmax(76px,11vw);gap:8px 14px}
+  .second-turn{flex-direction:column;min-height:64px;font-size:1rem}
+}
+/* Phones and small tablets: the stage covers the app's bars, so the whole screen is the page. */
+@media (max-width:820px),(pointer:coarse) and (max-width:1024px) and (max-height:540px){
+  .second-stage{position:fixed;inset:0;z-index:23;height:auto;padding-top:max(10px,env(safe-area-inset-top))}
+  /* The covered bars leave the tab order too, and come back by themselves when the stage is gone. */
+  body:has(.second-stage) #topbar,body:has(.second-stage) #phone-nav{visibility:hidden}
+}
+@media (prefers-reduced-motion:reduce){.second-card.is-turning .second-text{animation:none}}

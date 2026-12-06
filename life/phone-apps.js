@@ -26,12 +26,26 @@ const hubLibraryCount = hash => {
   const visible = rows.filter(gtaBaseVisible).length;
   return !rows.length ? '' : visible < rows.length ? (visible ? visible.toLocaleString('en-GB')+' of '+rows.length.toLocaleString('en-GB')+' · rest hidden by spoiler setting' : rows.length.toLocaleString('en-GB')+' hidden by spoiler setting') : visible.toLocaleString('en-GB')+' entries';
 };
+// The first few pictures of a reference library, under its link on the hub. Only records the spoiler setting shows.
+const hubLibraryCovers = hash => {
+  if (!hash.startsWith('#catalog/gtabase?') || typeof gtaBaseRows === 'undefined') return '';
+  const group = new URLSearchParams(hash.split('?')[1]).get('group');
+  const rows = gtaBaseRows.filter(row => row[2] === 'en' && row[3] === 'GTA VI' && row[4] === group && row[5] && gtaBaseVisible(row)).slice(0, 5);
+  return rows.length < 3 ? '' : '<span class="hub-covers" aria-hidden="true">'+rows.map(row =>
+    '<img data-thumb src="'+esc(gtaBasePhoto(row[5]))+'" alt="" loading="lazy" decoding="async">').join('')+'</span>';
+};
+// The first few location captures of a map set, under its row on the hub. Spoiler layers show none (discoveryThumbOk).
+const hubSetCovers = entry => {
+  const rows = entry.rows.filter(discoveryThumbOk).slice(0, 5);
+  return rows.length < 3 ? '' : '<span class="hub-covers" aria-hidden="true">'+rows.map(row => discoveryThumb(row, 'hub-cover')).join('')+'</span>';
+};
 let hubListState = {key:'', query:'', district:'', limit:60, hideFound:false};
 
 function renderAppHub() {
   const [, id, setIndex] = location.hash.slice(1).split('/');
   const app = phoneAppById.get(id);
   if (!app || !app.hub) { navigate(phoneDesktop() ? '#discover' : '#phone', true); return; }
+  if (hubScreens[app.id]) return hubScreens[app.id](app, location.hash.slice(1).split('/').slice(2));
   const sets = hubSets(app);
   const picked = setIndex !== undefined ? sets.find(entry => String(entry.index) === setIndex) : null;
   if (picked) return renderHubList(app, picked);
@@ -40,9 +54,9 @@ function renderAppHub() {
     '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p><h1>'+esc(app.name)+'</h1><p>'+esc(app.description)+'</p></div>' +
     (total ? '<div class="hub-progress"><strong>'+found.toLocaleString('en-GB')+'<small> / '+total.toLocaleString('en-GB')+'</small></strong><span>found on this playthrough</span>'+hubMeter(found, total)+'</div>' : '') + '</header>' +
     (app.links?.length ? '<section class="hub-links" aria-label="Sections">'+app.links.map(([title, note, hash]) =>
-      '<a class="hub-link" href="'+esc(hash)+'"><span><strong>'+esc(title)+'</strong><small>'+esc(note)+'</small>'+(hubLibraryCount(hash) ? '<em>'+esc(hubLibraryCount(hash))+'</em>' : '')+'</span>'+phoneGlyph('chevron')+'</a>').join('')+'</section>' : '') +
+      '<a class="hub-link" href="'+esc(hash)+'"><span><strong>'+esc(title)+'</strong><small>'+esc(note)+'</small>'+(hubLibraryCount(hash) ? '<em>'+esc(hubLibraryCount(hash))+'</em>' : '')+hubLibraryCovers(hash)+'</span>'+phoneGlyph('chevron')+'</a>').join('')+'</section>' : '') +
     (sets.length ? '<section class="hub-sets" aria-labelledby="hub-sets-title"><h2 id="hub-sets-title">On the map</h2><ul>'+sets.map(entry =>
-      '<li><a class="hub-set" href="#app/'+app.id+'/'+entry.index+'"><span class="hub-set-name"><strong>'+esc(entry.label)+'</strong><small>'+entry.found+' of '+entry.rows.length.toLocaleString('en-GB')+' found</small>'+hubMeter(entry.found, entry.rows.length)+'</span></a>' +
+      '<li><a class="hub-set" href="#app/'+app.id+'/'+entry.index+'"><span class="hub-set-name"><strong>'+esc(entry.label)+'</strong><small>'+entry.found+' of '+entry.rows.length.toLocaleString('en-GB')+' found</small>'+hubMeter(entry.found, entry.rows.length)+hubSetCovers(entry)+'</span></a>' +
       '<a class="hub-map" href="'+esc(hubSetMapHash(entry.set))+'" aria-label="Show '+esc(entry.label)+' on the map">'+phoneGlyph('pin')+'<span>Map</span></a></li>').join('')+'</ul>' +
       '<p class="hub-note">Positions are community-reported and credited in the map. Check individual reports in game.</p></section>' : '') +
     (!sets.length && !app.links?.length ? '<p class="hub-note">Nothing is recorded for this app in the current edition.</p>' : '') + '</article>';
@@ -67,7 +81,7 @@ function renderHubList(app, entry) {
     progress.innerHTML = '<strong>'+done+' of '+entry.rows.length.toLocaleString('en-GB')+' found</strong>'+hubMeter(done, entry.rows.length);
     list.innerHTML = rows.slice(0, hubListState.limit).map(row =>
       '<li'+(found.has(row.id) ? ' class="is-found"' : '')+'><label class="hub-check"><input type="checkbox" data-hub-found="'+esc(row.id)+'"'+(found.has(row.id) ? ' checked' : '')+' aria-label="Found: '+esc(row.name)+'"><span aria-hidden="true">'+phoneGlyph('check')+'</span></label>' +
-      '<a class="hub-row" href="'+discoveryPinHref(row.id)+'"><strong>'+esc(row.name)+'</strong><small>'+esc([row.type !== entry.label ? row.type : '', discoveryArea(row)].filter(Boolean).join(' · ') || 'Leonida')+'</small></a>' +
+      '<a class="hub-row" href="'+discoveryPinHref(row.id)+'">'+discoveryThumb(row,'hub-thumb')+'<strong>'+esc(row.name)+'</strong><small>'+esc([row.type !== entry.label ? row.type : '', discoveryArea(row)].filter(Boolean).join(' · ') || 'Leonida')+'</small></a>' +
       '<a class="hub-map" href="'+discoveryPinHref(row.id)+'" aria-label="Show '+esc(row.name)+' on the map">'+phoneGlyph('pin')+'</a></li>').join('') +
       (rows.length > hubListState.limit ? '<li class="hub-more"><button type="button" class="button" data-hub-more>Show more ('+(rows.length - hubListState.limit).toLocaleString('en-GB')+' left)</button></li>' : '') +
       (rows.length ? '' : '<li class="hub-empty">No matches in this list.</li>');

@@ -50,7 +50,7 @@ function openSourceRecord(button) {
     body = '<img class="source-image" src="'+esc(film.art)+'" alt=""><p>Leonida Life does not store trailers. Watch this one on Rockstar Games’ site.</p><p>'+outLink(film.source||VIDEO_SOURCE,'Open Rockstar Games videos','button primary')+'</p>';
   } else if (photo) {
     body = '<img class="source-image" src="'+esc('https://mcneillium.github.io/leonida-life-media/life/assets/hd/'+photo.id+'-original.jpg')+'" alt="'+esc(photo.title)+'"><p>'+esc(photo.author)+'</p>';
-  } else if (button.closest('.credits-page') && id.startsWith('https://')) {
+  } else if (button.closest('.credits-page,.online-page,.heat') && id.startsWith('https://')) {
     body = '<p class="source-address">'+esc(id)+'</p>';
     if ([discoverySource,'https://github.com/fbritoferreira/gta6','https://creativecommons.org/licenses/by/4.0/'].includes(id)) {
       body += '<details><summary>Map licence and attribution</summary><pre>'+esc(openMapData.license)+'</pre></details>'+
@@ -308,9 +308,7 @@ function renderStudioAbout() {
     '<h1>Behind the studio</h1><p>I built Leonida Life for the way I play GTA. My console runs the game. My phone keeps the map open, remembers the next stop and lets me tick things off as I go.</p>'+
     '<p class="unofficial-notice">Leonida Life is an unofficial fan companion by ELPABLOAWAKENS STUDIOS. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive.</p>'+
     '<a class="button ghost" href="#welcome" data-action="studio-open">Replay character opening</a></header>'+
-    '<div class="studio-portraits" role="group" aria-label="Personal illustrations from ELPABLO Studios">'+
-    illustration('sunset','Two people wearing sunglasses on a palm-lined beach at sunset',960)+
-    illustration('promenade','A man holding a child on the seafront promenade',593)+
+    '<div class="studio-portraits" role="group" aria-label="Personal illustration from ELPABLO Studios">'+
     illustration('shore','A surfer in a wetsuit beside a stone wall at the shoreline',960)+'</div></article>';
 }
 function renderIntro() {

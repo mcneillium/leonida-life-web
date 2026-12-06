@@ -118,7 +118,7 @@ function catalogIndex() {
     const label=[row[3],row[4],row[2]!=='en'?gtaBaseNames[row[2]]:''].filter(Boolean).join(' · ');
     register(row[1],'GTA Base',label,'#catalog/gtabase/'+row[0],{base:row},row[7]);
   }
-  register('GTA Online','App destinations','Expansion preview','#online',{},
+  register('GTA Online','App destinations','What is confirmed','#online',{},
     'GTA 6 online multiplayer roadmap online map crew progress planned features');
   const views={guide:'guides',mission:'guides',entry:'field',region:'atlas',place:'atlas',station:'radio'};
   for(const item of library) {
@@ -239,7 +239,9 @@ function catalogRow(doc) {
       preview=pinPreviewButton(discoveryPinHref(pin.id)+'/style/'+doc.data.style.id,pin.name);
     }
   }
-  return '<li>'+(doc.data.style?picture(styleFile(doc.data.style),'','shop-match-thumb'):'')+catalogAnchor(doc.path,doc.title,'data-action="discovery-search"')+' <small>'+esc([doc.group,doc.meta].filter(Boolean).join(' · '))+'</small>'+preview+'</li>';
+  // Every row that has a picture shows it, not only clothes. A pin keeps the map's rule for spoiler-sensitive layers.
+  const image=doc.data.style || (doc.data.pin && !discoveryThumbOk(doc.data.pin)) ? null : catalogImage(doc);
+  return '<li>'+(doc.data.style?picture(styleFile(doc.data.style),'','shop-match-thumb'):image?'<img class="shop-match-thumb" data-thumb src="'+esc(image[0])+'" alt="" loading="lazy" decoding="async">':'')+catalogAnchor(doc.path,doc.title,'data-action="discovery-search"')+' <small>'+esc([doc.group,doc.meta].filter(Boolean).join(' · '))+'</small>'+preview+'</li>';
 }
 function catalogGlobal(query,save) {
   const matches=catalogSearch(query);

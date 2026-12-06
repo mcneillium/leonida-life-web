@@ -20,11 +20,29 @@ function pageHeading(label, title, description, extra = '') {
 function onlineMenuLink() {
   return '<a class="online-menu-link" href="#online" data-action="drawer-link"'+
     (route?.view==='online'?' aria-current="page"':'')+'>'+icon('waypoint')+
-    '<strong>GTA Online</strong><span>Expansion preview</span></a>';
+    '<strong>Online</strong><span>What is confirmed</span></a>';
 }
 
+// The page's frame is the template in index.html (the instant-load shell shows it too); the sourced facts come from
+// online-data.js. A row shows its source as a credit that opens the address, like the credits page.
+function onlineDate(iso) {
+  return new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'});
+}
 function renderOnline() {
   main.replaceChildren(document.querySelector('#online-template').content.cloneNode(true));
+  const slot = main.querySelector('[data-online-facts]');
+  if (!slot || typeof onlineFacts === 'undefined') return;
+  slot.innerHTML = '<p class="online-checked">Checked against its sources on '+esc(onlineDate(onlineFacts.checked))+'.</p>' +
+    onlineFacts.groups.map(group => {
+      const rows = onlineFacts.rows.filter(row => row.group === group.id);
+      if (!rows.length) return '';
+      return '<section class="online-group" aria-labelledby="online-'+group.id+'"><h2 id="online-'+group.id+'">'+esc(group.title)+'</h2>' +
+        '<p>'+esc(group.intro)+'</p><ul>'+rows.map(row =>
+          '<li><span class="online-status" data-status="'+row.status+'">'+(row.status === 'official' ? 'Official' : 'Press report')+'</span>' +
+          '<h3>'+esc(row.title)+'</h3><p>'+esc(row.summary)+'</p>' +
+          '<p class="online-source">Source: '+sourceLink(row.url, row.source, 'credits') +
+          (row.published ? ' · '+esc(onlineDate(row.published)) : '')+'</p></li>').join('')+'</ul></section>';
+    }).join('');
 }
 
 function resumeItem() {

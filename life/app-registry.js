@@ -8,9 +8,10 @@
 //   sets     map-backed collections: ['layer', <map layer>] or ['type', <pin type>, <label>]
 //   action   click action to run instead of following the route
 //   flag     short label shown on the icon (for example Preview)
-//   page     launcher page (1 or 2)
+//   page     launcher page (1, 2 or 3)
+//   screen   the app draws its own screen at #app/<id> through hubScreens[id] (set `hub:true` as well)
 // Shown in Settings. Keep in step with versionName in android/build.gradle and the CHANGELOG entry.
-const leonidaVersion = '2.0.1 beta';
+const leonidaVersion = '2.1.0 beta';
 const phoneGlyphs = {
   map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14"/>',
   vehicles:'<path d="m3 13 2-5.500A2 2 0 0 1 6.900 6h10.200A2 2 0 0 1 19 7.500L21 13v5h-3v-2H6v2H3zm0 0h18"/><path d="M7 14.500h.010M17 14.500h.010"/>',
@@ -64,6 +65,14 @@ const phoneGlyphs = {
   more:'<path d="M5 12h.010M12 12h.010M19 12h.010"/>',
   music:'<path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>',
   signal:'<path d="M3 20h2v-4H3zm5 0h2v-7H8zm5 0h2V9h-2zm5 0h2V4h-2z" fill="currentColor" stroke="none"/>',
+  progress:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9h-9z" fill="currentColor" stroke="none"/><path d="m8.500 13.500 2.500 2.500 4.500-5"/>',
+  reminders:'<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.500 2 6.500H4S6 15 6 10zm4 9.500a2 2 0 0 0 4 0"/>',
+  heat:'<path d="M12 3 4 6v5.500c0 4.500 3.200 8 8 9.500 4.800-1.500 8-5 8-9.500V6z"/><path d="M12 8v4.500m0 3v.100"/>',
+  contacts:'<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M2.500 7.500h3m-3 4.500h3m-3 4.500h3"/><circle cx="12.500" cy="10" r="2.500"/><path d="M8.500 17a4 4 0 0 1 8 0"/>',
+  feed:'<rect x="4" y="3" width="16" height="11" rx="2"/><path d="m4 11 4-3.500 3.500 3 3-2.500L20 12M4 17.500h16M4 21h10"/>',
+  second:'<rect x="2" y="4" width="14" height="10" rx="1.500"/><path d="M6 18h6m-3-4v4"/><rect x="17.500" y="9" width="5" height="11" rx="1.200"/>',
+  beta:'<rect x="6" y="2.500" width="12" height="19" rx="2.500"/><path d="M12 7v7m-3-3 3 3 3-3M10 18.500h4"/>',
+  news:'<path d="M4 5h13v13a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v9a2 2 0 0 1-4 0M7.500 9h6M7.500 12.500h6M7.500 16h3.500"/>',
   offline:'<path d="M3 20h2v-4H3zm5 0h2v-7H8z" fill="currentColor" stroke="none"/><path d="m14 10 6 6m0-6-6 6"/>',
 };
 const phoneGlyph = (key, cls='') =>
@@ -71,17 +80,21 @@ const phoneGlyph = (key, cls='') =>
 
 const gtaBaseGroup = group => '#catalog/gtabase?'+new URLSearchParams({lang:'en',game:'GTA VI',group});
 
+// Screens that an app draws for itself. A later file sets hubScreens[id] = (app, parts) => { ... }, where parts is the
+// rest of the hash after #app/<id>/. renderAppHub() in phone-apps.js calls it in place of the generated hub.
+const hubScreens = {};
+
 const phoneApps = [
   {id:'map',name:'Map',icon:'map',route:'#discover',category:'Explore',palette:['#22c1a9','#0c6478'],page:1,
     description:'The interactive map of Leonida with every tracked location.',keywords:'atlas pins locations leonida vice city navigate world'},
   {id:'vehicles',name:'Vehicles',icon:'vehicles',route:'#app/vehicles',hub:true,category:'Reference',palette:['#ff8a4c','#c2321f'],page:1,
     description:'Cars, bikes, boats and aircraft, plus where the standout ones are parked.',keywords:'cars garage bikes boats planes helicopters standout mod shop pay n spray',
     links:[['Garage','Photographed cars with studies and where to find them','#garage'],['Vehicle catalogue','Reference entries for every recorded vehicle',gtaBaseGroup('Vehicles')]],
-    sets:[['layer','Standout vehicles'],['type','Mod shop','Mod shops'],['type',"Pay 'n' Spray","Pay 'n' Spray"],['type','Car wash','Car washes'],['type','Vehicle rental','Vehicle rentals'],['type','Garage','Garages'],['type','Gas station','Gas stations'],['type','EV charger','EV chargers']]},
+    sets:[['layer','Standout vehicles'],['type','Mod shop','Mod shops'],['type',"Pay 'n' Spray","Pay 'n' Spray"],['type','Car wash','Car washes'],['type','Vehicle rental','Vehicle rentals'],['type','Garage','Garages'],['type','Gas station','Gas stations'],['type','EV charger','EV chargers'],['type','Parking Garage','Parking garages'],['type','Car Dealership','Car dealerships'],['type','Car Meet','Car meets']]},
   {id:'weapons',name:'Weapons',icon:'weapons',route:'#app/weapons',hub:true,category:'Reference',palette:['#8d99a6','#2c3440'],page:1,
     description:'The weapon catalogue, pickups on the map, Ammu-Nation and ranges.',keywords:'guns ammu-nation ammunition pickups shooting range melee rifles pistols',
     links:[['Weapon catalogue','Reference entries for every recorded weapon',gtaBaseGroup('Weapons')]],
-    sets:[['layer','Weapon pickups'],['type','Ammu-Nation','Ammu-Nation stores'],['layer','Shooting ranges']]},
+    sets:[['layer','Weapon pickups'],['type','Ammu-Nation','Ammu-Nation stores'],['layer','Shooting ranges'],['type','Armor Spawn','Body armour']]},
   {id:'cheats',name:'Cheats',icon:'cheats',route:'#cheats',category:'Reference',palette:['#b46bff','#5a1fb8'],page:1,
     description:'Controller cheat codes for PlayStation and Xbox, ready to read off.',keywords:'codes controller inputs playstation xbox ps5 dpad'},
   {id:'eggs',name:'Easter Eggs',icon:'eggs',route:'#app/eggs',hub:true,category:'Explore',palette:['#ffd15c','#e0782a'],page:1,
@@ -89,10 +102,10 @@ const phoneApps = [
     sets:[['layer','Easter eggs']]},
   {id:'secrets',name:'Secrets',icon:'secrets',route:'#app/secrets',hub:true,category:'Explore',palette:['#43d6c2','#1a5f8c'],page:1,
     description:'Treasure, dive sites, meteorites, bottles and other hidden finds.',keywords:'treasure underwater dive meteorite message bottle kenton hidden mystery',
-    sets:[['layer','Treasures'],['layer','Underwater discoveries'],['layer','Meteorites'],['layer','Messages in a bottle'],['layer','Kenton sets']]},
+    sets:[['layer','Treasures'],['layer','Underwater discoveries'],['layer','Meteorites'],['layer','Messages in a bottle'],['layer','Kenton sets'],['type','Shipwreck','Shipwrecks'],['type','Vice City Portal','Vice City portals']]},
   {id:'collectibles',name:'Collectibles',icon:'collectibles',route:'#app/collectibles',hub:true,category:'Explore',palette:['#ff6fa8','#b01f6a'],page:1,
     description:'Every tracked collectible set. Tick them off as you find them.',keywords:'hidden packages cards flamingos magazines murals street art playlists book swaps waink collect checklist 100%',
-    sets:[['layer','Hidden packages'],['layer','Collectible cards'],['layer','Cocaine flamingos'],['layer','Magazines, books and comics'],['layer','WAiNK scans'],['layer','Ahol Street Art'],['layer','1010 murals'],['layer','Unique playlists'],['layer','Book swaps'],['type','Luxury Watch','Luxury watches'],['type','Scoop Container','Scoop containers'],['type','Yellow Loot Box','Yellow loot boxes']]},
+    sets:[['layer','Hidden packages'],['layer','Collectible cards'],['layer','Cocaine flamingos'],['layer','Magazines, books and comics'],['layer','WAiNK scans'],['layer','Ahol Street Art'],['layer','1010 murals'],['layer','Unique playlists'],['layer','Book swaps'],['type','Luxury Watch','Luxury watches'],['type','Scoop Container','Scoop containers'],['type','Yellow Loot Box','Yellow loot boxes'],['type','Doubloon','Doubloons'],['type','Clothing Pickups','Clothing pickups']]},
   {id:'missions',name:'Missions',icon:'missions',route:'#app/missions',hub:true,category:'Story',palette:['#ffb347','#d4502a'],page:1,
     description:'Walkthroughs, the mission catalogue, strangers and random events.',keywords:'story walkthrough chapters strangers freaks random events objectives gold',
     links:[['Mission walkthroughs','Step-by-step guides with spoiler control','#guides'],['Mission catalogue','Reference entries for every recorded mission',gtaBaseGroup('Missions')],['Strangers','Side characters who hand out work',gtaBaseGroup('Strangers')]],
@@ -107,7 +120,7 @@ const phoneApps = [
   {id:'businesses',name:'Businesses',icon:'businesses',route:'#app/businesses',hub:true,category:'Explore',palette:['#f5c542','#b8791a'],page:1,
     description:'Shops, services, food, bars and clubs across the state.',keywords:'shops stores clothes hair tattoo electronics food bars clubs nightclub atm gas',
     links:[['Shop catalogue','Clothes, hairstyles and items with prices where recorded','#catalog']],
-    sets:[['type','Clothes shop','Clothes shops'],['type','Shoe shop','Shoe shops'],['type','Hair salon','Hair salons'],['type','Tattoo parlour','Tattoo parlours'],['type','Electronics','Electronics stores'],['type','Nightclub','Nightclubs'],['type','Bar','Bars'],['type','Food and drink','Restaurants'],['type','Café and takeout','Cafés and takeout'],['type','Street food','Street food'],['type','Convenience store','Convenience stores'],['type','Liquor store','Liquor stores'],['type','ATM','ATMs']]},
+    sets:[['type','Clothes shop','Clothes shops'],['type','Shoe shop','Shoe shops'],['type','Hair salon','Hair salons'],['type','Tattoo parlour','Tattoo parlours'],['type','Electronics','Electronics stores'],['type','Nightclub','Nightclubs'],['type','Bar','Bars'],['type','Food and drink','Restaurants'],['type','Café and takeout','Cafés and takeout'],['type','Street food','Street food'],['type','Convenience store','Convenience stores'],['type','Liquor store','Liquor stores'],['type','ATM','ATMs'],['type','Phone Store','Phone stores']]},
   {id:'activities',name:'Activities',icon:'activities',route:'#app/activities',hub:true,category:'Explore',palette:['#5ee0ff','#1b74c9'],page:1,
     description:'Races, stunts, sports and pastimes with their map positions.',keywords:'races stunt jumps base jump golf gym basketball fishing hunting pool arcade drone meditation',
     sets:[['layer','Races'],['layer','Stunts and stunt jumps'],['layer','Drone time trials'],['layer','BASE jumps and parachuting'],['layer','Under the bridge'],['layer','Knife flights'],['layer','Basketball hoops'],['layer','Video games, pool and mini golf'],['layer','Fishing spots'],['layer','Hunting'],['layer','Meditation spots'],['type','Gym','Gyms'],['type','Golf','Golf courses']]},
@@ -150,10 +163,28 @@ const phoneApps = [
   {id:'friends',name:'Friends',icon:'friends',route:'#friends',category:'Personal',palette:['#ff8f9f','#c22a5a'],page:2,
     description:'Share a progress card with a friend. Optional.',keywords:'share progress card compare social'},
   {id:'online',name:'Online',icon:'online',route:'#online',category:'Story',palette:['#7af0c0','#147a6a'],page:2,flag:'Preview',
-    description:'What is known so far about GTA Online in Leonida.',keywords:'gta online multiplayer preview'},
+    description:'What is confirmed so far about online play and GTA+ in GTA VI.',keywords:'gta online multiplayer preview gta+ membership'},
   {id:'about',name:'About',icon:'about',route:'#about',category:'System',palette:['#ffc9a0','#c2562a'],page:2,
     description:'Who made Leonida Life, sources and credits.',keywords:'credits studio elpablo sources licence'},
+  {id:'progress',name:'100%',icon:'progress',route:'#app/progress',hub:true,screen:true,category:'Personal',palette:['#ffd76a','#d9862b'],page:3,
+    description:'An estimate of your 100% completion, line by line, with links to what is left.',keywords:'completion percent progress checklist targets hundred'},
+  {id:'reminders',name:'Reminders',icon:'reminders',route:'#app/reminders',hub:true,screen:true,category:'Personal',palette:['#ff9f6e','#c2413a'],page:3,
+    description:'Where you stopped: your guide step, your next route stop and sets you have nearly finished.',keywords:'resume pick up next step todo lead today'},
+  {id:'heat',name:'Heat',icon:'heat',route:'#app/heat',hub:true,screen:true,category:'Reference',palette:['#7fb2ff','#3443b8'],page:3,
+    description:'What the police know about you and how to clear it, with the nearest place to do it.',keywords:'wanted level stars police cops escape lose respray disguise'},
+  {id:'contacts',name:'Contacts',icon:'contacts',route:'#app/contacts',hub:true,screen:true,category:'Story',palette:['#8fe3a8','#1f8a5c'],page:3,
+    description:'The people of Leonida as a contact list.',keywords:'cast characters people jason lucia who'},
+  {id:'feed',name:'Feed',icon:'feed',route:'#app/feed',hub:true,screen:true,category:'Media',palette:['#ff9ad5','#b23a8f'],page:3,
+    description:'Photographs of Leonida, one after another, with the ones you can find on the map.',keywords:'photos pictures scroll screenshots places'},
+  {id:'second',name:'Second Screen',icon:'second',route:'#app/second',hub:true,screen:true,category:'Personal',palette:['#b9c2cf','#3d4756'],page:3,
+    description:'One thing in large type for a phone propped beside the TV: a guide step, a route stop or a cheat.',keywords:'big text prop stand tv landscape awake step'},
+  {id:'news',name:'News',icon:'news',route:'#app/news',hub:true,screen:true,category:'Media',palette:['#ffb36b','#c2412f'],page:3,
+    description:'Grand Theft Auto VI news from Rockstar Newswire, newest first, with what is coming up and Leonida Life’s own updates.',keywords:'news newswire announcements updates album score store rockstar latest'},
 ];
+// The Android beta sign-up is for people who do not have the Android app yet, so the app itself never lists it.
+if (location.hostname !== 'appassets.androidplatform.net') phoneApps.push(
+  {id:'beta',name:'Android Beta',icon:'beta',route:'#app/beta',hub:true,screen:true,category:'System',palette:['#a8f08a','#2c8a4a'],page:3,
+    description:'Get Leonida Life on your Android phone from Google Play before everyone else.',keywords:'android beta tester play store download install phone app join'});
 const phoneAppById = new Map(phoneApps.map(app => [app.id, app]));
 
 // Which app owns a view, so the app bar can show the right name and icon.
