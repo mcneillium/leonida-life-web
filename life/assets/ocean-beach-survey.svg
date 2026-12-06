@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 562" role="img" aria-label="Ocean Beach district street reference">
+<defs><pattern id="blocks" width="11" height="11" patternUnits="userSpaceOnUse"><path d="M0 11 11 0" stroke="#443d51" stroke-width="1"/></pattern></defs>
+<rect width="1000" height="562" fill="#343142"/><rect width="1000" height="562" fill="url(#blocks)"/>
+<path d="M0 0H225L209 91 174 134 135 172 128 229 151 273 187 298 209 374 167 414 166 562H0ZM839 0H1000V562H788L800 440 816 322 830 193Z" fill="#20464c"/>
+<path d="M292 119 445 110 440 406 303 405Z" fill="#465547"/>
+<path d="M839 0H803L820 161 809 286 795 390 774 562H789L818 343 830 179Z" fill="#947d67"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g stroke="#ddc4a7" stroke-width="8">
+<path d="M298 0 307 82 298 165 291 294 300 431 309 562M455 0 448 114 448 289 433 409 436 510 416 562M526 0 535 110 540 205 530 292 513 412 509 510 502 562M616 0 612 86 641 129 642 192 633 235 622 314 612 425 597 515 591 562"/>
+<path d="M191 122 296 118 448 113 532 101 608 103 652 102M166 416 241 409 298 410 442 411 515 418 611 426 684 443 751 454"/>
+</g>
+<g stroke="#ad9ca7" stroke-width="4.5">
+<path d="M395 0 396 114M478 0 490 79 490 185 491 248 483 295 468 410M566 0 569 89 591 101 590 180 582 218 571 306 564 418 552 511M721 0 727 62M721 183 719 242 699 332 679 439 645 562M717 229 680 227 673 314 656 438 642 519M804 0 822 185 814 275 791 403 774 562"/>
+<path d="M449 177 490 183 540 202 582 211 636 219 717 226 757 227M451 247 491 248 533 249M447 287 484 294 532 301 573 310 622 317 696 340M510 507 553 513 595 519 669 539M592 177 643 177 718 179 774 178M293 223 257 235 236 259 212 271M196 134 196 200 253 200M346 346 347 397 361 399 361 344Z"/>
+</g></g>
+<g font-family="sans-serif" fill="#fff0d9" font-weight="bold" paint-order="stroke" stroke="#292535" stroke-width="3">
+<text x="350" y="246" text-anchor="middle" font-size="19" letter-spacing="2">OCEAN</text><text x="350" y="268" text-anchor="middle" font-size="19" letter-spacing="2">BEACH</text>
+<text x="147" y="333" font-size="15" transform="rotate(-82 147 333)">BAYSIDE</text>
+<text x="835" y="422" font-size="15" transform="rotate(-81 835 422)">ATLANTIC BEACHFRONT</text></g>
+<path d="m603 232 24 6-10 67-27-8Z" fill="#ed9eaa" fill-opacity=".52" stroke="#ffa8b2" stroke-width="3" stroke-dasharray="6 4"/>
+<rect x="226" y="463" width="204" height="36" rx="5" fill="#211d2b"/><text x="238" y="486" font-family="sans-serif" font-size="15" fill="#ffcc9f">STUDIO DISTRICT SURVEY</text></svg>

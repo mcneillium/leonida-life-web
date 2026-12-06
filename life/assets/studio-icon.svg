@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>Leonida Life by ELPABLO Studios</title>
+<rect width="512" height="512" fill="#111315"/>
+<g transform="translate(83 163) scale(2.9)" fill="#FF712C"><g id="ep" transform="translate(13 1) skewX(-12)">
+      <path d="M1 15 16 0H60L49 13H21V24H46L36 37H21V49H51L40 62H1Z"/>
+      <path fill-rule="evenodd" d="M65 0H98L111 13V32L97 47H72V62H53V21L63 9V32H88L94 26V19L89 14H63Z"/>
+      <path d="M76 53H106L100 60H76Z" fill="#B9BEBA"/>
+    </g></g>
+</svg>

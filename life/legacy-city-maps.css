@@ -1,0 +1,95 @@
+.classic-map-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+.classic-map-card {
+  display: grid;
+  overflow: hidden;
+  min-width: 0;
+  color: var(--ll-bone);
+  background: var(--ll-asphalt);
+  border: 1px solid var(--edge);
+  border-radius: .5rem;
+  text-decoration: none;
+}
+.classic-map-card:hover, .classic-map-card:focus-visible { border-color: var(--ll-tide); }
+.classic-map-card img {
+  width: 100%;
+  height: 12rem;
+  object-fit: contain;
+  background: #171c20;
+  padding: .65rem;
+  box-sizing: border-box;
+}
+.classic-map-card span { display: grid; align-content: center; gap: .3rem; padding: .85rem 1rem; }
+.classic-map-card small { color: var(--ll-muted); font: .8rem/1.4 var(--ll-mono); }
+.classic-map-card strong { font: 700 1.45rem/1.1 var(--ll-display); }
+.classic-map-release { margin-block: 1.6rem; }
+.classic-map-release .classic-map-card { grid-template-columns: minmax(5rem, 9rem) 1fr; max-width: 38rem; }
+.classic-map-release img { height: 6rem; }
+.classic-map-room { min-width: 0; }
+.classic-map-room > header { margin-top: 1rem; }
+.classic-map-description, .classic-map-credit p { max-width: 75ch; line-height: 1.55; }
+legacy-city-viewer { display: block; margin-block: 1rem; min-width: 0; }
+.classic-map-stage {
+  width: 100%;
+  height: clamp(18rem, 58vh, 46rem);
+  box-sizing: border-box;
+  overflow: hidden;
+  position: relative;
+  background: #141a1f;
+  outline: 1px solid var(--edge);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.classic-map-stage:focus-visible { outline: 3px solid var(--ll-tide); outline-offset: 2px; }
+.classic-map-stage:active { cursor: grabbing; }
+.classic-map-sheet { display: grid; place-items: center; }
+.classic-map-sheet img { display: block; max-width: none; max-height: none; pointer-events: none; user-select: none; }
+.classic-map-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .38rem; padding-block: .8rem 0; }
+.classic-map-tools button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: .35rem .7rem;
+  border: 1px solid var(--edge);
+  border-radius: .4rem;
+  background: var(--ll-asphalt);
+  color: var(--ll-bone);
+  font: inherit;
+  cursor: pointer;
+}
+.classic-map-tools button:disabled { opacity: .5; cursor: default; }
+.classic-map-tools output { min-width: 3.2em; text-align: center; font: .9rem var(--ll-mono); }
+.classic-map-tools + p, .classic-map-credit { color: var(--ll-muted); font-size: .88rem; line-height: 1.5; }
+.classic-map-credit summary { width: fit-content; cursor: pointer; padding: .6rem 0; }
+.early-release-nav, .early-sections, .early-switch { display:flex; flex-wrap:wrap; gap:.4rem .7rem; align-items:center; }
+.early-release-nav { margin-block:1rem .7rem; }
+.early-sections { padding-bottom:.9rem; border-bottom:1px solid var(--edge); margin-bottom:1.3rem; }
+.early-release-nav a, .early-sections a, .early-switch a {
+  display:inline-flex; align-items:center; min-height:44px; padding-inline:.65rem;
+  color:var(--ll-tide); text-underline-offset:.2em;
+}
+.early-release-nav a[aria-current], .early-sections a[aria-current], .early-switch a[aria-current] {
+  border-radius:.25rem; background:var(--ll-asphalt); color:var(--ll-bone); font-weight:700;
+}
+.early-person { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:clamp(1rem,3vw,2.5rem); align-items:center; }
+.early-screen { margin:0; max-width:42rem; }
+.early-screen img { display:block; width:100%; height:auto; max-width:640px; max-height:24rem; object-fit:contain; background:#11171b; }
+.early-portrait img { height:clamp(12rem,28vw,20rem); }
+.early-screen figcaption { padding:.5rem 0; color:var(--ll-muted); font:.8rem/1.5 var(--ll-mono); }
+.early-pixels, .early-roster img { image-rendering:pixelated; }
+.early-person h2 { font:700 clamp(2rem,5vw,4rem)/1.05 var(--ll-display); margin:.35rem 0 .85rem; }
+.early-roster { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:.5rem; margin-block:1.5rem; }
+.early-roster a { color:var(--ll-bone); background:var(--ll-asphalt); text-align:center; text-decoration:none; border:1px solid var(--edge); }
+.early-roster a[aria-current],.early-roster a:focus-visible { outline:2px solid var(--ll-tide); }
+.early-roster img { width:100%; height:clamp(4rem,7vw,6.5rem); object-fit:contain; }
+.early-roster span { display:block; padding:.35rem .15rem; line-height:1.2; overflow-wrap:anywhere; }
+.cast-tile.early-cast-tile img { object-fit:contain; image-rendering:pixelated; }
+.early-archive .classic-map-release .classic-map-card { display:flex; flex-direction:column; }
+.early-archive .classic-map-release .classic-map-card img { height:11rem; }
+@media (max-width:650px) {
+  .early-person { grid-template-columns:1fr; }
+  .early-roster { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}

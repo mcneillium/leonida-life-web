@@ -1,0 +1,98 @@
+{
+  "name": "Leonida Life",
+  "short_name": "Leonida Life",
+  "description": "Leonida Life Beta by ELPABLO Studios, an unofficial fan companion for GTA VI. Explore Leonida, track your finds and share progress with friends.",
+  "start_url": "./play.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111315",
+  "theme_color": "#111315",
+  "lang": "en-GB",
+  "icons": [
+    {
+      "src": "life/assets/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "life/assets/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "life/assets/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Map",
+      "short_name": "Map",
+      "description": "Open the Leonida map",
+      "url": "./play.html#discover"
+    },
+    {
+      "name": "Phone home",
+      "short_name": "Home",
+      "description": "Open the in-game phone",
+      "url": "./play.html#phone"
+    },
+    {
+      "name": "Cheat codes",
+      "short_name": "Cheats",
+      "url": "./play.html#cheats"
+    },
+    {
+      "name": "My Session",
+      "short_name": "Session",
+      "url": "./play.html#session"
+    }
+  ],
+  "orientation": "any",
+  "categories": [
+    "games",
+    "entertainment",
+    "utilities"
+  ],
+  "screenshots": [
+    {
+      "src": "showcase/wardrobe.webp",
+      "sizes": "1104x690",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "meowdb bandana 1440"
+    },
+    {
+      "src": "showcase/discover.webp",
+      "sizes": "1104x690",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "open map desktop"
+    },
+    {
+      "src": "showcase/atlas.webp",
+      "sizes": "1104x690",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "desktop atlas"
+    },
+    {
+      "src": "showcase/routes.webp",
+      "sizes": "1104x690",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "desktop route book"
+    },
+    {
+      "src": "showcase/legacy.webp",
+      "sizes": "1104x690",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "legacy desktop"
+    }
+  ]
+}

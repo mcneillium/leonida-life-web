@@ -1,0 +1,16 @@
+:root {
+  color-scheme: dark;
+  --ll-ink:#111315; --ll-asphalt:#1B1E20; --ll-panel:#292E32;
+  --ll-line:#737C80; --ll-bone:#F6F0E3; --ll-muted:#BAC1C1;
+  --ll-signal:#FF712C; --ll-peach:var(--ll-signal); --ll-coral:#ff9dbb; --ll-tide:#7bedda;
+  --ll-success:#b4e49a; --ll-danger:#ffaaa6; --ll-focus:#ffdb81;
+  --ll-display:'Barlow Condensed','Archivo Black',Impact,'Arial Black',sans-serif;
+  --ll-body:Inter,system-ui,sans-serif; --ll-mono:'IBM Plex Mono',Consolas,monospace;
+  --ll-title:clamp(2.6rem,7vw,6rem); --ll-heading:clamp(1.75rem,4vw,3.25rem);
+  --ll-s1:4px; --ll-s2:8px; --ll-s3:12px; --ll-s4:16px; --ll-s6:24px;
+  --ll-s8:32px; --ll-s12:48px; --ll-s16:64px; --ll-touch:44px;
+  --ll-card-radius:10px; --ll-panel-radius:16px;
+  --ll-press:100ms; --ll-panel-time:210ms; --ll-camera:650ms;
+  --ll-ease:cubic-bezier(.2,.75,.2,1);
+}
+@media(prefers-reduced-motion:reduce){:root{--ll-press:0ms;--ll-panel-time:0ms;--ll-camera:0ms}}

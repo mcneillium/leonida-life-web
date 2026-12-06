@@ -1,0 +1,346 @@
+{
+  "mapRevision": "rockstar-print-2026-11-crop1",
+  "source": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+  "delivery": "Local derivative; review before public distribution",
+  "tiles": [
+    {
+      "path": "life/assets/tiles-half/0-0.webp",
+      "sha256": "bb6f6c82579c9f3580e0beb5e460b21672ebcdfbff00b18e0ff932a1b524bd12"
+    },
+    {
+      "path": "life/assets/tiles-half/1-0.webp",
+      "sha256": "1bb181c6e80275d6a72b3f9d09ab08326b9dbe9a7f428bc9277b510ae0424be3"
+    },
+    {
+      "path": "life/assets/tiles-half/2-0.webp",
+      "sha256": "cab86fccbc7e3829700aeb402b1a4efd52460f25b5b2e97e6a419bf234891205"
+    },
+    {
+      "path": "life/assets/tiles-half/3-0.webp",
+      "sha256": "543822c0385ff7edf128f01d8f665afec05bf49cd94393f757d04ca10a5a67d7"
+    },
+    {
+      "path": "life/assets/tiles-half/4-0.webp",
+      "sha256": "85d95e3861b06c4383fddce49bd71e25d7484c4f589106392c0ac5db2da96ddb"
+    },
+    {
+      "path": "life/assets/tiles-half/5-0.webp",
+      "sha256": "1b1fa7a7520599c15fcba6fe35d2ce4ce69419d231ba14301eccf07854510797"
+    },
+    {
+      "path": "life/assets/tiles-half/6-0.webp",
+      "sha256": "e6b53b115e7d92a8f081ba942946323628afa1b001bbce959924e7170a0a438b"
+    },
+    {
+      "path": "life/assets/tiles-half/7-0.webp",
+      "sha256": "54f2a6118c75b01a9fd456c339a6399173b97701e22773425573510aa072fd28"
+    },
+    {
+      "path": "life/assets/tiles-half/0-1.webp",
+      "sha256": "cfd8b2b3b21515408980210d201aee242317606ac63f4feb89f849dc696f2a2f"
+    },
+    {
+      "path": "life/assets/tiles-half/1-1.webp",
+      "sha256": "4b811fda025a4cf8cf901ad9f0bc9e6999a26c9391695515e47cddcfb54b5aed"
+    },
+    {
+      "path": "life/assets/tiles-half/2-1.webp",
+      "sha256": "ef7b2673144cbcd7388b930de414198e176ceeca12c9e71afb229c77cc57250b"
+    },
+    {
+      "path": "life/assets/tiles-half/3-1.webp",
+      "sha256": "6f788b6a7f1491cdfa08cde890cc30a2b234b5a3c6122c5f9a0b29ad55f29e7f"
+    },
+    {
+      "path": "life/assets/tiles-half/4-1.webp",
+      "sha256": "892ec810a37ede058c239b48b12cc58c62721c34b9c5b5ba7fdecd49a818be7e"
+    },
+    {
+      "path": "life/assets/tiles-half/5-1.webp",
+      "sha256": "7781ed4a663e08ba9e46e4401bb2f3becb8392be88c6d23de2bb39aa9503118d"
+    },
+    {
+      "path": "life/assets/tiles-half/6-1.webp",
+      "sha256": "5853ef4ceed121633d296f16bfc98bca2cbe3a2f334de4fe9f5509ea07d8aff2"
+    },
+    {
+      "path": "life/assets/tiles-half/7-1.webp",
+      "sha256": "f7e91d7e68d2bdcad6cb8a68656930df32c3407cd081471b85925348413f4129"
+    },
+    {
+      "path": "life/assets/tiles-half/0-2.webp",
+      "sha256": "b6aa3e5e01a15ef3044b4957196f31fc53ce458d2c43f5c4b4628234d37e59af"
+    },
+    {
+      "path": "life/assets/tiles-half/1-2.webp",
+      "sha256": "91b01c0dd85c8ef737f0ced5f8994f5ef91458fb82c760360defda3d27838ac5"
+    },
+    {
+      "path": "life/assets/tiles-half/2-2.webp",
+      "sha256": "4affe5eaeefb659661584f4adfb38c3cb96e7580c77932dad01f8450d6ac3f79"
+    },
+    {
+      "path": "life/assets/tiles-half/3-2.webp",
+      "sha256": "72934bdf3d3c71835915c6a98d8ce708f230076074d96f0e3007b908830f15e2"
+    },
+    {
+      "path": "life/assets/tiles-half/4-2.webp",
+      "sha256": "a0f370ff0c0478f78d1734640941fea751c595ca157ee19255fdac66d81f1326"
+    },
+    {
+      "path": "life/assets/tiles-half/5-2.webp",
+      "sha256": "4d7072ca8b95fadf2318678f7a81407a7baaef599b744ebe514877284180deea"
+    },
+    {
+      "path": "life/assets/tiles-half/6-2.webp",
+      "sha256": "d635cc2812aa0273bbeffa03e056a465627a567c172597cdd19368e2b179ede5"
+    },
+    {
+      "path": "life/assets/tiles-half/7-2.webp",
+      "sha256": "9fc4de5378d63650c098fed587329ef1804e66d0fdde6f10b06d180105ac8852"
+    },
+    {
+      "path": "life/assets/tiles-half/0-3.webp",
+      "sha256": "e0da72656f6877dee6e46259a6689b9d603d1128e5df8977c6e5bc17179103df"
+    },
+    {
+      "path": "life/assets/tiles-half/1-3.webp",
+      "sha256": "f06fa8367d2656a4a69200c450305dbbab1544a2c865f57ed1b5aec83de8264c"
+    },
+    {
+      "path": "life/assets/tiles-half/2-3.webp",
+      "sha256": "d9e37c96bd8d8097f9aa72ce72aac92eeb2248338f1db13dbed388326cfdbe7a"
+    },
+    {
+      "path": "life/assets/tiles-half/3-3.webp",
+      "sha256": "1e329b65b0132124a6d6b2de043e548a46cd2541526ae8008932f5c159bd0445"
+    },
+    {
+      "path": "life/assets/tiles-half/4-3.webp",
+      "sha256": "dcbc01e8a8f3af6f503ec7418235d53c92525c2195ee3e9d1eac25c5d7ad540a"
+    },
+    {
+      "path": "life/assets/tiles-half/5-3.webp",
+      "sha256": "9ab61e090ef5af7cbbf6e0b1685ed3510c3a4234f65d639103ebf366006da891"
+    },
+    {
+      "path": "life/assets/tiles-half/6-3.webp",
+      "sha256": "84286016ce222a3b3e6eca430758e69688ce925ce94ac56bcc576ed93fc61737"
+    },
+    {
+      "path": "life/assets/tiles-half/7-3.webp",
+      "sha256": "1cff680ef5e0550fdeabe5ab7dcc0c056fa77a9f39110966c36c3b7774ce1578"
+    },
+    {
+      "path": "life/assets/tiles-half/0-4.webp",
+      "sha256": "85b4e72a955b4bc70609da4a0715fd703235f38de5b3ede8c5f9767290eb4a19"
+    },
+    {
+      "path": "life/assets/tiles-half/1-4.webp",
+      "sha256": "634f27204f653cff23af3f126e83fdbc899892059fa5fb01412edd51cc803b4c"
+    },
+    {
+      "path": "life/assets/tiles-half/2-4.webp",
+      "sha256": "13c75cb9985468e82574f30f75bdc067d7cfd7070a5677b9a9caae84dbd43e92"
+    },
+    {
+      "path": "life/assets/tiles-half/3-4.webp",
+      "sha256": "a856e230d58257fbfd6b673a9d172cb5244827ecc3ea92211d43572e3ed04774"
+    },
+    {
+      "path": "life/assets/tiles-half/4-4.webp",
+      "sha256": "0427109f0c60c22771beb18a064b9650abc37e35eca29be21ea878772dd5fdcd"
+    },
+    {
+      "path": "life/assets/tiles-half/5-4.webp",
+      "sha256": "d0e949517a02a2a75b042b0dec20017d099f4debb006d7266fcc901c78559783"
+    },
+    {
+      "path": "life/assets/tiles-half/6-4.webp",
+      "sha256": "3c0021d97a924e11b2ba0ee0e6655862f7fce11e9be4779183f5c62fb287326b"
+    },
+    {
+      "path": "life/assets/tiles-half/7-4.webp",
+      "sha256": "f0cd2123dd0f5fc91082f7f70e4a43e942fa103c2ebea4fbd45cd740f7b3ed95"
+    },
+    {
+      "path": "life/assets/tiles-half/0-5.webp",
+      "sha256": "c08ecd071aac5c9d4e621ab233ff14263463e59ddbe99c64e91f232669bba63d"
+    },
+    {
+      "path": "life/assets/tiles-half/1-5.webp",
+      "sha256": "75e9818ea8b5fe8a72098c4aeb28081f9773280d40799279f73f24b68ea579a3"
+    },
+    {
+      "path": "life/assets/tiles-half/2-5.webp",
+      "sha256": "91a6212e1b72cca5ce228951a8bb5deb184d0d8f1fcc3597e0b2bb6fe19865fd"
+    },
+    {
+      "path": "life/assets/tiles-half/3-5.webp",
+      "sha256": "e95668f0b939b68b72fcb7c108df748d5a8ca4397b05be0463dad6951714bb00"
+    },
+    {
+      "path": "life/assets/tiles-half/4-5.webp",
+      "sha256": "f4bcd494f9384a0b2335c8deefc9424a9339291e485e21796650943b7f6c123e"
+    },
+    {
+      "path": "life/assets/tiles-half/5-5.webp",
+      "sha256": "d5ec2400bca0240d736ec92c4be4f8608aee6da07f04aaa5405b3010a18679fe"
+    },
+    {
+      "path": "life/assets/tiles-half/6-5.webp",
+      "sha256": "dfbe24ff7adcc1046d34924701693d7321e3f00b1d538a64e9d8ff3372d50da9"
+    },
+    {
+      "path": "life/assets/tiles-half/7-5.webp",
+      "sha256": "c8b163304c1d4cd5aaee8c5ed69a889e29170ca77293c0f5649ee5e5ec19e3fa"
+    },
+    {
+      "path": "life/assets/tiles-half/0-6.webp",
+      "sha256": "69ef526e18deaee64ada61e18efb2e3fbf623cb300a8644884dfb048d1c26db9"
+    },
+    {
+      "path": "life/assets/tiles-half/1-6.webp",
+      "sha256": "89e0af296f56655113fcf564f284a34b78373dca1ccd0b836ee7008807a06725"
+    },
+    {
+      "path": "life/assets/tiles-half/2-6.webp",
+      "sha256": "e2c3b126118ca25bf93e9cb07ba13af0be9a40b6f8a75f983170371d1b094877"
+    },
+    {
+      "path": "life/assets/tiles-half/3-6.webp",
+      "sha256": "9ea99f83067d5538f54e181ba9c91e93556d78b07226a2af416e5270f3cfb3a1"
+    },
+    {
+      "path": "life/assets/tiles-half/4-6.webp",
+      "sha256": "a34cd9883e422702b45d5919093ee1ec8d84e577959fc72e0395320bfaf6977a"
+    },
+    {
+      "path": "life/assets/tiles-half/5-6.webp",
+      "sha256": "aa5872693ae22ffee60bb0c24adc732827628512a970af3214ea599e31cd4dea"
+    },
+    {
+      "path": "life/assets/tiles-half/6-6.webp",
+      "sha256": "93caaa1333719a1b1a9dc8006cc7a88df5d703dd59802b5113d92c70dc40e650"
+    },
+    {
+      "path": "life/assets/tiles-half/7-6.webp",
+      "sha256": "6c0476d3e4b7ed0131b96a91aabdeca27c998249364f9ba435b9c15af7dcf804"
+    },
+    {
+      "path": "life/assets/tiles-half/0-7.webp",
+      "sha256": "ee67d883383d137ff0b03f51b39c360118539c457d8ca7fc75c868aa4d68c3c2"
+    },
+    {
+      "path": "life/assets/tiles-half/1-7.webp",
+      "sha256": "ebde0438551613773a36c0956b381b0d0698eb82a55b01e3a4f946466b796bdd"
+    },
+    {
+      "path": "life/assets/tiles-half/2-7.webp",
+      "sha256": "c8223296810d69cbc99d0f3cccfd6abb9950f324588b56a0cbedfabb37c13971"
+    },
+    {
+      "path": "life/assets/tiles-half/3-7.webp",
+      "sha256": "be3275c5c6fc3bb09773af59cf00f55dbb4402392532e4d6fd9dcb05374d3e61"
+    },
+    {
+      "path": "life/assets/tiles-half/4-7.webp",
+      "sha256": "10a75fe0ee09a3ee477444b059552fbafc028fec272a58a0c404f83d839440dc"
+    },
+    {
+      "path": "life/assets/tiles-half/5-7.webp",
+      "sha256": "2b52c6b7be201a590545b4262bf2db2f9d02a74d4ceddbd91f73974ee7500a10"
+    },
+    {
+      "path": "life/assets/tiles-half/6-7.webp",
+      "sha256": "d3852090abd22aa1481dcfffb3d6016e5d0858639b7ed516f83cac11aa0ceed8"
+    },
+    {
+      "path": "life/assets/tiles-half/7-7.webp",
+      "sha256": "230a6c8339d1c51ad5b4e99b4bab004b2df0ea406426ec9706dfaa518f255eb4"
+    },
+    {
+      "path": "life/assets/tiles-half/0-8.webp",
+      "sha256": "0c6d23998a0a3659ad6b7a3509aa2a2217d382f76f60056c42db0609f9348407"
+    },
+    {
+      "path": "life/assets/tiles-half/1-8.webp",
+      "sha256": "5968e9ba4b4fbbbeecd7b1a8eaa45fad3605711815a8e3b754276f8b5e3435e1"
+    },
+    {
+      "path": "life/assets/tiles-half/2-8.webp",
+      "sha256": "67ab8b5f41e0b80fd1f5934b04528cde36cb5f343438c26f18b2287b3d869426"
+    },
+    {
+      "path": "life/assets/tiles-half/3-8.webp",
+      "sha256": "8b770e9b3b09041b0fbcf5288843597599092ca34c61e57dca4418f4187f28e1"
+    },
+    {
+      "path": "life/assets/tiles-half/4-8.webp",
+      "sha256": "aa153360a68265be67ad672ab23ee737effd75ba2540d3c5b580511582b25c00"
+    },
+    {
+      "path": "life/assets/tiles-half/5-8.webp",
+      "sha256": "a05b79c098471fd0329606a26b42d13ea8b3d9bd22b21f48d61e105af1c71ebf"
+    },
+    {
+      "path": "life/assets/tiles-half/6-8.webp",
+      "sha256": "7114712f4c91454c9cf844c30cc16794368b81d92a87423614e962df307002ad"
+    },
+    {
+      "path": "life/assets/tiles-half/7-8.webp",
+      "sha256": "14de4dd9eebece486550f2a27f14d45b8c0e3ab4fdfcc99dbf3a9782c34d5774"
+    },
+    {
+      "path": "life/assets/tiles-half/0-9.webp",
+      "sha256": "c7e72003f453760703a9c7e94d2cd41212ec64be805e2eb1fb54f45fffc00592"
+    },
+    {
+      "path": "life/assets/tiles-half/1-9.webp",
+      "sha256": "e99a70467c4a70d34b3e25b17ff6714bc7725facfb58196d7563d659fadcc764"
+    },
+    {
+      "path": "life/assets/tiles-half/2-9.webp",
+      "sha256": "d23ad1bf9575bd02c35fac465a075595a70cee6ef9e45d6267f26dd7b16235db"
+    },
+    {
+      "path": "life/assets/tiles-half/3-9.webp",
+      "sha256": "8c9d0125357541dd3bff4e799fead373d871885c61ceb412ccd4b4929c6405bc"
+    },
+    {
+      "path": "life/assets/tiles-half/4-9.webp",
+      "sha256": "527fb2db4d601e3fd857db2da7b0832d50a8b693c37a0413dbc3bf6f8f04c2e8"
+    },
+    {
+      "path": "life/assets/tiles-half/5-9.webp",
+      "sha256": "2c3b5c6fb7b56e164aa94fdb8ad50bd7b7c48821402d934db43dd1564947a3b0"
+    },
+    {
+      "path": "life/assets/tiles-half/6-9.webp",
+      "sha256": "3f814091935bd66e73cacfd87f90db4ddab191cfc7ad069a6e88546c16debe1d"
+    },
+    {
+      "path": "life/assets/tiles-half/7-9.webp",
+      "sha256": "1b7ec6a900badde14f8783a29dd07c2cac80b27823fa1b95d01e5bbbbf721e5a"
+    }
+  ],
+  "illustrations": [
+    {
+      "path": "life/assets/ocean-beach-survey.svg",
+      "description": "Studio road, shore and block drawing aligned with the printed map and retail map screenshot.",
+      "author": "ELPABLO Studios",
+      "reference": "https://allthings.how/gta-6-where-to-buy-bikini/",
+      "sha256": "d1b7d03bf2f8c4c895f7974eab1bb501cec236493f7598b1e8f831d59d715237"
+    },
+    {
+      "path": "life/assets/deluge-entrance.svg",
+      "description": "Studio diagram of the glass entrance based on the published storefront observation.",
+      "author": "ELPABLO Studios",
+      "reference": "https://allthings.how/gta-6-where-to-buy-bikini/",
+      "sha256": "64686fd76ea2b13adf3ea3d6a64cd75c1ffe36450970a9f3c90727cc331dac85"
+    }
+  ],
+  "creditsSource": "https://www.rockstargames.com/VI/credits",
+  "mediaCatalogue": "Studio-Kit/reference/catalogue.json",
+  "checked": "2026-11-30"
+}

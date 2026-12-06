@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src &#x27;self&#x27;; script-src &#x27;self&#x27; &#x27;wasm-unsafe-eval&#x27;; worker-src &#x27;self&#x27; blob:; style-src &#x27;self&#x27; &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; https://mcneillium.github.io/leonida-life-media/ data: blob:; media-src &#x27;self&#x27; https://mcneillium.github.io/leonida-life-media/ blob:; connect-src &#x27;self&#x27; https://mcneillium.github.io/leonida-life-media/ blob: https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/ https://*.cdn.hf.co https://leonida-life-friends.paulmartinmcneill.workers.dev; object-src &#x27;none&#x27;; frame-src https://open.spotify.com/embed/playlist/; base-uri &#x27;none&#x27;; form-action &#x27;self&#x27;" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#111315" />
+    <title>Leonida Life · Unofficial GTA VI fan companion | ELPABLO Studios</title>
+    <meta
+      name="description"
+      content="Find clothes and hairstyles for Jason and Lucia, check prices, save purchases at shop pins and follow GTA VI guides in Leonida Life by ELPABLO Studios."
+    />
+    <meta property="og:title" content="Leonida Life · Unofficial GTA VI fan companion" />
+    <meta
+      property="og:description"
+      content="From a $750 Cuban Shirt to its Decor District shop pin. Search the wardrobe, plan routes and keep a checklist for each character."
+    />
+    <meta property="og:image" content="./life/assets/vice-dusk.webp" />
+    <link rel="prefetch" href="./play.html" as="document" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./life/assets/studio-icon.svg" />
+    <link rel="apple-touch-icon" href="./life/assets/app-180.png" />
+    <style>@font-face {
+  font-family: Barlow;
+  src: url(./life/assets/barlow.woff2) format('woff2');
+  font-display: swap;
+  font-weight: 700;
+}
+@font-face {
+  font-family: Inter;
+  src: url(./life/assets/inter.woff2) format('woff2');
+  font-display: swap;
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: Yellowtail;
+  src: url(./life/assets/yellowtail.woff2) format('woff2');
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --ink: #111315;
+  --paper: #F6F0E3;
+  --muted: #BAC1C1;
+  --peach: #FF712C;
+  --aqua: #A5DACF;
+  --pad: clamp(1.15rem, 6vw, 7rem);
+  font:
+    100%/1.55 Inter,
+    system-ui,
+    sans-serif;
+  background: var(--ink);
+  color: var(--paper);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+a {
+  color: inherit;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--aqua);
+  outline-offset: 4px;
+}
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -8rem;
+  z-index: 5;
+  background: var(--ink);
+  padding: 0.8rem;
+}
+.skip:focus {
+  top: 0.6rem;
+}
+.mast,
+footer,
+.section-head,
+.actions,
+.switches {
+  display: flex;
+  align-items: center;
+}
+.mast {
+  padding: 0.75rem var(--pad);
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid #ffffff28;
+}
+.mast a,
+.switches a,
+.actions a,
+.signature {
+  text-decoration: none;
+}
+.mast > a:last-child {
+  padding: 0.6rem 0;
+  font-size: 0.94rem;
+}
+.signature {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font:
+    700 1.2rem/1 Barlow,
+    'Arial Narrow',
+    sans-serif;
+  letter-spacing: 0.04em;
+}
+.signature img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(420px, 55vh, 650px);
+  display: grid;
+  align-content: center;
+  overflow: hidden;
+  background: #3b2947;
+}
+.skyline,
+.hero:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.skyline {
+  object-fit: cover;
+  object-position: center 55%;
+}
+.hero:after {
+  content: '';
+  background:
+    linear-gradient(90deg, rgba(20, 15, 28, 0.93) 0%, rgba(28, 17, 36, 0.77) 33%, rgba(26, 19, 34, 0.1) 79%),
+    linear-gradient(0deg, #1113158a, transparent 36%);
+}
+.hero-inner {
+  padding: 3.5rem var(--pad) 4rem;
+}
+.eyebrow,
+.location {
+  text-transform: uppercase;
+  font-size: 0.79rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+.eyebrow {
+  color: var(--peach);
+  margin: 0 0 0.8rem;
+}
+h1,
+h2,
+h3 {
+  font-family: Barlow, 'Arial Narrow', sans-serif;
+  line-height: 1;
+  letter-spacing: -0.016em;
+  margin: 0;
+}
+h1 {
+  font-size: clamp(5rem, 9vw, 10rem);
+}
+h1 em {
+  display: inline-block;
+  font:
+    400 0.92em/.9 Yellowtail,
+    cursive;
+  color: var(--peach);
+  margin-left: -0.04em;
+}
+.intro {
+  max-width: 35rem;
+  color: #fff2e6;
+  margin: 1.25rem 0;
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+}
+.actions {
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  margin-top: 1.45rem;
+}
+button,
+.actions a {
+  font:
+    650 1rem/1.25 Inter,
+    sans-serif;
+  cursor: pointer;
+}
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0.75rem 1.3rem;
+  border-radius: 0.42rem;
+  border: 1px solid transparent;
+}
+.primary {
+  background: var(--peach);
+  color: #111315;
+}
+.secondary {
+  background: #231b29dd;
+  border-color: #ffefdc85;
+  color: var(--paper);
+}
+.primary:hover,
+.secondary:hover {
+  filter: brightness(1.13);
+}
+.location {
+  position: absolute;
+  right: var(--pad);
+  bottom: 1.25rem;
+  margin: 0;
+  text-shadow: 0 1px 4px #16101d;
+}
+.location span {
+  color: var(--peach);
+  margin: 0 0.35em;
+}
+.inside {
+  padding: clamp(2rem, 4vw, 4.5rem) var(--pad);
+}
+.section-head {
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+h2 {
+  font-size: clamp(2.5rem, 4.1vw, 4rem);
+}
+.switches {
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+.switches a {
+  padding: 0.65rem 0.95rem;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+}
+.switches a[aria-current='true'] {
+  border-color: var(--aqua);
+  color: var(--aqua);
+}
+.exhibit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(240px, 0.8fr);
+  align-items: center;
+  gap: clamp(1.25rem, 4vw, 5rem);
+  margin-bottom: 1.5rem;
+}
+.preview {
+  display: block;
+  border: 1px solid #51585C;
+  border-radius: 0.6rem;
+  overflow: hidden;
+  background: #292E32;
+}
+.preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.story {
+  max-width: 32rem;
+}
+.story h3 {
+  font-size: clamp(2.1rem, 4.1vw, 3.7rem);
+}
+.story > p:not(.eyebrow),
+footer p,
+dialog p {
+  color: var(--muted);
+}
+.text-link,
+footer a {
+  color: var(--aqua);
+  text-underline-offset: 0.24em;
+  display: inline-block;
+  padding: 0.55rem 0;
+}
+footer {
+  padding: 1.2rem var(--pad);
+  border-top: 1px solid #443a46;
+  justify-content: space-between;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+footer > div {
+  display: flex;
+  gap: 1rem;
+}
+footer strong {
+  color: var(--paper);
+}
+dialog {
+  max-width: min(29rem, 92vw);
+  border-radius: 0.7rem;
+  background: #1B1E20;
+  color: var(--paper);
+  padding: 1.6rem;
+  border: 1px solid #766777;
+}
+dialog::backdrop {
+  background: #110d18c9;
+}
+dialog h2 {
+  font-size: 2rem;
+  margin-top: 0.6rem;
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 700px) {
+  .hero {
+    min-height: 440px;
+    align-content: end;
+  }
+  .skyline {
+    object-position: 65% center;
+  }
+  .hero:after {
+    background: linear-gradient(0deg, #111315 0%, #1d1424d6 43%, #271d2e25 96%);
+  }
+  .hero-inner {
+    padding: 6rem var(--pad) 2.4rem;
+  }
+  .location {
+    display: none;
+  }
+  .exhibit {
+    grid-template-columns: 1fr;
+  }
+  .section-head {
+    align-items: start;
+    gap: 0.45rem;
+  }
+  .switches {
+    width: 100%;
+  }
+  .switches a {
+    padding: 0.65rem 0.7rem;
+  }
+  .inside {
+    padding-top: 1.6rem;
+  }
+}
+@media (max-width: 370px) {
+  h1 {
+    font-size: 4.3rem;
+  }
+  .mast {
+    gap: 0.4rem;
+  }
+  .signature {
+    font-size: 1rem;
+  }
+}
+</style>
+    <script defer src="./showcase/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#project">Skip to project</a>
+    <header class="mast">
+      <a class="signature" href="./" aria-label="ELPABLO Studios project home"
+        ><img src="life/assets/studio-signature.svg" width="178" height="30" alt="" /></a
+      ><a href="#inside">Inside the app</a>
+    </header>
+    <main id="project">
+      <section class="hero" aria-labelledby="name">
+        <picture
+          ><source media="(max-width: 650px)" srcset="life/assets/vice-dusk-small.webp" />
+          <img
+            class="skyline"
+            src="life/assets/vice-dusk.webp"
+            alt="Vice City’s illuminated waterfront at dusk"
+            fetchpriority="high"
+        /></picture>
+        <div class="hero-inner">
+          <p class="eyebrow">Unofficial GTA VI fan companion · Beta</p>
+          <h1 id="name">Leonida <em>Life</em></h1>
+          <p class="intro">
+            A full-screen map of Leonida with an in-game phone beside it. Track collectibles, look up vehicles, weapons and cheats, and plan routes. An unofficial fan companion.
+          </p>
+          <div class="actions">
+            <a class="primary" href="./play.html">Open web app</a
+            ><button class="secondary" id="install" type="button">Install app</button>
+            <a class="secondary" href="./play.html#online">GTA Online preview</a>
+          </div>
+        </div>
+        <p class="location">Vice City <span>/</span> Dusk</p>
+      </section>
+      <section id="inside" class="inside" aria-labelledby="inside-title">
+        <div class="section-head">
+          <h2 id="inside-title">Inside the app</h2>
+          <nav aria-label="Project previews" class="switches">
+            <a href="#wardrobe" aria-current="true">Wardrobe</a><a href="#discover">Map</a><a href="#atlas">Atlas</a><a href="#routes">Route book</a
+            ><a href="#legacy">GTA legacy</a>
+          </nav>
+        </div>
+        <article class="exhibit" id="wardrobe">
+          <a class="preview" href="./play.html#catalog/style/meow-4b1bd4c3323cac6c" aria-label="Open the Marcus Blake Bandana in Abstract Pattern">
+            <img loading="lazy" width="1104" height="690" src="showcase/wardrobe.webp" alt="Jason wearing the Abstract Pattern bandana, alongside its $175 shop price and collection checkbox">
+          </a>
+          <div class="story">
+            <p class="eyebrow">Clothes &amp; hairstyles</p>
+            <h3>Find Jason’s Marcus Blake Bandana</h3>
+            <p>See Jason wearing Abstract Pattern, check the $175 Ultimate Edition offer at Stock 305 and open the shop on the map. Tick the bandana off when you pick it up.</p>
+            <p>Browse <a href="./play.html#catalog/group/Clothes">clothing by colourway</a> and <a href="./play.html#catalog/group/Hairstyles">hairstyles by character and salon</a>. For cars, landmarks and wildlife, <a href="./play.html#catalog/photos">browse the picture catalog</a>.</p>
+            <a class="text-link" href="./play.html#catalog/style/meow-4b1bd4c3323cac6c">Find the bandana</a>
+          </div>
+        </article>
+        <article class="exhibit" id="discover">
+          <a class="preview" href="./play.html#discover" aria-label="Explore the discovery map"><img
+            width="1104" height="690" src="showcase/discover.webp"
+            alt="The Leonida map filling the window, with Ocean View Hotel selected in the side panel and the in-game phone docked on the right" /></a>
+          <div class="story">
+            <p class="eyebrow">Map and phone</p>
+            <h3>The whole window is the map</h3>
+            <p>Pinch, drag and double-tap across 6,857 community map records. Search and filters float over the map, details slide up in a sheet you can flick away, and one tap hides everything but the map. The in-game phone opens Vehicles, Weapons, Cheats, Collectibles and the rest; on a handset the phone is the whole screen. Save your stops as an itinerary, <a href="./play.html#garage">track the vehicles you scan</a>, or <a href="./play.html#database">browse vehicle ratings and wildlife photos</a>.</p>
+            <p>Switch between Atlas, Daylight, After dark, Streets and the community road map. The map remembers where you left it when you open another app.</p>
+            <a class="text-link" href="./play.html#discover">Open the map</a>
+          </div>
+        </article>
+        <article class="exhibit" id="atlas">
+          <a class="preview" href="./play.html#atlas" aria-label="Open the atlas"
+            ><img
+              width="1104"
+              height="690"
+              src="showcase/atlas.webp"
+              alt="Leonida Keys atlas with Key Lento selected on the map"
+          /></a>
+          <div class="story">
+            <p class="eyebrow">Leonida Keys</p>
+            <h3>Find Key Lento</h3>
+            <p>
+              Pick the Keys postcard and zoom into Key Lento. Open the guide, tick a step and return to the
+              same spot on the map.
+            </p>
+            <a class="text-link" href="./play.html#welcome">Choose a postcard</a>
+          </div>
+        </article>
+        <article class="exhibit" id="routes">
+          <a class="preview" href="./play.html#routes" aria-label="Open the route book"
+            ><img
+              loading="lazy"
+              width="1104"
+              height="690"
+              src="showcase/routes.webp"
+              alt="Route book showing the Keys to Ocean Beach itinerary with its postcard and three ordered stops"
+          /></a>
+          <div class="story">
+            <p class="eyebrow">Route book</p>
+            <h3>Save the Keys to Ocean Beach route</h3>
+            <p>
+              Put your stops in order and download the map for the trip. Send the route postcard to a friend and they can open the same stops on their phone.
+            </p>
+            <a class="text-link" href="./play.html#routes">Plan a route</a>
+          </div>
+        </article>
+        <article class="exhibit" id="legacy">
+          <a class="preview" href="./play.html#legacy" aria-label="Open the GTA legacy"
+            ><img
+              loading="lazy"
+              width="1104"
+              height="690"
+              src="showcase/legacy.webp"
+              alt="The GTA legacy exhibit open at Vice City, 2002, with its cover art and illustrated skyline"
+          /></a>
+          <div class="story">
+            <p class="eyebrow">Series archive</p>
+            <h3>Revisit Vice City</h3>
+            <p>
+              See how Vice City has changed across the series. Stamp your passport at each stop or ask Dispatch about a game. Its optional AI model downloads about 105 MB on first use.
+            </p>
+            <a class="text-link" href="./play.html#legacy">Explore the GTA legacy</a>
+          </div>
+        </article>
+      </section>
+    </main>
+    <footer>
+      <p>
+        <img src="./life/assets/studio-mark.svg" alt="" width="45" height="25"> Created by <strong>ELPABLO Studios</strong><br />Independent fan project. Grand Theft Auto and
+        game imagery belong to their respective owners.
+      </p>
+      <div><a href="./play.html#catalog/photos">Picture catalog</a><a href="./play.html#catalog/assets">Media archive</a><a href="./play.html#hd">HD gallery</a><a href="./play.html#credits">Credits</a><a href="./life/privacy.html">Privacy</a></div>
+    </footer>
+    <dialog id="install-help" aria-labelledby="install-title">
+      <div>
+        <img width="60" height="60" src="life/assets/app-192.png" alt="" />
+        <h2 id="install-title">Install Leonida Life</h2>
+        <p id="install-steps"></p>
+        <p>Invited Android testers can <a href="https://play.google.com/apps/internaltest/4701231323260526954">join the Google Play beta</a> with their approved Google Account.</p>
+        <p id="offline-note">
+          Your installed app opens directly into the companion. Use the Route book to download the regions you
+          want offline.
+        </p>
+        <div class="actions">
+          <button class="primary" id="native-install" hidden>Install app</button>
+          <form method="dialog"><button class="secondary">Close</button></form>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>

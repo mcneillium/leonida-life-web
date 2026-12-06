@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 474 79"><title>ELPABLO Studios</title>
+<g id="signature">
+      <g fill="#FF712C" transform="translate(0 5) scale(1.03)"><g id="ep" transform="translate(13 1) skewX(-12)">
+      <path d="M1 15 16 0H60L49 13H21V24H46L36 37H21V49H51L40 62H1Z"/>
+      <path fill-rule="evenodd" d="M65 0H98L111 13V32L97 47H72V62H53V21L63 9V32H88L94 26V19L89 14H63Z"/>
+      <path d="M76 53H106L100 60H76Z" fill="#B9BEBA"/>
+    </g></g>
+      <g transform="translate(149)" fill="#F6F0E3"><g id="lettering" fill-rule="evenodd" transform="translate(8 0) skewX(-8)">
+      <path aria-label="E" transform="translate(0)" d="M0 0H38L35 10H12V20H32V30H12V41H39L36 52H0Z"/>
+      <path aria-label="L" transform="translate(44)" d="M0 0H12V41H35L32 52H0Z"/>
+      <path aria-label="P" transform="translate(85)" d="M0 0H28Q40 0 40 12V22Q40 34 27 34H12V52H0ZM12 10V24H24Q28 24 28 20V14Q28 10 24 10Z"/>
+      <path aria-label="A" transform="translate(131)" d="M0 52 10 5Q11 0 17 0H35L46 52H33L31 41H15L13 52ZM17 31H29L23 8Z"/>
+      <path aria-label="B" transform="translate(182)" d="M0 0H29Q40 0 40 12V16Q40 23 35 25Q42 27 42 35V40Q42 52 29 52H0ZM12 10V21H24Q28 21 28 17V14Q28 10 24 10ZM12 31V42H25Q30 42 30 38V35Q30 31 25 31Z"/>
+      <path aria-label="L" transform="translate(230)" d="M0 0H12V41H35L32 52H0Z"/>
+      <path aria-label="O" transform="translate(271)" d="M12 0H31Q43 0 43 12V40Q43 52 31 52H12Q0 52 0 40V12Q0 0 12 0ZM16 11Q12 11 12 15V37Q12 41 16 41H27Q31 41 31 37V15Q31 11 27 11Z"/>
+    </g></g>
+      <g transform="translate(152 65)" color="#F6F0E3"><g id="studios" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="square" stroke-linejoin="bevel">
+      <path d="M10 1H2L1 2V5L2 6H9L10 7V10L9 11H1 M18 1H28 M23 1V11 M36 1V9L38 11H43L45 9V1 M54 1H60L63 4V8L60 11H54Z M72 1H78 M75 1V11 M72 11H78 M88 1H94L96 3V9L94 11H88L86 9V3Z M114 1H106L105 2V5L106 6H113L114 7V10L113 11H105"/>
+    </g></g>
+    </g>
+</svg>

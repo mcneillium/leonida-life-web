@@ -1,0 +1,167 @@
+// Hub screens for registry apps (#app/<id>) and the Settings app (#settings).
+// Hubs are generated from the registry: links open existing sections, and sets are
+// collections of real map pins with found tracking. Nothing here invents data.
+const hubWorldCentre = () => ({x:discoveryWorld.x + discoveryWorld.w / 2, y:discoveryWorld.y + discoveryWorld.h / 2});
+function hubSetRows([kind, value]) {
+  const rows = discoveryRecords().rows;
+  return kind === 'layer' ? rows.filter(row => discoveryLayer(row) === value) : rows.filter(row => row.type === value);
+}
+function hubSetMapHash([kind, value]) {
+  if (kind === 'type') return '#discover/search/'+encodeURIComponent(value);
+  const {x, y} = hubWorldCentre();
+  return '#discover/view/'+new URLSearchParams({x:String(x), y:String(y), z:'1', layer:value});
+}
+function hubSets(app) {
+  const found = new Set(state.discoveryFound || []);
+  return (app.sets || []).map((set, index) => {
+    const rows = hubSetRows(set);
+    return {index, set, label:set[2] || set[1], rows, found:rows.filter(row => found.has(row.id)).length};
+  }).filter(entry => entry.rows.length);
+}
+const hubMeter = (found, total) => '<span class="phone-meter" role="img" aria-label="'+found+' of '+total+' found"><i style="width:'+(total ? Math.max(found ? 2 : 0, found / total * 100) : 0).toFixed(1)+'%"></i></span>';
+const hubLibraryCount = hash => {
+  if (!hash.startsWith('#catalog/gtabase?') || typeof gtaBaseRows === 'undefined') return '';
+  const group = new URLSearchParams(hash.split('?')[1]).get('group');
+  const rows = gtaBaseRows.filter(row => row[2] === 'en' && row[3] === 'GTA VI' && row[4] === group);
+  const visible = rows.filter(gtaBaseVisible).length;
+  return !rows.length ? '' : visible < rows.length ? (visible ? visible.toLocaleString('en-GB')+' of '+rows.length.toLocaleString('en-GB')+' · rest hidden by spoiler setting' : rows.length.toLocaleString('en-GB')+' hidden by spoiler setting') : visible.toLocaleString('en-GB')+' entries';
+};
+let hubListState = {key:'', query:'', district:'', limit:60, hideFound:false};
+
+function renderAppHub() {
+  const [, id, setIndex] = location.hash.slice(1).split('/');
+  const app = phoneAppById.get(id);
+  if (!app || !app.hub) { navigate(phoneDesktop() ? '#discover' : '#phone', true); return; }
+  const sets = hubSets(app);
+  const picked = setIndex !== undefined ? sets.find(entry => String(entry.index) === setIndex) : null;
+  if (picked) return renderHubList(app, picked);
+  const total = sets.reduce((sum, entry) => sum + entry.rows.length, 0), found = sets.reduce((sum, entry) => sum + entry.found, 0);
+  main.innerHTML = '<article class="hub" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'">' +
+    '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p><h1>'+esc(app.name)+'</h1><p>'+esc(app.description)+'</p></div>' +
+    (total ? '<div class="hub-progress"><strong>'+found.toLocaleString('en-GB')+'<small> / '+total.toLocaleString('en-GB')+'</small></strong><span>found on this playthrough</span>'+hubMeter(found, total)+'</div>' : '') + '</header>' +
+    (app.links?.length ? '<section class="hub-links" aria-label="Sections">'+app.links.map(([title, note, hash]) =>
+      '<a class="hub-link" href="'+esc(hash)+'"><span><strong>'+esc(title)+'</strong><small>'+esc(note)+'</small>'+(hubLibraryCount(hash) ? '<em>'+esc(hubLibraryCount(hash))+'</em>' : '')+'</span>'+phoneGlyph('chevron')+'</a>').join('')+'</section>' : '') +
+    (sets.length ? '<section class="hub-sets" aria-labelledby="hub-sets-title"><h2 id="hub-sets-title">On the map</h2><ul>'+sets.map(entry =>
+      '<li><a class="hub-set" href="#app/'+app.id+'/'+entry.index+'"><span class="hub-set-name"><strong>'+esc(entry.label)+'</strong><small>'+entry.found+' of '+entry.rows.length.toLocaleString('en-GB')+' found</small>'+hubMeter(entry.found, entry.rows.length)+'</span></a>' +
+      '<a class="hub-map" href="'+esc(hubSetMapHash(entry.set))+'" aria-label="Show '+esc(entry.label)+' on the map">'+phoneGlyph('pin')+'<span>Map</span></a></li>').join('')+'</ul>' +
+      '<p class="hub-note">Positions are community-reported and credited in the map. Check individual reports in game.</p></section>' : '') +
+    (!sets.length && !app.links?.length ? '<p class="hub-note">Nothing is recorded for this app in the current edition.</p>' : '') + '</article>';
+}
+function renderHubList(app, entry) {
+  const key = app.id+'/'+entry.index;
+  if (hubListState.key !== key) hubListState = {key, query:'', district:'', limit:60, hideFound:false};
+  const districts = [...new Set(entry.rows.map(row => row.district).filter(Boolean))].sort();
+  main.innerHTML = '<article class="hub hub-list" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'">' +
+    '<header class="hub-list-head"><a class="hub-up" href="#app/'+app.id+'">'+phoneGlyph('back')+esc(app.name)+'</a><h1>'+esc(entry.label)+'</h1>' +
+    '<div class="hub-list-progress"></div>' +
+    '<div class="hub-list-tools"><label class="hub-search">'+phoneGlyph('search')+'<input type="search" maxlength="80" placeholder="Filter this list…" aria-label="Filter '+esc(entry.label)+'" value="'+esc(hubListState.query)+'"></label>' +
+    (districts.length > 1 ? '<select aria-label="District"><option value="">All districts</option>'+districts.map(d => '<option'+(d === hubListState.district ? ' selected' : '')+'>'+esc(d)+'</option>').join('')+'</select>' : '') +
+    '<label class="hub-toggle"><input type="checkbox"'+(hubListState.hideFound ? ' checked' : '')+'> Hide found</label>' +
+    '<a class="button hub-show" href="'+esc(hubSetMapHash(entry.set))+'">'+phoneGlyph('pin')+'Show all on map</a></div></header>' +
+    '<ol class="hub-rows"></ol><p class="hub-note">Positions are community-reported. Check individual reports in game.</p></article>';
+  const list = main.querySelector('.hub-rows'), progress = main.querySelector('.hub-list-progress');
+  const draw = () => {
+    const found = new Set(state.discoveryFound || []), query = normalise(hubListState.query);
+    const rows = entry.rows.filter(row => (!query || row.query.includes(query)) && (!hubListState.district || row.district === hubListState.district) && (!hubListState.hideFound || !found.has(row.id)));
+    const done = entry.rows.filter(row => found.has(row.id)).length;
+    progress.innerHTML = '<strong>'+done+' of '+entry.rows.length.toLocaleString('en-GB')+' found</strong>'+hubMeter(done, entry.rows.length);
+    list.innerHTML = rows.slice(0, hubListState.limit).map(row =>
+      '<li'+(found.has(row.id) ? ' class="is-found"' : '')+'><label class="hub-check"><input type="checkbox" data-hub-found="'+esc(row.id)+'"'+(found.has(row.id) ? ' checked' : '')+' aria-label="Found: '+esc(row.name)+'"><span aria-hidden="true">'+phoneGlyph('check')+'</span></label>' +
+      '<a class="hub-row" href="'+discoveryPinHref(row.id)+'"><strong>'+esc(row.name)+'</strong><small>'+esc([row.type !== entry.label ? row.type : '', discoveryArea(row)].filter(Boolean).join(' · ') || 'Leonida')+'</small></a>' +
+      '<a class="hub-map" href="'+discoveryPinHref(row.id)+'" aria-label="Show '+esc(row.name)+' on the map">'+phoneGlyph('pin')+'</a></li>').join('') +
+      (rows.length > hubListState.limit ? '<li class="hub-more"><button type="button" class="button" data-hub-more>Show more ('+(rows.length - hubListState.limit).toLocaleString('en-GB')+' left)</button></li>' : '') +
+      (rows.length ? '' : '<li class="hub-empty">No matches in this list.</li>');
+  };
+  draw();
+  main.querySelector('.hub-search input').addEventListener('input', event => { hubListState.query = event.target.value; hubListState.limit = 60; draw(); });
+  main.querySelector('.hub-list-tools select')?.addEventListener('change', event => { hubListState.district = event.target.value; hubListState.limit = 60; draw(); });
+  main.querySelector('.hub-toggle input').addEventListener('change', event => { hubListState.hideFound = event.target.checked; draw(); });
+  list.addEventListener('click', event => {
+    if (event.target.closest('[data-hub-more]')) { hubListState.limit += 60; draw(); }
+  });
+  list.addEventListener('change', event => {
+    const id = event.target.dataset.hubFound;
+    if (!id) return;
+    const previous = state.discoveryFound, next = new Set(previous);
+    if (event.target.checked) next.add(id); else next.delete(id);
+    state.discoveryFound = [...next];
+    if (!save()) { state.discoveryFound = previous; notifyUser('Could not save this on this device.'); }
+    else phoneTap(12);
+    const focus = id;
+    draw();
+    list.querySelector('[data-hub-found="'+CSS.escape(focus)+'"]')?.focus({preventScroll:true});
+  });
+}
+
+// Settings. Device preferences live in shellPrefs; playthrough settings keep their existing dialogs.
+function renderSettings() {
+  const prefs = shellPrefs(), dock = phoneDock();
+  const row = (title, note, control) => '<div class="set-row"><span><strong>'+title+'</strong>'+(note ? '<small>'+note+'</small>' : '')+'</span>'+control+'</div>';
+  const toggle = (key, on, label) => '<label class="set-switch"><input type="checkbox" role="switch" data-shell-pref="'+key+'"'+(on ? ' checked' : '')+' aria-label="'+label+'"><i aria-hidden="true"></i></label>';
+  const open = (label, attrs) => '<button type="button" class="button ghost" '+attrs+'>'+label+'</button>';
+  const profile = typeof activeProfile === 'function' ? activeProfile()?.name || '' : '';
+  main.innerHTML = '<article class="hub settings" style="--a:#9aa5b1;--b:#454e5a"><header class="hub-hero"><span class="hub-icon">'+phoneGlyph('settings')+'</span><div><p class="hub-brow">System</p><h1>Settings</h1><p>Everything here is saved on this device. No account is needed.</p></div></header>' +
+    '<section class="set-group" aria-labelledby="set-opening"><h2 id="set-opening">Opening and music</h2>' +
+    row('Play the opening on launch', 'The character and location sequence shown when the app starts.', toggle('intro', prefs.intro, 'Play the opening on launch')) +
+    row('Opening music', 'An original score generated on your device. Starts with the opening where the browser allows it.', toggle('music', prefs.music, 'Opening music')) +
+    row('Music volume', '', '<input type="range" min="0" max="1" step="0.05" value="'+prefs.musicVolume+'" data-shell-range="musicVolume" aria-label="Opening music volume">') +
+    row('Replay the opening', '', open('Play now', 'data-action="studio-replay"')) +
+    row('Interface sounds and radio', 'Volume for taps, cues and station previews.', open('Sound settings', 'data-preferences="sound"')) + '</section>' +
+    '<section class="set-group" aria-labelledby="set-phone"><h2 id="set-phone">Phone</h2>' +
+    '<div class="set-row set-stack"><span><strong>Wallpaper</strong></span><div class="set-walls" role="radiogroup" aria-label="Wallpaper">'+phoneWallpapers.map(([id, name]) =>
+      '<button type="button" role="radio" aria-checked="'+(phoneWallpaper() === id)+'" data-wallpaper="'+id+'" data-shell-wall="'+id+'"><i aria-hidden="true"></i><span>'+esc(name)+'</span></button>').join('')+'</div></div>' +
+    '<div class="set-row set-stack"><span><strong>Dock</strong><small>Choose up to four apps to keep at the bottom of the home screen.</small></span><div class="set-dock">'+phoneApps.map(app =>
+      '<label><input type="checkbox" data-shell-dock="'+app.id+'"'+(dock.includes(app.id) ? ' checked' : '')+'><span>'+esc(app.name)+'</span></label>').join('')+'</div></div>' +
+    ('vibrate' in navigator ? row('Haptic feedback', 'A short vibration on taps, where the device supports it.', toggle('haptics', prefs.haptics, 'Haptic feedback')) : '') +
+    ('wakeLock' in navigator ? row('Keep the screen awake', 'Handy while the phone sits beside your controller.', toggle('wake', prefs.wake, 'Keep the screen awake')) : '') +
+    row('Colour scheme', '', open('Choose', 'data-preferences="palette"')) + '</section>' +
+    '<section class="set-group" aria-labelledby="set-game"><h2 id="set-game">Game</h2>' +
+    row('Spoilers', 'Choose how far into the story the app may show.', open('Spoiler settings', 'data-preferences="spoilers"')) +
+    row('Voice studio', 'Optional narration for guides.', open('Open', 'data-preferences="narration"')) +
+    row('Pause menu', 'The full menu of every section.', open('Open', 'data-action="menu"')) + '</section>' +
+    '<section class="set-group" aria-labelledby="set-profile"><h2 id="set-profile">Profiles and sharing</h2>' +
+    row(profile ? 'Playthrough: '+esc(profile) : 'Playing as a guest', 'No sign-in needed. Progress is stored on this device. Profiles are optional and let several players share one device.', '<a class="button ghost" href="#profiles">Manage profiles</a>') +
+    row('Friends', 'Share a progress card with a friend. Optional.', '<a class="button ghost" href="#friends">Open</a>') +
+    row('Back up or move progress', 'Export or import this playthrough as a file.', '<a class="button ghost" href="#session">My Session</a>') + '</section>' +
+    '<section class="set-group" aria-labelledby="set-app"><h2 id="set-app">App</h2>' +
+    row('Install Leonida Life', 'Add it to your home screen and use saved content offline.', open('Install', 'data-preferences="install"')) +
+    row('Share Leonida Life', '', open('Share', 'data-shell-share')) +
+    row('Privacy', '', '<a class="button ghost" href="life/privacy.html">Read</a>') +
+    row('About and credits', '', '<a class="button ghost" href="#about">Open</a>') +
+    row('Version', 'Leonida Life '+leonidaVersion+'. Saved data from earlier versions carries over.', '') +
+    '<p class="hub-note">Leonida Life is an unofficial fan companion by ELPABLOAWAKENS STUDIOS. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive. Grand Theft Auto and related marks belong to their owners.</p></section></article>';
+  const page = main.querySelector('.settings');
+  page.addEventListener('change', event => {
+    const target = event.target;
+    if (target.dataset.shellPref) {
+      setShellPref(target.dataset.shellPref, target.checked);
+      if (target.dataset.shellPref === 'music' && !target.checked) leonidaScore.stop(.3);
+    } else if (target.dataset.shellDock) {
+      const picked = [...page.querySelectorAll('[data-shell-dock]:checked')].map(box => box.dataset.shellDock);
+      if (picked.length > 4) { target.checked = false; notifyUser('The dock holds four apps. Remove one first.'); return; }
+      if (!picked.length) { target.checked = true; notifyUser('Keep at least one app in the dock.'); return; }
+      setShellPref('dock', picked);
+    }
+  });
+  page.addEventListener('input', event => {
+    if (event.target.dataset.shellRange !== 'musicVolume') return;
+    const volume = Number(event.target.value);
+    setShellPref('musicVolume', volume);
+    leonidaScore.setVolume(volume);
+  });
+  page.addEventListener('click', async event => {
+    const wall = event.target.closest('[data-shell-wall]');
+    if (wall) {
+      setShellPref('wallpaper', wall.dataset.shellWall);
+      for (const button of page.querySelectorAll('[data-shell-wall]')) button.setAttribute('aria-checked', String(button === wall));
+      return;
+    }
+    if (!event.target.closest('[data-shell-share]')) return;
+    // The packaged Android app and the local server have private addresses: share the public site instead.
+    const url = discoveryShareURL('');
+    try {
+      if (navigator.share) await navigator.share({title:'Leonida Life', text:'An unofficial GTA VI companion with an interactive map of Leonida.', url});
+      else { await navigator.clipboard.writeText(url); notifyUser('Link copied.'); }
+    } catch (error) { if (error?.name !== 'AbortError') notifyUser('Sharing is not available here.'); }
+  });
+}

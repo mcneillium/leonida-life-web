@@ -1,0 +1,110 @@
+const mobileNavigation = matchMedia('(max-width: 820px), (pointer: coarse) and (max-width: 1024px) and (max-height: 540px)');
+// Give Android Back one history entry for the open panel. Following a destination
+// consumes that entry in navigate(), so Back then returns to the original page.
+let drawerOrigin='';
+// The menu drawer and Search each get a history entry, so the system Back button closes them
+// instead of changing the page underneath.
+function rememberDrawer(kind='menu') {
+  drawerOrigin=location.href;
+  if (!history.state?.studioDrawer) history.pushState({...history.state,studioDrawer:true,drawerKind:kind},'',location.href);
+}
+window.addEventListener('popstate',event=>{
+  if (event.state?.studioDrawer && mobileNavigation.matches) {
+    event.stopImmediatePropagation();
+    openUtility(event.state.drawerKind==='search'?'search':'menu');
+  } else if (drawerOrigin && drawerOrigin===location.href) {
+    event.stopImmediatePropagation();
+    if (utilityDialog.open && utilityKind==='menu' && utilityDialog.dataset.pauseGroup) {
+      rememberDrawer();
+      utilityDialog.querySelector('[data-pause-back]').click();
+      return;
+    }
+    drawerOrigin='';
+    if (utilityDialog.open) utilityDialog.close();
+  } else drawerOrigin='';
+},true);
+utilityDialog.addEventListener('close',()=>{
+  if (utilityDialog.open) return;
+  if (history.state?.studioDrawer && drawerOrigin===location.href) history.back();
+  else drawerOrigin='';
+});
+function restoreMobileDrawer() {
+  if (history.state?.studioDrawer) {
+    drawerOrigin=location.href;
+    openUtility(history.state.drawerKind==='search'?'search':'menu');
+  }
+}
+mobileNavigation.addEventListener('change',()=>{
+  if (utilityDialog.open && utilityKind==='menu') openUtility('menu');
+});
+
+// Track only one deliberate, mostly horizontal touch. A map, an input or a
+// horizontal scroller keeps its own gestures, as do Android's screen edges.
+let drawerDrag=null;
+function endDrawerDrag(cancelled=false) {
+  const drag=drawerDrag;
+  if (!drag) return;
+  drawerDrag=null;
+  if (drag.trackPage) window.removeEventListener('touchmove',moveDrawerDrag,true);
+  if (!drag.started) return;
+  utilityDialog.classList.remove('drawer-dragging');
+  utilityDialog.style.removeProperty('--drawer-offset');
+  utilityDialog.style.removeProperty('--drawer-scrim');
+  const travel=drag.opening?drag.dx:-drag.dx;
+  const complete=!cancelled && (travel>=drag.width*.32 || (travel>=56 && performance.now()-drag.time<440));
+  if (drag.opening && complete && utilityDialog.open && utilityKind==='menu') rememberDrawer();
+  if (drag.opening!==complete && utilityDialog.open && utilityKind==='menu') closeUtility();
+}
+function moveDrawerDrag(event) {
+  const drag=drawerDrag;
+  if (!drag) return;
+  if (event.touches.length!==1) return endDrawerDrag(true);
+  const touch=event.touches[0];
+  drag.dx=touch.clientX-drag.x;
+  const dy=Math.abs(touch.clientY-drag.y);
+  const distance=drag.opening?drag.dx:-drag.dx;
+  if (!drag.started) {
+    if (dy>10 && dy>Math.abs(drag.dx) || distance < -10) return endDrawerDrag(true);
+    if (distance<12 || distance<dy*1.5) return;
+    drag.started=true;
+    if (drag.opening) {
+      openUtility('menu');
+      utilityInvoker=document.querySelector('.menu-button');
+    }
+    drag.width=utilityDialog.getBoundingClientRect().width;
+    utilityDialog.classList.add('drawer-dragging');
+  }
+  if (event.cancelable) event.preventDefault();
+  const offset=Math.max(-drag.width,Math.min(0,drag.opening?drag.dx-drag.width:drag.dx));
+  utilityDialog.style.setProperty('--drawer-offset',offset+'px');
+  utilityDialog.style.setProperty('--drawer-scrim',String(1+offset/drag.width));
+}
+window.addEventListener('touchstart',event=>{
+  if (drawerDrag) endDrawerDrag(true);
+  if (!mobileNavigation.matches || event.touches.length!==1) return;
+  const target=event.target;
+  const touch=event.touches[0];
+  if (!(target instanceof Element) || touch.clientX<24 || touch.clientX>innerWidth-24) return;
+  const opening=!utilityDialog.open;
+  // The phone launcher replaced the edge-swipe drawer; the pause menu opens from Settings.
+  if (opening && document.body.dataset.shell==='phone') return;
+  if (opening) {
+    if (document.querySelector('dialog[open]')) return;
+    const handle=target.closest('.menu-button,.dock-menu');
+    if (!handle) {
+      if (target.closest('#main') && (route?.view==='discover' || route?.view==='atlas')) return;
+      if (touch.clientX>64 || !target.closest('#main,.brand')) return;
+      if (target.closest('canvas,.map-viewport,.discovery-stage,.atlas-frame,.field-doors,.postcard-grid,input,select,textarea,button,a:not(.brand),[role=slider],video')) return;
+      for (let el=target;el && el!==document.body;el=el.parentElement) {
+        if (el.scrollWidth>el.clientWidth+2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return;
+      }
+    }
+  } else if (utilityKind!=='menu' || !utilityDialog.contains(target)) return;
+  const trackPage=!target.closest('#topbar,#utility-dialog');
+  drawerDrag={opening,x:touch.clientX,y:touch.clientY,dx:0,time:performance.now(),started:false,trackPage};
+  if (trackPage) window.addEventListener('touchmove',moveDrawerDrag,{capture:true,passive:false});
+},{capture:true,passive:true});
+for (const surface of [document.querySelector('#topbar'), utilityDialog])
+  surface.addEventListener('touchmove',moveDrawerDrag,{capture:true,passive:false});
+window.addEventListener('touchend',()=>endDrawerDrag(),{capture:true,passive:true});
+window.addEventListener('touchcancel',()=>endDrawerDrag(true),{capture:true,passive:true});

@@ -1,0 +1,146 @@
+.cast-entry, .cast-breadcrumb, .cast-turn, .cast-release-list > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem 1rem;
+}
+.cast-text-link, .cast-release {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ll-tide);
+  font-weight: 650;
+  text-underline-offset: .24em;
+}
+.cast-entry + .era-tabs { margin-top: .2rem; }
+.cast-shelf, .cast-release-list { margin-block: clamp(1.6rem,4vw,3rem); }
+.cast-shelf > header, .cast-room-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: .25rem 1.5rem;
+  margin-bottom: .85rem;
+}
+.cast-shelf .kicker, .cast-room-header .kicker { margin: 0 0 .4rem; }
+.cast-grid {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: clamp(.6rem,1.6vw,1.2rem);
+}
+.cast-tile {
+  display: flex;
+  flex-flow: column;
+  min-width: 0;
+  overflow: hidden;
+  text-decoration: none;
+  color: var(--ll-bone);
+  background: var(--ll-asphalt);
+  border: 1px solid var(--edge);
+  border-radius: .55rem;
+}
+.cast-tile:hover, .cast-tile:focus-visible { border-color: var(--ll-tide); }
+.cast-tile img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: center 42%;
+  background: var(--ll-ink);
+}
+.cast-tile-copy {
+  display: grid;
+  gap: .38rem;
+  padding: .8rem .95rem 1rem;
+  border-top: 1px solid var(--edge);
+}
+.cast-tile-copy small, .cast-count, .cast-feature figcaption {
+  color: var(--ll-muted);
+  font: .78rem/1.35 var(--ll-mono);
+}
+.cast-tile-copy strong {
+  font: 700 clamp(1.2rem,2vw,1.65rem)/1.08 var(--ll-display);
+  overflow-wrap: anywhere;
+}
+.cast-room-header { border-bottom: 1px solid var(--edge); padding-bottom: 1rem; }
+.cast-filters { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.35rem; }
+.cast-filters label {
+  display: grid;
+  gap: .35rem;
+  color: var(--ll-muted);
+  font-size: .88rem;
+  min-width: 0;
+  flex: 0 1 19rem;
+}
+.cast-filters input, .cast-filters select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--edge);
+  border-radius: .35rem;
+  color: var(--ll-bone);
+  background: var(--ll-ink);
+  padding: .5rem .7rem;
+  font: inherit;
+}
+.cast-count { margin-block: 1.1rem .7rem; }
+.cast-breadcrumb { margin-bottom: .7rem; color: var(--ll-muted); }
+.cast-feature {
+  display: grid;
+  grid-template-columns: minmax(0,1.55fr) minmax(0,1fr);
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: .6rem;
+  background: var(--ll-asphalt);
+}
+.cast-feature figure { margin: 0; background: var(--ll-ink); }
+.cast-feature figure img { display: block; width: 100%; height: auto; }
+.cast-feature figcaption { padding: .65rem 1rem; }
+.cast-dossier { padding: clamp(1.2rem,3.2vw,2.8rem); }
+.cast-dossier h1 { font-size: clamp(2rem,4.25vw,4.6rem); overflow-wrap: break-word; }
+.cast-dossier > p { line-height: 1.6; }
+.cast-dossier .cast-role { color: var(--ll-peach); font-weight: 650; }
+.cast-release-list > div { gap: .55rem; margin-top: .8rem; }
+.cast-release {
+  padding: .38rem .75rem;
+  border: 1px solid var(--edge);
+  border-radius: .35rem;
+  text-decoration: none;
+}
+.cast-release:hover { border-color: currentColor; }
+.cast-turn { border-top: 1px solid var(--edge); padding-top: .6rem; justify-content: space-between; }
+.museum-cover.cast-covered {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,.8fr);
+  grid-template-rows: 1fr auto;
+  gap: 1rem;
+  align-content: center;
+  align-items: end;
+}
+.cast-covered .museum-year { justify-self: start; }
+.cast-covered .cast-box {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  justify-self: end;
+  width: 100%;
+  max-width: 15rem;
+  height: auto;
+  border: 1px solid #ffffff73;
+  box-shadow: 0 .65rem 1.6rem #0009;
+}
+.cast-covered h2 { font-size: clamp(2rem,4.25vw,4.25rem); overflow-wrap: break-word; }
+@media (max-width: 850px) {
+  .cast-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .cast-feature { grid-template-columns: 1fr; }
+  .cast-feature figure img { max-height: 65vh; object-fit: contain; }
+}
+@media (max-width: 610px) {
+  .cast-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .cast-filters label { flex: 1 1 11rem; }
+  .cast-tile-copy { padding: .65rem .6rem .8rem; }
+  .cast-tile-copy small { font-size: .72rem; }
+  .cast-shelf header { align-items: center; }
+  .cast-shelf header > a { font-size: .88rem; }
+}

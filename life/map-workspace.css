@@ -1,0 +1,145 @@
+/* Full-screen map workspace. Overrides the page layout in discovery-map.css; the canvas, legend and
+   record markup are unchanged. Phones: floating search, chips, control stack and a bottom sheet.
+   Wide screens: the same sheet as a side panel. */
+.map-immersive{--mw-top:0px;--mw-bottom:var(--nav-height);--mw-glass:#130f1ce6;max-width:none;margin:0;padding:0;color:var(--sh-text)}
+.map-immersive .discovery-head,.map-immersive .discovery-tools,.map-immersive .legend-launch,.map-immersive .discovery-stage>.map-style{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;padding:0}
+.map-immersive .discovery-layout{display:block;border:0;background:none}
+.map-immersive .discovery-rail,.map-immersive .discovery-map-column{display:contents}
+.map-immersive .discovery-stage{display:block!important;position:fixed;inset:var(--mw-top) 0 var(--mw-bottom) 0;width:auto;height:auto;min-height:0;z-index:1;background:#0c1c25;animation:mw-fade .35s ease-out both}
+@keyframes mw-fade{from{opacity:0}to{opacity:1}}
+.map-immersive .legend-world .discovery-stage{position:absolute;inset:0;animation:none}
+.map-immersive #discovery-canvas{outline-offset:-3px}
+.map-immersive .discovery-north{display:none}
+.map-immersive .discovery-stage .discovery-scale{left:12px;right:auto;top:auto;bottom:calc(104px + 8px);border-radius:8px;background:#130f1cb3;font-size:.62rem}
+
+/* Control stack */
+.map-immersive .discovery-map-buttons{top:calc(118px + var(--sh-safe-top));right:max(12px,env(safe-area-inset-right));display:grid;gap:8px;background:none;border:0;border-radius:0;overflow:visible;z-index:2}
+.map-immersive .discovery-map-buttons button{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--mw-glass);border:1px solid var(--sh-line);color:var(--sh-text);box-shadow:0 6px 18px #0007;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);cursor:pointer;transition:background .15s,transform .12s}
+.map-immersive .discovery-map-buttons button+button{border-top:1px solid var(--sh-line)}
+.map-immersive .discovery-map-buttons button:hover{background:#2a2238}
+.map-immersive .discovery-map-buttons button:active{transform:scale(.9)}
+.map-immersive .discovery-map-buttons button[aria-pressed=true]{background:linear-gradient(140deg,var(--sh-accent),var(--sh-accent-2));color:#1d0f1c}
+.map-immersive .discovery-map-buttons .glyph{width:21px;height:21px}
+.map-immersive .legend-world .discovery-map-buttons{top:12px}
+.map-immersive .legend-world .discovery-map-buttons [data-mw]{display:none}
+
+/* Search and chips */
+.mw-search{position:fixed;z-index:5;top:calc(10px + var(--sh-safe-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;align-items:center;gap:4px;height:50px;padding:0 4px 0 16px;border-radius:25px;background:var(--mw-glass);border:1px solid var(--sh-line);box-shadow:0 10px 30px #0008;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);transition:border-color .15s,transform .32s var(--sh-ease)}
+.mw-search:focus-within{border-color:var(--ll-focus)}
+.mw-search-glyph{color:var(--sh-dim)}.mw-search-glyph .glyph{width:19px;height:19px}
+.map-immersive .mw-search input[type=search]{flex:1;min-width:0;width:auto;height:100%;min-height:0;padding:0 8px;background:none;border:0;border-radius:0;outline:0;color:var(--sh-text);font:500 1rem/1 var(--ll-body)}
+.mw-search input::placeholder{color:var(--sh-dim)}
+.mw-icon{position:relative;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;color:var(--sh-text);cursor:pointer;flex:none;transition:background .15s}
+.mw-icon:hover{background:#ffffff1c}
+.mw-filter-count{position:absolute;top:3px;right:3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--sh-accent);color:#1d0f1c;font:800 .64rem/17px var(--ll-body);text-align:center}
+.mw-chips{position:fixed;z-index:4;top:calc(68px + var(--sh-safe-top));left:0;right:0;display:flex;gap:8px;padding:2px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;transition:opacity .2s,transform .32s var(--sh-ease)}
+.mw-chips::-webkit-scrollbar{display:none}
+.mw-chips button{flex:none;height:36px;padding:0 14px;border-radius:18px;background:var(--mw-glass);border:1px solid var(--sh-line);color:var(--sh-text);font:600 .8rem/1 var(--ll-body);white-space:nowrap;cursor:pointer;box-shadow:0 4px 14px #0006;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:background .15s,color .15s}
+.mw-chips button[aria-pressed=true]{background:linear-gradient(140deg,var(--sh-accent),var(--sh-accent-2));color:#1d0f1c;border-color:transparent}
+.map-immersive[data-sheet=full] .mw-chips{opacity:0;pointer-events:none}
+
+/* Sheet */
+.mw-sheet{position:fixed;z-index:6;left:0;right:0;bottom:calc(var(--nav-height) + var(--radio-safe));height:96px;display:flex;flex-direction:column;border-radius:24px 24px 0 0;background:var(--mw-glass);border:1px solid var(--sh-line);border-bottom:0;box-shadow:0 -14px 40px #0009;-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);transition:height .34s var(--sh-ease),transform .34s var(--sh-ease);overflow:hidden;color:var(--sh-text)}
+.mw-sheet.is-dragging{transition:none}
+/* A phone on its side has little height to spare: the sheet rests as a slim handle and the scale steps aside. */
+@media (pointer:coarse) and (max-height:540px) and (orientation:landscape){
+  .map-immersive .mw-sheet{height:58px}
+  .map-immersive .mw-grip{height:14px}.map-immersive .mw-peek{min-height:42px}
+  .map-immersive[data-sheet=peek] .mw-peek small,.map-immersive .discovery-stage .discovery-scale{display:none}
+  .map-immersive[data-sheet=half] .mw-sheet{height:calc((100svh - var(--nav-height)) * .62)}
+  .map-immersive .mw-chips{top:calc(60px + var(--sh-safe-top))}
+  /* Five round controls do not fit in one column above the sheet: stack them three high, two across. */
+  .map-immersive .discovery-map-buttons{top:calc(106px + var(--sh-safe-top));grid-template-rows:repeat(3,46px);grid-auto-flow:column;direction:rtl}
+  .map-immersive .discovery-map-buttons button{direction:ltr}
+  /* An open record needs the room: a slimmer head, and the peek line shows only the name. */
+  .map-immersive:not([data-sheet=peek]) .mw-peek{min-height:36px}
+  .map-immersive:not([data-sheet=peek]) .mw-peek small{display:none}
+  .map-immersive .mw-tabs{margin-top:4px}.map-immersive .mw-tabs button{min-height:34px}
+}
+/* Resting sheet: only the grip and peek line show; the tab bar would otherwise peep out underneath. */
+.map-immersive[data-sheet=peek] .mw-tabs{visibility:hidden}
+.map-immersive[data-sheet=half] .mw-sheet{height:min(calc((100svh - var(--nav-height)) * .5),460px)}
+.map-immersive[data-sheet=full] .mw-sheet{height:calc(100svh - var(--nav-height) - 72px - var(--sh-safe-top))}
+.mw-head{flex:none;touch-action:none;cursor:grab}
+.mw-grip{display:grid;place-items:center;width:100%;height:22px;cursor:grab}
+.mw-grip i{width:42px;height:5px;border-radius:3px;background:#ffffff59}
+.mw-peek{display:flex;align-items:center;gap:6px;padding:0 10px 0 18px;min-height:56px}
+.mw-peek-text{flex:1;min-width:0;display:grid;gap:3px;text-align:left;cursor:pointer;color:inherit;padding:4px 0}
+.mw-peek-text strong{font:700 1.06rem/1.2 var(--ll-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mw-peek-text small{font:500 .78rem/1.2 var(--ll-body);color:var(--sh-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mw-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 12px 0;padding:4px;border-radius:16px;background:#ffffff12}
+.mw-tabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:40px;white-space:nowrap;border-radius:12px;color:var(--sh-dim);font:650 .78rem/1 var(--ll-body);cursor:pointer;transition:background .15s,color .15s}
+.mw-tabs .glyph{width:17px;height:17px}
+/* Very narrow screens (320px, or 200% zoom): the tabs keep their labels and drop the icons so the row never overflows. */
+@media (max-width:359px){.mw-tabs .glyph{display:none}.mw-tabs button{gap:4px}}
+.mw-tabs button[aria-selected=true]{background:#ffffff24;color:#fff}
+.mw-tabs b{font:700 .66rem/1 var(--ll-mono);padding:3px 5px;border-radius:7px;background:#ffffff1f}
+.mw-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px calc(20px + var(--sh-safe-bottom));scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
+.mw-body h3{margin:14px 0 8px;font:700 .72rem/1 var(--ll-body);letter-spacing:.18em;text-transform:uppercase;color:var(--sh-dim)}
+.mw-body h3:first-child{margin-top:2px}
+.mw-styles>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.mw-styles button{display:grid;gap:6px;justify-items:center;color:var(--sh-dim);font:600 .68rem/1.15 var(--ll-body);cursor:pointer;text-align:center}
+.mw-styles i{display:block;width:100%;aspect-ratio:1;border-radius:14px;border:2px solid transparent;box-shadow:inset 0 0 0 1px #fff2}
+.mw-styles i[data-style=field]{background:linear-gradient(135deg,#2e6b63 0 45%,#d9c79a 45% 60%,#2d6f9c 60%)}
+.mw-styles i[data-style=day]{background:linear-gradient(135deg,#6fa04e 0 45%,#e3d6a8 45% 60%,#3aa0c8 60%)}
+.mw-styles i[data-style=night]{background:linear-gradient(135deg,#1c2b3f 0 45%,#3b3550 45% 60%,#0d1826 60%)}
+.mw-styles i[data-style=street]{background:repeating-linear-gradient(45deg,#232b33 0 9px,#e9b85a 9px 11px),#232b33}
+.mw-styles i[data-style=gtadb-day]{background:linear-gradient(135deg,#dfe7df 0 45%,#f4c95d 45% 52%,#a9d3ea 52%)}
+.mw-styles button[aria-checked=true]{color:#fff}.mw-styles button[aria-checked=true] i{border-color:var(--sh-accent)}
+.mw-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0}
+.mw-links a{color:var(--sh-text);font:600 .86rem/1 var(--ll-body);text-underline-offset:.25em}
+.mw-panel-toggle,.mw-exit{display:none}
+
+/* Existing map content inside the sheet */
+.map-immersive #discovery-detail{padding:0}
+.map-immersive .discovery-record h2,.map-immersive .coordinate-result h2{font:700 clamp(1.5rem,5vw,2rem)/1.05 var(--ll-display)}
+.map-immersive .discovery-clue{font-size:.96rem}
+.map-immersive #discovery-results ol{max-height:none;overflow:visible}
+.map-immersive .discovery-list-title{padding:2px 2px 10px}
+.map-immersive .discovery-result{padding:.7rem .5rem;border-top:1px solid #ffffff17;border-radius:10px}
+.map-immersive .discovery-result:hover,.map-immersive .discovery-result[aria-current]{background:#ffffff14}
+.map-immersive .discovery-extra>summary{display:none}
+.map-immersive .discovery-extra{display:grid;gap:10px}
+.map-immersive .discovery-filter{display:grid;gap:6px;justify-content:stretch}
+.map-immersive .discovery-filter label,.map-immersive .coordinate-tool label{color:var(--sh-dim);font:600 .8rem/1.3 var(--ll-body)}
+.map-immersive .discovery-filter select,.map-immersive .coordinate-tool select,.map-immersive .coordinate-tool input{width:100%;min-height:46px;padding:0 12px;border-radius:14px;background:#1c1726;border:1px solid var(--sh-line);color:var(--sh-text);font:500 .95rem/1 var(--ll-body)}
+.map-immersive .discovery-check{font-size:.9rem!important;min-height:44px}
+.map-immersive .map-in-view,.map-immersive .map-checklist,.map-immersive #discovery-trails,.map-immersive .discovery-credit{padding:.6rem 0;border-color:#ffffff1c}
+.map-immersive .discovery-credit{border-top:0;font-size:.7rem}
+.map-immersive .legend-clear:not([hidden]){margin:0 0 10px;border-radius:18px;border-color:var(--sh-line);background:#ffffff14}
+.map-immersive #shop-map-context{margin-bottom:10px}
+.map-immersive .map-report-form textarea,.map-immersive .map-report-form input{border-radius:12px}
+
+body[data-map-chrome=hidden] .mw-search,body[data-map-chrome=hidden] .mw-chips,body[data-map-chrome=hidden] .mw-sheet,body[data-map-chrome=hidden] .mw-panel-toggle,body[data-map-chrome=hidden] #topbar.shell-bar{display:none}
+body[data-map-chrome=hidden] .map-immersive{--mw-top:0px;--mw-bottom:0px}
+body[data-map-chrome=hidden] .map-immersive .discovery-map-buttons{top:calc(16px + var(--sh-safe-top))}
+body[data-map-chrome=hidden] .mw-exit{display:flex;position:fixed;z-index:7;left:50%;bottom:calc(18px + var(--sh-safe-bottom));transform:translateX(-50%);align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:22px;background:var(--mw-glass);border:1px solid var(--sh-line);color:var(--sh-text);font:650 .86rem/1 var(--ll-body);cursor:pointer;box-shadow:0 8px 24px #0009;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+body[data-map-chrome=hidden] .map-immersive .discovery-stage .discovery-scale{bottom:16px}
+
+/* Wide screens: side panel */
+@media (min-width:821px) and (min-height:541px),(min-width:1025px),(min-width:821px) and (pointer:fine){
+  body[data-view=discover]{overflow:hidden}
+  .map-immersive{--mw-top:var(--sh-bar);--mw-bottom:0px;--mw-panel:384px}
+  .mw-search{top:calc(var(--sh-bar) + 16px);left:16px;right:auto;width:var(--mw-panel)}
+  .mw-chips{top:calc(var(--sh-bar) + 20px);left:calc(var(--mw-panel) + 28px);right:84px;padding:2px 4px 8px;mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+  body[data-phone=open] .mw-chips{right:476px}
+  .mw-sheet,.map-immersive[data-sheet=half] .mw-sheet,.map-immersive[data-sheet=full] .mw-sheet{left:16px;right:auto;top:calc(var(--sh-bar) + 78px);bottom:16px;width:var(--mw-panel);height:auto;border-radius:24px;border-bottom:1px solid var(--sh-line);box-shadow:0 18px 50px #000a}
+  .mw-grip{display:none}.mw-head{cursor:default;touch-action:auto;padding-top:8px}
+  .map-immersive[data-sheet=closed] .mw-sheet,.map-immersive[data-sheet=closed] .mw-search{transform:translateX(calc(-100% - 32px))}
+  .map-immersive[data-sheet=closed] .mw-chips{left:60px}
+  .mw-panel-toggle{display:grid;place-items:center;position:fixed;z-index:6;left:calc(var(--mw-panel) + 16px);top:50%;width:26px;height:64px;margin-top:-32px;border-radius:0 14px 14px 0;background:var(--mw-glass);border:1px solid var(--sh-line);border-left:0;color:var(--sh-text);cursor:pointer;transition:left .34s var(--sh-ease),background .15s}
+  .mw-panel-toggle:hover{background:#2a2238}
+  .mw-panel-toggle .glyph{width:16px;height:16px;transition:transform .3s}
+  .map-immersive[data-sheet=closed] .mw-panel-toggle{left:0}
+  .map-immersive[data-sheet=closed] .mw-panel-toggle .glyph{transform:rotate(180deg)}
+  .map-immersive .discovery-map-buttons{top:16px;right:20px;transition:right .46s var(--sh-ease)}
+  body[data-phone=open] .map-immersive .discovery-map-buttons{right:412px}
+  /* The radio bar moves out from behind the phone device. */
+  body[data-phone=open] #mini{right:412px}
+  .map-immersive .discovery-stage .discovery-scale{left:auto;right:84px;bottom:16px}
+  body[data-phone=open] .map-immersive .discovery-stage .discovery-scale{right:476px}
+  body[data-map-chrome=hidden] .mw-exit{bottom:auto;top:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  .mw-sheet,.mw-search,.mw-chips,.mw-panel-toggle,.map-immersive .discovery-stage,.map-immersive .discovery-map-buttons{transition:none!important;animation:none!important}
+}

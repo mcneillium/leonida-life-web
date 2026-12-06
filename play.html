@@ -1,0 +1,1201 @@
+<!doctype html>
+<html lang="en-GB" data-edition="portfolio" data-pocket-parts="7">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src &#x27;self&#x27;; script-src &#x27;sha256-pVwM02sp3W8V6gCnidWvJrlnAyS3PiQbkk7/0wNC4ss=&#x27; &#x27;self&#x27; &#x27;wasm-unsafe-eval&#x27;; worker-src &#x27;self&#x27; blob:; style-src &#x27;self&#x27; &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; https://mcneillium.github.io/leonida-life-media/ data: blob:; media-src &#x27;self&#x27; https://mcneillium.github.io/leonida-life-media/ blob:; connect-src &#x27;self&#x27; https://mcneillium.github.io/leonida-life-media/ blob: https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/ https://*.cdn.hf.co https://leonida-life-friends.paulmartinmcneill.workers.dev; object-src &#x27;none&#x27;; frame-src https://open.spotify.com/embed/playlist/; base-uri &#x27;none&#x27;; form-action &#x27;self&#x27;" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#111315" />
+    <meta name="apple-mobile-web-app-title" content="Leonida Life" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="life/assets/app-180.png" />
+    <meta name="author" content="ELPABLO Studios" />
+    <title>Leonida Life · Beta · ELPABLO Studios</title>
+    <link rel="icon" href="life/assets/studio-icon.svg" />
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+  <style>/* First paint while the full companion downloads. It mirrors the shell: a slim bar, a full-window map, floating controls. */
+body:not([data-view]){margin:0;background:#0b0a12;color:#f6f1ff;font:16px/1.4 system-ui,sans-serif}
+body:not([data-view])>.skip-link:not(:focus),body:not([data-view]) #topbar:empty{display:none}
+#quick-atlas{--fa-bar:52px;--fa-glass:#14101ee0;--fa-line:#ffffff24;--fa-accent:#ff7ab0;color:#f6f1ff;background:#0b0a12;font:16px/1.4 system-ui,sans-serif;min-height:100svh}
+#quick-atlas *{box-sizing:border-box}
+#quick-atlas .fast-bar{position:fixed;inset:0 0 auto 0;z-index:5;display:flex;justify-content:space-between;align-items:center;height:var(--fa-bar);padding:0 14px;border-bottom:1px solid var(--fa-line);background:var(--fa-glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+#quick-atlas a,#quick-atlas summary,#quick-atlas button{color:inherit}
+#quick-atlas a,#quick-atlas summary{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:650}
+#quick-atlas .fast-brand img{height:30px;width:auto;display:block}
+#quick-atlas summary{padding:0 16px;min-height:38px;border:1px solid var(--fa-line);border-radius:19px;background:#ffffff12;cursor:pointer;list-style:none;font-size:.86rem}
+#quick-atlas summary::-webkit-details-marker{display:none}
+#quick-atlas nav{position:absolute;right:12px;top:calc(100% + 8px);width:min(18rem,90vw);max-height:calc(100svh - 80px);overflow:auto;border:1px solid var(--fa-line);border-radius:18px;background:#16121ff5;padding:8px 16px;box-shadow:0 18px 50px #000a}
+#quick-atlas nav a{display:flex}
+#quick-atlas #online:not(:target),#quick-atlas #online:target~.fast-map,#quick-atlas[data-other] .fast-map{display:none}
+#quick-atlas #online,#fast-cheats{max-width:68rem;margin:auto;padding:calc(var(--fa-bar) + 18px) 18px 90px}
+#quick-atlas #online img{max-width:100%;height:auto}
+#quick-atlas .fast-map{position:fixed;inset:var(--fa-bar) 0 0 0;background:#10222c}
+#quick-atlas .fast-map header{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#quick-atlas h1{font:bold 1.8rem/1.2 system-ui,sans-serif;margin:0}
+#quick-atlas label{position:absolute;z-index:2;top:12px;left:12px;display:flex;gap:.6em;align-items:center;height:48px;max-width:calc(100% - 84px);padding:0 6px 0 18px;border:1px solid var(--fa-line);border-radius:24px;background:var(--fa-glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);font-size:.84rem;font-weight:600;color:#cfc8de;white-space:nowrap;box-shadow:0 8px 24px #0007}
+#fast-place{min-width:0;max-width:100%;height:36px;padding:0 8px;color:#fff;background:#ffffff14;border:0;border-radius:18px;font:inherit}
+#fast-place option{color:#111}
+#quick-atlas .fast-stage{position:absolute;inset:0}
+#quick-atlas canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#quick-atlas canvas:active{cursor:grabbing}
+#quick-atlas .fast-zoom{position:absolute;top:12px;right:12px;display:grid;gap:8px}
+#quick-atlas .fast-zoom button{width:48px;height:48px;border:1px solid var(--fa-line);background:var(--fa-glass);border-radius:50%;font:600 1.3rem system-ui;cursor:pointer;box-shadow:0 8px 24px #0007;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+#quick-atlas .fast-north{display:none}
+#fast-caption{position:absolute;z-index:2;left:12px;right:12px;bottom:72px;width:fit-content;max-width:calc(100% - 24px);margin:auto;padding:10px 18px;border:1px solid var(--fa-line);border-radius:18px;background:var(--fa-glass);font-weight:650;box-shadow:0 8px 24px #0007}
+#fast-caption:empty{display:none}
+#quick-atlas #fast-status{position:fixed;z-index:6;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:10px;margin:0;padding:9px 18px 9px 14px;border:1px solid var(--fa-line);border-radius:20px;background:var(--fa-glass);color:#d9d2e6;font-size:.82rem;font-weight:600;white-space:nowrap;box-shadow:0 8px 24px #0007}
+#quick-atlas #fast-status:empty{display:none}
+#quick-atlas #fast-status::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid #ffffff40;border-top-color:var(--fa-accent);animation:fa-spin .8s linear infinite}
+#quick-atlas #fast-retry{position:fixed;z-index:6;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:44px;padding:0 20px;border:0;border-radius:22px;background:linear-gradient(140deg,#ff7ab0,#ffb86b);color:#1d0f1c;font:700 .9rem system-ui;cursor:pointer}
+@keyframes fa-spin{to{transform:rotate(1turn)}}
+/* Phones start on the home screen, so the wait shows the chosen wallpaper instead of a map. */
+#quick-atlas .fast-splash{display:none}
+#quick-atlas[data-boot=phone] .fast-bar,#quick-atlas[data-boot=phone] .fast-map,#quick-atlas[data-boot=phone] #online,#quick-atlas[data-boot=phone] #fast-cheats{display:none}
+#quick-atlas[data-boot=phone] .fast-splash{position:fixed;inset:0;display:grid;place-items:center;background:#1b1230 center/cover no-repeat}
+#quick-atlas .fast-splash::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0b0a12b3,#0b0a1233 40%,#0b0a12d9)}
+#quick-atlas .fast-splash img{position:relative;width:min(56vw,240px);height:auto;filter:drop-shadow(0 8px 30px #000a)}
+@media (max-width:820px){
+  #quick-atlas .fast-bar{background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none;justify-content:flex-end}
+  #quick-atlas .fast-bar>*{pointer-events:auto}
+  #quick-atlas .fast-brand{display:none}
+  #quick-atlas summary{background:var(--fa-glass);min-height:44px;border-radius:22px}
+  #quick-atlas .fast-map{inset:0}
+  #quick-atlas label{top:calc(60px + env(safe-area-inset-top))}
+  #quick-atlas label>span{display:none}
+  #quick-atlas .fast-zoom{top:calc(60px + env(safe-area-inset-top))}
+  #quick-atlas #online,#fast-cheats{padding-inline:14px}
+}
+@media (prefers-reduced-motion:reduce){#quick-atlas #fast-status::before{animation:none}}
+
+#fast-cheats .cheat-book{padding:0}#fast-cheats .cheat-book>header{padding-top:12px}
+#fast-cheats .button{font-size:1rem;padding:8px 16px}#fast-cheats .cheat-filters label{display:grid;position:static;height:auto;max-width:none;padding:0;border:0;background:none;box-shadow:none;white-space:normal;-webkit-backdrop-filter:none;backdrop-filter:none}
+#fast-cheats .cheat-reader .primary{background:#e87833;color:#15232a}
+.cinematic-opening{min-height:clamp(545px,calc(93svh - var(--bar-actual,64px)),970px)}
+.cinematic-opening .opening-photo img{object-position:66% 52%}
+.cinematic-opening .opening-scrim{background:linear-gradient(90deg,#171120cd 0%,#19132364 32%,transparent 59%),linear-gradient(0deg,#10121adc,transparent 43%)}
+.cinematic-opening .opening-inner{padding:clamp(18px,3vw,44px) max(var(--pad),5vw) clamp(24px,5vh,56px)}
+.cinematic-opening .studio-signature{width:clamp(138px,12vw,200px);margin:0 0 16px}
+.cinematic-opening .hero-copy{animation:none}
+.cinematic-opening h1.beta-name{width:clamp(220px,42vw,650px);max-width:100%;line-height:0}
+.cinematic-opening .life-wordmark{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 3px #21152965)}
+.cinematic-opening .hero-deck{margin:12px 0 18px;color:#fff4e5;font:600 clamp(1rem,1.5vw,1.3rem)/1.3 var(--ll-body,system-ui)}
+.cinematic-opening .hero-actions{display:flex;flex-wrap:wrap;gap:8px}
+.cinematic-opening .opening-meta .button{background:#181421bb;color:#ffefdc;border:1px solid #ffe2bf73}
+@media(max-width:700px){
+ .cinematic-opening{min-height:clamp(510px,calc(100svh - var(--bar-actual,64px) - 64px),810px)}
+ .cinematic-opening .opening-inner{padding:14px var(--pad) 22px}
+ .cinematic-opening .opening-meta .button{min-height:44px}
+ .cinematic-opening .opening-scrim{background:linear-gradient(0deg,#14111bf7,#17121eaf 21%,transparent 53%),linear-gradient(180deg,#1b172857,transparent 17%)}
+ .cinematic-opening .opening-photo img{object-position:center 39%}
+ .cinematic-opening h1.beta-name{width:min(79vw,380px)}
+ .cinematic-opening .studio-signature{margin-bottom:10px}
+ .cinematic-opening .hero-deck{margin:5px 0 12px}
+}
+
+/* Opening sequence */
+dialog.cast-arrival{--accent:#ffc495;--drift-x:0px;--drift-y:0px;--hold:7.2s;position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;border:0;background:#0d0a14;color:#fff3e2;overflow:hidden;font-family:var(--ll-body,system-ui);
+ padding:max(18px,env(safe-area-inset-top)) max(clamp(18px,5vw,72px),env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(clamp(18px,5vw,72px),env(safe-area-inset-left));animation:cast-open .7s ease-out both}
+dialog.cast-arrival[open]{display:flex;flex-direction:column}
+.cast-arrival::backdrop{background:#0d0a14}
+.cast-arrival.is-leaving{animation:cast-leave .42s ease-in both}
+@keyframes cast-open{from{opacity:0}to{opacity:1}}
+@keyframes cast-leave{to{opacity:0;transform:scale(1.035)}}
+.cast-frames,.cast-grade,.cast-light,.cast-grain,.cast-shade{position:absolute;pointer-events:none}
+.cast-frames{inset:-18px;transform:translate3d(var(--drift-x),var(--drift-y),0);transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.cast-frame{position:absolute;inset:0;overflow:hidden;animation:cast-fade 1.5s ease both}
+.cast-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--focal,50%) 42%;animation:9.6s cubic-bezier(.3,.1,.4,1) both;will-change:transform}
+@media(max-aspect-ratio:1/1){.cast-frame img{object-position:50% 42%}}
+.move-in-right img{animation-name:cast-in-right}.move-in-left img{animation-name:cast-in-left}
+.move-out-up img{animation-name:cast-out-up}.move-out-down img{animation-name:cast-out-down}
+.move-pan-left img{animation-name:cast-pan-left}.move-pan-right img{animation-name:cast-pan-right}
+@keyframes cast-fade{from{opacity:0}to{opacity:1}}
+@keyframes cast-in-right{from{transform:scale(1.04) translate3d(-1.2%,0,0)}to{transform:scale(1.15) translate3d(1.4%,-.8%,0)}}
+@keyframes cast-in-left{from{transform:scale(1.04) translate3d(1.2%,0,0)}to{transform:scale(1.15) translate3d(-1.4%,-.8%,0)}}
+@keyframes cast-out-up{from{transform:scale(1.17) translate3d(0,1.6%,0)}to{transform:scale(1.04) translate3d(0,-.6%,0)}}
+@keyframes cast-out-down{from{transform:scale(1.17) translate3d(0,-1.6%,0)}to{transform:scale(1.04) translate3d(0,.6%,0)}}
+@keyframes cast-pan-left{from{transform:scale(1.12) translate3d(2.6%,0,0)}to{transform:scale(1.12) translate3d(-2.6%,0,0)}}
+@keyframes cast-pan-right{from{transform:scale(1.12) translate3d(-2.6%,0,0)}to{transform:scale(1.12) translate3d(2.6%,0,0)}}
+.is-paused .cast-frame img{animation-play-state:paused}
+.cast-grade{inset:0;background:linear-gradient(200deg,color-mix(in srgb,var(--accent) 34%,transparent),transparent 46%),linear-gradient(20deg,#3b1d6a59,transparent 55%);mix-blend-mode:soft-light;transition:background 1.2s}
+.cast-light{inset:-30%;background:radial-gradient(closest-side at 72% 30%,color-mix(in srgb,var(--accent) 30%,transparent),transparent 70%);mix-blend-mode:screen;opacity:.55;animation:cast-light 16s ease-in-out infinite alternate}
+@keyframes cast-light{from{transform:translate3d(-7%,3%,0) scale(1)}to{transform:translate3d(8%,-5%,0) scale(1.14)}}
+.cast-grain{inset:-60px;opacity:.11;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");animation:cast-grain .9s steps(5) infinite}
+@keyframes cast-grain{0%{transform:translate(0,0)}20%{transform:translate(-22px,14px)}40%{transform:translate(18px,-26px)}60%{transform:translate(-30px,-8px)}80%{transform:translate(26px,22px)}100%{transform:translate(0,0)}}
+.cast-shade{inset:0;background:linear-gradient(0deg,#0d0812f2 0%,#0d0812b8 24%,transparent 58%),linear-gradient(90deg,#0d08128c,transparent 62%),linear-gradient(180deg,#0d081299,transparent 20%),radial-gradient(120% 90% at 50% 45%,transparent 55%,#08050cb0 100%)}
+.cast-arrival>header,.cast-arrival>footer,.cast-copy{position:relative;z-index:1}
+.cast-arrival>header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cast-arrival>header img{width:clamp(96px,10vw,168px);height:auto;filter:drop-shadow(0 2px 8px #0008)}
+.cast-arrival button{font:650 .9rem/1 var(--ll-body,system-ui);color:#fff3e2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cast-arrival svg{width:22px;height:22px;flex:none}
+.cast-sound{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border:1px solid #ffffff3d;border-radius:999px;background:#120c1a8c;backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);transition:background .2s,border-color .2s}
+.cast-sound:hover{background:#120c1ac9;border-color:#fff8}
+.cast-sound[aria-pressed=true] .cast-sound-off,.cast-sound[aria-pressed=false] .cast-sound-on{display:none}
+.cast-sound[data-state=playing]{border-color:color-mix(in srgb,var(--accent) 70%,transparent)}
+.cast-sound[data-state=playing] .cast-sound-on{animation:cast-pulse 1.3s ease-in-out infinite}
+.cast-sound[data-state=waiting] span{color:var(--accent)}
+@keyframes cast-pulse{50%{opacity:.35}}
+.cast-copy{margin-top:auto;transform:translate3d(calc(var(--drift-x)*-.55),calc(var(--drift-y)*-.55),0);transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.cast-wordmark{display:block;width:clamp(120px,12vw,190px);height:auto;margin-bottom:clamp(10px,2vh,22px);filter:drop-shadow(0 3px 10px #0009)}
+.cast-kicker{display:flex;align-items:center;gap:10px;margin:0 0 8px;font:700 clamp(.72rem,1.1vw,.9rem)/1 var(--ll-body,system-ui);letter-spacing:.22em;text-transform:uppercase;color:var(--accent);opacity:0}
+.cast-kicker::before{content:"";width:28px;height:2px;background:currentColor}
+.cast-arrival h2{margin:0;font:900 clamp(3.4rem,min(11vw,15vh),10rem)/.84 var(--ll-display,Impact,system-ui);letter-spacing:-.04em;text-transform:uppercase;color:#fff5e6;text-shadow:0 4px 30px #0007}
+.cast-arrival h2 span,.cast-arrival h2 strong{display:block;font-weight:inherit;opacity:0}
+.cast-arrival h2 strong{color:var(--accent)}
+.cast-arrival h2 strong:empty{display:none}
+.cast-copy.is-in .cast-kicker{animation:cast-rise .7s .15s cubic-bezier(.2,.8,.2,1) both}
+.cast-copy.is-in h2 span{animation:cast-rise .8s .22s cubic-bezier(.2,.8,.2,1) both}
+.cast-copy.is-in h2 strong{animation:cast-rise .8s .34s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cast-rise{from{opacity:0;transform:translate3d(0,.32em,0);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.cast-transport{display:flex;align-items:center;gap:8px;margin-top:clamp(12px,2.4vh,26px)}
+.cast-transport button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #ffffff38;border-radius:50%;background:#120c1a80;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:background .2s,transform .15s}
+.cast-transport button:hover{background:#120c1ad1}.cast-transport button:active{transform:scale(.92)}
+[data-pause][aria-pressed=false] .cast-play-icon,[data-pause][aria-pressed=true] .cast-pause-icon{display:none}
+.cast-play-icon{fill:currentColor}
+.cast-count{margin-left:8px;font:700 .82rem/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em;color:#fff3e2c7;font-variant-numeric:tabular-nums}
+.cast-pips{display:flex;gap:4px;margin-top:14px;max-width:560px}
+.cast-pips i{flex:1;height:3px;border-radius:2px;background:#ffffff38;overflow:hidden;position:relative}
+.cast-pips i.is-done{background:#ffffffb3}
+.cast-pips i.is-now::after{content:"";position:absolute;inset:0;background:var(--accent);transform-origin:0 50%;animation:cast-pip var(--hold) linear both}
+.is-paused .cast-pips i.is-now::after{animation-play-state:paused}
+@keyframes cast-pip{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.cast-arrival>footer{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 22px;margin-top:clamp(14px,2.6vh,28px);padding-top:clamp(12px,2vh,20px);border-top:1px solid #ffffff2e}
+.cast-enter{grid-row:span 2;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:0 30px 0 34px;border:0;border-radius:999px;background:linear-gradient(135deg,#fff1dc,var(--accent));color:#22121f!important;font:800 1.02rem/1 var(--ll-body,system-ui)!important;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 10px 34px -8px color-mix(in srgb,var(--accent) 75%,transparent),inset 0 1px 0 #fff9;transition:transform .18s,box-shadow .25s,background 1.2s}
+.cast-enter:hover{transform:translateY(-2px);box-shadow:0 16px 40px -8px var(--accent),inset 0 1px 0 #fff9}
+.cast-enter:active{transform:scale(.97)}
+.cast-enter svg{transition:transform .2s}.cast-enter:hover svg{transform:translateX(4px)}
+.cast-skip{display:inline-flex;align-items:center;gap:8px;min-height:28px;font:600 .84rem/1.2 var(--ll-body,system-ui);color:#fff3e2d9;cursor:pointer;align-self:end}
+.cast-skip input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.cast-arrival small{font:500 .72rem/1.35 var(--ll-body,system-ui);color:#fff3e29e;align-self:start}
+.cast-arrival :focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:640px){
+ .cast-arrival h2{font-size:clamp(3.2rem,17.5vw,6rem)}
+ .cast-arrival>footer{grid-template-columns:1fr;gap:10px}
+ .cast-enter{grid-row:auto;width:100%;min-height:58px}
+ .cast-skip{justify-self:center;min-height:32px}
+ .cast-arrival small{text-align:center}
+ .cast-sound span{font-size:.82rem}
+}
+@media(max-height:520px){
+ .cast-wordmark,.cast-pips{display:none}
+ .cast-arrival h2{font-size:clamp(2.2rem,13vh,4rem)}
+ .cast-arrival h2 span,.cast-arrival h2 strong{display:inline-block;margin-right:.22em}
+ .cast-transport{margin-top:6px}
+ .cast-arrival>footer{margin-top:8px;padding-top:8px;grid-template-columns:auto 1fr}
+ .cast-enter{min-height:46px;grid-row:span 2}
+}
+@media(prefers-reduced-motion:reduce){
+ dialog.cast-arrival,.cast-frame img,.cast-light,.cast-grain,.cast-sound-on,.cast-copy.is-in .cast-kicker,.cast-copy.is-in h2 span,.cast-copy.is-in h2 strong{animation:none!important}
+ .cast-kicker,.cast-arrival h2 span,.cast-arrival h2 strong{opacity:1}
+ .cast-frame{animation-duration:.6s}
+ .cast-frames,.cast-copy{transform:none;transition:none}
+ .cast-frame img{transform:scale(1.04)}
+}
+</style></head>
+  <body>
+    <a class="skip-link" href="#main" data-action="skip-content">Skip to content</a>
+    <header class="topbar" id="topbar"></header>
+    <main id="main" tabindex="-1"><div id="quick-atlas"><header class="fast-bar"><a class="fast-brand" href="#discover" aria-label="Leonida Life map"><img src="life/assets/leonida-life.svg" alt="Leonida Life" width="120" height="30"></a>
+      <details><summary>Menu</summary><nav aria-label="Companion destinations">
+      <a href="#discover">Map</a><a href="#phone">Phone home</a><a href="#online">GTA Online</a><a href="#welcome" data-replay-opening>Replay character opening</a><a href="#about">About ELPABLO Studios</a>
+      <a href="#catalog">Browse</a><a href="#catalog/group/Clothes">Clothes</a><a href="#catalog/group/Hairstyles">Hairstyles</a><a href="#radio">Radio</a><a href="#cheats">Cheat codes</a><a href="#guides">Guides</a><a href="#session">My Session</a>
+      </nav></details></header>
+      <section id="online">
+      <article class="page-shell online-page">
+      <header class="online-hero">
+      <div>
+      <p class="kicker">Expansion preview</p>
+      <h1>GTA Online</h1>
+      <p>Leonida Life has no GTA Online guides yet. When it does, they will appear on this page.</p>
+      </div>
+      <figure>
+      <img loading="lazy" src="https://mcneillium.github.io/leonida-life-media/life/assets/hd/vice-city-26-screen.webp" alt="Overhead view of a hotel pool and palms in Vice City" decoding="async">
+      <figcaption>Vice City · Above the hotel pool</figcaption>
+      </figure>
+      </header>
+      <section class="online-plan" aria-labelledby="online-plan-title">
+      <h2 id="online-plan-title">What we’re planning</h2>
+      <p>These are plans for the companion. We’ll add each section as we verify the details in multiplayer.</p>
+      <ol>
+      <li>
+      <h3>Getting started</h3>
+      <p>A first-session guide with the steps a new player can follow and where to go next.</p>
+      </li>
+      <li>
+      <h3>Online map &amp; activities</h3>
+      <p>Find an activity on the map, see where it starts and open a guide for that location.</p>
+      </li>
+      <li>
+      <h3>Crew &amp; progress</h3>
+      <p>Track your online character separately from Jason and Lucia. Choose what to compare with friends when planning your next session.</p>
+      </li>
+      </ol>
+      </section>
+      </article>
+    </section>
+      <section id="fast-cheats" hidden></section><section class="fast-map"><header><h1>Field atlas</h1><span>Leonida</span></header>
+      <label><span>Find a place</span> <select id="fast-place" aria-label="Find a place"><option value="">Choose a map pin</option></select></label>
+      <div class="fast-stage"><canvas tabindex="0" aria-label="Field atlas. Drag to pan, pinch to zoom, or use the arrow and plus or minus keys."></canvas>
+      <div class="fast-zoom"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button>
+      <button aria-label="Fit map">⛶</button></div><span class="fast-north">↑ N</span></div>
+      <output id="fast-caption" aria-live="polite"></output></section>
+      <div class="fast-splash" aria-hidden="true"><img src="life/assets/leonida-life.svg" alt="" width="240" height="60"></div>
+      <p id="fast-status" role="status">Loading the full catalog…</p><button id="fast-retry" hidden>Retry catalog</button></div></main><script>(() => {
+  'use strict';
+  const atlas = {"extent":[192,192,448,640],"places":[["landmark-007","Ocean View Hotel",573.3,492,"Vice Beach"],["haircut-004","Barnacle Beauties",411.9,721,"Key Lento"],["landmark-001","Ambrosia Raceway Park",419.4,364.4,"Ambrosia"],["landmark-002","Brian's Boat Works & Marina",432.1,695.2,"Key Lento"],["landmark-003","Fleeca Field",461.8,479.6,"Vice City"],["landmark-004","Gellhorn International Raceway",301,440.2,"Port Gellhorn"],["landmark-006","Leonida Penitentiary",428.3,604.2,"Hamlet"],["landmark-008","Mount Kalaga National Park",404.8,312.9,""],["landmark-009","Port Vice City",537.9,525.8,""],["landmark-011","Vice City International Airport",444.8,534.8,"Vice City"],["landmark-012","Megamundo Building",497.3,521.3,"Vice City"],["landmark-013","Evergreen Shopping Mall",494.7,384.8,"Waning Sands"],["landmark-017","Stockyard Walls",501.6,455.8,"Vice City"],["landmark-018","Naval Air Station",294.5,712.6,""],["landmark-019","Grassrivers",408.9,646.4,""],["landmark-021","Vice City Oceanarium",514.5,566.7,""],["landmark-022","Thrillbilly Mud Club",381.2,371,"Ambrosia"],["landmark-023","Vice City Sign",394.2,526.3,"Vice City"],["landmark-024","Catalan Key Lighthouse",499.6,601.1,""],["landmark-025","Allied Crystal",425.2,387.8,"Ambrosia"],["landmark-035","Bocamar Bridge",301.7,369.4,"Port Gellhorn"],["landmark-037","Rivo Bridge",508.7,478.7,"Vice City"],["landmark-040","Dexter's Appartment",556.7,443.3,"Vice Beach"],["waink-curiosity-036","Dilapidated Spy Ship",338.4,722.3,""],["landmark-043","Marshland Animal Park",401.6,600.8,"Hamlet"],["landmark-044","Trash Island",260.125,378.125,"Port Gellhorn"],["landmark-045","Isolated Lighthouses",441.03125,772.0625,""],["landmark-046","Nudist Resort",435.3125,688.5,"Key Lento"],["landmark-047","Dome Depot",361.40625,564.5,""],["landmark-052","Capri Concert Hall",294.9375,503.71875,"Capri"],["L96","Hospital",544.4,446.2,"Vice Beach"],["L120","Vice Beach Marina",554.4,515.5,"Ocean Beach, Vice Beach"],["L127","Tennis Stadium",502.3,570.3,"Vice City"],["L160","Construction Site",510.6,380.1,"Waning Sands"],["L264","Radio Mast",432.5,585.3,"Hamlet"],["L278","Warehouse",365,454.1,"Kelly County"],["L280","Water Tower",352.6,461.7,"Kelly County"],["L304","Starlet Motel",344.7,403.8,"Port Gellhorn"],["L312","Bridge",326.6,361.6,"Port Gellhorn"],["L322","Dry Dock",269.8,366.4,"Port Gellhorn"],["L393","Bite House",347.8,617.9,"Watson Bay"],["L402","Tucker's Tower",386,416.3,"Kelly County"],["L445","Presidential Bunker",518.5,347,"Leonard County"],["L472","Waste Transfer Services",438.5,429.7,"Ambrosia"],["L512","Thrillbilly Mud Club",386.8,363.4,"Route 32, Kelly County"],["L535","Refinery",277.1,348.7,"Port Gellhorn"],["L631","Spaceship House",336,298.2,"Leonida"],["L835","Giant Fish Building",454.5,277.6,"Leonida"],["L884","Water Tower",427.9,463.9,"Leonard County"],["L1007","Mariana Island",283.9,634.2,"Mariana County"],["L1064","Capri City Jackals Stadium",311.7,518.6,"Capri"],["L1068","Bobcat Key",309.4,559.7,"Mariana County"],["L1188","Gas Station",384.5,586.6,"Watson Bay"],["L1316","Bridge",465.6,653.5,"Mariana County"],["L1427","Boat Ramp",358.7,736.5,"Abismo Key"],["L1461","Vake Island",399.3,759.8,"Mariana County"],["L1553","Emerald Springs",386.4,462.5,""],["L1556","Gulf of Leonida",204.7,473.9,""],["L1557","Atlantic Ocean",610.4,474.3,""],["L1559","Dudz Island",324,664.4,"Mariana County"],["L1560","Airfield",399.3,267.5,"Lummox County"],["L1567","Racetrack",501.6,357.6,"Leonard County"],["L1817","Sandbars",222.7,411.6,"Kelly County"],["L1831","Dam",468.3,294.2,"Lummox County"],["L1920","River",441.1,273.3,"Lummox County"],["L2033","Riquezas Keys",259.4,681.3,"Mariana County"],["L2598","Overkeel",475.3,273.9,"Lummox County"],["L2755","Berth",274.1,451.5,"Kelly County"]],"districts":[["Vice City",503.9,489.7],["Vice Beach",558.6,485.3],["Gloriana Key",533.3,557],["Hamlet",421.4,610.6],["Capri",289.3,506.8],["Key Lento",437,700.4],["Watson Bay",358.9,619.5],["Port Gellhorn",305.8,379.8],["Ambrosia",415.8,380.8],["Waning Sands",503.1,387.4]],"tiles":["320-192","384-192","448-192","256-256","320-256","384-256","448-256","512-256","192-320","256-320","320-320","384-320","448-320","512-320","192-384","256-384","320-384","384-384","448-384","512-384","576-384","192-448","256-448","320-448","384-448","448-448","512-448","576-448","192-512","256-512","320-512","384-512","448-512","512-512","576-512","192-576","256-576","320-576","384-576","448-576","512-576","192-640","256-640","320-640","384-640","448-640","192-704","256-704","320-704","384-704","448-704"],"tile":64,"overview":"data:image/webp;base64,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","overviewDensity":3.0,"runtime":"life/companion-4ab5c6054b30c69c.js","tables":["life/catalog-98659f841201447a.json","life/catalog-c03da524eaf7a9ae.json","life/catalog-a182de4ee1292d53.json","life/catalog-5be17bdd2e981a84.json","life/catalog-479d634e4a31f974.json","life/catalog-00d06947ce1986b9.json","life/catalog-4536edcdf92c4d38.json","life/catalog-429bfa638bfb411c.json"],"stylesheet":"companion-d052f07504472595.css"};
+  const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const normalise=value=>String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  // Generated by life/build-arrival-scenes.py from Rockstar Games release screenshots (https://www.rockstargames.com/VI/media/screenshots).
+const arrivalScenes = [{"id":"lucia","kind":"character","kicker":"Leonida · Vice City","first":"Lucia","last":"Caminos","focal":0.47,"accent":"#ff8fb1","move":"in-right","source":"rsg-release-lucia-caminos-02-original.jpg","sha256":"d0874cfff96846166a32b72ce40e6d44685e9880815bd13dbfe687330bfcd534","bytes":[126610,77608]},{"id":"vice-city","kind":"location","kicker":"Location","first":"Vice","last":"City","focal":0.42,"accent":"#ffb37a","move":"out-up","source":"rsg-release-vice-city-15-original.jpg","sha256":"bcdd989596461c2c0178326055ed75c9cad231ac67895fced8c31237dd51b259","bytes":[171366,121856]},{"id":"jason","kind":"character","kicker":"Leonida · Vice City","first":"Jason","last":"Duval","focal":0.34,"accent":"#ffc98a","move":"in-left","source":"rsg-release-jason-duval-04-original.jpg","sha256":"6263b9720a280588bb34cdbe959d02978ae984f1b541b19b276667f8b3a6943f","bytes":[93220,86890]},{"id":"leonida-keys","kind":"location","kicker":"Location","first":"Leonida","last":"Keys","focal":0.4,"accent":"#7fe3e0","move":"pan-right","source":"rsg-release-leonida-keys-01-original.jpg","sha256":"90bb51136148ee7c4c44750e54fb77cf1cb9790c584e904e0c5839094769e2e1","bytes":[168488,144340]},{"id":"boobie","kind":"character","kicker":"Vice City","first":"Boobie","last":"Ike","focal":0.42,"accent":"#ff9bd2","move":"in-right","source":"rsg-release-boobie-ike-03-original.jpg","sha256":"5b688149eb0403dd3875145a376698f4aeec0405d74d814bb32acdeb93064824","bytes":[79220,104424]},{"id":"grassrivers","kind":"location","kicker":"Location","first":"Grassrivers","last":"","focal":0.5,"accent":"#b9e07a","move":"out-down","source":"rsg-release-grassrivers-04-original.jpg","sha256":"c3585cf30edfe1760390eb0e2127fba9547f1341a8dc28a58af0ca279910d1c1","bytes":[295172,200314]},{"id":"cal","kind":"character","kicker":"Leonida Keys","first":"Cal","last":"Hampton","focal":0.55,"accent":"#8fd6ff","move":"in-left","source":"rsg-release-cal-hampton-03-original.jpg","sha256":"76848e909e95568ac650877676adde75841484ef7e1a01bb0efb94955f348f89","bytes":[116768,88390]},{"id":"port-gellhorn","kind":"location","kicker":"Location","first":"Port","last":"Gellhorn","focal":0.25,"accent":"#ffa56b","move":"pan-left","source":"rsg-release-port-gellhorn-01-original.jpg","sha256":"7775f041a852069d43e357d112d1715f471adc4c4346337e79aa33a7940a8425","bytes":[170156,121190]},{"id":"drequan","kind":"character","kicker":"Only Raw Records","first":"Dre'Quan","last":"Priest","focal":0.74,"accent":"#c9a2ff","move":"in-right","source":"rsg-release-drequan-priest-02-original.jpg","sha256":"19e59c9fab4ad5945dcfda4afed37785d46ab938018caa28c74780d311b4d27c","bytes":[65440,40936]},{"id":"ambrosia","kind":"location","kicker":"Location","first":"Ambrosia","last":"","focal":0.5,"accent":"#ffc46b","move":"out-up","source":"rsg-release-ambrosia-01-original.jpg","sha256":"a5b0d185aa5de42d7492220119254b136efb05ea75212cac46730a9fbd862769","bytes":[149202,105516]},{"id":"real-dimez","kind":"character","kicker":"Bae-Luxe and Roxy","first":"Real","last":"Dimez","focal":0.35,"accent":"#ff86c8","move":"in-left","source":"rsg-release-real-dimez-04-original.jpg","sha256":"14187594187ee69955eec1c611746d3f511e3fb2fe265bf65759cbbf1b1e376c","bytes":[138768,98354]},{"id":"mount-kalaga","kind":"location","kicker":"Location","first":"Mount","last":"Kalaga","focal":0.5,"accent":"#ff9d6e","move":"pan-right","source":"rsg-release-mount-kalaga-national-park-02-original.jpg","sha256":"828ad45819b4121f3a341b25cbc93cd6595099eb2d53068d1cef4f1853ab38d4","bytes":[64424,63088]},{"id":"raul","kind":"character","kicker":"Vice City","first":"Raul","last":"Bautista","focal":0.65,"accent":"#ffd08a","move":"in-right","source":"rsg-release-raul-bautista-03-original.jpg","sha256":"42dadc277aac447af90d906aaa606033201ae4523240c33c254618d5b764ded1","bytes":[86536,76860]},{"id":"brian","kind":"character","kicker":"Leonida Keys","first":"Brian","last":"Heder","focal":0.62,"accent":"#8fe0c0","move":"in-left","source":"rsg-release-brian-heder-02-original.jpg","sha256":"2a88e5f9e011d6aa0c400412ad04cb5f437378d16b257e24a2814951651d7784","bytes":[79640,74032]},{"id":"jason-and-lucia","kind":"character","kicker":"Leonida","first":"Jason","last":"& Lucia","focal":0.35,"accent":"#ffb0a0","move":"out-down","source":"rsg-release-jason-and-lucia-01-original.jpg","sha256":"a691183cb7a018f7f9ea0f98d3507a7d35a6e182a7a7d9809532d00972d7594f","bytes":[84768,78896]}];
+// Cinematic opening. Self-contained: the hosted edition also inlines this file (with
+// arrival-scenes.js) into its fast-start shell, before the rest of the app exists.
+
+// Device-level shell preferences. They belong to the device, not to a playthrough.
+const SHELL_KEY='leonida.shell.v1';
+const shellDefaults={music:true,musicVolume:.7,intro:true,haptics:true,wake:false,wallpaper:'vice-city',dock:['map','vehicles','cheats','search'],phone:'auto',platform:'ps5'};
+// Choices made this visit. When storage refuses a write (private browsing, a full disk) they still apply
+// until the page is closed.
+const shellVisit={};
+function shellPrefs(){
+  try{const saved=JSON.parse(localStorage.getItem(SHELL_KEY)||'{}');return {...shellDefaults,...(saved && typeof saved==='object' && !Array.isArray(saved)?saved:{}),...shellVisit};}
+  catch{return {...shellDefaults,...shellVisit};}
+}
+function setShellPref(key,value){
+  shellVisit[key]=value;
+  const next={...shellPrefs(),[key]:value};
+  try{localStorage.setItem(SHELL_KEY,JSON.stringify(next));}catch{/* Private browsing keeps the choice for this visit only. */}
+  window.dispatchEvent(new CustomEvent('leonida:prefs',{detail:{key,value}}));
+  return next;
+}
+
+// "Leonida Nights": an original score generated in the browser with Web Audio.
+// No recording is shipped or streamed, so there is nothing to license.
+// One engine per page: the instant shell and the full app each include this file and must share the same score.
+const leonidaScore=window.leonidaScoreEngine||(window.leonidaScoreEngine=(()=>{
+  const tempo=92,beat=60/tempo,barLength=beat*4;
+  const chords=[[57,60,64,67,71],[53,57,60,64,67],[48,52,55,59,62],[55,59,62,66,69]];
+  const hz=note=>440*2**((note-69)/12);
+  let ctx,master,pump,reverb,delay,noise,timer=0,bar=0,nextBar=0,wanted=false,armed=null,listeners=new Set();
+  const status=()=>!wanted?'off':ctx?.state==='running'?'playing':'waiting';
+  const announce=()=>{for(const listener of listeners)listener(status());};
+  function build(){
+    const Engine=window.AudioContext||window.webkitAudioContext;
+    if(!Engine)return false;
+    ctx=new Engine({latencyHint:'playback'});
+    master=ctx.createGain();master.gain.value=0;
+    const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-14;limiter.ratio.value=5;
+    master.connect(limiter);limiter.connect(ctx.destination);
+    const length=Math.floor(ctx.sampleRate*2.8),impulse=ctx.createBuffer(2,length,ctx.sampleRate);
+    for(let channel=0;channel<2;channel++){
+      const data=impulse.getChannelData(channel);
+      for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length)**2.7;
+    }
+    reverb=ctx.createConvolver();reverb.buffer=impulse;
+    const wet=ctx.createGain();wet.gain.value=.34;reverb.connect(wet);wet.connect(master);
+    delay=ctx.createDelay(1.5);delay.delayTime.value=beat*.75;
+    const feedback=ctx.createGain();feedback.gain.value=.38;delay.connect(feedback);feedback.connect(delay);
+    const echo=ctx.createGain();echo.gain.value=.3;delay.connect(echo);echo.connect(master);echo.connect(reverb);
+    pump=ctx.createGain();pump.connect(master);pump.connect(reverb);
+    noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
+    const grain=noise.getChannelData(0);for(let i=0;i<grain.length;i++)grain[i]=Math.random()*2-1;
+    ctx.onstatechange=announce;
+    return true;
+  }
+  function voice(type,frequency,start,end,detune=0){
+    const osc=ctx.createOscillator();osc.type=type;osc.frequency.value=frequency;osc.detune.value=detune;
+    osc.start(start);osc.stop(end);return osc;
+  }
+  function pad(notes,t){
+    const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.Q.value=.7;
+    filter.frequency.setValueAtTime(520,t);filter.frequency.linearRampToValueAtTime(1500,t+barLength*.55);filter.frequency.linearRampToValueAtTime(640,t+barLength);
+    const level=ctx.createGain();level.gain.setValueAtTime(0,t);level.gain.linearRampToValueAtTime(.085,t+.7);
+    level.gain.setValueAtTime(.085,t+barLength-.25);level.gain.linearRampToValueAtTime(0,t+barLength+.9);
+    filter.connect(level);level.connect(pump);
+    for(const note of notes)for(const cents of [-8,7])voice('sawtooth',hz(note),t,t+barLength+1,cents).connect(filter);
+  }
+  function bass(root,t){
+    for(const [offset,length] of [[0,.9],[1.5,.4],[2.5,.9],[3.5,.35]]){
+      const at=t+offset*beat,level=ctx.createGain();
+      level.gain.setValueAtTime(0,at);level.gain.linearRampToValueAtTime(.3,at+.02);level.gain.exponentialRampToValueAtTime(.001,at+length*beat+.12);
+      const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=420;
+      voice('sawtooth',hz(root-24),at,at+length*beat+.2).connect(filter);voice('sine',hz(root-24),at,at+length*beat+.2).connect(level);
+      filter.connect(level);level.connect(pump);
+    }
+  }
+  function arp(notes,t,variation){
+    const order=variation%2?[0,2,4,3,2,4,3,1]:[0,1,2,4,3,2,1,2];
+    order.forEach((index,step)=>{
+      const at=t+step*beat/2,level=ctx.createGain(),filter=ctx.createBiquadFilter();
+      filter.type='lowpass';filter.frequency.setValueAtTime(3400,at);filter.frequency.exponentialRampToValueAtTime(700,at+.22);
+      level.gain.setValueAtTime(0,at);level.gain.linearRampToValueAtTime(.06,at+.008);level.gain.exponentialRampToValueAtTime(.001,at+.26);
+      voice('square',hz(notes[index]+12),at,at+.3).connect(filter);filter.connect(level);level.connect(master);level.connect(delay);
+    });
+  }
+  function burst(t,type,frequency,gain,decay,target=master){
+    const source=ctx.createBufferSource();source.buffer=noise;
+    const filter=ctx.createBiquadFilter();filter.type=type;filter.frequency.value=frequency;
+    const level=ctx.createGain();level.gain.setValueAtTime(gain,t);level.gain.exponentialRampToValueAtTime(.001,t+decay);
+    source.connect(filter);filter.connect(level);level.connect(target);source.start(t);source.stop(t+decay+.05);
+    return level;
+  }
+  function drums(t,fill){
+    for(let step=0;step<4;step++){
+      const at=t+step*beat,osc=ctx.createOscillator(),level=ctx.createGain();
+      osc.frequency.setValueAtTime(128,at);osc.frequency.exponentialRampToValueAtTime(44,at+.13);
+      level.gain.setValueAtTime(.62,at);level.gain.exponentialRampToValueAtTime(.001,at+.26);
+      osc.connect(level);level.connect(master);osc.start(at);osc.stop(at+.3);
+      pump.gain.setValueAtTime(.5,at);pump.gain.linearRampToValueAtTime(1,at+beat*.82);
+      if(step%2)burst(at,'bandpass',1900,.2,.2).connect(reverb);
+    }
+    for(let step=0;step<8;step++)burst(t+step*beat/2,'highpass',7400,step%2?.05:.028,.045);
+    if(fill)for(let step=0;step<4;step++)burst(t+(3+step/4)*beat,'bandpass',1500+step*260,.13,.11);
+  }
+  function scheduleBar(index,t){
+    const notes=chords[index%4],phrase=Math.floor(index/4);
+    pad(notes,t);
+    if(index>=2)arp(notes,t,phrase);
+    if(index>=4)bass(notes[0],t);
+    if(index>=8 && phrase%8!==7)drums(t,index%4===3);
+    else pump.gain.setValueAtTime(1,t);
+  }
+  function pulse(){
+    if(!ctx || ctx.state!=='running')return;
+    if(nextBar<ctx.currentTime)nextBar=ctx.currentTime+.08;
+    while(nextBar<ctx.currentTime+.45){scheduleBar(bar++,nextBar);nextBar+=barLength;}
+  }
+  function level(volume,seconds){
+    const now=ctx.currentTime;master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(master.gain.value,now);master.gain.linearRampToValueAtTime(volume,now+seconds);
+  }
+  function begin(){
+    disarm();
+    if(!wanted || !ctx || ctx.state!=='running')return;
+    if(!timer){bar=0;nextBar=ctx.currentTime+.1;timer=setInterval(pulse,110);pulse();}
+    level(shellPrefs().musicVolume*.62,1.8);
+    announce();
+  }
+  function disarm(){
+    if(!armed)return;
+    for(const type of ['pointerdown','keydown','touchend'])document.removeEventListener(type,armed,true);
+    armed=null;
+  }
+  // Browsers that block audible autoplay release audio on the first real gesture.
+  function arm(){
+    if(armed)return;
+    armed=()=>{if(wanted && ctx)ctx.resume().then(begin,()=>{});};
+    for(const type of ['pointerdown','keydown','touchend'])document.addEventListener(type,armed,true);
+  }
+  async function start(){
+    wanted=true;
+    if(!ctx && !build()){wanted=false;announce();return 'off';}
+    try{await Promise.race([ctx.resume(),new Promise(resolve=>setTimeout(resolve,250))]);}catch{/* Rejected without a gesture. */}
+    if(!wanted)return status();
+    if(ctx.state==='running')begin();else{arm();announce();}
+    return status();
+  }
+  function stop(seconds=1.2){
+    wanted=false;disarm();
+    if(!ctx){announce();return;}
+    const engine=ctx;
+    if(engine.state==='running'){
+      level(0,seconds);
+      setTimeout(()=>{if(!wanted && ctx===engine){clearInterval(timer);timer=0;engine.suspend().catch(()=>{});}},seconds*1000+80);
+    }else{clearInterval(timer);timer=0;}
+    announce();
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(!ctx || !wanted)return;
+    if(document.hidden)ctx.suspend().catch(()=>{});else ctx.resume().then(begin,()=>{});
+  });
+  return {start,stop,status,setVolume(volume){if(ctx && wanted && ctx.state==='running')level(volume*.62,.2);},
+    watch(listener){listeners.add(listener);return()=>listeners.delete(listener);}};
+})());
+
+function rooftopPicture(className,small=false) {
+  const root='https://mcneillium.github.io/leonida-life-media/life/assets/hd/jason-and-lucia-rooftop-';
+  const variants=shape=>root+shape+'-screen.webp '+(shape==='portrait'?607:1080)+'w'+(small?'':', '+root+shape+'-detail.webp '+(shape==='portrait'?1440:2560)+'w');
+  return '<picture class="'+className+'"><source media="(max-aspect-ratio: 4/5)" srcset="'+variants('portrait')+'" sizes="100vw">'+
+    '<img src="'+root+'landscape-screen.webp" srcset="'+variants('landscape')+'" sizes="100vw" fetchpriority="high" alt="Jason and Lucia overlooking Vice City at sunset"></picture>';
+}
+
+let endStudioIntro;
+function showLeonidaArrival(replay=false) {
+  const prefs=shellPrefs();
+  if(!replay){
+    if(!prefs.intro)return;
+    try {
+      if(sessionStorage.getItem('leonida.cast.seen'))return;
+      sessionStorage.setItem('leonida.cast.seen','1');
+    }catch { /* The opening can also run without device storage. */ }
+  }
+  document.querySelector('.cast-arrival [data-enter]')?.click();
+  const scenes=arrivalScenes,motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const glyph=path=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';
+  const speaker='<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>';
+  const dialog=document.createElement('dialog');
+  dialog.className='cast-arrival';
+  dialog.setAttribute('aria-label','Leonida Life opening');
+  dialog.innerHTML='<div class="cast-frames" aria-hidden="true"></div><div class="cast-grade" aria-hidden="true"></div><div class="cast-light" aria-hidden="true"></div><div class="cast-grain" aria-hidden="true"></div><div class="cast-shade" aria-hidden="true"></div>'+
+    '<header><img alt="ELPABLO Studios" src="Studio-Kit/assets/studio/studio-lockup.svg">'+
+    '<button type="button" class="cast-sound" data-sound aria-pressed="false">'+glyph(speaker+'<path class="cast-sound-on" d="M15.5 9a4.2 4.2 0 0 1 0 6m2.6-8.6a8 8 0 0 1 0 11.2"/><path class="cast-sound-off" d="m16 9.5 5 5m0-5-5 5"/>')+'<span>Music</span></button></header>'+
+    '<section class="cast-copy"><img class="cast-wordmark" src="life/assets/leonida-life.svg" alt="Leonida Life">'+
+    '<p class="cast-kicker"></p><h2></h2>'+
+    '<div class="cast-transport"><button type="button" data-prev aria-label="Previous scene">'+glyph('<path d="m14.5 6-6 6 6 6"/>')+'</button>'+
+    '<button type="button" data-pause aria-pressed="false" aria-label="Pause the slideshow">'+glyph('<path class="cast-pause-icon" d="M9 6v12m6-12v12"/><path class="cast-play-icon" d="m9 6 9 6-9 6z"/>')+'</button>'+
+    '<button type="button" data-next aria-label="Next scene">'+glyph('<path d="m9.5 6 6 6-6 6"/>')+'</button>'+
+    '<span class="cast-count" aria-live="off"></span></div>'+
+    '<div class="cast-pips" aria-hidden="true">'+scenes.map(()=>'<i></i>').join('')+'</div></section>'+
+    '<footer><button type="button" class="cast-enter" data-enter autofocus>Enter Leonida'+glyph('<path d="M5 12h14m-6-6 6 6-6 6"/>')+'</button>'+
+    '<label class="cast-skip"><input type="checkbox" data-skip-intro'+(prefs.intro?'':' checked')+'> Skip this opening next time</label>'+
+    '<small>Unofficial fan companion. Not affiliated with Rockstar Games or Take-Two Interactive.</small></footer>';
+  const frames=dialog.querySelector('.cast-frames'),title=dialog.querySelector('h2'),kicker=dialog.querySelector('.cast-kicker');
+  const count=dialog.querySelector('.cast-count'),pips=[...dialog.querySelectorAll('.cast-pips i')];
+  const sound=dialog.querySelector('[data-sound]'),pause=dialog.querySelector('[data-pause]');
+  const events=new AbortController(),on=(el,type,fn,options={})=>el.addEventListener(type,fn,{signal:events.signal,...options});
+  const hold=7200;
+  // Start on Lucia or Jason. With reduced motion the slides wait for Next instead of advancing on their own.
+  let index=Math.floor(Math.random()*2)*2%scenes.length,timer=0,paused=motion.matches,queued=null,swipe=null;
+  if(paused){pause.setAttribute('aria-pressed','true');pause.setAttribute('aria-label','Resume the slideshow');}
+  const file=(scene,wide)=>'life/assets/arrival-cast/scene-'+scene.id+(wide?'-wide':'')+'.webp';
+  const wide=()=>innerWidth>=innerHeight;
+  function preload(at){
+    const scene=scenes[(at+scenes.length)%scenes.length],image=new Image();
+    image.decoding='async';image.src=file(scene,wide());
+    return image;
+  }
+  function paint(){
+    const scene=scenes[index],frame=document.createElement('picture');
+    frame.className='cast-frame move-'+scene.move;
+    frame.style.setProperty('--focal',Math.round(scene.focal*100)+'%');
+    const source=document.createElement('source');source.media='(min-aspect-ratio: 1/1)';source.srcset=file(scene,true);
+    const image=new Image();image.alt='';image.decoding='async';image.src=file(scene,false);
+    frame.append(source,image);frames.append(frame);
+    // Keep the outgoing frame under the incoming one for the length of the crossfade.
+    while(frames.children.length>2)frames.firstElementChild.remove();
+    dialog.style.setProperty('--accent',scene.accent);
+    dialog.dataset.kind=scene.kind;
+    kicker.textContent=scene.kicker;
+    title.innerHTML='<span></span><strong></strong>';
+    title.firstChild.textContent=scene.first;title.lastChild.textContent=scene.last;
+    title.setAttribute('aria-label',scene.first+' '+scene.last.replace(/^& /,'and '));
+    count.textContent=String(index+1).padStart(2,'0')+' / '+String(scenes.length).padStart(2,'0');
+    pips.forEach((pip,i)=>{pip.className=i<index?'is-done':i===index?'is-now':'';});
+    dialog.querySelector('.cast-copy').classList.remove('is-in');
+    void dialog.offsetWidth;
+    dialog.querySelector('.cast-copy').classList.add('is-in');
+    queued=preload(index+1);
+  }
+  function schedule(){
+    clearTimeout(timer);
+    dialog.classList.toggle('is-paused',paused);
+    if(paused)return;
+    timer=setTimeout(async()=>{
+      // Wait for the next frame so the crossfade never reveals a blank layer.
+      try{await Promise.race([queued?.decode?.(),new Promise(resolve=>setTimeout(resolve,2500))]);}catch{/* A missing frame falls back to the shade. */}
+      if(!dialog.isConnected || paused)return;
+      go(1,false);
+    },hold);
+  }
+  function go(step,manual=true){
+    index=(index+step+scenes.length)%scenes.length;
+    paint();schedule();
+    if(manual)tap();
+  }
+  function tap(){if(shellPrefs().haptics && navigator.userActivation?.hasBeenActive!==false)try{navigator.vibrate?.(8);}catch{/* Optional. */}}
+  function reflect(){
+    const state=leonidaScore.status();
+    sound.setAttribute('aria-pressed',String(state!=='off'));
+    sound.dataset.state=state;
+    sound.querySelector('span').textContent=state==='off'?'Music off':state==='waiting'?'Tap for music':'Music on';
+    sound.setAttribute('aria-label',state==='off'?'Turn opening music on':'Turn opening music off');
+  }
+  function dismiss(){
+    if(!dialog.isConnected)return;
+    events.abort();clearTimeout(timer);unwatch();
+    leonidaScore.stop(1.4);
+    dialog.classList.add('is-leaving');
+    const finish=()=>{if(dialog.open)dialog.close();dialog.remove();};
+    if(motion.matches)finish();else setTimeout(finish,420);
+    if(endStudioIntro===dismiss)endStudioIntro=undefined;
+  }
+  const unwatch=leonidaScore.watch(reflect);
+  on(sound,'click',()=>{
+    tap();
+    if(leonidaScore.status()==='off'){setShellPref('music',true);leonidaScore.start();}
+    else{setShellPref('music',false);leonidaScore.stop(.5);}
+  });
+  on(dialog.querySelector('[data-enter]'),'click',()=>{tap();dismiss();});
+  on(dialog.querySelector('[data-skip-intro]'),'change',event=>setShellPref('intro',!event.target.checked));
+  on(dialog.querySelector('[data-next]'),'click',()=>go(1));
+  on(dialog.querySelector('[data-prev]'),'click',()=>go(-1));
+  on(pause,'click',()=>{
+    paused=!paused;pause.setAttribute('aria-pressed',String(paused));
+    pause.setAttribute('aria-label',paused?'Resume the slideshow':'Pause the slideshow');schedule();
+  });
+  on(dialog,'cancel',event=>{event.preventDefault();dismiss();});
+  on(dialog,'keydown',event=>{
+    if(event.target.matches('input'))return;
+    if(event.key==='ArrowRight')go(1);else if(event.key==='ArrowLeft')go(-1);
+    else if(event.key===' ' && !event.target.matches('button')){event.preventDefault();pause.click();}
+  });
+  // A sideways swipe changes scene; anything else is left to the controls.
+  on(dialog,'pointerdown',event=>{if(event.pointerType!=='mouse' && !event.target.closest('button,label,a'))swipe=[event.clientX,event.clientY];});
+  on(dialog,'pointerup',event=>{
+    if(!swipe)return;
+    const dx=event.clientX-swipe[0],dy=event.clientY-swipe[1];swipe=null;
+    if(Math.abs(dx)>56 && Math.abs(dx)>Math.abs(dy)*1.6)go(dx<0?1:-1);
+  });
+  on(dialog,'pointercancel',()=>{swipe=null;});
+  // Depth: the artwork and the title drift in opposite directions with the pointer.
+  on(dialog,'pointermove',event=>{
+    if(motion.matches || event.pointerType!=='mouse')return;
+    dialog.style.setProperty('--drift-x',((event.clientX/innerWidth-.5)*-18).toFixed(1)+'px');
+    dialog.style.setProperty('--drift-y',((event.clientY/innerHeight-.5)*-12).toFixed(1)+'px');
+  });
+  on(document,'visibilitychange',()=>{if(document.hidden)clearTimeout(timer);else schedule();});
+  on(window,'pagehide',dismiss);
+  on(window,'hashchange',dismiss);
+  endStudioIntro=dismiss;
+  document.body.append(dialog);paint();dialog.showModal();schedule();reflect();
+  if(prefs.music)leonidaScore.start();
+}
+
+function revealSection(node){
+  if(!node || reduced.matches || !node.animate || document.documentElement.classList.contains('entering-atlas'))return;
+  node.animate([{opacity:.4,transformOrigin:'50% 18vh',transform:'translateY(5px) scale(1.027)'},{opacity:1,transformOrigin:'50% 18vh',transform:'none'}],
+    {duration:275,easing:'cubic-bezier(.18,.76,.25,1)'});
+}
+
+  /* Read only geometry and colours from our local atlas tiles. Drawing Path2D in
+   world coordinates retains the original detail at any zoom and pixel density. */
+const fieldGeometryCache = new Map();
+let localFieldLoader;
+function fieldTileText(name){
+  if(location.protocol!=='file:')return fetch('life/assets/discovery/'+name+'.svg').then(response=>{
+    if(!response.ok)throw Error('Tile unavailable');
+    return response.text();
+  });
+  if(!localFieldLoader)localFieldLoader=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='life/assets/discovery/file-geometry.js';
+    script.onload=resolve;script.onerror=reject;document.head.append(script);
+  });
+  return localFieldLoader.then(()=>window.leonidaFieldFiles[name]);
+}
+const fieldGameColours={
+  '#10222c':'#45bfd0','#193440':'#69cdd3','#303c3a':'#b8ce97','#817863':'#f5dbaf',
+  '#324a3e':'#94ba83','#41443f':'#ccc9c3','#515553':'#c3bdb9','#5d6059':'#b3aca9',
+  '#717970':'#ebe7e0','#85877d':'#fff6e8','#aba48b':'#fff2d0','#dfaf73':'#f8d189','#bcaa9b':'#a49daf'
+};
+// Details are styled in CSS pixels after the camera transform. They remain
+// legible on a phone without changing the mapped width of a road or building.
+const fieldEdges={
+  '#303c3a':['#719093','#68979e'], // shoreline
+  '#5d6059':['#99998a','#918982'], // building footprints
+  '#515553':['#737970','#a49d99'], // mapped pavement and runways
+  '#324a3e':['#556e59','#79a06c']  // park boundaries
+};
+function paintFieldTile(ctx,name,x,y,size,g,repaint,gameColours=false) {
+  if(typeof Path2D!=='function')return false;
+  let tile=fieldGeometryCache.get(name);
+  if(!tile) {
+    tile={layers:null,waiters:new Set()};fieldGeometryCache.set(name,tile);
+    fieldTileText(name).then(text=>{
+      const doc=new DOMParser().parseFromString(text,'image/svg+xml');
+      if(doc.documentElement.localName!=='svg')throw Error('Invalid tile');
+      tile.layers=Array.from(doc.querySelectorAll('path'),p=>({
+        path:new Path2D(p.getAttribute('d')),fill:p.getAttribute('fill')||p.parentNode.getAttribute('fill'),
+        rule:p.parentNode.getAttribute('fill-rule')||'nonzero',stroke:p.getAttribute('stroke'),
+        width:Number(p.getAttribute('stroke-width'))||1,kind:p.getAttribute('data-kind')
+      }));
+    }).catch(()=>{tile.failed=true;}).finally(()=>{
+      for(const fn of tile.waiters)fn();tile.waiters.clear();
+    });
+  }
+  if(tile.failed)return false;
+  if(!tile.layers){tile.waiters.add(repaint);return true;}
+  ctx.save();ctx.translate(g.left,g.top);ctx.scale(g.scale,g.scale);
+  ctx.beginPath();ctx.rect(x,y,size,size);ctx.clip();ctx.fillStyle=gameColours?fieldGameColours['#10222c']:'#10222c';ctx.fillRect(x,y,size,size);
+  ctx.lineJoin='round';ctx.lineCap='round';
+  const detail=g.scale>=8, pixel=1/g.scale;
+  for(const layer of tile.layers){
+    if(layer.fill && layer.fill!=='none'){
+      ctx.fillStyle=(gameColours && fieldGameColours[layer.fill]) || layer.fill;ctx.fill(layer.path,layer.rule);
+      const edge=fieldEdges[layer.fill];
+      if(detail && edge){
+        ctx.strokeStyle=edge[Number(gameColours)];ctx.lineWidth=pixel;ctx.stroke(layer.path);
+      }
+    }
+    if(!layer.stroke || layer.stroke==='none')continue;
+    if(layer.kind==='district'){
+      if(g.scale>=2){
+        ctx.setLineDash([3*pixel,5*pixel]);ctx.strokeStyle=gameColours?'#597b68':layer.stroke;
+        ctx.lineWidth=pixel;ctx.stroke(layer.path);ctx.setLineDash([]);
+      }
+      continue;
+    }
+    if(detail){
+      ctx.strokeStyle=gameColours?'#887f75':'#293030';ctx.lineWidth=layer.width+1.6*pixel;ctx.stroke(layer.path);
+    }
+    ctx.strokeStyle=(gameColours && fieldGameColours[layer.stroke]) || layer.stroke;
+    ctx.lineWidth=layer.width;ctx.stroke(layer.path);
+    if(detail && layer.stroke==='#bcaa9b'){
+      const tie=Math.max(.07,1.3*pixel);
+      ctx.setLineDash([tie,Math.max(.17,3.5*pixel)]);ctx.lineCap='butt';
+      ctx.lineWidth=layer.width+2*pixel;ctx.strokeStyle=gameColours?'#796f81':'#716760';
+      ctx.stroke(layer.path);ctx.setLineDash([]);ctx.lineCap='round';
+    }
+  }
+  ctx.restore();return true;
+}
+
+  function storyCheatNote(title,sequence,unlocks) {
+  const arrows={Up:'↑',Right:'→',Down:'↓',Left:'←'};
+  const evidence=unlocks.find(row=>row.d_pad===sequence.map(key=>arrows[key]).join(' '));
+  const disputed=title==='Raise heat level' && evidence?.name==='Lower / Escape Heat Level';
+  const unlock=evidence && !disputed?' HintAtlas lists this unlock requirement. '+evidence.unlock_requirement+'.':'';
+  return (disputed?'Sources disagree on whether this sequence raises or lowers heat. Check its effect in Progress → Cheats.':
+      'After finishing the story, open Progress → Cheats.'+unlock)+' Save your game first. Using a cheat suspends saving and achievements for the session.';
+}
+
+function cheatSequence(sequence,platform,active=-1) {
+  const prefix=platform==='xbox'?'xbox':'ps5';
+  return '<ol class="cheat-sequence" aria-label="Buttons in order">'+sequence.map((input,index)=>{
+    const direction=input.toLowerCase();
+    const file=direction==='down'?'up':direction;
+    return '<li'+(index===active?' aria-current="step"':'')+'><small>'+String(index+1).padStart(2,'0')+'</small>'+
+      '<img width="48" height="48" alt="" class="pad-'+direction+'" src="'+'life/assets/controller/'+prefix+'-'+file+'.webp">'+
+      '<strong>'+esc(input)+'</strong></li>';
+  }).join('')+'</ol>';
+}
+
+function drawCheatBook(main,all,visible) {
+  main.innerHTML='<section class="page-shell cheat-book">'+'<header><p class="kicker">Story mode</p><h1>Cheat codes</h1><p>Keep this open beside your controller. Read each row from left to right.</p></header>'+
+    '<div class="cheat-filters"><label>Find a cheat<input type="search" placeholder="Money, weather, a vehicle…" maxlength="100"></label>'+
+    '<label>Controller<select name="controller"><option value="ps5">PlayStation 5</option><option value="xbox">Xbox Series X|S</option></select></label>'+
+    '<label>GTA VI code<select name="code"></select></label></div><div class="cheat-reader"></div>'+
+    '<p><a class="button" href="#classic-codes">San Andreas cheat book · PlayStation and PC</a></p></section>';
+  const page=main.querySelector('.cheat-book'), reader=page.querySelector('.cheat-reader');
+  const search=page.querySelector('input'), controller=page.querySelector('[name=controller]'), list=page.querySelector('[name=code]');
+  let revealed=false, step=0;
+  function choose() {
+    const previous=list.value;
+    const rows=all.filter(row=>(revealed||visible(row)) && normalise(row.title).includes(normalise(search.value)));
+    list.innerHTML=rows.map(row=>'<option value="'+esc(row.id)+'">'+esc(row.title)+'</option>').join('');
+    if(rows.some(row=>row.id===previous))list.value=previous;
+    list.disabled=!rows.length; step=0;paint();
+  }
+  function paint() {
+    const item=all.find(row=>row.id===list.value);
+    if(!item){
+      reader.innerHTML=!revealed && all.some(row=>!visible(row))?
+        '<p>Your spoiler settings hide Chapter 5 codes.</p><button class="button" data-cheat="reveal">Show story codes for this visit</button>':
+        '<p role="status">No matching codes. Try a different search.</p>';
+      return;
+    }
+    const xbox=controller.value==='xbox', seq=item.sequence;
+    reader.innerHTML='<article><h2>'+esc(item.title)+'</h2><p>'+esc(item.summary)+'</p>'+
+      '<p>Open the phone with D-pad Up. Hold <kbd>'+(xbox?'LB':'L1')+'</kbd> and press <kbd>'+(xbox?'RB':'R1')+'</kbd>, then enter the sequence.</p>'+
+      cheatSequence(seq,controller.value,step)+
+      '<p class="cheat-progress" aria-live="polite">'+(step<seq.length?'Step '+(step+1)+' of '+seq.length+' · '+esc(seq[step]):'Sequence complete')+'</p>'+
+      '<div class="cheat-actions"><button class="button" data-cheat="previous" '+(!step?'disabled':'')+'>Previous</button>'+
+      '<button class="button primary" data-cheat="'+(step===seq.length?'restart':'next')+'">'+(step===seq.length?'Start again':'Next input')+'</button></div></article>';
+  }
+  page.addEventListener('click',event=>{
+    const action=event.target.closest('[data-cheat]')?.dataset.cheat;if(!action)return;
+    if(action==='reveal'){revealed=true;choose();return;}
+    step=action==='restart'?0:step+(action==='next'?1:-1);paint();
+    const target=reader.querySelector('[data-cheat="'+action+'"]:not(:disabled)')||reader.querySelector('.primary');
+    target?.focus({preventScroll:true});
+  });
+  search.oninput=choose; list.onchange=()=>{step=0;paint();}; controller.onchange=paint; choose();
+}
+
+  const root = document.getElementById('quick-atlas');
+  const canvas = root.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  const chooser = root.querySelector('select');
+  for (const [id,name] of [...atlas.places].sort((a,b)=>a[1].localeCompare(b[1]))) {
+    chooser.add(new Option(name,id));
+  }
+  const status = root.querySelector('#fast-status');
+  const splash = root.querySelector('.fast-splash');
+  const phoneLayout = matchMedia('(max-width: 820px), (pointer: coarse) and (max-width: 1024px) and (max-height: 540px)').matches;
+  const wallpaper = /^[a-z-]+$/.test(shellPrefs().wallpaper||'') && shellPrefs().wallpaper!=='vice-dusk' ? shellPrefs().wallpaper : 'vice-city';
+  const caption = root.querySelector('output');
+  const overview = new Image();
+  let detailedOverview;
+  const [west,north,width,height] = atlas.extent;
+  const centre = {x:west+width/2, y:north+height/2, zoom:1};
+  let camera = {...centre}, selected = null, hits = [], frame = 0, drawn = false;
+  let finish = null, idleTimer, failed = false;
+  const pointers = new Map(), tiles = new Map(), tileNames = new Set(atlas.tiles);
+  const events = new AbortController();
+  const on = (target,event,handler,options={}) => target.addEventListener(event,handler,{...options,signal:events.signal});
+  const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
+  const scale = () => Math.min(canvas.clientWidth/width,canvas.clientHeight/height)*camera.zoom;
+  function remember() {
+    camera.x=clamp(camera.x,west,west+width); camera.y=clamp(camera.y,north,north+height);
+    history.replaceState({...history.state,discovery:{...history.state?.discovery,...camera,theme:'field'}},'');
+    schedule();
+  }
+  function zoom(factor, x=canvas.clientWidth/2, y=canvas.clientHeight/2) {
+    const before=scale();
+    camera.zoom=clamp(camera.zoom*factor,.75,192);
+    camera.x+=(x-canvas.clientWidth/2)*(1/before-1/scale());
+    camera.y+=(y-canvas.clientHeight/2)*(1/before-1/scale());
+    remember();
+  }
+  function schedule() {
+    if (!frame && root.isConnected) frame=requestAnimationFrame(paint);
+  }
+  function paint() {
+    frame=0;
+    const w=canvas.clientWidth,h=canvas.clientHeight,s=scale();
+    if (!ctx || !s || !w || !h) return;
+    const ratio=Math.min(devicePixelRatio||1,2);
+    if (canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)) {
+      canvas.width=Math.round(w*ratio); canvas.height=Math.round(h*ratio);
+    }
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    ctx.fillStyle='#10222c'; ctx.fillRect(0,0,w,h);
+    const left=w/2-camera.x*s,top=h/2-camera.y*s;
+    if(camera.zoom>1 && !detailedOverview){
+      detailedOverview=new Image();detailedOverview.onload=schedule;detailedOverview.src="life/assets/discovery/overview.webp";
+    }
+    const base=detailedOverview?.naturalWidth?detailedOverview:overview;
+    if (base.naturalWidth) ctx.drawImage(base,left+west*s,top+north*s,width*s,height*s);
+    // While the catalogue loads, the full overview already resolves this view until
+    // its native pixel grid is exceeded. Request vector streets only beyond that zoom.
+    if (s*ratio>atlas.overviewDensity) {
+      const step=atlas.tile;
+      for (let x=Math.floor(-left/s/step)*step;x<=(w-left)/s;x+=step) {
+        for (let y=Math.floor(-top/s/step)*step;y<=(h-top)/s;y+=step) {
+          const key=x+'-'+y;
+          if (!tileNames.has(key)) continue;
+          if(paintFieldTile(ctx,key,x,y,step,{left,top,scale:s},schedule))continue;
+          if (!tiles.has(key)) {
+            const img=new Image(); tiles.set(key,img); img.onload=schedule;
+            img.src='life/assets/discovery/'+key+'.svg';
+          }
+          const tile=tiles.get(key);
+          if(tile.naturalWidth) ctx.drawImage(tile,left+x*s,top+y*s,step*s+.2,step*s+.2);
+        }
+      }
+    }
+    hits=[];
+    for(const place of atlas.places) {
+      const x=left+place[2]*s,y=top+place[3]*s;
+      if(x<0||y<0||x>w||y>h) continue;
+      hits.push({place,x,y});
+      ctx.beginPath();ctx.arc(x,y,place===selected?8:4,0,2*Math.PI);
+      ctx.fillStyle=place===selected?'#ff792f':'#f5c69f';ctx.fill();
+      ctx.strokeStyle='#12242b';ctx.lineWidth=2;ctx.stroke();
+    }
+    ctx.font='600 12px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.lineJoin='round';
+    for(const [label,x,y] of atlas.districts) {
+      const px=left+x*s,py=top+y*s-8;
+      ctx.strokeStyle='#10222c';ctx.strokeText(label,px,py);ctx.fillStyle='#fff7e6';ctx.fillText(label,px,py);
+    }
+    if (overview.naturalWidth && !drawn) {
+      drawn=true;performance.mark('field-atlas-ready');canvas.dataset.ready='true';
+    }
+  }
+  function showRoute() {
+    const hash=location.hash;
+    selected=atlas.places.find(row=>hash==='#discover/'+row[0])||null;
+    const book=root.querySelector('#fast-cheats');
+    book.hidden=hash!=='#cheats';
+    const data=document.getElementById('quick-code-data');
+    if(!book.hidden && data && !book.childElementCount) {
+      const [codes,unlocks]=JSON.parse(data.content.textContent);
+      const rows=codes.filter(([title])=>!title.toLowerCase().includes('tuff bmx')).map(([title,sequence],index)=>({
+        id:'quick-code-'+index,title,sequence,summary:storyCheatNote(title,sequence,unlocks)
+      }));
+      // Until the profile has loaded, default to protecting post-story details.
+      drawCheatBook(book,rows,()=>false);
+    }
+    const map=hash==='#discover'||!!selected;
+    root.toggleAttribute('data-other',!map);
+    // With no destination a phone opens on its home screen: hold the wallpaper until the launcher is ready.
+    if(!hash||hash==='#phone'||hash==='#main'){root.dataset.boot='phone';splash.style.backgroundImage=wallpaper==='night'?'linear-gradient(160deg,#2a1450,#0f1030 55%,#0a0a18)':'url(life/assets/arrival-cast/scene-'+wallpaper+'.webp)';}
+    else delete root.dataset.boot;
+    if(map) {
+      camera={...centre};
+      if(selected) Object.assign(camera,{x:selected[2],y:selected[3],zoom:13});
+      const stored=history.state?.discovery;
+      if(stored) for(const key of ['x','y','zoom']) if(Number.isFinite(stored[key])) camera[key]=stored[key];
+      chooser.value=selected?.[0]||'';
+      caption.textContent=selected?[selected[1],selected[4]].filter(Boolean).join(' · '):'';
+      schedule();
+    }
+    if(finish)handOver();
+    if(!failed) status.textContent=root.dataset.boot?'Starting Leonida Life…':map||hash==='#online'?'Loading the full catalog…':'Opening this destination…';
+  }
+  function select(place) {
+    const hash=place?'#discover/'+place[0]:'#discover';
+    if(location.hash!==hash) history.pushState({life:true},'',hash);
+    showRoute();
+    if(place){camera={x:place[2],y:place[3],zoom:13};remember();}
+  }
+  on(chooser,'change',()=>select(atlas.places.find(p=>p[0]===chooser.value)));
+  const [plus,minus,fit]=root.querySelectorAll('.fast-zoom button');
+  on(plus,'click',()=>zoom(1.6)); on(minus,'click',()=>zoom(1/1.6));
+  on(fit,'click',()=>{camera={...centre};remember();});
+  on(canvas,'wheel',e=>{e.preventDefault();zoom(e.deltaY>0?.8:1.25,e.offsetX,e.offsetY);},{passive:false});
+  on(canvas,'keydown',e=>{
+    if(['+','=','-'].includes(e.key)) zoom(e.key==='-'?.8:1.25);
+    else if(e.key.startsWith('Arrow')) {
+      const step=48/scale();
+      camera.x+=({'ArrowLeft':-1,'ArrowRight':1}[e.key]||0)*step;
+      camera.y+=({'ArrowUp':-1,'ArrowDown':1}[e.key]||0)*step;remember();
+    } else return;
+    e.preventDefault();
+  });
+  let dragged=false;
+  on(canvas,'pointerdown',e=>{
+    if(e.button!==0)return;
+    if(!pointers.size)dragged=false;else dragged=true;
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,{x:e.offsetX,y:e.offsetY,startX:e.offsetX,startY:e.offsetY});
+  });
+  on(canvas,'pointermove',e=>{
+    const p=pointers.get(e.pointerId);if(!p)return;
+    const other=[...pointers.values()].find(v=>v!==p);
+    if(other){
+      const prev=Math.hypot(p.x-other.x,p.y-other.y),next=Math.hypot(e.offsetX-other.x,e.offsetY-other.y);
+      if(prev>1&&next>1)zoom(next/prev,(p.x+other.x)/2,(p.y+other.y)/2);
+    }
+    const divisor=(other?2:1)*scale();
+    camera.x-=(e.offsetX-p.x)/divisor;camera.y-=(e.offsetY-p.y)/divisor;
+    p.x=e.offsetX;p.y=e.offsetY;
+    if(Math.hypot(p.x-p.startX,p.y-p.startY)>3)dragged=true;
+    remember();
+  });
+  on(canvas,'pointerup',e=>{
+    if(!pointers.has(e.pointerId))return;
+    pointers.delete(e.pointerId);
+    if(!dragged) {
+      const nearest=hits.reduce((best,hit)=>{
+        const d=Math.hypot(e.offsetX-hit.x,e.offsetY-hit.y);
+        return d<best.d?{d,place:hit.place}:best;
+      },{d:18,place:null});
+      if(nearest.place) select(nearest.place);
+    }
+    handOver();
+  });
+  on(canvas,'lostpointercapture',e=>{pointers.delete(e.pointerId);handOver();});
+  const menu=root.querySelector('details');
+  on(root,'click',event=>{
+    if(!event.target.closest('[data-replay-opening]'))return;
+    event.preventDefault();
+    menu.open=false;
+    showLeonidaArrival(true);
+  });
+  on(menu,'toggle',handOver);
+  on(menu,'click',e=>{if(e.target.closest('a')) menu.open=false;});
+  on(window,'hashchange',showRoute);
+  on(window,'popstate',showRoute);
+  const resize=new ResizeObserver(schedule);resize.observe(canvas);
+  overview.onload=schedule;overview.src=atlas.overview;
+  // A desktop with no destination opens on the map; a phone leaves the choice to the launcher.
+  if(!location.hash||location.hash==='#main'){if(!phoneLayout)history.replaceState({...history.state,life:true},'','#discover');showLeonidaArrival();}
+  showRoute();
+
+  // The final app takes over between gestures, preserving the camera through
+  // the same history entry that Discovery uses for Back and refresh.
+  function handOver() {
+    clearTimeout(idleTimer);
+    if(!finish||pointers.size||menu.open||failed||location.hash==='#cheats')return;
+    idleTimer=setTimeout(()=>{
+      if(!finish||pointers.size||menu.open||failed||location.hash==='#cheats')return;
+      events.abort();resize.disconnect();cancelAnimationFrame(frame);
+      const start=finish;finish=null;
+      window.leonidaAtlasOverview=detailedOverview?.naturalWidth?detailedOverview:overview;
+      delete window.leonidaStartCompanion;
+      start();performance.mark('companion-ready');
+    },100);
+  }
+  window.leonidaStartCompanion=start=>{finish=start;if(location.hash==='#cheats')status.textContent='';handOver();};
+  function loadFailed() {
+    failed=true;status.textContent='Catalog download interrupted. Your atlas is still available.';
+    root.querySelector('#fast-retry').hidden=false;
+  }
+  on(root.querySelector('#fast-retry'),'click',()=>location.reload());
+  async function loadTable(url) {
+    if(typeof DecompressionStream==='function'){
+      try{
+        const response=await fetch(url.replace(/\.json$/,'.dat'));
+        if(!response.ok || !response.body)throw Error('Compressed catalogue unavailable');
+        return await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+      }catch{ /* Older or interrupted installations can still use ordinary JSON. */ }
+    }
+    for (let attempt=0; attempt<2; attempt++) {
+      try {
+        const response=await fetch(url);
+        if(!response.ok) throw Error('Catalog download failed');
+        return await response.json();
+      } catch(error) {
+        if(attempt || !navigator.onLine) throw error;
+      }
+    }
+  }
+  async function downloadCatalog() {
+    try {
+      const preload=document.createElement('link');
+      preload.rel='preload';preload.as='script';preload.href=atlas.runtime;document.head.append(preload);
+      const styles=new Promise((resolve,reject)=>{
+        const css=document.createElement('link');css.rel='stylesheet';css.href=atlas.stylesheet;
+        css.onload=resolve;css.onerror=reject;document.head.append(css);
+      });
+      const [tables]=await Promise.all([Promise.all(atlas.tables.map(loadTable)),styles]);
+      window.leonidaCatalogTables=Object.assign({},...tables);
+      const script=document.createElement('script');script.src=atlas.runtime;
+      script.onload=()=>{delete window.leonidaCatalogTables;};script.onerror=loadFailed;
+      document.head.append(script);
+    } catch { loadFailed(); }
+  }
+  // The main document may still be streaming when the first map paints.
+  function begin(){showRoute();requestAnimationFrame(()=>requestAnimationFrame(downloadCatalog));}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',begin,{once:true});
+  else begin();
+})();
+</script><template id="quick-code-data">[[[&quot;$250,000&quot;,[&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Down&quot;,&quot;Right&quot;],&quot;19 Nov 2026&quot;],[&quot;Unlimited Focus&quot;,[&quot;Down&quot;,&quot;Up&quot;,&quot;Up&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;],&quot;19 Nov 2026&quot;],[&quot;Raise heat level&quot;,[&quot;Left&quot;,&quot;Down&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Down&quot;,&quot;Up&quot;],&quot;19 Nov 2026&quot;],[&quot;Exploding balls&quot;,[&quot;Down&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;],&quot;19 Nov 2026&quot;],[&quot;Spawn Maibatsu Boomazoom&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Left&quot;],&quot;19 Nov 2026&quot;],[&quot;Spawn HVY Bulldozer&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Down&quot;],&quot;19 Nov 2026&quot;],[&quot;Cycle weather&quot;,[&quot;Down&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Down&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Right&quot;],&quot;19 Nov 2026&quot;],[&quot;Dollhouse filter&quot;,[&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Down&quot;,&quot;Right&quot;],&quot;19 Nov 2026&quot;],[&quot;Body armour&quot;,[&quot;Down&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Up&quot;,&quot;Up&quot;,&quot;Up&quot;,&quot;Up&quot;,&quot;Down&quot;,&quot;Down&quot;],&quot;19 Nov 2026&quot;],[&quot;Max ammo&quot;,[&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Up&quot;,&quot;Down&quot;,&quot;Left&quot;],&quot;19 Nov 2026&quot;],[&quot;Infinite ammo&quot;,[&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Down&quot;,&quot;Down&quot;,&quot;Down&quot;],&quot;19 Nov 2026&quot;],[&quot;No reload&quot;,[&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;],&quot;19 Nov 2026&quot;],[&quot;Attack Force&quot;,[&quot;Down&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Down&quot;],&quot;19 Nov 2026&quot;],[&quot;Vehicle Force&quot;,[&quot;Down&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Down&quot;],&quot;19 Nov 2026&quot;],[&quot;Spawn MTL Pumper&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Up&quot;],&quot;19 Nov 2026&quot;],[&quot;Cataclysm filter&quot;,[&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Right&quot;],&quot;19 Nov 2026&quot;],[&quot;Faded Glory filter&quot;,[&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Right&quot;],&quot;19 Nov 2026&quot;],[&quot;Raise wanted level&quot;,[&quot;Left&quot;,&quot;Down&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Up&quot;],&quot;19 Nov 2026&quot;],[&quot;Drunk&quot;,[&quot;Up&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Right&quot;],&quot;20 Nov 2026&quot;],[&quot;Videotape filter&quot;,[&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Down&quot;],&quot;26 Nov 2026&quot;],[&quot;Dark Mirror filter&quot;,[&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Left&quot;],&quot;26 Nov 2026&quot;],[&quot;All explosive weapons&quot;,[&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Left&quot;],&quot;28 Nov 2026&quot;],[&quot;Exploding bottles&quot;,[&quot;Down&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Left&quot;],&quot;28 Nov 2026&quot;],[&quot;Explosive shotgun&quot;,[&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;],&quot;28 Nov 2026&quot;],[&quot;Hauners H-AT&quot;,[&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Up&quot;],&quot;28 Nov 2026&quot;],[&quot;Pinhole filter&quot;,[&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Down&quot;],&quot;28 Nov 2026&quot;],[&quot;No fall damage&quot;,[&quot;Down&quot;,&quot;Up&quot;,&quot;Up&quot;,&quot;Up&quot;,&quot;Up&quot;,&quot;Up&quot;,&quot;Up&quot;,&quot;Up&quot;,&quot;Down&quot;],&quot;29 Nov 2026&quot;],[&quot;Parachute&quot;,[&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;],&quot;29 Nov 2026&quot;],[&quot;Repair vehicle&quot;,[&quot;Right&quot;,&quot;Down&quot;,&quot;Down&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Down&quot;],&quot;29 Nov 2026&quot;],[&quot;Unlimited nitrous&quot;,[&quot;Right&quot;,&quot;Down&quot;,&quot;Down&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Left&quot;],&quot;29 Nov 2026&quot;],[&quot;Incendiary ammo&quot;,[&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Down&quot;],&quot;29 Nov 2026&quot;],[&quot;Move time forward&quot;,[&quot;Down&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Down&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Up&quot;],&quot;29 Nov 2026&quot;],[&quot;Pause time of day&quot;,[&quot;Down&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Down&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn Interstate Ambulance&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Right&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn Airboat 09&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn Bravado Banshee&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn Tuff BMX&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn Nagasaki Carbon RS&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Up&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn &#x27;65 Vapid Dominator&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Left&quot;,&quot;Right&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn Progen Emerus&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Right&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn Inflatable Flamingo&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Down&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn Vapid Stanier G2 Taxi&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Left&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn Hauners P-996 Lazer&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Up&quot;,&quot;Down&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn Lapwing Mallard&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Up&quot;,&quot;Up&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn Brimstone Golfer&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Down&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn Hauners Rhino Tank&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Left&quot;,&quot;Up&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn Maibatsu Sanchez&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Up&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn Nagasaki Sea Sparrow&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Up&quot;,&quot;Right&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn Speeder 700 GT&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Up&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn Truffade Thrax&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Up&quot;],&quot;29 Nov 2026&quot;],[&quot;Spawn Western Zombie Bobber&quot;,[&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Down&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Down&quot;],&quot;29 Nov 2026&quot;],[&quot;Golden Hour filter&quot;,[&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Up&quot;],&quot;29 Nov 2026&quot;],[&quot;Powdered Sugar filter&quot;,[&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Right&quot;],&quot;29 Nov 2026&quot;],[&quot;Neon Jungle filter&quot;,[&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Up&quot;,&quot;Left&quot;],&quot;29 Nov 2026&quot;],[&quot;Yesteryear filter&quot;,[&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Right&quot;,&quot;Up&quot;],&quot;29 Nov 2026&quot;],[&quot;Migraine filter&quot;,[&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Down&quot;,&quot;Up&quot;],&quot;29 Nov 2026&quot;],[&quot;Bubblegum filter&quot;,[&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Down&quot;,&quot;Down&quot;],&quot;29 Nov 2026&quot;],[&quot;Fast Forward filter&quot;,[&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Down&quot;,&quot;Left&quot;],&quot;29 Nov 2026&quot;],[&quot;Fisheye filter&quot;,[&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Up&quot;],&quot;29 Nov 2026&quot;],[&quot;Pixel Art filter&quot;,[&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Down&quot;],&quot;29 Nov 2026&quot;],[&quot;Hellscape filter&quot;,[&quot;Down&quot;,&quot;Down&quot;,&quot;Up&quot;,&quot;Right&quot;,&quot;Right&quot;,&quot;Up&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Left&quot;,&quot;Left&quot;],&quot;29 Nov 2026&quot;]],[{&quot;name&quot;:&quot;$250,000 Money Cheat&quot;,&quot;category&quot;:&quot;Money&quot;,&quot;d_pad&quot;:&quot;↑ → ↓ ← ↑ ← ↓ →&quot;,&quot;unlock_requirement&quot;:&quot;Finish the main story (91 missions)&quot;},{&quot;name&quot;:&quot;Spawn Maibatsu Boomazoom&quot;,&quot;category&quot;:&quot;Vehicle&quot;,&quot;d_pad&quot;:&quot;← ↑ → ↓ ← ← ↑ ←&quot;,&quot;unlock_requirement&quot;:&quot;Complete 5 shopping challenges&quot;},{&quot;name&quot;:&quot;Spawn HVY Bulldozer&quot;,&quot;category&quot;:&quot;Vehicle&quot;,&quot;d_pad&quot;:&quot;← ↑ → ↓ ← → → ↓&quot;,&quot;unlock_requirement&quot;:&quot;Discover the HVY Bulldozer in the Progress menu&quot;},{&quot;name&quot;:&quot;Spawn MTL Pumper&quot;,&quot;category&quot;:&quot;Vehicle&quot;,&quot;d_pad&quot;:&quot;← ↑ → ↓ ← → → ↑&quot;,&quot;unlock_requirement&quot;:&quot;Discover the MTL Pumper (fire truck) in the Progress menu&quot;},{&quot;name&quot;:&quot;Infinite Ammo&quot;,&quot;category&quot;:&quot;Combat&quot;,&quot;d_pad&quot;:&quot;↓ ↑ → ↓ ← ← ↑ ↓ ↓ ↓&quot;,&quot;unlock_requirement&quot;:&quot;Win 25 silver shooting-range medals&quot;},{&quot;name&quot;:&quot;No Reload&quot;,&quot;category&quot;:&quot;Combat&quot;,&quot;d_pad&quot;:&quot;↓ ↑ → ↓ ← ← ↑ ↓ ↓ ↑&quot;,&quot;unlock_requirement&quot;:&quot;Win 25 gold shooting-range medals&quot;},{&quot;name&quot;:&quot;Max Ammo&quot;,&quot;category&quot;:&quot;Combat&quot;,&quot;d_pad&quot;:&quot;↓ ↑ → ↓ ← ← ↑ ↑ ↓ ←&quot;,&quot;unlock_requirement&quot;:&quot;Win 25 bronze shooting-range medals&quot;},{&quot;name&quot;:&quot;Body Armor&quot;,&quot;category&quot;:&quot;Player&quot;,&quot;d_pad&quot;:&quot;↓ ↑ ← ↑ ↑ ↑ ↑ ↑ ↓ ↓&quot;,&quot;unlock_requirement&quot;:&quot;Complete 100 workouts&quot;},{&quot;name&quot;:&quot;Raise Heat / Wanted Level&quot;,&quot;category&quot;:&quot;Wanted&quot;,&quot;d_pad&quot;:&quot;← ↓ → ↓ ↑ → ↑&quot;,&quot;unlock_requirement&quot;:&quot;Escape a 3-star wanted level 50 times&quot;},{&quot;name&quot;:&quot;Lower / Escape Heat Level&quot;,&quot;category&quot;:&quot;Wanted&quot;,&quot;d_pad&quot;:&quot;← ↓ → ↓ ↑ ↓ ↑&quot;,&quot;unlock_requirement&quot;:&quot;Escape a 3-star wanted level 25 times&quot;},{&quot;name&quot;:&quot;Unlimited Focus&quot;,&quot;category&quot;:&quot;Player&quot;,&quot;d_pad&quot;:&quot;↓ ↑ ↑ ↓ ↑ ↓ ↑ ↓ ↑ →&quot;,&quot;unlock_requirement&quot;:&quot;Finish the main story&quot;},{&quot;name&quot;:&quot;Attack Force&quot;,&quot;category&quot;:&quot;Combat&quot;,&quot;d_pad&quot;:&quot;↓ ↑ ← ← → ↓ ↓ ↑ ↓&quot;,&quot;unlock_requirement&quot;:&quot;Finish the main story&quot;},{&quot;name&quot;:&quot;Exploding Balls&quot;,&quot;category&quot;:&quot;Combat&quot;,&quot;d_pad&quot;:&quot;↓ ↑ ← ← → ↓ ↓ ↑ →&quot;,&quot;unlock_requirement&quot;:&quot;Deal explosive damage to 20 enemies&quot;},{&quot;name&quot;:&quot;Drunk Mode&quot;,&quot;category&quot;:&quot;Player&quot;,&quot;d_pad&quot;:&quot;↑ ← → ↑ ↑ ← → ↑ ← →&quot;,&quot;unlock_requirement&quot;:&quot;Spend $2,500 on alcohol&quot;},{&quot;name&quot;:&quot;Cycle Weather&quot;,&quot;category&quot;:&quot;World&quot;,&quot;d_pad&quot;:&quot;↓ → ↑ ↓ → ↑ →&quot;,&quot;unlock_requirement&quot;:&quot;Reveal the entire Leonida map (post-story)&quot;}]]</template><style>.cheat-book{max-width:64rem;margin-inline:auto}.cheat-filters{display:flex;flex-wrap:wrap;gap:.75rem;margin-block:1.2rem}
+.cheat-filters label{display:grid;gap:.25rem;flex:1 1 13rem;font-weight:650}
+.cheat-filters :is(input,select){width:100%;min-width:0;min-height:44px;background:#18252a;color:#f6f0e4;border:1px solid #647475;border-radius:5px;padding:.45rem}
+.cheat-reader article{background:#15232a;color:#f6f0e4;padding:clamp(.9rem,3vw,2rem);border-left:3px solid #ff833a}
+.cheat-reader h2{margin-top:0}.cheat-reader kbd{color:#fff1d6;border:1px solid #91a4a4;border-bottom-width:3px;border-radius:5px;padding:.08em .4em}
+.cheat-sequence{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:5px;margin:1rem 0;padding:0;max-width:50rem}
+.cheat-sequence li{display:grid;justify-items:center;background:#203038;border:1px solid #4b5f66;border-radius:7px;padding:4px;line-height:1.15}
+.cheat-sequence li[aria-current]{background:#3c2d23;outline:2px solid #ff964b;outline-offset:-2px}.cheat-sequence small{justify-self:start;font:11px monospace;color:#d6dfda}
+.cheat-sequence img{width:40px;height:40px;object-fit:contain}.cheat-sequence .pad-down{transform:rotate(180deg)}.cheat-sequence strong{font-size:.85rem}
+.cheat-actions{display:flex;gap:.5rem}.cheat-actions button{min-height:44px}.cheat-actions button:disabled{opacity:.55}
+.garage-menu.vehicle-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 26px}
+.vehicle-links.garage-menu a{display:grid;grid-template-columns:24px 1fr auto;gap:12px;align-items:center;text-decoration:none;background:#232429;border:1px solid #49484d;border-radius:9px;padding:12px;color:var(--ll-bone);min-height:52px;font-weight:650;line-height:1.2}
+.garage-menu a>.icon{color:var(--ll-tide);width:22px;height:22px}.garage-menu a>span:last-child{color:var(--ll-muted);font-size:1.5rem}
+.garage-menu a:is(:hover,:focus-visible){background:#333239;border-color:var(--ll-tide)}
+.garage-page .reference-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
+.garage-page .reference-list li{display:grid;align-content:start;align-items:start;grid-template-columns:minmax(0,1fr);gap:0;padding:0;background:var(--ll-gunmetal,#212329);border:1px solid #42444a;border-radius:10px;overflow:hidden}
+.garage-page .reference-list li>div{padding:12px 14px 0}
+.garage-page .reference-list li>label{padding:4px 14px 9px;min-height:44px;width:fit-content}
+.garage-photo{width:100%;aspect-ratio:16/9;position:relative;display:block;border:none;border-radius:0;background:#15161c;padding:0;overflow:hidden;cursor:zoom-in}
+.garage-photo img,.research-grid .garage-photo img{display:block;width:100%;height:100%;object-fit:contain;background:#15161c}
+.garage-photo>span{position:absolute;bottom:7px;right:7px;display:flex;align-items:center;gap:4px;padding:4px 7px;background:#15141cdb;border-radius:4px;color:#fff;font:600 11px/1 var(--ll-mono)}
+.garage-photo .icon{width:15px;height:15px}
+.garage-photo:focus-visible{outline-offset:-4px}
+.garage-page .reference-list details a,.research-grid li>div>a{display:inline-flex;align-items:center;min-height:44px;margin:3px 3px 3px 0;border:1px solid #575961;border-radius:5px;padding:6px 10px;text-decoration:none}
+@media(max-width:900px){.garage-menu.vehicle-links{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){
+ .garage-menu.vehicle-links{grid-template-columns:1fr;gap:0;border:1px solid #49484d;border-radius:9px;overflow:hidden}
+ .vehicle-links.garage-menu a{min-height:48px;border:0;border-radius:0}
+ .vehicle-links.garage-menu a+a{border-top:1px solid #424248}
+ .garage-page .reference-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .garage-page .reference-list li>div{padding:8px 8px 0}
+ .garage-page .reference-list li>label{padding-left:8px}
+}
+.shop-browse,.shop-map-index ul{gap:8px}
+.shop-browse a,.shop-map-index a,.walkthrough-stop a,.shop-map-link,.catalog-article> a:first-child,.hd-links a{display:inline-flex;align-items:center;min-height:44px;gap:.45rem;padding:8px 13px;background:var(--ll-gunmetal,#27282c);border:1px solid #53545a;border-radius:6px;color:var(--ll-bone);text-decoration:none;font-weight:600}
+.shop-browse a:is(:hover,:focus-visible),.shop-map-index a:is(:hover,:focus-visible),.walkthrough-stop a:is(:hover,:focus-visible){border-color:var(--ll-signal)}
+.vehicle-view-choice{display:grid;gap:5px;margin-block:10px;max-width:100%}
+.vehicle-view-choice select{width:100%;min-width:0;min-height:44px}
+</style>
+    <aside id="mini" aria-label="Radio player" hidden></aside>
+    <aside id="radio-deck" aria-label="Station player" hidden>
+      <div class="deck-bar">
+        <button type="button" id="deck-expand" aria-expanded="true" aria-controls="deck-controls"><strong id="deck-title"></strong><small id="deck-subtitle"></small></button>
+        <button type="button" id="recording-toggle" hidden>Play</button>
+        <button type="button" id="deck-close" aria-label="Stop and close station player">Stop</button>
+      </div>
+      <div id="deck-controls">
+        <audio id="station-recording" aria-label="Your recording" controls preload="metadata" hidden></audio>
+        <div id="playlist-slot"></div>
+        <p id="deck-note" role="status"></p>
+      </div>
+    </aside>
+    <dialog id="detail-dialog" aria-labelledby="detail-title"></dialog>
+    <dialog id="utility-dialog" aria-labelledby="utility-title"></dialog>
+    <dialog id="source-dialog" aria-labelledby="source-title"></dialog>
+    <div id="toast" class="toast" hidden>
+      <span role="status"></span><button type="button" hidden>Undo</button>
+    </div>
+    <div id="storage-warning" role="status"></div>
+    <template id="online-template">
+      <article class="page-shell online-page">
+      <header class="online-hero">
+      <div>
+      <p class="kicker">Expansion preview</p>
+      <h1>GTA Online</h1>
+      <p>Leonida Life has no GTA Online guides yet. When it does, they will appear on this page.</p>
+      </div>
+      <figure>
+      <img src="https://mcneillium.github.io/leonida-life-media/life/assets/hd/vice-city-26-screen.webp" alt="Overhead view of a hotel pool and palms in Vice City" decoding="async">
+      <figcaption>Vice City · Above the hotel pool</figcaption>
+      </figure>
+      </header>
+      <section class="online-plan" aria-labelledby="online-plan-title">
+      <h2 id="online-plan-title">What we’re planning</h2>
+      <p>These are plans for the companion. We’ll add each section as we verify the details in multiplayer.</p>
+      <ol>
+      <li>
+      <h3>Getting started</h3>
+      <p>A first-session guide with the steps a new player can follow and where to go next.</p>
+      </li>
+      <li>
+      <h3>Online map &amp; activities</h3>
+      <p>Find an activity on the map, see where it starts and open a guide for that location.</p>
+      </li>
+      <li>
+      <h3>Crew &amp; progress</h3>
+      <p>Track your online character separately from Jason and Lucia. Choose what to compare with friends when planning your next session.</p>
+      </li>
+      </ol>
+      </section>
+      </article>
+    </template>
+    <template id="atlas-template">
+      <section class="atlas-frame" aria-label="Leonida atlas">
+        <aside class="atlas-index" aria-label="Map index"></aside>
+        <div class="map-workspace">
+          <div
+            class="map-viewport"
+            tabindex="0"
+            role="region"
+            aria-label="Interactive atlas. Use arrow keys to pan and plus or minus to zoom."
+          >
+            <div class="map-layer">
+              <img class="map-base" src="life/assets/map-overview.webp" alt="" />
+              <div class="map-tiles" aria-hidden="true"></div>
+              <div class="survey-layer" aria-hidden="true"></div>
+              <div class="journey-layer" aria-hidden="true"></div>
+            </div>
+            <div class="map-markers"></div>
+          </div>
+          <div class="map-caption"></div>
+          <div class="map-controls"></div>
+          <div class="map-footer"></div>
+          <div class="map-selection"></div>
+        </div>
+        <aside class="map-sheet" aria-label="Atlas detail"></aside>
+      </section>
+    </template>
+    <noscript>Enable JavaScript to use the local atlas and checklists.</noscript>
+  </body>
+</html>

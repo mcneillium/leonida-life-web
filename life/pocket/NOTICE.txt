@@ -1,0 +1,14 @@
+Leonida Life Pocket AI
+The bundled SmolLM2-135M-Instruct model was developed by Hugging Face and released under Apache License 2.0.
+https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct
+GGUF quantization by bartowski, supplied here as guide.gguf.
+https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/tree/09816acd5d99df7be770d85ea30822623dab342c
+SHA-256 2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d
+The single-thread WebAssembly runtime is @wllama/wllama 2.3.7 with llama.cpp. See WLLAMA-LICENSE.txt, LLAMA-LICENSE.txt and MODEL-LICENSE.txt in this directory.
+https://github.com/ngxson/wllama
+https://github.com/ggml-org/llama.cpp
+Android includes these files at install time. On supported web installations, selecting Pocket AI stores the model locally on first use.
+
+Qwen2.5-0.5B-Instruct-GGUF is an optional user-installed model from Qwen, licensed under Apache 2.0.
+https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/9217f5db79a29953eb74d5343926648285ec7e67
+The installer verifies the Q4_K_M file using js-sha256 by Chen, Yi-Cyuan (MIT). See SHA256-LICENSE.txt.

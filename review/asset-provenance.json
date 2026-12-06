@@ -1,0 +1,2198 @@
+[
+  {
+    "local": "life/assets/vice-city-card.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Vice_City_Postcard_landscape.0v2njmlk2n-qm.jpg",
+    "usage": "Full-frame regional postcard",
+    "dimensions": [
+      780,
+      439
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "8212aac289aef8821f4309cc327ad7bb73401dba695bcbda2045fb7c6e3ea90b",
+    "parent": "assets/artwork/vice-city-postcard.webp",
+    "bytes": 40070
+  },
+  {
+    "local": "life/assets/vice-city-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Vice_City_Postcard_landscape.0v2njmlk2n-qm.jpg",
+    "usage": "Full-frame mobile / index postcard",
+    "dimensions": [
+      400,
+      225
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "0e65e77edab7033759214d2fb18ef71cb8c53012484ff5dca7f443c4ab474317",
+    "parent": "assets/artwork/vice-city-postcard.webp",
+    "bytes": 15080
+  },
+  {
+    "local": "life/assets/leonida-keys-card.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Leonida_Keys_Postcard_landscape.05oezf2h--~ed.jpg",
+    "usage": "Full-frame regional postcard",
+    "dimensions": [
+      780,
+      439
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "e19343ae4da08d93e190c9625597eb2ad99fd7db33c41017b04f524319383c03",
+    "parent": "assets/artwork/leonida-keys-postcard.webp",
+    "bytes": 43592
+  },
+  {
+    "local": "life/assets/leonida-keys-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Leonida_Keys_Postcard_landscape.05oezf2h--~ed.jpg",
+    "usage": "Full-frame mobile / index postcard",
+    "dimensions": [
+      400,
+      225
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "359bf7ea4f46bcb2e1d607d212a1006018f24b3b637c9d29b467f72f4e980416",
+    "parent": "assets/artwork/leonida-keys-postcard.webp",
+    "bytes": 15816
+  },
+  {
+    "local": "life/assets/port-gellhorn-card.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Port_Gellhorn_Postcard_landscape.176c2o75nmcr8.jpg",
+    "usage": "Full-frame regional postcard",
+    "dimensions": [
+      780,
+      439
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "85157dfab0e38231977c5123585d1562a3b220518476c9949239543e21e70571",
+    "parent": "assets/artwork/port-gellhorn-postcard.webp",
+    "bytes": 30294
+  },
+  {
+    "local": "life/assets/port-gellhorn-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Port_Gellhorn_Postcard_landscape.176c2o75nmcr8.jpg",
+    "usage": "Full-frame mobile / index postcard",
+    "dimensions": [
+      400,
+      225
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "42e6192e3bf36388f12bc951c10424d4895cfd087cbdcf9156a42570e7e84247",
+    "parent": "assets/artwork/port-gellhorn-postcard.webp",
+    "bytes": 12114
+  },
+  {
+    "local": "life/assets/ambrosia-card.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Ambrosia_Postcard_landscape.0gd~9a41ia-rt.jpg",
+    "usage": "Full-frame regional postcard",
+    "dimensions": [
+      780,
+      439
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "0091062750ace9620a220a185127850751fdeff1da1a3c0d3ea9e2528ae862ed",
+    "parent": "assets/artwork/ambrosia-postcard.webp",
+    "bytes": 30802
+  },
+  {
+    "local": "life/assets/ambrosia-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Ambrosia_Postcard_landscape.0gd~9a41ia-rt.jpg",
+    "usage": "Full-frame mobile / index postcard",
+    "dimensions": [
+      400,
+      225
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "a92655ba1ea7e034f434163baebbcccecdc0658084a644da71e1954425ae38cf",
+    "parent": "assets/artwork/ambrosia-postcard.webp",
+    "bytes": 12638
+  },
+  {
+    "local": "life/assets/grassrivers-card.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Grassrivers_Postcard_landscape.15-10i39nhex2.jpg",
+    "usage": "Full-frame regional postcard",
+    "dimensions": [
+      780,
+      439
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "ad969021eddee23945815ee933f4c42740a364f57bf99b064812a7ef42f67283",
+    "parent": "assets/artwork/grassrivers-postcard.webp",
+    "bytes": 34274
+  },
+  {
+    "local": "life/assets/grassrivers-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Grassrivers_Postcard_landscape.15-10i39nhex2.jpg",
+    "usage": "Full-frame mobile / index postcard",
+    "dimensions": [
+      400,
+      225
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "26ef57c3bd5ed9bedb2ceec408e3e972b68fa88436bef13e2f18a72c3d36d8b4",
+    "parent": "assets/artwork/grassrivers-postcard.webp",
+    "bytes": 12842
+  },
+  {
+    "local": "life/assets/mount-kalaga-national-park-card.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Mount_Kalaga_National_Park_Postcard_landscape.0c1cb4ocq16n3.jpg",
+    "usage": "Full-frame regional postcard",
+    "dimensions": [
+      780,
+      439
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "a1e416270ab4c2bd3eab43b165d8f119466fdd671a393f75887533a3ee44e4ca",
+    "parent": "assets/artwork/mount-kalaga-national-park-postcard.webp",
+    "bytes": 46552
+  },
+  {
+    "local": "life/assets/mount-kalaga-national-park-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Mount_Kalaga_National_Park_Postcard_landscape.0c1cb4ocq16n3.jpg",
+    "usage": "Full-frame mobile / index postcard",
+    "dimensions": [
+      400,
+      225
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "867d567e9c22431b32c363c570dc0798d80f01cb49eb616ecbf275a003c4093d",
+    "parent": "assets/artwork/mount-kalaga-national-park-postcard.webp",
+    "bytes": 15740
+  },
+  {
+    "local": "Studio-Kit/originals/Vice_City_27.jpg",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Vice_City_27.0d2e~w_r93hmh.jpg",
+    "usage": "4K screenshot master, outside browser payload",
+    "dimensions": [
+      3840,
+      2160
+    ],
+    "focalPoint": [
+      0.66,
+      0.53
+    ],
+    "sha256": "f0725fd61298ccfe7de30328ecf1651f7455eaf122a0b2f66031b819dd45d0e1",
+    "parent": null,
+    "bytes": 1132950
+  },
+  {
+    "local": "life/assets/vice-dusk.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Vice_City_27.0d2e~w_r93hmh.jpg",
+    "usage": "Intro at desktop, gallery",
+    "dimensions": [
+      1600,
+      900
+    ],
+    "focalPoint": [
+      0.66,
+      0.53
+    ],
+    "sha256": "5b1e84693820b38b7c37712bda612e383e686e7bd0cd184cf831489d2cfc696b",
+    "parent": "originals/Vice_City_27.jpg",
+    "bytes": 258050
+  },
+  {
+    "local": "life/assets/vice-dusk-small.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Vice_City_27.0d2e~w_r93hmh.jpg",
+    "usage": "Intro at phone width",
+    "dimensions": [
+      800,
+      450
+    ],
+    "focalPoint": [
+      0.66,
+      0.53
+    ],
+    "sha256": "054ceb1e83ee8c418a02f1d12927ff44c493c7aa64e1ff8c9c840eb006423e71",
+    "parent": "originals/Vice_City_27.jpg",
+    "bytes": 87494
+  },
+  {
+    "local": "Studio-Kit/originals/Leonida_Keys_01.jpg",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Leonida_Keys_01.0zgz7tveur6y8.jpg",
+    "usage": "4K screenshot master, outside browser payload",
+    "dimensions": [
+      3840,
+      2160
+    ],
+    "focalPoint": [
+      0.53,
+      0.52
+    ],
+    "sha256": "90bb51136148ee7c4c44750e54fb77cf1cb9790c584e904e0c5839094769e2e1",
+    "parent": null,
+    "bytes": 846989
+  },
+  {
+    "local": "life/assets/keys-flight.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Leonida_Keys_01.0zgz7tveur6y8.jpg",
+    "usage": "Regional context, gallery and guide header",
+    "dimensions": [
+      1100,
+      619
+    ],
+    "focalPoint": [
+      0.53,
+      0.52
+    ],
+    "sha256": "192cc5e83fec5627b49e13f8b794af84cb1a9a4eb95eea924a2bc88a36c68bf9",
+    "parent": "originals/Leonida_Keys_01.jpg",
+    "bytes": 109014
+  },
+  {
+    "local": "life/assets/circoloco-records.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/music",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/UI_ICON_CIRCOLOCO_RECORDS_RADIO_RADIO_STATION.14jg7yk8yulu9.jpg",
+    "usage": "Station cover",
+    "dimensions": [
+      360,
+      360
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "da8c490ea457f1261b76af237db9f69f1e63b21b31e507308f8de147b282aee3",
+    "parent": "assets/radio/circoloco-records.webp",
+    "bytes": 7420
+  },
+  {
+    "local": "life/assets/cocoteo-fm.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/music",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/UI_ICON_COCOTEO_FM_RADIO_STATION.16fsxcpp600s7.jpg",
+    "usage": "Station cover",
+    "dimensions": [
+      360,
+      360
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "4d3c71b40aaf0c7afbd816f195732c310583416b09a007a6fb11b58de66567e1",
+    "parent": "assets/radio/cocoteo-fm.webp",
+    "bytes": 20974
+  },
+  {
+    "local": "life/assets/back-country-radio.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/music",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/UI_ICON_BACK_COUNTRY_RADIO_RADIO_STATION.11bdcia2f4s-l.jpg",
+    "usage": "Station cover",
+    "dimensions": [
+      360,
+      360
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "61287c98bf9162b1bb2753d29b22baf53f1a72089881c38c6bdd9514a837e082",
+    "parent": "assets/radio/back-country-radio.webp",
+    "bytes": 11212
+  },
+  {
+    "local": "life/assets/afrobank-fm.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/music",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/UI_ICON_AFROBANK_FM_RADIO_STATION.0isx5p0~loag1.jpg",
+    "usage": "Station cover",
+    "dimensions": [
+      360,
+      360
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "c73d629195e4ea83d3d2cdb1d474d472c7bcdf74bd9ad6392084d8b54e320da1",
+    "parent": "assets/radio/afrobank-fm.webp",
+    "bytes": 11860
+  },
+  {
+    "local": "life/assets/the-chamber.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/music",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/UI_ICON_THE_CHAMBER_106_RADIO_STATION.0sf.i4t38_g9_.jpg",
+    "usage": "Station cover",
+    "dimensions": [
+      360,
+      360
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "79f200af784286a52b5023ee07ee521aacdc1c1022c4e43ea9e47c4e3b1b8298",
+    "parent": "assets/radio/the-chamber.webp",
+    "bytes": 10932
+  },
+  {
+    "local": "life/assets/flash-fm.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/music",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/UI_ICON_FLASH_FM_RADIO_STATION_MEDIA.0ga1yom4~0.d-.jpg",
+    "usage": "Station cover",
+    "dimensions": [
+      360,
+      360
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "57063f6331fa2f456573a134f49636909e7d345ba8a8fb39c16908dac350e9cd",
+    "parent": "assets/radio/flash-fm.webp",
+    "bytes": 8120
+  },
+  {
+    "local": "life/assets/dirty-south-classics.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/music",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/UI_ICON_DIRTY_SOUTH_CLASSICS_RADIO_STATION.0efe1owq0efe5.jpg",
+    "usage": "Station cover",
+    "dimensions": [
+      360,
+      360
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "8ca794b3fa40dc648bdab0ee3e6bace85bda46663a050c44e9ae795dc6870225",
+    "parent": "assets/radio/dirty-south-classics.webp",
+    "bytes": 7124
+  },
+  {
+    "local": "life/assets/boobie-ike.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Boobie_Ike_landscape.0ldnbn87k-8mq.jpg",
+    "usage": "Optional gallery character portrait",
+    "dimensions": [
+      620,
+      349
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "65c2c35e2a7ddfef9f308238943f423b8689d48c36a4ac0290ec2f8d671e0c26",
+    "parent": "assets/artwork/boobie-ike.webp",
+    "bytes": 42674
+  },
+  {
+    "local": "life/assets/cal-hampton.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Cal_Hampton_landscape.17k7bnt3myg.2.jpg",
+    "usage": "Optional gallery character portrait",
+    "dimensions": [
+      620,
+      349
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "46e7c8d9d2fe469e98444fb9935bdc8dc0921680cc7d7029d25fb1ac9d0c5896",
+    "parent": "assets/artwork/cal-hampton.webp",
+    "bytes": 35046
+  },
+  {
+    "local": "life/assets/brian-heder.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Brian_Heder_landscape.0a-egj5b8yo1q.jpg",
+    "usage": "Optional gallery character portrait",
+    "dimensions": [
+      620,
+      349
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "0642103ce4c492d7c5f823585bbde4c849270775c4cef11f1fd7a163701ca2ba",
+    "parent": "assets/artwork/brian-heder.webp",
+    "bytes": 49210
+  },
+  {
+    "local": "life/assets/jason-duval.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Jason_Duval_Video_Clip.024oe-y640yxp.jpg",
+    "usage": "Optional gallery clip poster",
+    "dimensions": [
+      640,
+      360
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "e917d0961de69077d2946ac7aefdb1f58cfaff874717dba8acf9743e4cbe2b96",
+    "parent": "assets/clips/jason-duval-video-clip.webp",
+    "bytes": 22170
+  },
+  {
+    "local": "Studio-Kit/assets/clips/jason-duval-video-clip.mp4",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Jason_Duval_Video_Clip.10.gc09c9y-j9.mp4",
+    "usage": "Optional local character clip",
+    "dimensions": [
+      960,
+      540
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "577d26db2884bd79e490c4b478b9ab57910976d332386f68b9b737309b0e6651",
+    "parent": null,
+    "bytes": 196676
+  },
+  {
+    "local": "life/assets/lucia-caminos.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Lucia_Caminos_Video_Clip.0uqwkm_u_fu_9.jpg",
+    "usage": "Optional gallery clip poster",
+    "dimensions": [
+      640,
+      360
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "9e9ec6a6abc5eec8f57a5724059c4805459eaff4ddcd8030531edf1b1a9d3477",
+    "parent": "assets/clips/lucia-caminos-video-clip.webp",
+    "bytes": 17394
+  },
+  {
+    "local": "Studio-Kit/assets/clips/lucia-caminos-video-clip.mp4",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Lucia_Caminos_Video_Clip.0g8.3fx84ixw..mp4",
+    "usage": "Optional local character clip",
+    "dimensions": [
+      960,
+      540
+    ],
+    "focalPoint": [
+      0.5,
+      0.5
+    ],
+    "sha256": "30c22bfcf688179d33554bf7b0a19f4860b7a860e47505a1d4f70760a3bc8d6a",
+    "parent": null,
+    "bytes": 260485
+  },
+  {
+    "local": "Studio-Kit/assets/artwork/game-logo.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI",
+    "download": null,
+    "usage": "Official game identity",
+    "dimensions": [
+      800,
+      619
+    ],
+    "focalPoint": null,
+    "sha256": "ef48c97103cfb49fa8d42586848b2ae211bf579fbd9ff4bb87df40f1554bf7ae",
+    "parent": null,
+    "bytes": 89236
+  },
+  {
+    "local": "life/assets/barlow.woff2",
+    "author": "Font authors (OFL)",
+    "origin": "https://github.com/google/fonts/tree/main/ofl",
+    "download": null,
+    "usage": "Latin display subset; licence in Studio-Kit/assets/type",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "061052d1fcf6f00b8f8c60f74249b620a0bcaf2ff3d7b13ef3828883fd3c79e0",
+    "parent": "BarlowCondensed-Bold.ttf",
+    "bytes": 28504
+  },
+  {
+    "local": "life/assets/inter.woff2",
+    "author": "Font authors (OFL)",
+    "origin": "https://github.com/google/fonts/tree/main/ofl",
+    "download": null,
+    "usage": "Latin display subset; licence in Studio-Kit/assets/type",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "23bcb98a4db782c87e6e0dc534312fe4f2c99397439d4563494f84345aba2c38",
+    "parent": "Inter[opsz,wght].ttf",
+    "bytes": 135248
+  },
+  {
+    "local": "life/assets/plex.woff2",
+    "author": "Font authors (OFL)",
+    "origin": "https://github.com/google/fonts/tree/main/ofl",
+    "download": null,
+    "usage": "Latin display subset; licence in Studio-Kit/assets/type",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "244a22e2e54ee65ada13afa271344b34a220a7085fa85a4421a2361649431e85",
+    "parent": "IBMPlexMono-Regular.ttf",
+    "bytes": 18212
+  },
+  {
+    "local": "Studio-Kit/assets/interface-sounds/click_002.ogg",
+    "author": "Kenney (CC0)",
+    "origin": "https://kenney.nl/assets/interface-sounds",
+    "download": null,
+    "usage": "Optional interface cue",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "adcd1f4adc35f1b41bc1b5bbefeff7aa44f2f3f0d96d3199b544140c7c1e761c",
+    "parent": null,
+    "bytes": 4275
+  },
+  {
+    "local": "Studio-Kit/assets/interface-sounds/open_001.ogg",
+    "author": "Kenney (CC0)",
+    "origin": "https://kenney.nl/assets/interface-sounds",
+    "download": null,
+    "usage": "Optional interface cue",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "a27c6bb0df7da1e6af5dd5937593c98bc58b6e513f42fe6a3254cd6a6949c648",
+    "parent": null,
+    "bytes": 9834
+  },
+  {
+    "local": "Studio-Kit/assets/interface-sounds/back_002.ogg",
+    "author": "Kenney (CC0)",
+    "origin": "https://kenney.nl/assets/interface-sounds",
+    "download": null,
+    "usage": "Optional interface cue",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "61581c58194e3f19f531072edabbc344204c7e0a2887b8ededce4357bcf09195",
+    "parent": null,
+    "bytes": 7029
+  },
+  {
+    "local": "Studio-Kit/assets/interface-sounds/confirmation_001.ogg",
+    "author": "Kenney (CC0)",
+    "origin": "https://kenney.nl/assets/interface-sounds",
+    "download": null,
+    "usage": "Optional interface cue",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "063564703b6094d70718a3e787a55cc9141611e4ecd6b6637f8828f79b4a8c3a",
+    "parent": null,
+    "bytes": 8968
+  },
+  {
+    "local": "Studio-Kit/assets/studio/studio-lockup.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "42c421e0d65c9c5e2444acfa572b9a54076ccf949f836d6f1c090f135cb0e9b5",
+    "parent": null,
+    "bytes": 1982
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/atlas.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "31f0dde3548c9449cf31c6681506e481264cd0696a6eeaaaf93acdfb23496b7a",
+    "parent": null,
+    "bytes": 243
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/bookmark.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "69ba7a0931e616c2f4f5505d99492492fa5ffd9f42d783a0cc5964a0ec74d9d4",
+    "parent": null,
+    "bytes": 216
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/chapter.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "758807e52428f640166ac945361b6f035078eea85652b1afe8d39da7604238d9",
+    "parent": null,
+    "bytes": 232
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/complete.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "b13432fc1ae48b8b57db36efee7af7dd8a013a8d05f69c4b2c1cd004aa4365f7",
+    "parent": null,
+    "bytes": 210
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/filter.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "ae2c8022b12b8eae604a8f047f97795835c7cb0047ef073b9518840f957a5846",
+    "parent": null,
+    "bytes": 244
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/gallery.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "3e949959a09fcac9f0f383ec3bfcce952a5f3442ccc36a921ca8e5ce882ba051",
+    "parent": null,
+    "bytes": 239
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/guide.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "19accd6ef9da3a3acde8a92ff8b388b2e81c19936499aa41ddd4519de22374b3",
+    "parent": null,
+    "bytes": 236
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/note.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "902bfd5fef0aa552fad6fb92853fc3eea935f32c787d9b7019871b7163a71ad1",
+    "parent": null,
+    "bytes": 237
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/pause.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "d61bc6ff8afa6c9f382a0b6262f3faa4c200e5bc850335355168ad4a0092c832",
+    "parent": null,
+    "bytes": 209
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/place.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "2e6e9c40d1a8ff07ccfa32838cd86628f0e9a67058316b6d3ee9ff5b24cc9928",
+    "parent": null,
+    "bytes": 274
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/play.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "9e107b06b83fdbd135cc443e55116d1bf815b7aa7ac31595801d5aa2c76a16a5",
+    "parent": null,
+    "bytes": 207
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/radio.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "112d9ee9c40e6522b6b50b9db5a668ef0537631526fd996e74002976a9012bdf",
+    "parent": null,
+    "bytes": 268
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/recenter.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "3a2615ec1f15d028abe7593e95b46367c8f52270feb64690b6ccbe70d12603c4",
+    "parent": null,
+    "bytes": 266
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/search.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "2ffdc59e224018e5e027d2fcdd8e391a09fd0ac739107f9aa35be84b3bfec086",
+    "parent": null,
+    "bytes": 241
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/session.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "0c49607fbc786410244fdbea6f296d98271e5a3de0ee7b83fecfcaec115d89c3",
+    "parent": null,
+    "bytes": 261
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/spoiler-lock.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "8e27cf227b10c0a043606d35b7aed22f52143990fef07fbd24adf6c4c61f30a7",
+    "parent": null,
+    "bytes": 247
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/volume.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "9a82434ce3c122f5a324e929a62d2e43090152b90beddabc15b05e24ff15db3a",
+    "parent": null,
+    "bytes": 245
+  },
+  {
+    "local": "Studio-Kit/assets/studio/icons/waypoint.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Independent companion identity / glyph",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "4840fb645f8166f31a34cfed329b428ae6a4ef3cd33a6ad9f6f0ae532fb9339c",
+    "parent": null,
+    "bytes": 233
+  },
+  {
+    "local": "Studio-Kit/originals/Leonida_Map_Poster_Printable.zip",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "Original print archive, outside browser payload",
+    "dimensions": [
+      5775,
+      7900
+    ],
+    "focalPoint": null,
+    "sha256": "6871bed752b2ee2b8c7be024f31c641a0bd22c3c70c737a6763a6d7117d9134b",
+    "parent": null,
+    "bytes": 45419826
+  },
+  {
+    "local": "life/assets/map-overview.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "Poster overview",
+    "dimensions": [
+      1362,
+      1900
+    ],
+    "focalPoint": null,
+    "sha256": "f3bcf9cffc7a8b67f724c6a8b49b7f9801a468721f9ad91325b632b03f8eea31",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 469962
+  },
+  {
+    "local": "life/assets/tiles/0-0.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "4304de6d454f08a932eeb34fef209c7c1dac470209bec7d6a76278b819059392",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 9290
+  },
+  {
+    "local": "life/assets/tiles/1-0.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "c6b13a64427ef1a3ec5ab1852a293f4f3395b195d728ee255a077a054a22dce1",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 8212
+  },
+  {
+    "local": "life/assets/tiles/2-0.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "fd3e973d81c532c6d6f7adc155a96016d5470b0fd7a443edad17f82a375c7532",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 30820
+  },
+  {
+    "local": "life/assets/tiles/3-0.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "f5717c44adc83377213785d908133d0913297a88d9f0164da0e56d9a9d406fde",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 69282
+  },
+  {
+    "local": "life/assets/tiles/4-0.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "95dd9eca4ccf0693b3fe2f6c433a3979d5c031025e79e29bead363bfb5ee6bac",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 54816
+  },
+  {
+    "local": "life/assets/tiles/5-0.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "3e3048a59b2582310bff5dbeaf8d4e73446c2597484809bce45e71c273137acf",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 3060
+  },
+  {
+    "local": "life/assets/tiles/6-0.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "66d0106dd0695c5d33d930ed6fd92a59bc953d808ca0d9c72246fbbf8986a602",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 2880
+  },
+  {
+    "local": "life/assets/tiles/7-0.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      3,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "5aaa2a9c7e494148290c308a4ce602e28bc03c763b9a9fe56c395baa0ede24a4",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 262
+  },
+  {
+    "local": "life/assets/tiles/0-1.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "f1ec18d032074b6b172fbb746165e46b9de8c182700527bfba3bdda712788f3b",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 14734
+  },
+  {
+    "local": "life/assets/tiles/1-1.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "5066ed6330ac0dcb17597b640d172c4a3c2dbfb2843355c7ab967dfea29e8c81",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 22758
+  },
+  {
+    "local": "life/assets/tiles/2-1.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "70c71cd068b93741f9c5a77e9e65efa664ed202751b33331346d0d239d5716e9",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 95006
+  },
+  {
+    "local": "life/assets/tiles/3-1.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "e5ecdea29552af1b82383cfeb887da4c96b34012aea449832c03615076c8d022",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 132664
+  },
+  {
+    "local": "life/assets/tiles/4-1.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "87d65d844d41a13c653c7fc4d27060ca65f6d87cc696bb8bc82059a92077b899",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 110486
+  },
+  {
+    "local": "life/assets/tiles/5-1.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "5c25764e067bad86c55226bef3617a5f9a4c292d2db679c5bbce8eb74422c5ee",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 37380
+  },
+  {
+    "local": "life/assets/tiles/6-1.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "628773a106a6b4b4507f0a9b6f81a3823ac528afe660b012537348321fa9318c",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 2844
+  },
+  {
+    "local": "life/assets/tiles/7-1.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      3,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "9bf05d1e5e509fdcdf8f5cfeec464de7377acf8bb3b9d94abb17bbf0a2a4b1e3",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 258
+  },
+  {
+    "local": "life/assets/tiles/0-2.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "9db36cd772d7057a6a978663268b0134c3fa2f600916485e3bec19b434133ee0",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 19718
+  },
+  {
+    "local": "life/assets/tiles/1-2.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "2c3c2e7f3ff1862fbb88729a5de07474f3bcd3f232cc6f640e645a9fb20ffd10",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 88826
+  },
+  {
+    "local": "life/assets/tiles/2-2.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "834243f1098561e2126d5341d72f679707424a15717342212f00e313347ba43d",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 119780
+  },
+  {
+    "local": "life/assets/tiles/3-2.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "2ea594b1b94a599eec2d1f195072f3e1ab5408fc8fbbd95158b66a1a61460571",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 127898
+  },
+  {
+    "local": "life/assets/tiles/4-2.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "9ec94246451594f3818a625f3f777b0c23c3ece5711e3d8f51c4bdcd428f1e8f",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 115650
+  },
+  {
+    "local": "life/assets/tiles/5-2.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "0f98996e5fb0699b26fc791aa6931d6c6741b25adfc8c5c8cddd8b9058204c6a",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 101036
+  },
+  {
+    "local": "life/assets/tiles/6-2.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "9c55673e9b147862a49086add7514f6fb668fc0f17593fec50d742d08ed9835f",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 3712
+  },
+  {
+    "local": "life/assets/tiles/7-2.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      3,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "ab70c7317a034586f763f73d71d587a5f78a2636a34327d21df8c30ac3e02e8a",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 268
+  },
+  {
+    "local": "life/assets/tiles/0-3.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "f12004203dda952ea6f498dc75d2b2b52913ef04bd20f080d0a9dbe257a944c8",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 59392
+  },
+  {
+    "local": "life/assets/tiles/1-3.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "e6f6359586c655d98ac7090e05552171600c22f8f72dd3d9437b2286783cfd23",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 81396
+  },
+  {
+    "local": "life/assets/tiles/2-3.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "666e913d31dfc217a3870e82ebdd94e84a56964f65d6328f0fe507f08e88df5f",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 100032
+  },
+  {
+    "local": "life/assets/tiles/3-3.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "dd573137167fadd98106c561d387ffed11ae9c02d37399d997aa4d5b24aa4ed1",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 117504
+  },
+  {
+    "local": "life/assets/tiles/4-3.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "e8ccb8b9ed02268445d5866bb0121cef17f7405fca910a46b0487d620dea9c8e",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 97576
+  },
+  {
+    "local": "life/assets/tiles/5-3.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "460f40f0c3cd85b8b13608af458d2cf2626094691d80e639e52b5b86cfabd97a",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 122464
+  },
+  {
+    "local": "life/assets/tiles/6-3.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "da9101068ed49898aef746fad65c1c1a52a6f144a0bbb2abe28a5f150d0c6ab6",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 38514
+  },
+  {
+    "local": "life/assets/tiles/7-3.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      3,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "e285221c7d4b161cf6490b0ecc7726d5fe70927764a108f5813564a7af13a151",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 204
+  },
+  {
+    "local": "life/assets/tiles/0-4.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "46bdec63139447d8bbe499823c8253c5cf18d0c25043c3bb37cb5af3c9c9853f",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 48272
+  },
+  {
+    "local": "life/assets/tiles/1-4.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "caf76b7bd2d282f29c05f8d0e9b088d854314caaaf232da9a201b438ddbd30ba",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 70326
+  },
+  {
+    "local": "life/assets/tiles/2-4.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "d3356b6154a86f2755e84695dcceaadf5ee37de43dc64019d17f38ab9763b9c1",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 109384
+  },
+  {
+    "local": "life/assets/tiles/3-4.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "a4e13afc80ce84687edfa817dc7563ebbc68463a9b81445d65953caf6924789a",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 119310
+  },
+  {
+    "local": "life/assets/tiles/4-4.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "cc21581a2fa9e81398e1cb859ab777c0293e32fdf5a8b83fa9ad0c0d52692db4",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 152726
+  },
+  {
+    "local": "life/assets/tiles/5-4.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "1695dab92afc8c738f6e6452e631d584716f267b491b1ec043d295447e98b032",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 138120
+  },
+  {
+    "local": "life/assets/tiles/6-4.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "ad0e0f25016e3150c24395568073f41edd55114424fbd7d1c12389944a7fe812",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 80366
+  },
+  {
+    "local": "life/assets/tiles/7-4.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      3,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "e7941d55071d59b20516acf9292a7b1d94e8043bc563c9d92b7c9c8a5cba2a7e",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 252
+  },
+  {
+    "local": "life/assets/tiles/0-5.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "9865a1aa38e2ec4af0bdc272a8206e118c036b6c9b96b712a03b8d3c31641ddc",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 29806
+  },
+  {
+    "local": "life/assets/tiles/1-5.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "ce1f0cb843bc7919f7498667e15f88a1bfb2983d9de26dd110a5fc885519ce8c",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 69918
+  },
+  {
+    "local": "life/assets/tiles/2-5.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "3cad63160bb220beabc938ee22a658c94b032b2de8a06236d110220c45f53c7d",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 110580
+  },
+  {
+    "local": "life/assets/tiles/3-5.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "426deb8f3c64f262b0e1fa8a52b12d966d8dc460df3e2672b619ad0a1d956b16",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 114246
+  },
+  {
+    "local": "life/assets/tiles/4-5.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "acc0f45d7287a7f9abfbb9c46d0e9b64a25fa20ddd0a1ad01d6613c7d4465f3f",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 122290
+  },
+  {
+    "local": "life/assets/tiles/5-5.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "66df14776ec375f9b85aee5a56cc59be950f339e97ad05aeff6d08daf1b88d80",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 108364
+  },
+  {
+    "local": "life/assets/tiles/6-5.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "2b17d9945ce61bea135fca1b4964b9297bbd3c04742c3147c4fad37501c0f3df",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 85680
+  },
+  {
+    "local": "life/assets/tiles/7-5.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      3,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "4b1474c271e850cbe6ee93af2afa64f2e87b11267da71da35ae938afffb88300",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 212
+  },
+  {
+    "local": "life/assets/tiles/0-6.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "1b7f97eb6666744098ffbbdc2d040f2a0273c3bc9f06e252100955280f0e5ede",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 11850
+  },
+  {
+    "local": "life/assets/tiles/1-6.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "23af72aaa5304d25adc4c9cf38de7f5619387e067bcfc09f9d5dcf7d50266d5b",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 52020
+  },
+  {
+    "local": "life/assets/tiles/2-6.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "adac00f945461b8ea251031a93911e1b855398835c8266bb0924dca2ca923296",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 93810
+  },
+  {
+    "local": "life/assets/tiles/3-6.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "6bde4e5b7a5a3e01e77451d386baabc7321fc1e25029c2773d0568633b1a14e3",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 148500
+  },
+  {
+    "local": "life/assets/tiles/4-6.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "3ca4a1f9e3537cfb1e0e853b597b90f5df5df2adf373c2ab6c2848b3da64f793",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 129816
+  },
+  {
+    "local": "life/assets/tiles/5-6.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "e172a4677761786c55a7ddc2c54a943caaecd244c98c79c72631c851e68e55f0",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 100064
+  },
+  {
+    "local": "life/assets/tiles/6-6.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "cde903551fcd7718224a60fab950342665b52046a3bd2fb66231ddc05836e84c",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 42986
+  },
+  {
+    "local": "life/assets/tiles/7-6.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      3,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "bcab1d97fad154e785a7a4868a2ffac9a38bae9bec53845511e974c91f99343b",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 258
+  },
+  {
+    "local": "life/assets/tiles/0-7.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "60529cb81d30b80d04430aea3edb89d1dc0c2e5a4a4176ef1f259a65891d0b72",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 13624
+  },
+  {
+    "local": "life/assets/tiles/1-7.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "b01fc71373943af1b6f3e232536d36772a33c3737d94d3fbf275d7fe8f8eaad7",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 56778
+  },
+  {
+    "local": "life/assets/tiles/2-7.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "1bc90ec3e020a006076274fa73c0494e82193abb441063fe73e3366ca15b73f3",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 47396
+  },
+  {
+    "local": "life/assets/tiles/3-7.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "eced1f82cacff4a574b21e16c1a90e37306f53186c06290ad5aa2a01b16f0206",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 122624
+  },
+  {
+    "local": "life/assets/tiles/4-7.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "d863239f5206b7783c48b06c572d2a6804d0fb83dcd7f13c4a2892ff62ad1c1e",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 88008
+  },
+  {
+    "local": "life/assets/tiles/5-7.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "79da8d4c88611e79abed900d17708cd4cfbfdeab799e086c28c22c58a1e473bc",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 68856
+  },
+  {
+    "local": "life/assets/tiles/6-7.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "dc79053dd7178880da1ad7bdb08fc6cf6d7bc8f23f8278961dcc05eef8fb4c69",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 3994
+  },
+  {
+    "local": "life/assets/tiles/7-7.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      3,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "2335f5be7a2a23778155c9e954e81c889f3d3518b50de76224fc64eab8d9bbde",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 262
+  },
+  {
+    "local": "life/assets/tiles/0-8.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "625c2fd7e90c45468f69f4fd4a50d9b4ed2dcc5b160fd8b51caab339a2614dd5",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 28562
+  },
+  {
+    "local": "life/assets/tiles/1-8.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "9de91134d4a5ba58d8ae40ea59e4c7cd7ad1c0bcebeda3ab7e49c9e202220939",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 78338
+  },
+  {
+    "local": "life/assets/tiles/2-8.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "ee4ccd3858b517540321b9a5393cf8cb03a3db06fefbd62297593787ffc993b8",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 72606
+  },
+  {
+    "local": "life/assets/tiles/3-8.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "f40740b6bd6428aff630ac90472f29ef87051592d6666b307c438d7c9d81a42c",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 62956
+  },
+  {
+    "local": "life/assets/tiles/4-8.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "d02d66708b0c661860ef7d56bc2f0f5cc5b3293770e7053b198880939b65438c",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 108050
+  },
+  {
+    "local": "life/assets/tiles/5-8.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "78d7e3d9ec1422c625b34bfc81e3671f7159b2bb022ff1327e953d9e4b038c68",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 78304
+  },
+  {
+    "local": "life/assets/tiles/6-8.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "0fefb23fae4a3c66922e8ad4ebce36df86a5ab0076410187d80cb741efed4db8",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 11872
+  },
+  {
+    "local": "life/assets/tiles/7-8.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      3,
+      768
+    ],
+    "focalPoint": null,
+    "sha256": "5cc7b7689063b752ccbbe6ceb1570ef24c18201ae2ea7be99efb415615d6a3ba",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 242
+  },
+  {
+    "local": "life/assets/tiles/0-9.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      592
+    ],
+    "focalPoint": null,
+    "sha256": "a4f09915a0a32e076064375011c5339f98867197e89f28481665c14a42d2c9db",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 2786
+  },
+  {
+    "local": "life/assets/tiles/1-9.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      592
+    ],
+    "focalPoint": null,
+    "sha256": "e969a849126a8ab68a76fb619162204e43fed5cf2267b46b0400bd69cb791f00",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 26150
+  },
+  {
+    "local": "life/assets/tiles/2-9.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      592
+    ],
+    "focalPoint": null,
+    "sha256": "7471f7e1aacfc775ac019762cc3959e465d9126583417052fa138011f27491f1",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 41086
+  },
+  {
+    "local": "life/assets/tiles/3-9.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      592
+    ],
+    "focalPoint": null,
+    "sha256": "d5f56b491e16c22f6d236afecdaee7e3a6e094a06c90d1c19d26a85159bd5516",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 53994
+  },
+  {
+    "local": "life/assets/tiles/4-9.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      592
+    ],
+    "focalPoint": null,
+    "sha256": "891a340c51b1739fdd86068515ed22bb36e45fc5b1a684db556128e6802417e5",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 24816
+  },
+  {
+    "local": "life/assets/tiles/5-9.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      592
+    ],
+    "focalPoint": null,
+    "sha256": "d6bbf4ada0271e45194e84848bc54ba9bc35615086ae1f603f9e578e61796f6d",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 7172
+  },
+  {
+    "local": "life/assets/tiles/6-9.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      768,
+      592
+    ],
+    "focalPoint": null,
+    "sha256": "07b756d6b18d9786b38f064c7296dee2efc7caa35099ec4cabcd8e6df03c4fa7",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 5918
+  },
+  {
+    "local": "life/assets/tiles/7-9.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/artwork_wallpapers/Leonida_Map_Poster_Printable.zip",
+    "usage": "On-demand native-resolution map tile",
+    "dimensions": [
+      3,
+      592
+    ],
+    "focalPoint": null,
+    "sha256": "720ecf83c3a06cec45bca7452b17723b6bacd8778c869636c271e26534e2be8e",
+    "parent": "rockstar-print-2026-11-crop1",
+    "bytes": 262
+  },
+  {
+    "local": "life/assets/studio-mark.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Studio identity",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "b8f6d02be518f58c9ae66f619d17db9c388f1b7c58d13761b21e1e8dfecd9680",
+    "parent": "Studio-Kit/design/ELPablo-Studios.svg",
+    "bytes": 442
+  },
+  {
+    "local": "life/assets/studio-signature.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Studio identity",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "42c421e0d65c9c5e2444acfa572b9a54076ccf949f836d6f1c090f135cb0e9b5",
+    "parent": "Studio-Kit/design/ELPablo-Studios.svg",
+    "bytes": 1982
+  },
+  {
+    "local": "life/assets/studio-icon.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Studio identity",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "b5a75c077493555c08e2a569f26cb974f42362d24db2a029bc4227382b7a30c9",
+    "parent": "Studio-Kit/design/ELPablo-Studios.svg",
+    "bytes": 522
+  },
+  {
+    "local": "life/assets/app-180.png",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Studio identity",
+    "dimensions": [
+      180,
+      180
+    ],
+    "focalPoint": null,
+    "sha256": "cc0fb241d65eb82bc8fbe1091cc38c37db8484994aaf925c67bd3bf30895b6c2",
+    "parent": "Studio-Kit/design/ELPablo-Studios.svg",
+    "bytes": 3306
+  },
+  {
+    "local": "life/assets/app-192.png",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Studio identity",
+    "dimensions": [
+      192,
+      192
+    ],
+    "focalPoint": null,
+    "sha256": "91c734753a5ab5cb674e4de877f167dc2352ad270a83b81ccdd01ea1f4db27e6",
+    "parent": "Studio-Kit/design/ELPablo-Studios.svg",
+    "bytes": 3563
+  },
+  {
+    "local": "life/assets/app-512.png",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "Studio identity",
+    "dimensions": [
+      512,
+      512
+    ],
+    "focalPoint": null,
+    "sha256": "40c21541a6281ab1483dd5cb7c0365cfc5d6e94b33ddca1b16e0ab19b939f203",
+    "parent": "Studio-Kit/design/ELPablo-Studios.svg",
+    "bytes": 10095
+  }
+]
