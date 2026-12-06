@@ -93,11 +93,30 @@ function renderPhoneHome() {
 }
 
 // The top bar. On a phone it is the status bar (home) or an app bar; on wide screens a slim title bar.
+const shellBaseTitle = document.title;
+// Every content screen ends with the unofficial line. The home screen, the map and the opening are fixed layouts with
+// no page to end; the opening, Settings and About carry the notice for those. Screens redraw #main themselves, so the
+// line is put back whenever it goes missing.
+const shellNoticeViews = new Set(['phone', 'discover', 'welcome', 'atlas']);
+function shellNotice() {
+  const wanted = route && !shellNoticeViews.has(route.view), found = main.querySelector(':scope > .shell-notice');
+  if (!wanted) { found?.remove(); return; }
+  if (found && found === main.lastElementChild) return;
+  const note = found || Object.assign(document.createElement('p'), {className:'shell-notice',
+    textContent:'Leonida Life is an unofficial fan-made companion. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive.'});
+  main.append(note);
+}
+let shellNoticeWatch = null; // started on the first header draw: #main is declared in a later file
+
 function renderShellHeader() {
   const bar = document.querySelector('#topbar'), view = route.view, app = phoneAppForRoute();
   const chip = app ? '<span class="shell-chip" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'">'+phoneGlyph(app.icon)+'</span>' : '';
   const title = view === 'phone' ? 'Home' : app?.name || {welcome:'Welcome'}[view] || 'Leonida Life';
+  // The browser tab, history and bookmarks name the screen (the map and the opening keep the plain title).
+  document.title = view === 'welcome' || view === 'discover' && !mobileNavigation.matches || title === 'Leonida Life' ? shellBaseTitle : title+' · Leonida Life';
   bar.className = 'topbar shell-bar';
+  shellNoticeWatch ||= (watch => (watch.observe(main, {childList:true}), watch))(new MutationObserver(shellNotice));
+  shellNotice();
   if (phoneDesktop()) {
     bar.innerHTML = '<a class="shell-brand" href="#discover" data-action="phone-home" title="Home (H)"><img src="life/assets/leonida-life.svg" alt="Leonida Life home"></a>' +
       '<div class="shell-crumb">'+(view === 'discover' ? '' : '<button type="button" class="shell-round" data-action="phone-back" aria-label="Back">'+phoneGlyph('back')+'</button>') +

@@ -118,7 +118,7 @@ function renderSettings() {
     '<section class="set-group" aria-labelledby="set-opening"><h2 id="set-opening">Opening and music</h2>' +
     row('Play the opening on launch', 'The character and location sequence shown when the app starts.', toggle('intro', prefs.intro, 'Play the opening on launch')) +
     row('Opening music', 'An original score generated on your device. Starts with the opening where the browser allows it.', toggle('music', prefs.music, 'Opening music')) +
-    row('Music volume', '', '<input type="range" min="0" max="1" step="0.05" value="'+prefs.musicVolume+'" data-shell-range="musicVolume" aria-label="Opening music volume">') +
+    row('Music volume', '', '<input type="range" min="0" max="1" step="0.05" value="'+(Math.min(1, Math.max(0, Number(prefs.musicVolume) || 0)))+'" data-shell-range="musicVolume" aria-label="Opening music volume">') +
     row('Replay the opening', '', open('Play now', 'data-action="studio-replay"')) +
     row('Interface sounds and radio', 'Volume for taps, cues and station previews.', open('Sound settings', 'data-preferences="sound"')) + '</section>' +
     '<section class="set-group" aria-labelledby="set-phone"><h2 id="set-phone">Phone</h2>' +
@@ -143,7 +143,7 @@ function renderSettings() {
     row('Privacy', '', '<a class="button ghost" href="life/privacy.html">Read</a>') +
     row('About and credits', '', '<a class="button ghost" href="#about">Open</a>') +
     row('Version', 'Leonida Life '+leonidaVersion+'. Saved data from earlier versions carries over.', '') +
-    '<p class="hub-note">Leonida Life is an unofficial fan companion by ELPABLOAWAKENS STUDIOS. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive. Grand Theft Auto and related marks belong to their owners.</p></section></article>';
+    '<p class="hub-note">Leonida Life is an unofficial fan companion by ELPABLO Studios. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive. Grand Theft Auto and related marks belong to their owners.</p></section></article>';
   const page = main.querySelector('.settings');
   page.addEventListener('change', event => {
     const target = event.target;

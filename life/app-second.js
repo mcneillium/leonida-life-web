@@ -146,7 +146,7 @@ function secondGuideNote(guide) {
 }
 const secondStops = trail => typeof readableStops === 'function' ? readableStops(trail) : trail.stops.map(id => discoveryRecords().byId.get(id)).filter(Boolean);
 // The same rows and the same spoiler filter as the cheat book at #cheats.
-const secondCodes = () => collection.filter(row => row.sequence).filter(row => allowed(row, state));
+const secondCodes = () => collection.filter(row => row.sequence); // codes are never hidden; only how each is unlocked is (cheat-book.js)
 
 function secondRemember(value) {
   if (JSON.stringify(shellPrefs().secondLast) !== JSON.stringify(value)) setShellPref('secondLast', value);
@@ -244,7 +244,7 @@ function secondCheatPicker(app) {
     '<div class="hub-links second-found"></div><p class="sr-only" role="status"></p></section>');
   const input = main.querySelector('.hub-search input'), list = main.querySelector('.second-found'), count = list.nextElementSibling;
   const draw = () => {
-    const query = normalise(input.value), rows = codes.filter(code => normalise(code.title).includes(query));
+    const query = normalise(input.value), rows = codes.filter(code => cheatMatches(code, input.value));
     list.innerHTML = rows.map(code => secondLink([code.title, code.sequence.length+' buttons', secondHash('cheats', code.id)])).join('') || '<p class="hub-note">No code matches that.</p>';
     if (query) count.textContent = rows.length ? rows.length+' matching codes' : '';
   };
@@ -416,7 +416,7 @@ function secondCheat(app, id) {
       return '<p class="second-main">'+esc(code.title)+'</p>' +
         '<p class="second-sub">Open the phone with D-pad Up. Hold '+(xbox ? 'LB' : 'L1')+' and press '+(xbox ? 'RB' : 'R1')+', then enter:</p>' +
         '<div class="second-pad" style="--n:'+code.sequence.length+';--half:'+Math.ceil(code.sequence.length / 2)+'">'+cheatSequence(code.sequence, pad)+'</div>' +
-        '<p class="second-body second-fine">'+esc(code.summary)+'</p>' +
+        '<p class="second-body second-fine">'+esc(cheatSummary(code, allowed(code, state)))+'</p>' +
         '<p class="second-actions"><button type="button" class="second-chip" data-second="pad"><span>Switch to '+(xbox ? 'PlayStation' : 'Xbox')+' buttons</span></button>' +
         '<a class="second-chip" href="'+esc(secondHash('cheats'))+'"><span>All codes</span></a></p>';
     },

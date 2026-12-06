@@ -1896,11 +1896,24 @@ const photoArchive = window.leonidaCatalogTables.photoArchive;
 const storyCodes = [["$250,000",["Up","Right","Down","Left","Up","Left","Down","Right"],"19 Nov 2026"],["Unlimited Focus",["Down","Up","Up","Down","Up","Down","Up","Down","Up","Right"],"19 Nov 2026"],["Raise heat level",["Left","Down","Right","Down","Up","Down","Up"],"19 Nov 2026"],["Exploding balls",["Down","Up","Left","Left","Right","Down","Down","Up","Right"],"19 Nov 2026"],["Spawn Maibatsu Boomazoom",["Left","Up","Right","Down","Left","Left","Up","Left"],"19 Nov 2026"],["Spawn HVY Bulldozer",["Left","Up","Right","Down","Left","Right","Right","Down"],"19 Nov 2026"],["Cycle weather",["Down","Right","Up","Down","Right","Up","Right"],"19 Nov 2026"],["Dollhouse filter",["Down","Down","Up","Right","Right","Up","Left","Left","Down","Right"],"19 Nov 2026"],["Body armour",["Down","Up","Left","Up","Up","Up","Up","Up","Down","Down"],"19 Nov 2026"],["Max ammo",["Down","Up","Right","Down","Left","Left","Up","Up","Down","Left"],"19 Nov 2026"],["Infinite ammo",["Down","Up","Right","Down","Left","Left","Up","Down","Down","Down"],"19 Nov 2026"],["No reload",["Down","Up","Right","Down","Left","Left","Up","Down","Down","Up"],"19 Nov 2026"],["Attack Force",["Down","Up","Left","Left","Right","Down","Down","Up","Down"],"19 Nov 2026"],["Vehicle Force",["Down","Up","Left","Left","Right","Down","Left","Up","Down"],"19 Nov 2026"],["Spawn MTL Pumper",["Left","Up","Right","Down","Left","Right","Right","Up"],"19 Nov 2026"],["Cataclysm filter",["Down","Down","Up","Right","Right","Up","Left","Left","Right","Right"],"19 Nov 2026"],["Faded Glory filter",["Down","Down","Up","Right","Right","Up","Left","Left","Left","Right"],"19 Nov 2026"],["Raise wanted level",["Left","Down","Right","Down","Up","Right","Up"],"19 Nov 2026"],["Drunk",["Up","Left","Right","Up","Up","Left","Right","Up","Left","Right"],"20 Nov 2026"],["Videotape filter",["Down","Down","Up","Right","Right","Up","Left","Left","Right","Down"],"26 Nov 2026"],["Dark Mirror filter",["Down","Down","Up","Right","Right","Up","Left","Left","Right","Left"],"26 Nov 2026"],["All explosive weapons",["Right","Up","Left","Up","Right","Up","Left","Up","Left"],"28 Nov 2026"],["Exploding bottles",["Down","Up","Left","Left","Right","Down","Down","Up","Left"],"28 Nov 2026"],["Explosive shotgun",["Down","Up","Right","Down","Left","Down","Up","Right","Down","Left"],"28 Nov 2026"],["Hauners H-AT",["Right","Up","Left","Up","Right","Up","Left","Up","Up"],"28 Nov 2026"],["Pinhole filter",["Down","Down","Up","Right","Right","Up","Left","Left","Up","Down"],"28 Nov 2026"],["No fall damage",["Down","Up","Up","Up","Up","Up","Up","Up","Down"],"29 Nov 2026"],["Parachute",["Right","Up","Left","Up","Right","Up","Left","Up","Right"],"29 Nov 2026"],["Repair vehicle",["Right","Down","Down","Right","Down","Right","Right","Down"],"29 Nov 2026"],["Unlimited nitrous",["Right","Down","Down","Right","Down","Right","Right","Left"],"29 Nov 2026"],["Incendiary ammo",["Down","Up","Right","Down","Left","Down","Up","Right","Down","Down"],"29 Nov 2026"],["Move time forward",["Down","Right","Up","Down","Right","Up","Up"],"29 Nov 2026"],["Pause time of day",["Down","Right","Up","Down","Right","Up","Left"],"29 Nov 2026"],["Spawn Interstate Ambulance",["Left","Up","Right","Down","Left","Right","Right","Right"],"29 Nov 2026"],["Spawn Airboat 09",["Left","Up","Right","Down","Left","Down","Up","Right"],"29 Nov 2026"],["Spawn Bravado Banshee",["Left","Up","Right","Down","Left","Right","Up","Left"],"29 Nov 2026"],["Spawn Tuff BMX",["Left","Up","Right","Down","Left","Left","Up","Right"],"29 Nov 2026"],["Spawn Nagasaki Carbon RS",["Left","Up","Right","Down","Left","Left","Up","Up"],"29 Nov 2026"],["Spawn '65 Vapid Dominator",["Left","Up","Right","Down","Left","Right","Left","Right"],"29 Nov 2026"],["Spawn Progen Emerus",["Left","Up","Right","Down","Left","Right","Up","Right"],"29 Nov 2026"],["Spawn Inflatable Flamingo",["Left","Up","Right","Down","Left","Down","Up","Down"],"29 Nov 2026"],["Spawn Vapid Stanier G2 Taxi",["Left","Up","Right","Down","Left","Right","Right","Left"],"29 Nov 2026"],["Spawn Hauners P-996 Lazer",["Left","Up","Right","Down","Left","Up","Up","Down"],"29 Nov 2026"],["Spawn Lapwing Mallard",["Left","Up","Right","Down","Left","Up","Up","Up"],"29 Nov 2026"],["Spawn Brimstone Golfer",["Left","Up","Right","Down","Left","Right","Up","Down"],"29 Nov 2026"],["Spawn Hauners Rhino Tank",["Left","Up","Right","Down","Left","Right","Left","Up"],"29 Nov 2026"],["Spawn Maibatsu Sanchez",["Left","Up","Right","Down","Left","Left","Right","Up"],"29 Nov 2026"],["Spawn Nagasaki Sea Sparrow",["Left","Up","Right","Down","Left","Up","Up","Right"],"29 Nov 2026"],["Spawn Speeder 700 GT",["Left","Up","Right","Down","Left","Down","Up","Up"],"29 Nov 2026"],["Spawn Truffade Thrax",["Left","Up","Right","Down","Left","Right","Up","Up"],"29 Nov 2026"],["Spawn Western Zombie Bobber",["Left","Up","Right","Down","Left","Left","Up","Down"],"29 Nov 2026"],["Golden Hour filter",["Down","Down","Up","Right","Right","Up","Left","Left","Up","Up"],"29 Nov 2026"],["Powdered Sugar filter",["Down","Down","Up","Right","Right","Up","Left","Left","Up","Right"],"29 Nov 2026"],["Neon Jungle filter",["Down","Down","Up","Right","Right","Up","Left","Left","Up","Left"],"29 Nov 2026"],["Yesteryear filter",["Down","Down","Up","Right","Right","Up","Left","Left","Right","Up"],"29 Nov 2026"],["Migraine filter",["Down","Down","Up","Right","Right","Up","Left","Left","Down","Up"],"29 Nov 2026"],["Bubblegum filter",["Down","Down","Up","Right","Right","Up","Left","Left","Down","Down"],"29 Nov 2026"],["Fast Forward filter",["Down","Down","Up","Right","Right","Up","Left","Left","Down","Left"],"29 Nov 2026"],["Fisheye filter",["Down","Down","Up","Right","Right","Up","Left","Left","Left","Up"],"29 Nov 2026"],["Pixel Art filter",["Down","Down","Up","Right","Right","Up","Left","Left","Left","Down"],"29 Nov 2026"],["Hellscape filter",["Down","Down","Up","Right","Right","Up","Left","Left","Left","Left"],"29 Nov 2026"]];
 
 ;
+// Words a player might type for a code that are not in its title ("money" for "$250,000"). Groups only; no new facts.
+const cheatWordGroups=[[/\$|money/i,'money cash dollars rich'],[/wanted|heat/i,'police cops wanted heat stars'],[/^spawn /i,'vehicle vehicles spawn car'],
+  [/repair|nitrous/i,'vehicle car'],[/filter/i,'filter filters camera screen look visual'],[/ammo|reload|weapon|shotgun|explosive|exploding/i,'weapon weapons gun guns ammo'],
+  [/armour|damage|parachute|focus/i,'health protection armor'],[/weather|time/i,'weather time clock world']];
+const cheatSearchText=row=>normalise(row.title+' '+cheatWordGroups.filter(([test])=>test.test(row.title)).map(group=>group[1]).join(' '));
+const cheatMatches=(row,query)=>{const text=cheatSearchText(row);return normalise(query).split(' ').filter(word=>word && word!=='cheat' && word!=='cheats' && word!=='code' && word!=='codes').every(word=>text.includes(word));};
+// The sentence that says how a code is unlocked can give away story progress, so it is cut out while spoilers hide the row.
+const cheatUnlockMark=' To unlock it: ', cheatUnlockEnd=' Save your game first.';
+function cheatSummary(row,shown) {
+  const from=row.summary.indexOf(cheatUnlockMark), to=row.summary.indexOf(cheatUnlockEnd);
+  return shown || from<0 || to<from ? row.summary : row.summary.slice(0,from)+row.summary.slice(to);
+}
+
 function storyCheatNote(title,sequence,unlocks) {
   const arrows={Up:'↑',Right:'→',Down:'↓',Left:'←'};
   const evidence=unlocks.find(row=>row.d_pad===sequence.map(key=>arrows[key]).join(' '));
   const disputed=title==='Raise heat level' && evidence?.name==='Lower / Escape Heat Level';
-  const unlock=evidence && !disputed?' HintAtlas lists this unlock requirement. '+evidence.unlock_requirement+'.':'';
+  const unlock=evidence && !disputed?cheatUnlockMark+evidence.unlock_requirement+' (as listed by HintAtlas).':'';
   return (disputed?'Sources disagree on whether this sequence raises or lowers heat. Check its effect in Progress → Cheats.':
       'After finishing the story, open Progress → Cheats.'+unlock)+' Save your game first. Using a cheat suspends saving and achievements for the session.';
 }
@@ -1927,7 +1940,7 @@ function drawCheatBook(main,all,visible) {
   let revealed=false, step=0;
   function choose() {
     const previous=list.value;
-    const rows=all.filter(row=>(revealed||visible(row)) && normalise(row.title).includes(normalise(search.value)));
+    const rows=all.filter(row=>cheatMatches(row,search.value));
     list.innerHTML=rows.map(row=>'<option value="'+esc(row.id)+'">'+esc(row.title)+'</option>').join('');
     if(rows.some(row=>row.id===previous))list.value=previous;
     list.disabled=!rows.length; step=0;paint();
@@ -1935,13 +1948,13 @@ function drawCheatBook(main,all,visible) {
   function paint() {
     const item=all.find(row=>row.id===list.value);
     if(!item){
-      reader.innerHTML=!revealed && all.some(row=>!visible(row))?
-        '<p>Your spoiler settings hide Chapter 5 codes.</p><button class="button" data-cheat="reveal">Show story codes for this visit</button>':
-        '<p role="status">No matching codes. Try a different search.</p>';
+      reader.innerHTML='<p role="status">No matching codes. Try "money", "wanted", "weapons", "spawn" or "filter".</p>';
       return;
     }
     const xbox=controller.value==='xbox', seq=item.sequence;
-    reader.innerHTML='<article><h2>'+esc(item.title)+'</h2><p>'+esc(item.summary)+'</p>'+
+    const shown=revealed||visible(item);
+    reader.innerHTML='<article><h2>'+esc(item.title)+'</h2><p>'+esc(cheatSummary(item,shown))+'</p>'+
+      (shown||cheatSummary(item,false)===item.summary?'':'<p class="cheat-hidden">How this code is unlocked is hidden by your spoiler setting. <button class="button quiet" data-cheat="reveal">Show it for this visit</button></p>')+
       '<p>Open the phone with D-pad Up. Hold <kbd>'+(xbox?'LB':'L1')+'</kbd> and press <kbd>'+(xbox?'RB':'R1')+'</kbd>, then enter the sequence.</p>'+
       cheatSequence(seq,controller.value,step)+
       '<p class="cheat-progress" aria-live="polite">'+(step<seq.length?'Step '+(step+1)+' of '+seq.length+' · '+esc(seq[step]):'Sequence complete')+'</p>'+
@@ -1950,7 +1963,7 @@ function drawCheatBook(main,all,visible) {
   }
   page.addEventListener('click',event=>{
     const action=event.target.closest('[data-cheat]')?.dataset.cheat;if(!action)return;
-    if(action==='reveal'){revealed=true;choose();return;}
+    if(action==='reveal'){revealed=true;paint();reader.querySelector('h2')?.setAttribute('tabindex','-1');reader.querySelector('h2')?.focus({preventScroll:true});return;}
     step=action==='restart'?0:step+(action==='next'?1:-1);paint();
     const target=reader.querySelector('[data-cheat="'+action+'"]:not(:disabled)')||reader.querySelector('.primary');
     target?.focus({preventScroll:true});
@@ -4206,7 +4219,7 @@ for (const piece of garments) {
 function finderTerms(query) {
   const synonyms={randys:'randy',cars:'car',gitches:'glitch',gitch:'glitch',glitches:'glitch',glitchs:'glitch',eggs:'egg',secrets:'secret'};
   const skip=new Set(['where','can','could','i','me','do','does','how','to','get','is','are','the','a','an','my','of','in','find','all','please','buy','purchase','cost','price','sell','sells','which','gta','vi','6']);
-  return normalise(query).split(' ').filter(t=>!skip.has(t)).map(t=>synonyms[t] || t);
+  return normalise(query).split(' ').filter(t=>!skip.has(t)).map(t=>Object.prototype.hasOwnProperty.call(synonyms,t)?synonyms[t]:t);
 }
 
 function finderLinks(terms) {
@@ -9014,7 +9027,7 @@ function setSheet(sheet) {
 //   page     launcher page (1, 2 or 3)
 //   screen   the app draws its own screen at #app/<id> through hubScreens[id] (set `hub:true` as well)
 // Shown in Settings. Keep in step with versionName in android/build.gradle and the CHANGELOG entry.
-const leonidaVersion = '2.1.0 beta';
+const leonidaVersion = '2.2.0 beta';
 const phoneGlyphs = {
   map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14"/>',
   vehicles:'<path d="m3 13 2-5.500A2 2 0 0 1 6.900 6h10.200A2 2 0 0 1 19 7.500L21 13v5h-3v-2H6v2H3zm0 0h18"/><path d="M7 14.500h.010M17 14.500h.010"/>',
@@ -9151,8 +9164,8 @@ const phoneApps = [
     description:'Ask a question and get answers from the companion library.',keywords:'ask assistant help question answers'},
   {id:'photos',name:'Photos',icon:'photos',route:'#hd',category:'Media',palette:['#ffd9a0','#e0603a'],page:2,
     description:'Rockstar Games screenshots and artwork, wallpapers and map editions.',keywords:'gallery screenshots artwork wallpapers pictures images'},
-  {id:'trophies',name:'Trophies',icon:'trophies',route:'#hd/trophies',category:'Reference',palette:['#ffe27a','#c7901a'],page:2,
-    description:'PlayStation trophies and Xbox achievements with requirements.',keywords:'achievements platinum gamerscore requirements'},
+  {id:'trophies',name:'Trophies',icon:'trophies',route:'#app/trophies',hub:true,screen:true,category:'Reference',palette:['#ffe27a','#c7901a'],page:2,
+    description:'All 55 trophies and achievements as a checklist for PlayStation or Xbox, with hidden ones kept hidden until you say.',keywords:'trophies trophy cabinet achievements achievement platinum gamerscore gold silver bronze hidden secret requirements psn xbox playstation ps5 completion'},
   {id:'tonight',name:'Tonight',icon:'tonight',route:'#tonight',category:'Personal',palette:['#8b7bff','#2a1f8f'],page:2,
     description:'A short plan for your next session in Leonida.',keywords:'plan session suggestions evening'},
   {id:'field',name:'Field Guide',icon:'field',route:'#field',category:'Reference',palette:['#f0b86a','#8a5a1f'],page:2,
@@ -9202,7 +9215,6 @@ function phoneAppForRoute() {
     const owner = {Vehicles:'vehicles',Weapons:'weapons',Missions:'missions',Characters:'characters',Strangers:'characters',Properties:'properties',Animals:'wildlife'}[group];
     return owner ? phoneAppById.get(owner) : {id:'catalog',name:'Catalogue',icon:'businesses',palette:['#f5c542','#b8791a'],route:'#catalog'};
   }
-  if (route?.view === 'hd' && hash.startsWith('#hd/trophies')) return phoneAppById.get('trophies');
   return phoneAppById.get(phoneViewOwners[route?.view]) || null;
 }
 
@@ -9586,11 +9598,30 @@ function renderPhoneHome() {
 }
 
 // The top bar. On a phone it is the status bar (home) or an app bar; on wide screens a slim title bar.
+const shellBaseTitle = document.title;
+// Every content screen ends with the unofficial line. The home screen, the map and the opening are fixed layouts with
+// no page to end; the opening, Settings and About carry the notice for those. Screens redraw #main themselves, so the
+// line is put back whenever it goes missing.
+const shellNoticeViews = new Set(['phone', 'discover', 'welcome', 'atlas']);
+function shellNotice() {
+  const wanted = route && !shellNoticeViews.has(route.view), found = main.querySelector(':scope > .shell-notice');
+  if (!wanted) { found?.remove(); return; }
+  if (found && found === main.lastElementChild) return;
+  const note = found || Object.assign(document.createElement('p'), {className:'shell-notice',
+    textContent:'Leonida Life is an unofficial fan-made companion. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive.'});
+  main.append(note);
+}
+let shellNoticeWatch = null; // started on the first header draw: #main is declared in a later file
+
 function renderShellHeader() {
   const bar = document.querySelector('#topbar'), view = route.view, app = phoneAppForRoute();
   const chip = app ? '<span class="shell-chip" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'">'+phoneGlyph(app.icon)+'</span>' : '';
   const title = view === 'phone' ? 'Home' : app?.name || {welcome:'Welcome'}[view] || 'Leonida Life';
+  // The browser tab, history and bookmarks name the screen (the map and the opening keep the plain title).
+  document.title = view === 'welcome' || view === 'discover' && !mobileNavigation.matches || title === 'Leonida Life' ? shellBaseTitle : title+' · Leonida Life';
   bar.className = 'topbar shell-bar';
+  shellNoticeWatch ||= (watch => (watch.observe(main, {childList:true}), watch))(new MutationObserver(shellNotice));
+  shellNotice();
   if (phoneDesktop()) {
     bar.innerHTML = '<a class="shell-brand" href="#discover" data-action="phone-home" title="Home (H)"><img src="life/assets/leonida-life.svg" alt="Leonida Life home"></a>' +
       '<div class="shell-crumb">'+(view === 'discover' ? '' : '<button type="button" class="shell-round" data-action="phone-back" aria-label="Back">'+phoneGlyph('back')+'</button>') +
@@ -9891,7 +9922,7 @@ function renderSettings() {
     '<section class="set-group" aria-labelledby="set-opening"><h2 id="set-opening">Opening and music</h2>' +
     row('Play the opening on launch', 'The character and location sequence shown when the app starts.', toggle('intro', prefs.intro, 'Play the opening on launch')) +
     row('Opening music', 'An original score generated on your device. Starts with the opening where the browser allows it.', toggle('music', prefs.music, 'Opening music')) +
-    row('Music volume', '', '<input type="range" min="0" max="1" step="0.05" value="'+prefs.musicVolume+'" data-shell-range="musicVolume" aria-label="Opening music volume">') +
+    row('Music volume', '', '<input type="range" min="0" max="1" step="0.05" value="'+(Math.min(1, Math.max(0, Number(prefs.musicVolume) || 0)))+'" data-shell-range="musicVolume" aria-label="Opening music volume">') +
     row('Replay the opening', '', open('Play now', 'data-action="studio-replay"')) +
     row('Interface sounds and radio', 'Volume for taps, cues and station previews.', open('Sound settings', 'data-preferences="sound"')) + '</section>' +
     '<section class="set-group" aria-labelledby="set-phone"><h2 id="set-phone">Phone</h2>' +
@@ -9916,7 +9947,7 @@ function renderSettings() {
     row('Privacy', '', '<a class="button ghost" href="life/privacy.html">Read</a>') +
     row('About and credits', '', '<a class="button ghost" href="#about">Open</a>') +
     row('Version', 'Leonida Life '+leonidaVersion+'. Saved data from earlier versions carries over.', '') +
-    '<p class="hub-note">Leonida Life is an unofficial fan companion by ELPABLOAWAKENS STUDIOS. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive. Grand Theft Auto and related marks belong to their owners.</p></section></article>';
+    '<p class="hub-note">Leonida Life is an unofficial fan companion by ELPABLO Studios. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive. Grand Theft Auto and related marks belong to their owners.</p></section></article>';
   const page = main.querySelector('.settings');
   page.addEventListener('change', event => {
     const target = event.target;
@@ -10386,10 +10417,10 @@ function pathFor(view, detail, region = state.map.region) {
     '#' + view + (view === 'atlas' && region ? '/' + region : '') + (detail ? '/' + itemKey(detail) : '')
   );
 }
+const routeAliases = { home: 'welcome', missions: 'guides', media: 'gallery' };
 function readRoute() {
   const [raw, ...parts] = location.hash.slice(1).split('/');
-  const aliases = { home: 'welcome', missions: 'guides', media: 'gallery' };
-  const rawView = aliases[raw] || raw;
+  const rawView = routeAliases[raw] || raw;
   const explicit = entryViews.has(rawView);
   const home = mobileNavigation.matches ? 'phone' : 'discover';
   const view = explicit ? rawView : state.intro && entryViews.has(state.lastView) && state.lastView !== 'app' && state.lastView !== 'settings' ? state.lastView : home;
@@ -10438,6 +10469,13 @@ function applyRoute() {
     setShellPref('phone', 'open');
     history.replaceState(history.state, '', '#discover');
   }
+  // A link that names no screen: an app's id on its own (#trophies) opens that app; anything else goes home,
+  // so the address never shows a page that is not the one on screen. Anchors inside a page (#main) are left alone.
+  const named = location.hash.slice(1).split(/[/?]/)[0];
+  if (named && !entryViews.has(named) && !routeAliases[named] && !document.getElementById(named)) {
+    const app = phoneAppById.get(named.toLowerCase());
+    history.replaceState(history.state, '', app && !app.action ? app.route : mobileNavigation.matches ? '#phone' : '#discover');
+  }
   const next = readRoute();
   const previous = route;
   if (previous?.view !== next.view) {
@@ -10446,7 +10484,7 @@ function applyRoute() {
     if(previous?.view==='assistant')stopDispatch();
     if (previous?.view === 'discover') unmountDiscoveryMap();
     if (previous) {
-      // Remembered per screen: every launcher app is view 'app' (and Photos and Trophies are both 'hd'),
+      // Remembered per screen: every launcher app is view 'app',
       // so a position is only restored on the same address it was left from.
       oldScroll[previous.view] = {y: scrollY, hash: renderedRouteHash};
       if (atlas) atlasIndexScroll = atlas.index.scrollTop;
@@ -10586,7 +10624,7 @@ function renderStudioAbout() {
   const illustration=(name,alt,width)=>'<img src="life/assets/studio-'+name+'.webp" width="'+width+'" height="1280" alt="'+alt+'">';
   main.innerHTML='<article class="studio-about"><header><img class="about-signature" src="life/assets/studio-signature.svg" alt="ELPABLO Studios">'+
     '<h1>Behind the studio</h1><p>I built Leonida Life for the way I play GTA. My console runs the game. My phone keeps the map open, remembers the next stop and lets me tick things off as I go.</p>'+
-    '<p class="unofficial-notice">Leonida Life is an unofficial fan companion by ELPABLOAWAKENS STUDIOS. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive.</p>'+
+    '<p class="unofficial-notice">Leonida Life is an unofficial fan companion by ELPABLO Studios. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive.</p>'+
     '<a class="button ghost" href="#welcome" data-action="studio-open">Replay character opening</a></header>'+
     '<div class="studio-portraits" role="group" aria-label="Personal illustration from ELPABLO Studios">'+
     illustration('shore','A surfer in a wetsuit beside a stone wall at the shoreline',960)+'</div></article>';
@@ -12278,7 +12316,7 @@ function renderTonight() {
 function storyTracker() {
   const complete = milestones.filter(([label, max]) => (state.milestones[slug(label)] || 0) >= max).length;
   return (
-    '<p><a class="button" href="#hd/trophies" data-action="drawer-link">Open trophy cabinet</a></p><p id="story-count">' +
+    '<p><a class="button" href="#app/trophies" data-action="drawer-link">Open Trophies</a></p><p id="story-count">' +
     complete +
     ' of ' +
     milestones.length +
@@ -15830,13 +15868,12 @@ function renderHdGallery() {
   const requested = location.hash.split('/')[1];
   const section = ['maps', 'landmarks','release','wallpapers','match','scenes','trophies'].includes(requested) ? requested : 'studio';
   const collections = [['studio', 'Featured'], ['release','Rockstar photographs'], ['landmarks', 'Landmark photographs'], ['maps', 'Map editions'],['wallpapers','Wallpapers'],['match','Match a screenshot']];
-  collections.splice(1,0,['scenes','Only in Leonida'],['trophies','Trophy cabinet']);
+  collections.splice(1,0,['scenes','Only in Leonida']);
   const tabs = '<nav class="hd-collections" aria-label="Image collections">' + collections.map(([id, name]) =>
     '<a href="#hd/' + id + '" data-action="drawer-link"' + (id === section ? ' aria-current="page"' : '') + '>' +
     esc(name) + '</a>').join('') + '</nav>';
   const header = '<div class="page-shell hd-page">' + pageHeading('FIELD PHOTOGRAPHY & CARTOGRAPHY', 'Leonida in HD',
     section === 'scenes' ? 'Open a Rockstar scene at its original size or play an animation from the GTA VI website.' :
-    section === 'trophies' ? 'Find an award, read its requirement and record it for this playthrough.' :
     section === 'maps' ? 'Inspect the road network, compare mapping editions and explore a satellite mosaic at its original scale.' :
     section === 'landmarks' ? 'Find a place by its sign, frontage or surroundings, then open the same position in the Field Atlas.' :
     section === 'release' ? 'Explore Rockstar’s location, character and edition photographs and zoom into each full-resolution frame.' :
@@ -15844,7 +15881,8 @@ function renderHdGallery() {
     'Tour the six regions in Rockstar’s photographs, wallpaper artwork and films.') + tabs;
   if(section==='match'){if(utilityKind==='hd' && utilityDialog.open)closeUtility();renderFrameSearch(header);return;}
   if(section==='scenes'){renderPublisherScenes(header);return;}
-  if(section==='trophies'){if(utilityKind==='hd' && utilityDialog.open)closeUtility();renderTrophyCabinet(header);return;}
+  // The trophy cabinet became the Trophies app in 2.1; its old links still work.
+  if(section==='trophies'){if(utilityKind==='hd' && utilityDialog.open)closeUtility();const award=location.hash.split('/')[2];queueMicrotask(()=>navigate('#app/trophies'+(award?'/'+award:''),true));return;}
   if (section === 'maps') {
     main.innerHTML = header + '<div class="hd-grid hd-map-grid">' + hdTiles(maps) + '</div>' +
       '<p class="hd-return"><a class="button" href="#discover">Open Field Atlas</a></p></div>';
@@ -17323,7 +17361,7 @@ function renderDiscoveryMap() {
     '<div id="shop-map-context"></div><div class="discovery-stage"><canvas id="discovery-canvas" tabindex="0" role="region" aria-label="Discovery map. Drag to pan, pinch to zoom or use the arrow and plus or minus keys. Press Enter to inspect the centre. Every pin is also in the location index."></canvas>' +
     '<div class="discovery-map-buttons" aria-label="Map controls"><button type="button" data-discovery="in" aria-label="Zoom in">+</button><button type="button" data-discovery="out" aria-label="Zoom out">−</button><button type="button" data-discovery="fit" aria-label="Fit all matching locations">⛶</button></div>' +
     '<label class="map-style"><span id="map-style-label">Map style</span><select id="discovery-theme" aria-labelledby="map-style-label"><option value="field">Field atlas</option><option value="day">Daylight</option><option value="night">After dark</option><option value="street">Street and rail detail</option><option value="gtadb-day">GTADB road map</option></select></label><span class="discovery-north" aria-hidden="true">↑ N</span><span class="discovery-scale" aria-hidden="true"></span></div>' +
-    '<p id="street-legend" hidden>Gold · highways &nbsp; Teal · main roads &nbsp; Ivory · streets &nbsp; Dashed pink · rail</p><div class="discovery-credit"><span id="gtadb-map-credit" hidden>GTA VI Map Tiles · GTADB.ORG and contributors · CC BY 4.0</span><button type="button" class="discovery-link" data-discovery="copy-view">Copy this map view</button> <a class="discovery-link" href="#hd/maps">Explore full-resolution maps</a></div>' +
+    '<p id="street-legend" hidden>Gold · highways &nbsp; Teal · main roads &nbsp; Ivory · streets &nbsp; Dashed pink · rail</p><div class="discovery-credit"><p class="discovery-unofficial">Leonida Life is an unofficial fan-made companion. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive. Pin positions are community reports.</p><span id="gtadb-map-credit" hidden>GTA VI Map Tiles · GTADB.ORG and contributors · CC BY 4.0</span><button type="button" class="discovery-link" data-discovery="copy-view">Copy this map view</button> <a class="discovery-link" href="#hd/maps">Explore full-resolution maps</a></div>' +
     '<section id="discovery-trails" aria-label="Discovery itineraries"></section><details class="map-checklist"><summary>Share found checklist</summary><div></div></details><div id="discovery-detail"></div></div></div></section>';
   const page=main.querySelector('.discovery-page'), canvas=page.querySelector('canvas');
   const view = discoveryView = {...discoveryDefaults(),source,layers,page,canvas,ctx:canvas.getContext('2d'),active:null,
@@ -18737,50 +18775,6 @@ function renderPublisherScenes(header) {
   syncHdDetail('scenes');
 }
 
-function renderTrophyCabinet(header) {
-  main.innerHTML=header+'<div class="hd-filters"><label>Find a trophy<input type="search" maxlength="100"></label>'+
-    '<label>Trophy grade<select><option value="">All grades</option>'+
-    [...new Set(trophyArchive.map(row=>row.tier))].map(tier=>'<option>'+esc(tier)+'</option>').join('')+
-    '</select></label></div><p class="hd-result-count" role="status"></p><div class="trophy-cabinet"></div></div>';
-  const list=main.querySelector('.trophy-cabinet'), query=main.querySelector('input'), grade=main.querySelector('select');
-  const revealed=new Set(), focusId=location.hash.split('/')[2];
-  function update() {
-    const terms=normalise(query.value).split(' ').filter(Boolean);
-    const rows=trophyArchive.filter(row=>{
-      if(grade.value && row.tier!==grade.value)return false;
-      const hidden=state.spoilers && row.hidden && !revealed.has(row.id);
-      const searchable=normalise(hidden?'Hidden trophy '+row.tier:[row.title,row.requirement,row.tier].join(' '));
-      return terms.every(word=>searchable.includes(word));
-    });
-    main.querySelector('.hd-result-count').textContent=rows.length+' shown · '+state.earnedTrophies.length+' of '+trophyArchive.length+' earned';
-    list.innerHTML=rows.map(row=>{
-      const hidden=state.spoilers && row.hidden && !revealed.has(row.id);
-      const name=hidden?'Hidden trophy':row.title;
-      return '<article id="award-'+esc(row.id)+'" tabindex="-1">'+(hidden?'<span class="trophy-mask" aria-hidden="true">?</span>':
-        '<img loading="lazy" width="80" height="80" alt="" src="'+esc(row.file)+'">')+
-        '<div><small>'+esc(row.tier)+(row.score===null?'':' · '+row.score+' G')+'</small><h3>'+esc(name)+'</h3>'+
-        (hidden?'<button type="button" class="button quiet" data-reveal-award="'+esc(row.id)+'">Reveal trophy</button>':
-        '<p>'+esc(row.requirement)+'</p><label><input type="checkbox" data-earned-award="'+esc(row.id)+'"'+
-        (state.earnedTrophies.includes(row.id)?' checked':'')+'> Earned</label>')+'</div></article>';
-    }).join('');
-  }
-  query.oninput=grade.onchange=update;
-  list.onclick=event=>{
-    const button=event.target.closest('[data-reveal-award]');
-    if(button){revealed.add(button.dataset.revealAward);update();document.getElementById('award-'+button.dataset.revealAward)?.focus();}
-  };
-  list.onchange=event=>{
-    const checkbox=event.target.closest('[data-earned-award]');
-    if(!checkbox)return;
-    const id=checkbox.dataset.earnedAward;
-    state.earnedTrophies=state.earnedTrophies.filter(value=>value!==id);
-    if(checkbox.checked)state.earnedTrophies.push(id);
-    save();update();list.querySelector('[data-earned-award="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});
-  };
-  update();
-  if(focusId)document.getElementById('award-'+focusId)?.focus();
-}
-
 ;
 // Mapheist export, CC BY 4.0. Local frame and pin matches by ELPABLO Studios.
 const floridaPlaces = window.leonidaCatalogTables.floridaPlaces;
@@ -19176,16 +19170,44 @@ catalogPlates.push(...[
 ]);
 const detailGroups = new Set(['Gang operations','Recorded tasks']);
 const catalogFold = value => normalise(value).replace(/\b(cars|automobiles?|vehicles)\b/g,'vehicle').replace(/\bclothes\b/g,'clothing');
+// Words players use for a list that its name does not contain. Search vocabulary only: none of it is displayed,
+// and none of it is a fact about the game (DATA_SOURCES.md, "Search words").
+const catalogListWords = {"Pay 'n' Spray":'pns respray paint shop', 'Ammu-Nation':'gun shop gunshop guns weapons store', 'Gas station':'petrol fuel',
+  'Mod shop':'tuning customs', 'Garage':'garages', 'Hidden packages':'packages package'};
+// Where a result sits before its words are scored: the app's own destinations first, then GTA VI and the app's
+// language. These reorder; nothing is hidden, and an exact title still wins.
+function catalogPrior(doc) {
+  if(doc.group==='Apps') return 16;
+  if(doc.data.list) return 14;
+  if(doc.group==='App destinations') return 10;
+  const base=doc.data.base;
+  if(base) return 3+(base[2]==='en'?0:-12)+(base[3]==='GTA VI'?0:-4);
+  return doc.data.table?-2:3;   // raw data-table rows sit below reference pages
+}
+function withinTwoEdits(a,b) {
+  if(Math.abs(a.length-b.length)>2) return false;
+  let previous=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++) {
+    const row=[i]; let best=i;
+    for(let j=1;j<=b.length;j++) {
+      row[j]=Math.min(previous[j]+1,row[j-1]+1,previous[j-1]+(a[i-1]===b[j-1]?0:1));
+      if(row[j]<best) best=row[j];
+    }
+    if(best>2) return false;
+    previous=row;
+  }
+  return previous[b.length]<=2;
+}
 function catalogIndex() {
   if (companionIndex) return companionIndex;
   const docs = [], terms = new Map(), byPath = new Map();
-  const register = (title, group, meta, path, data, searchText='') => {
+  const register = (title, group, meta, path, data, searchText='', aliases='') => {
     const doc = {title,group,meta,path,data,name:catalogFold(title)};
     const weights = new Map();
     const tokenize = (value,weight) => {
       for(const word of catalogFold(value).split(' ')) if(word && word.length<=64) weights.set(word,weight);
     };
-    tokenize(searchText,1); tokenize(group+' '+meta,3); tokenize(title,8);
+    tokenize(searchText,1); tokenize(group+' '+meta,3); tokenize(aliases,5); tokenize(title,8);
     const id = docs.push(doc)-1;
     byPath.set(path,doc);
     for(const [word,weight] of weights) {
@@ -19193,13 +19215,20 @@ function catalogIndex() {
       terms.get(word).push(id,weight);
     }
   };
-  for(const app of phoneApps) if(!app.action) register(app.name,'Apps',app.description,app.route,{},app.keywords);
+  for(const app of phoneApps) if(!app.action) register(app.name,'Apps',app.description,app.route,{},'',app.keywords);
+  // Each app's map checklists ("Gas stations", "Hidden packages") are destinations in their own right. A set with no
+  // pins has no screen of its own (the hub leaves it out), so it is not a result either.
+  for(const app of phoneApps) (app.sets || []).forEach((set,index)=>{
+    if(!hubSetRows(set).length) return;
+    const label=set[2] || set[1];
+    register(label,'Lists',app.name+' · checklist and map',app.route+'/'+index,{list:true},'',
+      [set[1],set[1].replace(/[^a-z0-9]+/gi,''),catalogListWords[set[1]] || ''].join(' '));
+  });
   register('Cheat codes','App destinations','Controller inputs','#cheats',{},'cheats PS5 Xbox D-pad directions story codes');
   register('GTA Base library','App destinations','Game guides and photographs','#catalog/gtabase',{},'gtabase database archive');
   register('The classic cast','App destinations','Characters across the GTA series','#legacy/cast',{},'portraits people protagonist archive');
   register('Only in Leonida','App destinations','Rockstar scene archive','#hd/scenes',{},'regional film poster motion artwork official videos');
-  register('Trophy cabinet','App destinations','PlayStation trophies and Xbox achievements','#hd/trophies',{},'progress gamerscore requirements');
-  for(const trophy of trophyArchive)register(trophy.title,'Trophies',trophy.tier,'#hd/trophies/'+trophy.id,{trophy},trophy.requirement);
+  for(const trophy of trophyArchive)register(trophy.title,'Trophies',trophy.tier,'#app/trophies/'+trophy.id,{trophy},trophy.requirement);
   legacyCityMapCatalog(register);
   legacyEarlyCatalog(register);
   leonidaPeopleCatalog(register);
@@ -19230,7 +19259,7 @@ function catalogIndex() {
   for(const item of library) {
     const path=item.type==='region'?'#atlas/'+item.id:pathFor(views[item.type],item,item.region || '');
     register(item.title,'Guides & places',item.category || item.type,path,{item},
-      [item.summary,...item.aliases || [],...item.searchMetadata || [],...(item.steps || []).map(s=>s.title+' '+s.body)].join(' '));
+      [item.summary,item.sequence?'cheat cheats code codes '+cheatSearchText(item):'',...item.aliases || [],...item.searchMetadata || [],...(item.steps || []).map(s=>s.title+' '+s.body)].join(' '));
   }
   for(const pin of discoveryRecords().rows)
     register(pin.name,'Map locations',[pin.type,discoveryArea(pin)].filter(Boolean).join(' · '),discoveryPinHref(pin.id),{pin},pin.description);
@@ -19273,7 +19302,7 @@ function catalogVisible(doc) {
   if(!state.spoilers) return true;
   if(doc.data.trophy)return !doc.data.trophy.hidden;
   if(doc.data.base)return gtaBaseVisible(doc.data.base);
-  if(doc.data.item) return allowed(doc.data.item,state);
+  if(doc.data.item) return Boolean(doc.data.item.sequence) || allowed(doc.data.item,state); // cheat codes are always findable
   if(doc.data.pin) return publicDiscoveryKinds.has(doc.data.pin.kind);
   return !detailGroups.has(doc.group);
 }
@@ -19286,22 +19315,48 @@ function oneEdit(a,b) {
   return a.slice(i+1)===b.slice(i+1) ||
     (a[i]===b[i+1] && a[i+1]===b[i] && a.slice(i+2)===b.slice(i+2));
 }
-function catalogWords(term,index) {
-  if(index.cache.has(term)) return index.cache.get(term);
+// Question words. They are looked for like any other word first, so "This/That" and "The Tyrone Show" are found, and
+// left out when the rest of the query finds more ("what radio stations are there" is read as "radio stations").
+const catalogSoftWords=new Set(['what','who','when','there','this','that','should','near','nearest','closest','any','some','show','list']);
+// Words of the last search that matched nothing and were set aside; the search box says so.
+let catalogSetAside=[];
+// The index words a typed word stands for, each with a quality: 8 the word itself, 4 a word that starts with it, 6 its
+// singular, 1 one changed letter, .5 two (words of seven letters or more). Near misses are looked for when the word as
+// typed finds nothing, or when `loose` asks for them because the whole query found nothing.
+function catalogWords(term,index,loose=false) {
+  const key=loose?term+'~':term;
+  if(index.cache.has(key)) return index.cache.get(key);
   const matches=[];
   for(const word of index.vocab) {
     if(word===term) matches.push([word,8]);
     else if(term.length>=2 && word.startsWith(term)) matches.push([word,4]);
-    else if(term.length>=4 && oneEdit(term,word)) matches.push([word,1]);
+  }
+  const typed=matches.length;
+  const seen=new Set(matches.map(match=>match[0]));
+  // A plural also finds its singular ("bars" a Bar pin, "collectibles" a collectible). "es" comes off only after
+  // s, x, z, ch or sh, so "notes" is "note" and never "not"; a word ending "ss" is not a plural.
+  if(term.length>=4 && term.endsWith('s') && !term.endsWith('ss')) {
+    const stems=[term.slice(0,-1)];
+    if(/(?:s|x|z|ch|sh)es$/.test(term)) stems.push(term.slice(0,-2));
+    if(term.endsWith('ies')) stems.push(term.slice(0,-3)+'y');
+    for(const stem of stems) if(stem.length>=3 && index.terms.has(stem) && !seen.has(stem)) { matches.push([stem,6]); seen.add(stem); }
+    // A plural nobody wrote down ("tats") still finds the words its singular starts ("tattoo").
+    if(!matches.length && stems[0].length>=3) for(const word of index.vocab) if(word.startsWith(stems[0])) { matches.push([word,3]); seen.add(word); }
+  }
+  if((loose || !typed) && term.length>=4) {
+    let near=0;
+    for(const word of index.vocab) if(!seen.has(word) && oneEdit(term,word)) { matches.push([word,1]); near++; }
+    if(!near && !typed && term.length>=7) for(const word of index.vocab) if(word[0]===term[0] && !seen.has(word) && withinTwoEdits(term,word)) matches.push([word,.5]);
   }
   if(index.cache.size>=150) index.cache.clear();
-  index.cache.set(term,matches);
+  index.cache.set(key,matches);
   return matches;
 }
 function catalogSearch(query,group='') {
   const index=catalogIndex();
   const accepts=d=>catalogVisible(d) && (!group || d.group===group);
   const queryText=catalogFold(query).replace(/\b(?:grand theft auto|gta)\s*(?:vi|6)\b/g,'').trim();
+  catalogSetAside=[];
   if(!queryText) {
     const matches=index.docs.filter(accepts);
     if(group==='Clothes' || group==='Hairstyles') matches.sort((a,b)=>
@@ -19310,28 +19365,61 @@ function catalogSearch(query,group='') {
       a.title.localeCompare(b.title));
     return matches;
   }
-  const words=[...new Set(finderTerms(queryText))].filter(Boolean).slice(0,14);
-  if(!words.length) return [];
-  let scores;
-  for(const term of words) {
-    const next=new Map();
-    for(const [word,quality] of catalogWords(term,index)) {
+  const typed=[...new Set(finderTerms(queryText))].filter(Boolean).slice(0,14);
+  if(!typed.length) return [];
+  // The words that carry the question: the typed words without the question words, unless that leaves none.
+  const core=typed.filter(term=>!catalogSoftWords.has(term));
+  const words=core.length && core.length<typed.length ? core : typed;
+  // A word's best score in each document.
+  const mapFor=(term,loose)=>{
+    const found=new Map();
+    for(const [word,quality] of catalogWords(term,index,loose)) {
       const postings=index.terms.get(word);
-      for(let i=0;i<postings.length;i+=2) {
-        const id=postings[i];
-        if(scores && !scores.has(id)) continue;
-        next.set(id,Math.max(next.get(id)||0,(scores?.get(id)||0)+quality*postings[i+1]));
+      for(let i=0;i<postings.length;i+=2) found.set(postings[i],Math.max(found.get(postings[i])||0,quality*postings[i+1]));
+    }
+    return found;
+  };
+  // The documents that hold every word and may be shown, with their summed scores.
+  const every=maps=>{
+    const out=new Map(), [first,...rest]=[...maps].sort((a,b)=>a.size-b.size);
+    if(first) for(const [id,score] of first) {
+      let total=score;
+      for(const map of rest) { const more=map.get(id); if(more===undefined) { total=-1; break; } total+=more; }
+      if(total>=0 && accepts(index.docs[id])) out.set(id,total);
+    }
+    return out;
+  };
+  // 1. Every word as typed; then the same without the question words. A document found both ways keeps the first score.
+  let scores=every(typed.map(term=>mapFor(term)));
+  if(words!==typed) for(const [id,score] of every(words.map(term=>mapFor(term)))) if(!scores.has(id)) scores.set(id,score);
+  // 2. Nothing holds every word: allow near misses for all of them ("vice beech", where "beech" starts a real word).
+  if(!scores.size) scores=every(words.map(term=>mapFor(term,true)));
+  // 3. Still nothing: set aside the words that match nothing at all, but only when real words outnumber them (a real
+  // word has three letters or more and is in the index as typed or as the start of a word), so input that is half
+  // nonsense or more stays empty. 4. Failing that, or when only one or two documents hold all of three or more words,
+  // a document may miss one word, at a cost.
+  if(scores.size<3 && words.length>1) {
+    const maps=words.map(term=>mapFor(term,true));
+    const known=maps.filter(map=>map.size), unmatched=words.filter((term,i)=>!maps[i].size);
+    const real=words.filter(term=>term.length>=3 && catalogWords(term,index).some(match=>match[1]===8 || match[1]===4)).length;
+    if(real>unmatched.length) {
+      if(!scores.size && unmatched.length && known.length) { scores=every(known); if(scores.size) catalogSetAside=unmatched; }
+      if(scores.size<3 && known.length>2) {
+        const seen=new Map();
+        for(const map of known) for(const [id,score] of map) { const entry=seen.get(id) || [0,0]; entry[0]++; entry[1]+=score; seen.set(id,entry); }
+        const before=scores.size;
+        for(const [id,[count,total]] of seen) if(count>=known.length-1 && !scores.has(id) && accepts(index.docs[id])) scores.set(id,total-20);
+        if(!before && scores.size) catalogSetAside=unmatched;
       }
     }
-    scores=next;
-    if(!scores.size) break;
   }
-  const phrase=words.join(' ');
-  return [...scores].filter(([id])=>accepts(index.docs[id])).map(([id,score])=>{
+  const phrase=typed.join(' '), corePhrase=words===typed?'':words.join(' ');
+  return [...scores].map(([id,score])=>{
     const doc=index.docs[id];
     const style=doc.data.style;
     const shoppingDetail=style ? Number(Number.isFinite(style.price))+Number(Boolean(meowStylePhotos[style.id])) : 0;
-    return [doc,score+(doc.name===phrase?180:doc.name.startsWith(phrase)?28:0)+(doc.data.table?0:3)+shoppingDetail];
+    const named=doc.name===phrase?180:doc.name.startsWith(phrase)?28:corePhrase && doc.name===corePhrase?40:corePhrase && doc.name.startsWith(corePhrase)?14:0;
+    return [doc,score+named+catalogPrior(doc)+shoppingDetail];
   }).sort((a,b)=>b[1]-a[1] || a[0].title.localeCompare(b[0].title)).map(pair=>pair[0]);
 }
 const catalogAnchor=(path,title,attrs='')=>'<a href="'+esc(path)+'" '+attrs+'>'+esc(title)+'</a>';
@@ -19355,7 +19443,8 @@ function catalogGlobal(query,save) {
   const pins=matches.filter(d=>d.data.pin).slice(0,4);
   const detail=matches.filter(d=>!d.data.item && !d.data.pin).slice(0,6);
   const section=(title,docs)=>docs.length?'<section class="map-search-matches"><h3>'+title+'</h3><ul>'+docs.map(catalogRow).join('')+'</ul></section>':'';
-  return finderLinks(finderTerms(query))+section('Catalog matches',detail)+section('Matching map locations',pins)+
+  const aside=catalogSetAside.length?'<p class="search-aside">Nothing matches '+catalogSetAside.map(word=>'“'+esc(word)+'”').join(', ')+'. Showing results for the other words.</p>':'';
+  return finderLinks(finderTerms(query))+aside+section('Catalog matches',detail)+section('Matching map locations',pins)+
     (items.length?items.map(item=>resultRow(item,save)).join(''):'')+
     (matches.length?catalogAnchor('#catalog/search/'+encodeURIComponent(query),(matches.length===1?'See 1 result':'See all '+matches.length.toLocaleString()+' results'),'class="button" data-action="discovery-search"'):'<p>No catalog matches. Try a name, district or shorter spelling.</p>')+
     discoverySearchLink(finderTerms(query).join(' ')||query);
@@ -21014,7 +21103,7 @@ function secondGuideNote(guide) {
 }
 const secondStops = trail => typeof readableStops === 'function' ? readableStops(trail) : trail.stops.map(id => discoveryRecords().byId.get(id)).filter(Boolean);
 // The same rows and the same spoiler filter as the cheat book at #cheats.
-const secondCodes = () => collection.filter(row => row.sequence).filter(row => allowed(row, state));
+const secondCodes = () => collection.filter(row => row.sequence); // codes are never hidden; only how each is unlocked is (cheat-book.js)
 
 function secondRemember(value) {
   if (JSON.stringify(shellPrefs().secondLast) !== JSON.stringify(value)) setShellPref('secondLast', value);
@@ -21112,7 +21201,7 @@ function secondCheatPicker(app) {
     '<div class="hub-links second-found"></div><p class="sr-only" role="status"></p></section>');
   const input = main.querySelector('.hub-search input'), list = main.querySelector('.second-found'), count = list.nextElementSibling;
   const draw = () => {
-    const query = normalise(input.value), rows = codes.filter(code => normalise(code.title).includes(query));
+    const query = normalise(input.value), rows = codes.filter(code => cheatMatches(code, input.value));
     list.innerHTML = rows.map(code => secondLink([code.title, code.sequence.length+' buttons', secondHash('cheats', code.id)])).join('') || '<p class="hub-note">No code matches that.</p>';
     if (query) count.textContent = rows.length ? rows.length+' matching codes' : '';
   };
@@ -21284,7 +21373,7 @@ function secondCheat(app, id) {
       return '<p class="second-main">'+esc(code.title)+'</p>' +
         '<p class="second-sub">Open the phone with D-pad Up. Hold '+(xbox ? 'LB' : 'L1')+' and press '+(xbox ? 'RB' : 'R1')+', then enter:</p>' +
         '<div class="second-pad" style="--n:'+code.sequence.length+';--half:'+Math.ceil(code.sequence.length / 2)+'">'+cheatSequence(code.sequence, pad)+'</div>' +
-        '<p class="second-body second-fine">'+esc(code.summary)+'</p>' +
+        '<p class="second-body second-fine">'+esc(cheatSummary(code, allowed(code, state)))+'</p>' +
         '<p class="second-actions"><button type="button" class="second-chip" data-second="pad"><span>Switch to '+(xbox ? 'PlayStation' : 'Xbox')+' buttons</span></button>' +
         '<a class="second-chip" href="'+esc(secondHash('cheats'))+'"><span>All codes</span></a></p>';
     },
@@ -21316,6 +21405,9 @@ const newsFacts = {
   checked: '2026-12-06',
   more: 'https://www.rockstargames.com/newswire',
   rows: [
+    {id:'app-220', date:'2026-12-06', kind:'app', title:'Leonida Life 2.2 beta: Trophies and a better search',
+      summary:'Trophies is now an app of its own, for PlayStation or Xbox, with hidden trophies kept hidden until you say. Search finds lists and apps, forgives plurals and typos, and understands questions. Cheats opens with every code listed.',
+      source:'Leonida Life', url:null},
     {id:'app-210', date:'2026-12-06', kind:'app', title:'Leonida Life 2.1 beta: seven new apps',
       summary:'New Heat, 100%, Reminders, Contacts, Feed, Second Screen and News apps on a third home page, a bigger map with 8,779 locations and 2,845 location pictures, and on the website an Android Beta sign-up for Google Play testing.',
       source:'Leonida Life', url:null},
@@ -21529,6 +21621,187 @@ hubScreens.beta = app => {
     panel.innerHTML = betaFormView();
     panel.querySelector('input[type=email]').focus();
   });
+};
+
+;
+// Leonida Life: app-trophies.js
+// Trophies (#app/trophies): the game's 55 trophies and achievements as a checklist, for PlayStation or Xbox.
+// #app/trophies/<filter> opens with one filter chosen; #app/trophies/<trophy id> opens the list at that trophy.
+// It replaced the trophy cabinet that sat in Photos; #hd/trophies and #hd/trophies/<id> still lead here.
+// The list is trophyArchive (life/field-archive-data.js). Ticks are state.earnedTrophies, part of the playthrough
+// since 1.x, so they are in every export. Hidden trophies stay masked while the spoiler setting is on, until the
+// player reveals one, reveals all, or ticks it; what was revealed belongs to one playthrough and never carries into
+// another. Device preferences, kept with shellPrefs(): platform ('ps5' or 'xbox', shared with Second Screen) and
+// trophyReveal ({[STATE_KEY]: true} where every hidden trophy is shown).
+
+const trophyFilters = [['all', 'All'], ['todo', 'To do'], ['earned', 'Earned'], ['story', 'Story'], ['collectible', 'Collectibles'],
+  ['activity', 'Activities'], ['challenge', 'Challenges'], ['misc', 'Other']];
+const trophyKindName = {story:'Story', collectible:'Collectibles', activity:'Activities', challenge:'Challenges', misc:'Other'};
+// Our own grouping of the list, by trophy id. The game does not group them; anything not named here is 'misc'.
+const trophyKinds = {
+  story:['just-like-paradise', 'paradise-lost', 't-s-ass-drug-money', 'vice-city-baby', 'top-of-the-world-ma', 'you-gotta-know-when-to-get-off',
+    'trust', 'break-the-bank', 'family-matters', 'dwnfall', 'hi-jacked', 'snow-storm'],
+  collectible:['cunning-stunts', 'positive-mental-attitude', 'don-t-touch-my-deck', 'you-wainker', 'whip-it-good', 'the-goodtime-state'],
+  activity:['master-of-none', 'the-shootist', 'top-fun', 'earn-cash-not-kudos', 'baited-my-tackle', 'stick-fiddler', 'road-to-rehabilitation',
+    'this-was-no-boat-accident', 'the-lone-rider', 'strangers-freaks', 'supply-demand', 'spin-on-this', 'fair-game', 'maximum-withdrawal',
+    'a-classic-blitz-play', 'pest-control'],
+  challenge:['a-long-road', 'one-last-thing', 'hot-together', 'retail-therapy', 'gunslinger', 'sneakthief', 'dime-on-the-dollar', 'treat-yo-self',
+    'little-boxes', 'on-the-spot']
+};
+const trophyKindOf = new Map(Object.entries(trophyKinds).flatMap(([kind, ids]) => ids.map(id => [id, kind])));
+const trophyKind = row => trophyKindOf.get(row.id) || 'misc';
+// The award for earning all the others: the Platinum on PlayStation, a 0 Gamerscore achievement on Xbox.
+const trophyPlatinum = trophyArchive.find(row => row.tier === 'Platinum');
+
+const trophyPlatform = () => shellPrefs().platform === 'xbox' ? 'xbox' : 'ps';
+// Reveals are kept per playthrough: the single reveals for this visit, "reveal all" until it is turned off.
+let trophyRevealedKey = '';
+const trophyRevealedIds = new Set();
+function trophyRevealed() {
+  if (trophyRevealedKey !== STATE_KEY) { trophyRevealedIds.clear(); trophyRevealedKey = STATE_KEY; }
+  return trophyRevealedIds;
+}
+function trophyRevealBook() {
+  const book = shellPrefs().trophyReveal;
+  return book && typeof book === 'object' && !Array.isArray(book) ? book : {};
+}
+const trophyRevealAll = () => trophyRevealBook()[STATE_KEY] === true;
+// What counts as earned: what the player ticked. The Platinum is never ticked by hand: it is earned when, and only
+// when, every other trophy is. (A Platinum ticked in the old cabinet stays in the save and is not counted alone.)
+function trophyEarned() {
+  const earned = new Set(state.earnedTrophies);
+  if (trophyPlatinum) {
+    earned.delete(trophyPlatinum.id);
+    if (trophyArchive.every(row => row === trophyPlatinum || earned.has(row.id))) earned.add(trophyPlatinum.id);
+  }
+  return earned;
+}
+const trophyMasked = (row, earned) => state.spoilers && row.hidden && !earned.has(row.id) && !trophyRevealAll() && !trophyRevealed().has(row.id);
+// A masked row is named by its place in the list, so its real id (which spells out its title) is not in the page.
+const trophyKey = (row, masked) => masked ? 'n'+trophyArchive.indexOf(row) : row.id;
+const trophyFromKey = key => /^n\d+$/.test(key) ? trophyArchive[Number(key.slice(1))] : trophyArchive.find(row => row.id === key);
+const trophyFind = (row, masked) => normalise(masked ? 'hidden secret '+row.tier : row.title+' '+row.requirement+' '+row.tier+' '+trophyKindName[trophyKind(row)]+(row.hidden ? ' hidden secret' : ''));
+
+function trophySummary(platform, earned) {
+  const done = trophyArchive.filter(row => earned.has(row.id));
+  const share = done.length / trophyArchive.length;
+  const detail = platform === 'xbox'
+    ? done.reduce((sum, row) => sum + (row.score || 0), 0).toLocaleString('en-GB')+' of '+trophyArchive.reduce((sum, row) => sum + (row.score || 0), 0).toLocaleString('en-GB')+' Gamerscore'
+    : ['Platinum', 'Gold', 'Silver', 'Bronze'].map(tier => done.filter(row => row.tier === tier).length+' of '+trophyArchive.filter(row => row.tier === tier).length+' '+tier).join(' · ');
+  return '<p class="trophy-count"><strong>'+done.length+'</strong> of '+trophyArchive.length+' '+(platform === 'xbox' ? 'achievements' : 'trophies')+' earned</p>' +
+    '<div class="trophy-meter" role="img" aria-label="'+Math.round(share * 100)+' percent earned"><i style="width:'+(share * 100).toFixed(1)+'%"></i></div>' +
+    '<p class="trophy-detail">'+esc(detail)+'</p>';
+}
+
+function trophyItem(row, platform, earned) {
+  const done = earned.has(row.id), masked = trophyMasked(row, earned), platinum = row === trophyPlatinum, key = esc(trophyKey(row, masked));
+  const worth = platform === 'xbox' ? (row.score || 0)+' G' : row.tier;
+  const name = masked ? (platform === 'xbox' ? 'Secret achievement' : 'Hidden trophy') : row.title;
+  return '<li class="trophy-item'+(done ? ' is-earned' : '')+'" data-grade="'+esc(row.tier.toLowerCase())+'" data-trophy="'+key+'">' +
+    (masked ? '<span class="trophy-art trophy-mask" aria-hidden="true">?</span>' : '<img class="trophy-art" loading="lazy" width="64" height="64" alt="" src="'+esc(row.file)+'">') +
+    '<div class="trophy-main">' +
+    '<p class="trophy-meta"><span class="trophy-worth">'+esc(worth)+'</span><span>'+esc(trophyKindName[trophyKind(row)])+'</span>'+(row.hidden ? '<span>Hidden</span>' : '')+'</p>' +
+    '<h2 id="trophy-'+key+'" tabindex="-1">'+esc(name)+'</h2>' +
+    '<p>'+(masked ? 'Revealing it may spoil part of the story.' : esc(row.requirement))+'</p>' +
+    (platinum ? '<p class="trophy-small">'+(platform === 'xbox' ? 'On Xbox this is reported as a 0 Gamerscore achievement for earning all the others. It is ticked for you when the other 54 are.' : 'It is ticked for you when the other 54 are.')+'</p>' : '') +
+    (row.id === 'a-long-road' && !masked ? '<p class="trophy-small"><a href="#app/progress">See your 100% estimate</a></p>' : '') +
+    '</div>' +
+    // Each button is named by its own words and its trophy's heading, so a list of buttons can be told apart.
+    (masked ? '<button type="button" class="trophy-button" id="trophy-act-'+key+'" data-trophy-reveal="'+key+'" aria-labelledby="trophy-act-'+key+' trophy-'+key+'">Reveal</button>'
+      : platinum ? '<span class="trophy-state">'+(done ? 'Earned' : 'Locked')+'</span>'
+      : '<button type="button" class="trophy-button" id="trophy-act-'+key+'" data-trophy-toggle="'+key+'" aria-pressed="'+done+'" aria-labelledby="trophy-act-'+key+' trophy-'+key+'">'+phoneGlyph('check')+'<span>'+(done ? 'Earned' : 'Mark earned')+'</span></button>') +
+    '</li>';
+}
+
+function trophyList(filter, earned) {
+  return trophyArchive.filter(row => filter === 'all' || (filter === 'todo' ? !earned.has(row.id) : filter === 'earned' ? earned.has(row.id) : trophyKind(row) === filter));
+}
+const trophyEmpty = filter => '<li class="trophy-empty">'+(filter === 'earned' ? 'Nothing ticked yet. Tick a trophy when it pops in the game.' : filter === 'todo' ? 'Every one is ticked. Nothing left to do.' : 'Nothing in this group.')+'</li>';
+
+// What was typed in Find, carried across a change of filter (a link, so the screen is drawn afresh).
+let trophyFindKept = '';
+
+hubScreens.trophies = (app, parts, keep) => {
+  const filter = trophyFilters.some(([id]) => id === parts[0]) ? parts[0] : 'all';
+  const platform = trophyPlatform(), earned = trophyEarned(), rows = trophyList(filter, earned);
+  const target = filter === 'all' ? trophyArchive.find(row => row.id === parts[0]) : null;
+  const hiddenLeft = trophyArchive.some(row => trophyMasked(row, earned));
+  const unit = platform === 'xbox' ? 'achievements' : 'trophies';
+  const find = keep?.find ?? trophyFindKept;
+  trophyFindKept = '';
+  main.innerHTML = '<article class="hub trophies" style="--a:'+app.palette[0]+';--b:'+app.palette[1]+'">' +
+    '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p>' +
+    '<h1>'+esc(app.name)+'</h1><p>'+esc(app.description)+'</p></div></header>' +
+    '<div class="trophy-platform" role="group" aria-label="Your console">' +
+      [['ps', 'PlayStation'], ['xbox', 'Xbox']].map(([id, name]) => '<button type="button" data-trophy-platform="'+id+'" aria-pressed="'+(id === platform)+'">'+name+'</button>').join('') +
+    '</div>' +
+    '<section class="trophy-summary" aria-label="Your progress">'+trophySummary(platform, earned)+'</section>' +
+    '<nav class="trophy-filters" aria-label="Show">' +
+      trophyFilters.map(([id, name]) => '<a href="#app/trophies'+(id === 'all' ? '' : '/'+id)+'"'+(id === filter ? ' aria-current="page"' : '')+'>'+name+'</a>').join('') +
+    '</nav>' +
+    '<label class="hub-search trophy-find">'+phoneGlyph('search')+'<input type="search" maxlength="80" placeholder="Name or what it asks for" aria-label="Find '+(platform === 'xbox' ? 'an achievement' : 'a trophy')+'" value="'+esc(find)+'"></label>' +
+    '<p class="trophy-tools"><span role="status" data-trophy-status></span>' +
+      (state.spoilers && trophyRevealAll() ? '<button type="button" class="trophy-link" data-trophy-all="hide">Hide hidden '+unit+' again</button>'
+        : hiddenLeft ? '<button type="button" class="trophy-link" data-trophy-all="show">Reveal all hidden '+unit+'</button>' : '')+'</p>' +
+    '<ol class="trophy-list">'+(rows.map(row => trophyItem(row, platform, earned)).join('') || trophyEmpty(filter))+'</ol>' +
+    '<p class="trophy-empty" data-trophy-none hidden>Nothing matches that. Hidden '+unit+' are found by "hidden" until you reveal them.</p>' +
+    '<div class="hub-links">' +
+    '<a class="hub-link" href="#app/progress"><span><strong>100%</strong><small>A Long Road needs 100%. See what is left, line by line</small></span>'+phoneGlyph('chevron')+'</a>' +
+    '<a class="hub-link" href="#app/collectibles"><span><strong>Collectibles</strong><small>Tick off each set and see it on the map</small></span>'+phoneGlyph('chevron')+'</a>' +
+    '</div>' +
+    '<p class="hub-note">The list is the one published by GTA Base. Names, descriptions and grades agree with GTA Wiki and PowerPyx as read on 6 December 2026; ' +
+    'Gamerscore is the figure five of six guides give. None of it has been checked against PlayStation or Xbox themselves. Icons are Rockstar Games’ award artwork, credited in About. ' +
+    'Ticks are saved with this playthrough on your device; nothing is read from a console account. ' +
+    'Leonida Life is unofficial and not connected with Rockstar Games, Take-Two Interactive, Sony or Microsoft.</p></article>';
+
+  const page = main.querySelector('.trophies'), input = page.querySelector('.trophy-find input');
+  const items = [...page.querySelectorAll('.trophy-item')], status = page.querySelector('[data-trophy-status]'), none = page.querySelector('[data-trophy-none]');
+  const texts = rows.map(row => trophyFind(row, trophyMasked(row, earned)));
+  // The find box hides rows in place, so typing never redraws the list or loses the cursor.
+  const sift = () => {
+    const words = normalise(input.value).split(' ').filter(Boolean);
+    let shown = 0;
+    items.forEach((item, index) => { const match = words.every(word => texts[index].includes(word)); item.hidden = !match; if (match) shown++; });
+    none.hidden = !items.length || shown > 0;
+    status.textContent = shown+' shown';
+  };
+  input.addEventListener('input', sift);
+  sift();
+
+  page.addEventListener('click', event => {
+    if (event.target.closest('.trophy-filters a')) trophyFindKept = input.value;
+    const button = event.target.closest('button');
+    if (!button || !page.contains(button)) return;
+    const data = button.dataset, row = trophyFromKey(data.trophyReveal || data.trophyToggle || '');
+    // Where the focus goes if this row leaves the list (ticked under "To do", unticked under "Earned").
+    const here = items.indexOf(button.closest('.trophy-item'));
+    const after = items.findIndex((item, index) => index > here && !item.hidden), before = items.slice(0, Math.max(here, 0)).map(item => !item.hidden).lastIndexOf(true);
+    const neighbour = here < 0 ? null : rows[after] || rows[before];
+    if (data.trophyPlatform) setShellPref('platform', data.trophyPlatform === 'xbox' ? 'xbox' : 'ps5');
+    else if (data.trophyAll) { setShellPref('trophyReveal', {...trophyRevealBook(), [STATE_KEY]:data.trophyAll === 'show'}); if (data.trophyAll === 'hide') trophyRevealed().clear(); }
+    else if (data.trophyReveal && row) trophyRevealed().add(row.id);
+    else if (data.trophyToggle && row && row !== trophyPlatinum) {
+      const had = state.earnedTrophies.includes(row.id);
+      state.earnedTrophies = state.earnedTrophies.filter(value => value !== row.id);
+      if (!had) state.earnedTrophies.push(row.id);
+      save();
+    } else return;
+    // Draw again and put the focus back where it was, so keyboard and screen-reader users keep their place.
+    const key = data.trophyPlatform ? '[data-trophy-platform="'+data.trophyPlatform+'"]' : data.trophyAll ? '[data-trophy-all]' : '';
+    const top = scrollY;
+    hubScreens.trophies(app, parts, {find:input.value});
+    scrollTo(0, top);
+    const seat = candidate => { const item = candidate && main.querySelector('[data-trophy="'+CSS.escape(trophyKey(candidate, trophyMasked(candidate, trophyEarned())))+'"]'); return item && !item.hidden && (item.querySelector('button') || item.querySelector('h2')); };
+    const next = row ? seat(row) || seat(neighbour) : key ? main.querySelector(key) : null;
+    if (next) next.focus({preventScroll:Boolean(seat(row))}); else main.querySelector('.trophy-filters [aria-current]')?.focus();
+  });
+  // Opened from a search result or an old #hd/trophies/<id> link: bring that trophy into view once the router has
+  // finished (it moves the focus to the page when the view changes). A masked one stays masked.
+  if (target && !keep) setTimeout(() => {
+    const heading = document.getElementById('trophy-'+trophyKey(target, trophyMasked(target, earned)));
+    heading?.scrollIntoView({block:'center'});
+    heading?.focus({preventScroll:true});
+  }, 0);
 };
 
 ;
@@ -22186,7 +22459,7 @@ function renderCredits() {
     '<img class="credits-logo" src="' +
     ASSETS +
     'studio-signature.svg" alt="ELPABLO Studios"><h2>Created by ELPABLO Studios</h2>' +
-    '<p class="unofficial-notice">Leonida Life is an unofficial fan companion by ELPABLOAWAKENS STUDIOS. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive.</p>' +
+    '<p class="unofficial-notice">Leonida Life is an unofficial fan companion by ELPABLO Studios. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive.</p>' +
     menuLink('about','About ELPABLO Studios') +
     '<p>Leonida Life’s interface, studio identity and companion glyphs are studio work. Grand Theft Auto VI, the map, game art and music assets belong to Rockstar Games / Take-Two and their respective rightsholders.</p>' +
     '<ul><li>Character opening photographs by Rockstar Games. The opening’s music is an original score generated by the app.</li><li>' +
@@ -22239,7 +22512,7 @@ function renderCredits() {
     add(clip.original,'Rockstar Games · '+clip.title+' · original animation, reformatted for video playback');
   }
   for(const trophy of trophyArchive){
-    add(trophy.source,'GTA Base · trophy cabinet · award requirements, grades and Gamerscore');
+    add(trophy.source,'GTA Base · Trophies · award requirements, grades and Gamerscore');
     if(!state.spoilers || !trophy.hidden)add(trophy.original,'Rockstar Games via GTA Base · '+trophy.title+' · award icon');
   }
   for(const pair of Object.values(landmarkCounterparts)){
@@ -22437,10 +22710,10 @@ function openUtility(kind, data = null) {
       '</div>',
     sound: () =>
       '<div class="settings-list"><label class="settings-row"><span>Preview and recording volume</span><input type="range" min="0" max="1" step="0.01" data-field="radio" value="' +
-      state.audio.radio +
+      Math.min(1, Math.max(0, Number(state.audio.radio) || 0)) +
       '"></label>' +
       '<label class="settings-row"><span>Interface cue volume</span><input type="range" min="0" max="1" step="0.01" data-field="cues" value="' +
-      state.audio.cues +
+      Math.min(1, Math.max(0, Number(state.audio.cues) || 0)) +
       '"></label>' +
       '<label class="settings-row"><span>Interface sounds</span><input type="checkbox" data-field="effects" ' +
       (state.audio.effects ? 'checked' : '') +

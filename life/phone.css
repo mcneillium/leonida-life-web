@@ -198,6 +198,7 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 .hub-set-name strong{font:700 .98rem/1.2 var(--ll-body)}.hub-set-name small{font:500 .76rem/1 var(--ll-body);color:var(--sh-dim)}
 .hub-map{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:60px;padding:0 10px;border-radius:10px var(--sh-radius) var(--sh-radius) 10px;background:color-mix(in srgb,var(--a) 22%,#ffffff0f);border:1px solid var(--sh-line);font:700 .66rem/1 var(--ll-body);letter-spacing:.08em;text-transform:uppercase;transition:background .15s}
 .hub-map:hover{background:color-mix(in srgb,var(--a) 42%,#ffffff0f)}
+.shell-notice{clear:both;margin:28px auto 0;padding:14px 18px 6px;max-width:80ch;text-align:center;font:400 .76rem/1.5 var(--ll-body);color:var(--sh-dim,#b9b3c6)}
 .hub-note{margin:18px 2px 0;font:400 .78rem/1.5 var(--ll-body);color:var(--sh-dim);max-width:80ch}
 .hub-list-head{position:sticky;top:calc(var(--sh-bar) + var(--sh-safe-top));z-index:3;margin:0 calc(var(--pad) * -1) 12px;padding:12px var(--pad) 12px;background:#0d0a14f2;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--sh-line)}
 .hub-up{display:inline-flex;align-items:center;gap:4px;min-height:36px;color:var(--sh-dim);text-decoration:none;font:600 .84rem/1 var(--ll-body)}

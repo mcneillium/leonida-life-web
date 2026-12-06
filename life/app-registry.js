@@ -11,7 +11,7 @@
 //   page     launcher page (1, 2 or 3)
 //   screen   the app draws its own screen at #app/<id> through hubScreens[id] (set `hub:true` as well)
 // Shown in Settings. Keep in step with versionName in android/build.gradle and the CHANGELOG entry.
-const leonidaVersion = '2.1.0 beta';
+const leonidaVersion = '2.2.0 beta';
 const phoneGlyphs = {
   map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14"/>',
   vehicles:'<path d="m3 13 2-5.500A2 2 0 0 1 6.900 6h10.200A2 2 0 0 1 19 7.500L21 13v5h-3v-2H6v2H3zm0 0h18"/><path d="M7 14.500h.010M17 14.500h.010"/>',
@@ -148,8 +148,8 @@ const phoneApps = [
     description:'Ask a question and get answers from the companion library.',keywords:'ask assistant help question answers'},
   {id:'photos',name:'Photos',icon:'photos',route:'#hd',category:'Media',palette:['#ffd9a0','#e0603a'],page:2,
     description:'Rockstar Games screenshots and artwork, wallpapers and map editions.',keywords:'gallery screenshots artwork wallpapers pictures images'},
-  {id:'trophies',name:'Trophies',icon:'trophies',route:'#hd/trophies',category:'Reference',palette:['#ffe27a','#c7901a'],page:2,
-    description:'PlayStation trophies and Xbox achievements with requirements.',keywords:'achievements platinum gamerscore requirements'},
+  {id:'trophies',name:'Trophies',icon:'trophies',route:'#app/trophies',hub:true,screen:true,category:'Reference',palette:['#ffe27a','#c7901a'],page:2,
+    description:'All 55 trophies and achievements as a checklist for PlayStation or Xbox, with hidden ones kept hidden until you say.',keywords:'trophies trophy cabinet achievements achievement platinum gamerscore gold silver bronze hidden secret requirements psn xbox playstation ps5 completion'},
   {id:'tonight',name:'Tonight',icon:'tonight',route:'#tonight',category:'Personal',palette:['#8b7bff','#2a1f8f'],page:2,
     description:'A short plan for your next session in Leonida.',keywords:'plan session suggestions evening'},
   {id:'field',name:'Field Guide',icon:'field',route:'#field',category:'Reference',palette:['#f0b86a','#8a5a1f'],page:2,
@@ -199,6 +199,5 @@ function phoneAppForRoute() {
     const owner = {Vehicles:'vehicles',Weapons:'weapons',Missions:'missions',Characters:'characters',Strangers:'characters',Properties:'properties',Animals:'wildlife'}[group];
     return owner ? phoneAppById.get(owner) : {id:'catalog',name:'Catalogue',icon:'businesses',palette:['#f5c542','#b8791a'],route:'#catalog'};
   }
-  if (route?.view === 'hd' && hash.startsWith('#hd/trophies')) return phoneAppById.get('trophies');
   return phoneAppById.get(phoneViewOwners[route?.view]) || null;
 }

@@ -47,7 +47,7 @@
 function finderTerms(query) {
   const synonyms={randys:'randy',cars:'car',gitches:'glitch',gitch:'glitch',glitches:'glitch',glitchs:'glitch',eggs:'egg',secrets:'secret'};
   const skip=new Set(['where','can','could','i','me','do','does','how','to','get','is','are','the','a','an','my','of','in','find','all','please','buy','purchase','cost','price','sell','sells','which','gta','vi','6']);
-  return normalise(query).split(' ').filter(t=>!skip.has(t)).map(t=>synonyms[t] || t);
+  return normalise(query).split(' ').filter(t=>!skip.has(t)).map(t=>Object.prototype.hasOwnProperty.call(synonyms,t)?synonyms[t]:t);
 }
 
 function finderLinks(terms) {

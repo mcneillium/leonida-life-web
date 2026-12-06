@@ -8,6 +8,9 @@ const newsFacts = {
   checked: '2026-12-06',
   more: 'https://www.rockstargames.com/newswire',
   rows: [
+    {id:'app-220', date:'2026-12-06', kind:'app', title:'Leonida Life 2.2 beta: Trophies and a better search',
+      summary:'Trophies is now an app of its own, for PlayStation or Xbox, with hidden trophies kept hidden until you say. Search finds lists and apps, forgives plurals and typos, and understands questions. Cheats opens with every code listed.',
+      source:'Leonida Life', url:null},
     {id:'app-210', date:'2026-12-06', kind:'app', title:'Leonida Life 2.1 beta: seven new apps',
       summary:'New Heat, 100%, Reminders, Contacts, Feed, Second Screen and News apps on a third home page, a bigger map with 8,779 locations and 2,845 location pictures, and on the website an Android Beta sign-up for Google Play testing.',
       source:'Leonida Life', url:null},

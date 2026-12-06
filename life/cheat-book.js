@@ -1,8 +1,21 @@
+// Words a player might type for a code that are not in its title ("money" for "$250,000"). Groups only; no new facts.
+const cheatWordGroups=[[/\$|money/i,'money cash dollars rich'],[/wanted|heat/i,'police cops wanted heat stars'],[/^spawn /i,'vehicle vehicles spawn car'],
+  [/repair|nitrous/i,'vehicle car'],[/filter/i,'filter filters camera screen look visual'],[/ammo|reload|weapon|shotgun|explosive|exploding/i,'weapon weapons gun guns ammo'],
+  [/armour|damage|parachute|focus/i,'health protection armor'],[/weather|time/i,'weather time clock world']];
+const cheatSearchText=row=>normalise(row.title+' '+cheatWordGroups.filter(([test])=>test.test(row.title)).map(group=>group[1]).join(' '));
+const cheatMatches=(row,query)=>{const text=cheatSearchText(row);return normalise(query).split(' ').filter(word=>word && word!=='cheat' && word!=='cheats' && word!=='code' && word!=='codes').every(word=>text.includes(word));};
+// The sentence that says how a code is unlocked can give away story progress, so it is cut out while spoilers hide the row.
+const cheatUnlockMark=' To unlock it: ', cheatUnlockEnd=' Save your game first.';
+function cheatSummary(row,shown) {
+  const from=row.summary.indexOf(cheatUnlockMark), to=row.summary.indexOf(cheatUnlockEnd);
+  return shown || from<0 || to<from ? row.summary : row.summary.slice(0,from)+row.summary.slice(to);
+}
+
 function storyCheatNote(title,sequence,unlocks) {
   const arrows={Up:'↑',Right:'→',Down:'↓',Left:'←'};
   const evidence=unlocks.find(row=>row.d_pad===sequence.map(key=>arrows[key]).join(' '));
   const disputed=title==='Raise heat level' && evidence?.name==='Lower / Escape Heat Level';
-  const unlock=evidence && !disputed?' HintAtlas lists this unlock requirement. '+evidence.unlock_requirement+'.':'';
+  const unlock=evidence && !disputed?cheatUnlockMark+evidence.unlock_requirement+' (as listed by HintAtlas).':'';
   return (disputed?'Sources disagree on whether this sequence raises or lowers heat. Check its effect in Progress → Cheats.':
       'After finishing the story, open Progress → Cheats.'+unlock)+' Save your game first. Using a cheat suspends saving and achievements for the session.';
 }
@@ -29,7 +42,7 @@ function drawCheatBook(main,all,visible) {
   let revealed=false, step=0;
   function choose() {
     const previous=list.value;
-    const rows=all.filter(row=>(revealed||visible(row)) && normalise(row.title).includes(normalise(search.value)));
+    const rows=all.filter(row=>cheatMatches(row,search.value));
     list.innerHTML=rows.map(row=>'<option value="'+esc(row.id)+'">'+esc(row.title)+'</option>').join('');
     if(rows.some(row=>row.id===previous))list.value=previous;
     list.disabled=!rows.length; step=0;paint();
@@ -37,13 +50,13 @@ function drawCheatBook(main,all,visible) {
   function paint() {
     const item=all.find(row=>row.id===list.value);
     if(!item){
-      reader.innerHTML=!revealed && all.some(row=>!visible(row))?
-        '<p>Your spoiler settings hide Chapter 5 codes.</p><button class="button" data-cheat="reveal">Show story codes for this visit</button>':
-        '<p role="status">No matching codes. Try a different search.</p>';
+      reader.innerHTML='<p role="status">No matching codes. Try "money", "wanted", "weapons", "spawn" or "filter".</p>';
       return;
     }
     const xbox=controller.value==='xbox', seq=item.sequence;
-    reader.innerHTML='<article><h2>'+esc(item.title)+'</h2><p>'+esc(item.summary)+'</p>'+
+    const shown=revealed||visible(item);
+    reader.innerHTML='<article><h2>'+esc(item.title)+'</h2><p>'+esc(cheatSummary(item,shown))+'</p>'+
+      (shown||cheatSummary(item,false)===item.summary?'':'<p class="cheat-hidden">How this code is unlocked is hidden by your spoiler setting. <button class="button quiet" data-cheat="reveal">Show it for this visit</button></p>')+
       '<p>Open the phone with D-pad Up. Hold <kbd>'+(xbox?'LB':'L1')+'</kbd> and press <kbd>'+(xbox?'RB':'R1')+'</kbd>, then enter the sequence.</p>'+
       cheatSequence(seq,controller.value,step)+
       '<p class="cheat-progress" aria-live="polite">'+(step<seq.length?'Step '+(step+1)+' of '+seq.length+' · '+esc(seq[step]):'Sequence complete')+'</p>'+
@@ -52,7 +65,7 @@ function drawCheatBook(main,all,visible) {
   }
   page.addEventListener('click',event=>{
     const action=event.target.closest('[data-cheat]')?.dataset.cheat;if(!action)return;
-    if(action==='reveal'){revealed=true;choose();return;}
+    if(action==='reveal'){revealed=true;paint();reader.querySelector('h2')?.setAttribute('tabindex','-1');reader.querySelector('h2')?.focus({preventScroll:true});return;}
     step=action==='restart'?0:step+(action==='next'?1:-1);paint();
     const target=reader.querySelector('[data-cheat="'+action+'"]:not(:disabled)')||reader.querySelector('.primary');
     target?.focus({preventScroll:true});

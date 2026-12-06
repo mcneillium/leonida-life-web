@@ -40,13 +40,12 @@ function renderHdGallery() {
   const requested = location.hash.split('/')[1];
   const section = ['maps', 'landmarks','release','wallpapers','match','scenes','trophies'].includes(requested) ? requested : 'studio';
   const collections = [['studio', 'Featured'], ['release','Rockstar photographs'], ['landmarks', 'Landmark photographs'], ['maps', 'Map editions'],['wallpapers','Wallpapers'],['match','Match a screenshot']];
-  collections.splice(1,0,['scenes','Only in Leonida'],['trophies','Trophy cabinet']);
+  collections.splice(1,0,['scenes','Only in Leonida']);
   const tabs = '<nav class="hd-collections" aria-label="Image collections">' + collections.map(([id, name]) =>
     '<a href="#hd/' + id + '" data-action="drawer-link"' + (id === section ? ' aria-current="page"' : '') + '>' +
     esc(name) + '</a>').join('') + '</nav>';
   const header = '<div class="page-shell hd-page">' + pageHeading('FIELD PHOTOGRAPHY & CARTOGRAPHY', 'Leonida in HD',
     section === 'scenes' ? 'Open a Rockstar scene at its original size or play an animation from the GTA VI website.' :
-    section === 'trophies' ? 'Find an award, read its requirement and record it for this playthrough.' :
     section === 'maps' ? 'Inspect the road network, compare mapping editions and explore a satellite mosaic at its original scale.' :
     section === 'landmarks' ? 'Find a place by its sign, frontage or surroundings, then open the same position in the Field Atlas.' :
     section === 'release' ? 'Explore Rockstar’s location, character and edition photographs and zoom into each full-resolution frame.' :
@@ -54,7 +53,8 @@ function renderHdGallery() {
     'Tour the six regions in Rockstar’s photographs, wallpaper artwork and films.') + tabs;
   if(section==='match'){if(utilityKind==='hd' && utilityDialog.open)closeUtility();renderFrameSearch(header);return;}
   if(section==='scenes'){renderPublisherScenes(header);return;}
-  if(section==='trophies'){if(utilityKind==='hd' && utilityDialog.open)closeUtility();renderTrophyCabinet(header);return;}
+  // The trophy cabinet became the Trophies app in 2.1; its old links still work.
+  if(section==='trophies'){if(utilityKind==='hd' && utilityDialog.open)closeUtility();const award=location.hash.split('/')[2];queueMicrotask(()=>navigate('#app/trophies'+(award?'/'+award:''),true));return;}
   if (section === 'maps') {
     main.innerHTML = header + '<div class="hd-grid hd-map-grid">' + hdTiles(maps) + '</div>' +
       '<p class="hd-return"><a class="button" href="#discover">Open Field Atlas</a></p></div>';

@@ -337,3 +337,6 @@
 .shop-browse a:is(:hover,:focus-visible),.shop-map-index a:is(:hover,:focus-visible),.walkthrough-stop a:is(:hover,:focus-visible){border-color:var(--ll-signal)}
 .vehicle-view-choice{display:grid;gap:5px;margin-block:10px;max-width:100%}
 .vehicle-view-choice select{width:100%;min-width:0;min-height:44px}
+
+.cheat-hidden{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .75rem;margin-block:.6rem;color:var(--ll-muted)}
+.search-aside{margin:6px 0 10px;font-size:.84rem;color:var(--sh-dim,#b9b3c6)}

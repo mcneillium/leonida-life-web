@@ -143,3 +143,4 @@ body[data-map-chrome=hidden] .map-immersive .discovery-stage .discovery-scale{bo
 @media (prefers-reduced-motion:reduce){
   .mw-sheet,.mw-search,.mw-chips,.mw-panel-toggle,.map-immersive .discovery-stage,.map-immersive .discovery-map-buttons{transition:none!important;animation:none!important}
 }
+.discovery-unofficial{margin:0 0 10px;font:400 .76rem/1.5 var(--ll-body);color:var(--sh-dim,#b9b3c6)}

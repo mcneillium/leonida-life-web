@@ -106,10 +106,10 @@ function pathFor(view, detail, region = state.map.region) {
     '#' + view + (view === 'atlas' && region ? '/' + region : '') + (detail ? '/' + itemKey(detail) : '')
   );
 }
+const routeAliases = { home: 'welcome', missions: 'guides', media: 'gallery' };
 function readRoute() {
   const [raw, ...parts] = location.hash.slice(1).split('/');
-  const aliases = { home: 'welcome', missions: 'guides', media: 'gallery' };
-  const rawView = aliases[raw] || raw;
+  const rawView = routeAliases[raw] || raw;
   const explicit = entryViews.has(rawView);
   const home = mobileNavigation.matches ? 'phone' : 'discover';
   const view = explicit ? rawView : state.intro && entryViews.has(state.lastView) && state.lastView !== 'app' && state.lastView !== 'settings' ? state.lastView : home;
@@ -158,6 +158,13 @@ function applyRoute() {
     setShellPref('phone', 'open');
     history.replaceState(history.state, '', '#discover');
   }
+  // A link that names no screen: an app's id on its own (#trophies) opens that app; anything else goes home,
+  // so the address never shows a page that is not the one on screen. Anchors inside a page (#main) are left alone.
+  const named = location.hash.slice(1).split(/[/?]/)[0];
+  if (named && !entryViews.has(named) && !routeAliases[named] && !document.getElementById(named)) {
+    const app = phoneAppById.get(named.toLowerCase());
+    history.replaceState(history.state, '', app && !app.action ? app.route : mobileNavigation.matches ? '#phone' : '#discover');
+  }
   const next = readRoute();
   const previous = route;
   if (previous?.view !== next.view) {
@@ -166,7 +173,7 @@ function applyRoute() {
     if(previous?.view==='assistant')stopDispatch();
     if (previous?.view === 'discover') unmountDiscoveryMap();
     if (previous) {
-      // Remembered per screen: every launcher app is view 'app' (and Photos and Trophies are both 'hd'),
+      // Remembered per screen: every launcher app is view 'app',
       // so a position is only restored on the same address it was left from.
       oldScroll[previous.view] = {y: scrollY, hash: renderedRouteHash};
       if (atlas) atlasIndexScroll = atlas.index.scrollTop;
@@ -306,7 +313,7 @@ function renderStudioAbout() {
   const illustration=(name,alt,width)=>'<img src="life/assets/studio-'+name+'.webp" width="'+width+'" height="1280" alt="'+alt+'">';
   main.innerHTML='<article class="studio-about"><header><img class="about-signature" src="life/assets/studio-signature.svg" alt="ELPABLO Studios">'+
     '<h1>Behind the studio</h1><p>I built Leonida Life for the way I play GTA. My console runs the game. My phone keeps the map open, remembers the next stop and lets me tick things off as I go.</p>'+
-    '<p class="unofficial-notice">Leonida Life is an unofficial fan companion by ELPABLOAWAKENS STUDIOS. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive.</p>'+
+    '<p class="unofficial-notice">Leonida Life is an unofficial fan companion by ELPABLO Studios. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive.</p>'+
     '<a class="button ghost" href="#welcome" data-action="studio-open">Replay character opening</a></header>'+
     '<div class="studio-portraits" role="group" aria-label="Personal illustration from ELPABLO Studios">'+
     illustration('shore','A surfer in a wetsuit beside a stone wall at the shoreline',960)+'</div></article>';

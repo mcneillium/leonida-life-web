@@ -70,16 +70,44 @@ catalogPlates.push(...[
 ]);
 const detailGroups = new Set(['Gang operations','Recorded tasks']);
 const catalogFold = value => normalise(value).replace(/\b(cars|automobiles?|vehicles)\b/g,'vehicle').replace(/\bclothes\b/g,'clothing');
+// Words players use for a list that its name does not contain. Search vocabulary only: none of it is displayed,
+// and none of it is a fact about the game (DATA_SOURCES.md, "Search words").
+const catalogListWords = {"Pay 'n' Spray":'pns respray paint shop', 'Ammu-Nation':'gun shop gunshop guns weapons store', 'Gas station':'petrol fuel',
+  'Mod shop':'tuning customs', 'Garage':'garages', 'Hidden packages':'packages package'};
+// Where a result sits before its words are scored: the app's own destinations first, then GTA VI and the app's
+// language. These reorder; nothing is hidden, and an exact title still wins.
+function catalogPrior(doc) {
+  if(doc.group==='Apps') return 16;
+  if(doc.data.list) return 14;
+  if(doc.group==='App destinations') return 10;
+  const base=doc.data.base;
+  if(base) return 3+(base[2]==='en'?0:-12)+(base[3]==='GTA VI'?0:-4);
+  return doc.data.table?-2:3;   // raw data-table rows sit below reference pages
+}
+function withinTwoEdits(a,b) {
+  if(Math.abs(a.length-b.length)>2) return false;
+  let previous=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++) {
+    const row=[i]; let best=i;
+    for(let j=1;j<=b.length;j++) {
+      row[j]=Math.min(previous[j]+1,row[j-1]+1,previous[j-1]+(a[i-1]===b[j-1]?0:1));
+      if(row[j]<best) best=row[j];
+    }
+    if(best>2) return false;
+    previous=row;
+  }
+  return previous[b.length]<=2;
+}
 function catalogIndex() {
   if (companionIndex) return companionIndex;
   const docs = [], terms = new Map(), byPath = new Map();
-  const register = (title, group, meta, path, data, searchText='') => {
+  const register = (title, group, meta, path, data, searchText='', aliases='') => {
     const doc = {title,group,meta,path,data,name:catalogFold(title)};
     const weights = new Map();
     const tokenize = (value,weight) => {
       for(const word of catalogFold(value).split(' ')) if(word && word.length<=64) weights.set(word,weight);
     };
-    tokenize(searchText,1); tokenize(group+' '+meta,3); tokenize(title,8);
+    tokenize(searchText,1); tokenize(group+' '+meta,3); tokenize(aliases,5); tokenize(title,8);
     const id = docs.push(doc)-1;
     byPath.set(path,doc);
     for(const [word,weight] of weights) {
@@ -87,13 +115,20 @@ function catalogIndex() {
       terms.get(word).push(id,weight);
     }
   };
-  for(const app of phoneApps) if(!app.action) register(app.name,'Apps',app.description,app.route,{},app.keywords);
+  for(const app of phoneApps) if(!app.action) register(app.name,'Apps',app.description,app.route,{},'',app.keywords);
+  // Each app's map checklists ("Gas stations", "Hidden packages") are destinations in their own right. A set with no
+  // pins has no screen of its own (the hub leaves it out), so it is not a result either.
+  for(const app of phoneApps) (app.sets || []).forEach((set,index)=>{
+    if(!hubSetRows(set).length) return;
+    const label=set[2] || set[1];
+    register(label,'Lists',app.name+' · checklist and map',app.route+'/'+index,{list:true},'',
+      [set[1],set[1].replace(/[^a-z0-9]+/gi,''),catalogListWords[set[1]] || ''].join(' '));
+  });
   register('Cheat codes','App destinations','Controller inputs','#cheats',{},'cheats PS5 Xbox D-pad directions story codes');
   register('GTA Base library','App destinations','Game guides and photographs','#catalog/gtabase',{},'gtabase database archive');
   register('The classic cast','App destinations','Characters across the GTA series','#legacy/cast',{},'portraits people protagonist archive');
   register('Only in Leonida','App destinations','Rockstar scene archive','#hd/scenes',{},'regional film poster motion artwork official videos');
-  register('Trophy cabinet','App destinations','PlayStation trophies and Xbox achievements','#hd/trophies',{},'progress gamerscore requirements');
-  for(const trophy of trophyArchive)register(trophy.title,'Trophies',trophy.tier,'#hd/trophies/'+trophy.id,{trophy},trophy.requirement);
+  for(const trophy of trophyArchive)register(trophy.title,'Trophies',trophy.tier,'#app/trophies/'+trophy.id,{trophy},trophy.requirement);
   legacyCityMapCatalog(register);
   legacyEarlyCatalog(register);
   leonidaPeopleCatalog(register);
@@ -124,7 +159,7 @@ function catalogIndex() {
   for(const item of library) {
     const path=item.type==='region'?'#atlas/'+item.id:pathFor(views[item.type],item,item.region || '');
     register(item.title,'Guides & places',item.category || item.type,path,{item},
-      [item.summary,...item.aliases || [],...item.searchMetadata || [],...(item.steps || []).map(s=>s.title+' '+s.body)].join(' '));
+      [item.summary,item.sequence?'cheat cheats code codes '+cheatSearchText(item):'',...item.aliases || [],...item.searchMetadata || [],...(item.steps || []).map(s=>s.title+' '+s.body)].join(' '));
   }
   for(const pin of discoveryRecords().rows)
     register(pin.name,'Map locations',[pin.type,discoveryArea(pin)].filter(Boolean).join(' · '),discoveryPinHref(pin.id),{pin},pin.description);
@@ -167,7 +202,7 @@ function catalogVisible(doc) {
   if(!state.spoilers) return true;
   if(doc.data.trophy)return !doc.data.trophy.hidden;
   if(doc.data.base)return gtaBaseVisible(doc.data.base);
-  if(doc.data.item) return allowed(doc.data.item,state);
+  if(doc.data.item) return Boolean(doc.data.item.sequence) || allowed(doc.data.item,state); // cheat codes are always findable
   if(doc.data.pin) return publicDiscoveryKinds.has(doc.data.pin.kind);
   return !detailGroups.has(doc.group);
 }
@@ -180,22 +215,48 @@ function oneEdit(a,b) {
   return a.slice(i+1)===b.slice(i+1) ||
     (a[i]===b[i+1] && a[i+1]===b[i] && a.slice(i+2)===b.slice(i+2));
 }
-function catalogWords(term,index) {
-  if(index.cache.has(term)) return index.cache.get(term);
+// Question words. They are looked for like any other word first, so "This/That" and "The Tyrone Show" are found, and
+// left out when the rest of the query finds more ("what radio stations are there" is read as "radio stations").
+const catalogSoftWords=new Set(['what','who','when','there','this','that','should','near','nearest','closest','any','some','show','list']);
+// Words of the last search that matched nothing and were set aside; the search box says so.
+let catalogSetAside=[];
+// The index words a typed word stands for, each with a quality: 8 the word itself, 4 a word that starts with it, 6 its
+// singular, 1 one changed letter, .5 two (words of seven letters or more). Near misses are looked for when the word as
+// typed finds nothing, or when `loose` asks for them because the whole query found nothing.
+function catalogWords(term,index,loose=false) {
+  const key=loose?term+'~':term;
+  if(index.cache.has(key)) return index.cache.get(key);
   const matches=[];
   for(const word of index.vocab) {
     if(word===term) matches.push([word,8]);
     else if(term.length>=2 && word.startsWith(term)) matches.push([word,4]);
-    else if(term.length>=4 && oneEdit(term,word)) matches.push([word,1]);
+  }
+  const typed=matches.length;
+  const seen=new Set(matches.map(match=>match[0]));
+  // A plural also finds its singular ("bars" a Bar pin, "collectibles" a collectible). "es" comes off only after
+  // s, x, z, ch or sh, so "notes" is "note" and never "not"; a word ending "ss" is not a plural.
+  if(term.length>=4 && term.endsWith('s') && !term.endsWith('ss')) {
+    const stems=[term.slice(0,-1)];
+    if(/(?:s|x|z|ch|sh)es$/.test(term)) stems.push(term.slice(0,-2));
+    if(term.endsWith('ies')) stems.push(term.slice(0,-3)+'y');
+    for(const stem of stems) if(stem.length>=3 && index.terms.has(stem) && !seen.has(stem)) { matches.push([stem,6]); seen.add(stem); }
+    // A plural nobody wrote down ("tats") still finds the words its singular starts ("tattoo").
+    if(!matches.length && stems[0].length>=3) for(const word of index.vocab) if(word.startsWith(stems[0])) { matches.push([word,3]); seen.add(word); }
+  }
+  if((loose || !typed) && term.length>=4) {
+    let near=0;
+    for(const word of index.vocab) if(!seen.has(word) && oneEdit(term,word)) { matches.push([word,1]); near++; }
+    if(!near && !typed && term.length>=7) for(const word of index.vocab) if(word[0]===term[0] && !seen.has(word) && withinTwoEdits(term,word)) matches.push([word,.5]);
   }
   if(index.cache.size>=150) index.cache.clear();
-  index.cache.set(term,matches);
+  index.cache.set(key,matches);
   return matches;
 }
 function catalogSearch(query,group='') {
   const index=catalogIndex();
   const accepts=d=>catalogVisible(d) && (!group || d.group===group);
   const queryText=catalogFold(query).replace(/\b(?:grand theft auto|gta)\s*(?:vi|6)\b/g,'').trim();
+  catalogSetAside=[];
   if(!queryText) {
     const matches=index.docs.filter(accepts);
     if(group==='Clothes' || group==='Hairstyles') matches.sort((a,b)=>
@@ -204,28 +265,61 @@ function catalogSearch(query,group='') {
       a.title.localeCompare(b.title));
     return matches;
   }
-  const words=[...new Set(finderTerms(queryText))].filter(Boolean).slice(0,14);
-  if(!words.length) return [];
-  let scores;
-  for(const term of words) {
-    const next=new Map();
-    for(const [word,quality] of catalogWords(term,index)) {
+  const typed=[...new Set(finderTerms(queryText))].filter(Boolean).slice(0,14);
+  if(!typed.length) return [];
+  // The words that carry the question: the typed words without the question words, unless that leaves none.
+  const core=typed.filter(term=>!catalogSoftWords.has(term));
+  const words=core.length && core.length<typed.length ? core : typed;
+  // A word's best score in each document.
+  const mapFor=(term,loose)=>{
+    const found=new Map();
+    for(const [word,quality] of catalogWords(term,index,loose)) {
       const postings=index.terms.get(word);
-      for(let i=0;i<postings.length;i+=2) {
-        const id=postings[i];
-        if(scores && !scores.has(id)) continue;
-        next.set(id,Math.max(next.get(id)||0,(scores?.get(id)||0)+quality*postings[i+1]));
+      for(let i=0;i<postings.length;i+=2) found.set(postings[i],Math.max(found.get(postings[i])||0,quality*postings[i+1]));
+    }
+    return found;
+  };
+  // The documents that hold every word and may be shown, with their summed scores.
+  const every=maps=>{
+    const out=new Map(), [first,...rest]=[...maps].sort((a,b)=>a.size-b.size);
+    if(first) for(const [id,score] of first) {
+      let total=score;
+      for(const map of rest) { const more=map.get(id); if(more===undefined) { total=-1; break; } total+=more; }
+      if(total>=0 && accepts(index.docs[id])) out.set(id,total);
+    }
+    return out;
+  };
+  // 1. Every word as typed; then the same without the question words. A document found both ways keeps the first score.
+  let scores=every(typed.map(term=>mapFor(term)));
+  if(words!==typed) for(const [id,score] of every(words.map(term=>mapFor(term)))) if(!scores.has(id)) scores.set(id,score);
+  // 2. Nothing holds every word: allow near misses for all of them ("vice beech", where "beech" starts a real word).
+  if(!scores.size) scores=every(words.map(term=>mapFor(term,true)));
+  // 3. Still nothing: set aside the words that match nothing at all, but only when real words outnumber them (a real
+  // word has three letters or more and is in the index as typed or as the start of a word), so input that is half
+  // nonsense or more stays empty. 4. Failing that, or when only one or two documents hold all of three or more words,
+  // a document may miss one word, at a cost.
+  if(scores.size<3 && words.length>1) {
+    const maps=words.map(term=>mapFor(term,true));
+    const known=maps.filter(map=>map.size), unmatched=words.filter((term,i)=>!maps[i].size);
+    const real=words.filter(term=>term.length>=3 && catalogWords(term,index).some(match=>match[1]===8 || match[1]===4)).length;
+    if(real>unmatched.length) {
+      if(!scores.size && unmatched.length && known.length) { scores=every(known); if(scores.size) catalogSetAside=unmatched; }
+      if(scores.size<3 && known.length>2) {
+        const seen=new Map();
+        for(const map of known) for(const [id,score] of map) { const entry=seen.get(id) || [0,0]; entry[0]++; entry[1]+=score; seen.set(id,entry); }
+        const before=scores.size;
+        for(const [id,[count,total]] of seen) if(count>=known.length-1 && !scores.has(id) && accepts(index.docs[id])) scores.set(id,total-20);
+        if(!before && scores.size) catalogSetAside=unmatched;
       }
     }
-    scores=next;
-    if(!scores.size) break;
   }
-  const phrase=words.join(' ');
-  return [...scores].filter(([id])=>accepts(index.docs[id])).map(([id,score])=>{
+  const phrase=typed.join(' '), corePhrase=words===typed?'':words.join(' ');
+  return [...scores].map(([id,score])=>{
     const doc=index.docs[id];
     const style=doc.data.style;
     const shoppingDetail=style ? Number(Number.isFinite(style.price))+Number(Boolean(meowStylePhotos[style.id])) : 0;
-    return [doc,score+(doc.name===phrase?180:doc.name.startsWith(phrase)?28:0)+(doc.data.table?0:3)+shoppingDetail];
+    const named=doc.name===phrase?180:doc.name.startsWith(phrase)?28:corePhrase && doc.name===corePhrase?40:corePhrase && doc.name.startsWith(corePhrase)?14:0;
+    return [doc,score+named+catalogPrior(doc)+shoppingDetail];
   }).sort((a,b)=>b[1]-a[1] || a[0].title.localeCompare(b[0].title)).map(pair=>pair[0]);
 }
 const catalogAnchor=(path,title,attrs='')=>'<a href="'+esc(path)+'" '+attrs+'>'+esc(title)+'</a>';
@@ -249,7 +343,8 @@ function catalogGlobal(query,save) {
   const pins=matches.filter(d=>d.data.pin).slice(0,4);
   const detail=matches.filter(d=>!d.data.item && !d.data.pin).slice(0,6);
   const section=(title,docs)=>docs.length?'<section class="map-search-matches"><h3>'+title+'</h3><ul>'+docs.map(catalogRow).join('')+'</ul></section>':'';
-  return finderLinks(finderTerms(query))+section('Catalog matches',detail)+section('Matching map locations',pins)+
+  const aside=catalogSetAside.length?'<p class="search-aside">Nothing matches '+catalogSetAside.map(word=>'“'+esc(word)+'”').join(', ')+'. Showing results for the other words.</p>':'';
+  return finderLinks(finderTerms(query))+aside+section('Catalog matches',detail)+section('Matching map locations',pins)+
     (items.length?items.map(item=>resultRow(item,save)).join(''):'')+
     (matches.length?catalogAnchor('#catalog/search/'+encodeURIComponent(query),(matches.length===1?'See 1 result':'See all '+matches.length.toLocaleString()+' results'),'class="button" data-action="discovery-search"'):'<p>No catalog matches. Try a name, district or shorter spelling.</p>')+
     discoverySearchLink(finderTerms(query).join(' ')||query);

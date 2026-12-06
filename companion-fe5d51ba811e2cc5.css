@@ -3507,13 +3507,9 @@ dialog[data-utility='hd'] {
 .frame-crop-editor .frame-crop-readout{margin:.7rem 0;font-size:.88rem;color:var(--ll-muted)}
 .frame-crop-actions{margin-bottom:0}
 .frame-crop-tools button,.frame-crop-actions button{touch-action:manipulation}
-.scene-films,.trophy-cabinet{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem}
+.scene-films{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem}
 .scene-films figure{margin:0}.scene-films video{display:block;width:100%;aspect-ratio:4/3;border-radius:.65rem;background:#211d26}
-.scene-films figcaption,.trophy-cabinet small{color:var(--ll-muted);margin-block:.35rem}
-.trophy-cabinet article{display:grid;grid-template-columns:4.5rem 1fr;align-items:start;gap:.9rem;border-top:1px solid currentColor;padding-block:1rem}
-.trophy-cabinet img,.trophy-mask{width:4.5rem;height:4.5rem;border-radius:.45rem;object-fit:cover}
-.trophy-mask{display:grid;place-items:center;background:#302a39;font-size:2rem;color:#f7d3ca}
-.trophy-cabinet h3,.trophy-cabinet p{margin:.2rem 0 .5rem}.trophy-cabinet label{display:inline-flex;align-items:center;gap:.5rem;min-height:44px}
+.scene-films figcaption{color:var(--ll-muted);margin-block:.35rem}
 
 .archive-doors {
   max-width: 1220px;
@@ -4837,6 +4833,9 @@ dialog[data-utility="capture"] { width:min(94vw,1250px); max-width:96vw; }
 .vehicle-view-choice{display:grid;gap:5px;margin-block:10px;max-width:100%}
 .vehicle-view-choice select{width:100%;min-width:0;min-height:44px}
 
+.cheat-hidden{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .75rem;margin-block:.6rem;color:var(--ll-muted)}
+.search-aside{margin:6px 0 10px;font-size:.84rem;color:var(--sh-dim,#b9b3c6)}
+
 .cinematic-opening{min-height:clamp(545px,calc(93svh - var(--bar-actual,64px)),970px)}
 .cinematic-opening .opening-photo img{object-position:66% 52%}
 .cinematic-opening .opening-scrim{background:linear-gradient(90deg,#171120cd 0%,#19132364 32%,transparent 59%),linear-gradient(0deg,#10121adc,transparent 43%)}
@@ -5394,6 +5393,7 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 .hub-set-name strong{font:700 .98rem/1.2 var(--ll-body)}.hub-set-name small{font:500 .76rem/1 var(--ll-body);color:var(--sh-dim)}
 .hub-map{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:60px;padding:0 10px;border-radius:10px var(--sh-radius) var(--sh-radius) 10px;background:color-mix(in srgb,var(--a) 22%,#ffffff0f);border:1px solid var(--sh-line);font:700 .66rem/1 var(--ll-body);letter-spacing:.08em;text-transform:uppercase;transition:background .15s}
 .hub-map:hover{background:color-mix(in srgb,var(--a) 42%,#ffffff0f)}
+.shell-notice{clear:both;margin:28px auto 0;padding:14px 18px 6px;max-width:80ch;text-align:center;font:400 .76rem/1.5 var(--ll-body);color:var(--sh-dim,#b9b3c6)}
 .hub-note{margin:18px 2px 0;font:400 .78rem/1.5 var(--ll-body);color:var(--sh-dim);max-width:80ch}
 .hub-list-head{position:sticky;top:calc(var(--sh-bar) + var(--sh-safe-top));z-index:3;margin:0 calc(var(--pad) * -1) 12px;padding:12px var(--pad) 12px;background:#0d0a14f2;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--sh-line)}
 .hub-up{display:inline-flex;align-items:center;gap:4px;min-height:36px;color:var(--sh-dim);text-decoration:none;font:600 .84rem/1 var(--ll-body)}
@@ -5834,6 +5834,61 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 .beta-other{margin:18px 2px 0;max-width:72ch;font:400 .92rem/1.5 var(--ll-body)}
 .beta-intro{margin-top:22px;font:400 1rem/1.5 var(--ll-body)}
 
+/* Leonida Life: app-trophies.css. Trophies (#app/trophies).
+   Sits on the .hub rules in phone.css and uses its tokens; only what the Trophies screen adds is here. */
+
+.trophy-platform{display:inline-flex;gap:4px;margin-top:22px;padding:4px;border-radius:26px;background:#ffffff0f;border:1px solid var(--sh-line)}
+.trophy-platform button{min-height:44px;padding:0 20px;border:0;border-radius:22px;background:none;color:var(--sh-text);font:600 .92rem/1 var(--ll-body);cursor:pointer}
+.trophy-platform button[aria-pressed=true]{background:linear-gradient(140deg,var(--a),var(--b));color:#1d1206}
+.trophy-platform button:focus-visible,.trophy-button:focus-visible,.trophy-link:focus-visible,.trophy-filters a:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+
+.trophy-summary{margin-top:16px;padding:16px 18px;border-radius:var(--sh-radius);background:color-mix(in srgb,var(--a) 12%,#ffffff0a);border:1px solid color-mix(in srgb,var(--a) 45%,transparent)}
+.trophy-count{margin:0;font:500 1rem/1.3 var(--ll-body)}
+.trophy-count strong{font:700 2rem/1 var(--ll-display);margin-right:4px}
+.trophy-meter{height:8px;margin:12px 0 10px;border-radius:4px;background:#ffffff1a;overflow:hidden}
+.trophy-meter i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--b),var(--a))}
+.trophy-detail{margin:0;font:500 .84rem/1.4 var(--ll-body);color:var(--sh-dim)}
+
+.trophy-filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.trophy-filters a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;background:#ffffff0f;border:1px solid var(--sh-line);color:var(--sh-text);text-decoration:none;font:600 .9rem/1 var(--ll-body)}
+.trophy-filters a:hover{background:#ffffff1c}
+.trophy-filters a[aria-current=page]{background:color-mix(in srgb,var(--a) 30%,#ffffff0f);border-color:color-mix(in srgb,var(--a) 70%,transparent)}
+.trophy-tools{max-width:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;margin:10px 2px 0;font:500 .84rem/1.4 var(--ll-body);color:var(--sh-dim)}
+.trophy-link{min-height:44px;padding:0;border:0;background:none;color:var(--sh-text);font:600 .86rem/1 var(--ll-body);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+
+.trophy-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
+.trophy-item[hidden]{display:none}
+.trophy-find{margin-top:14px}
+.trophy-item{display:flex;align-items:center;gap:14px;padding:14px 16px 14px 18px;border-radius:var(--sh-radius);background:#ffffff0c;border:1px solid var(--sh-line);border-left:4px solid #b9793f}
+.trophy-item[data-grade=silver]{border-left-color:#c9d2da}
+.trophy-item[data-grade=gold]{border-left-color:#f1c14b}
+.trophy-item[data-grade=platinum]{border-left-color:#9fd8f2}
+.trophy-item.is-earned{background:color-mix(in srgb,var(--a) 10%,#ffffff0c)}
+.trophy-art{flex:none;width:64px;height:64px;border-radius:12px;object-fit:cover;background:#ffffff14}
+.trophy-mask{display:grid;place-items:center;font:700 1.6rem/1 var(--ll-display);color:var(--sh-dim)}
+.trophy-main{flex:1;min-width:0}
+.trophy-item .trophy-meta{display:flex;flex-wrap:wrap;gap:6px 8px;margin:0 0 6px;font:600 .7rem/1.2 var(--ll-body);letter-spacing:.06em;text-transform:uppercase;color:var(--sh-dim)}
+.trophy-meta span{padding:4px 8px;border-radius:9px;background:#ffffff12}
+.trophy-meta .trophy-worth{color:var(--sh-text);background:color-mix(in srgb,var(--a) 24%,#ffffff0a)}
+.trophy-item h2{margin:0 0 4px;outline-offset:4px;letter-spacing:0;text-transform:none;color:var(--sh-text);font:700 1.08rem/1.25 var(--ll-body);overflow-wrap:anywhere}
+.trophy-item p{margin:0;font:400 .93rem/1.45 var(--ll-body);overflow-wrap:anywhere}
+.trophy-item .trophy-small{margin-top:4px;font-size:.84rem;color:var(--sh-dim)}
+.trophy-small a{display:inline-flex;align-items:center;min-height:44px;color:var(--sh-text);text-decoration:underline;text-underline-offset:2px}
+.trophy-button{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:124px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--sh-line);background:#ffffff14;color:var(--sh-text);font:600 .86rem/1 var(--ll-body);cursor:pointer}
+.trophy-button:hover{background:#ffffff24}
+.trophy-button .glyph{width:18px;height:18px;opacity:.35}
+.trophy-button[aria-pressed=true]{background:linear-gradient(140deg,var(--a),var(--b));border-color:transparent;color:#1d1206}
+.trophy-button[aria-pressed=true] .glyph{opacity:1}
+.trophy-state{flex:none;min-width:124px;text-align:center;font:600 .86rem/1 var(--ll-body);color:var(--sh-dim)}
+.trophy-item.is-earned .trophy-state{color:var(--a)}
+.trophy-empty{padding:22px 18px;border-radius:var(--sh-radius);border:1px dashed var(--sh-line);font:400 .95rem/1.5 var(--ll-body);color:var(--sh-dim)}
+.trophies .hub-links{margin-top:26px}
+@media (max-width:520px){
+  .trophy-item{flex-wrap:wrap;gap:12px}
+  .trophy-art{width:52px;height:52px}
+  .trophy-button,.trophy-state{min-width:0;flex:1 0 100%}
+}
+
 /* Full-screen map workspace. Overrides the page layout in discovery-map.css; the canvas, legend and
    record markup are unchanged. Phones: floating search, chips, control stack and a bottom sheet.
    Wide screens: the same sheet as a side panel. */
@@ -5979,3 +6034,4 @@ body[data-map-chrome=hidden] .map-immersive .discovery-stage .discovery-scale{bo
 @media (prefers-reduced-motion:reduce){
   .mw-sheet,.mw-search,.mw-chips,.mw-panel-toggle,.map-immersive .discovery-stage,.map-immersive .discovery-map-buttons{transition:none!important;animation:none!important}
 }
+.discovery-unofficial{margin:0 0 10px;font:400 .76rem/1.5 var(--ll-body);color:var(--sh-dim,#b9b3c6)}
