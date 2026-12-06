@@ -11,9 +11,16 @@ const phoneDesktop = () => !mobileNavigation.matches;
 const phonePinned = () => { const choice = shellPrefs().phone; return choice === 'auto' ? innerWidth >= 1280 : choice === 'open'; };
 const phoneOpen = () => phoneDesktop() && (route?.view === 'discover' ? phonePinned() : phoneShell.overlay);
 
+// The Android app holds no VIBRATE permission, so navigator.vibrate() does nothing there. Its wrapper offers
+// LeonidaFiles.haptic() instead (GuideActivity.java): no argument, one short system touch feedback, no permission.
+// Where that exists it is used; everywhere else the browser's vibration is. Settings shows the switch if either exists.
+const phoneHapticBridge = () => typeof window.LeonidaFiles?.haptic === 'function';
 function phoneTap(ms = 8) {
-  if (shellPrefs().haptics && navigator.userActivation?.hasBeenActive !== false) try { navigator.vibrate?.(ms); } catch { /* Vibration is optional. */ }
+  if (!shellPrefs().haptics || navigator.userActivation?.hasBeenActive === false) return;
+  try { if (phoneHapticBridge()) window.LeonidaFiles.haptic(); else navigator.vibrate?.(ms); } catch { /* Vibration is optional. */ }
 }
+// The text zoom factor for the launcher's chrome (--sh-unzoom) is measured by applyPhoneTextZoom() in life/arrival.js,
+// which the opening needs too and which is the one file the hosted instant shell also carries.
 function phoneWallpaper() {
   const choice = shellPrefs().wallpaper;
   return phoneWallpapers.some(([id]) => id === choice) ? choice : 'vice-city';
@@ -70,7 +77,7 @@ function phoneHomeMarkup() {
     '<div class="phone-wall" aria-hidden="true"></div>' +
     '<header class="phone-greet"><p data-phone-date>'+esc(date)+'</p><p class="phone-clock" data-phone-clock>'+clock+'</p></header>' +
     '<button type="button" class="phone-searchbar" data-action="search">'+phoneGlyph('search')+'<span>Search Leonida</span><kbd>Ctrl K</kbd></button>' +
-    '<a class="phone-map-widget" href="#discover" data-action="phone-map" aria-label="Open the map. '+progress.found+' of '+progress.total.toLocaleString('en-GB')+' locations found.">' +
+    '<a class="phone-map-widget" href="#discover" data-action="phone-map" draggable="false" aria-label="Open the map. '+progress.found+' of '+progress.total.toLocaleString('en-GB')+' locations found.">' +
     '<span class="phone-map-art" aria-hidden="true" style="background-position:'+(x * 100).toFixed(1)+'% '+(y * 100).toFixed(1)+'%"><i></i></span>' +
     '<span class="phone-map-copy"><small>Map</small><strong>'+(memory ? 'Pick up where you left off' : 'Explore Leonida')+'</strong>' +
     '<span class="phone-meter"><i style="width:'+Math.max(1.5, progress.share * 100).toFixed(1)+'%"></i></span>' +
@@ -93,9 +100,13 @@ function phoneHomeMarkup() {
 // Device note in leonida.shell.v1: iconHold (true once a hold has been made here; the hint is then no longer shown).
 // With "Show app names" on (data-names on the launcher) every icon in the grid has its caption, the name line is not
 // drawn and a hold is nothing special: no ring, no hint used up, and the click that may follow it is left alone.
+// Android does not send that click: about half a second into a press it sends contextmenu instead, and lifting the
+// finger then ends in pointerup and nothing more (seen in the Android app on an emulator). So with names on, a touch
+// that got a contextmenu on an icon opens that icon when it lifts while still on it. The browser's own click is given
+// 80ms to arrive first: where one does come it opens the app as usual and nothing is added, so the app opens once.
 function wirePhoneNames(home) {
   const line = home.querySelector('.phone-name');
-  let held = null, timer = 0, fade = 0, touch = false;
+  let held = null, timer = 0, fade = 0, touch = false, pressed = null, waiting = null, down = null, downId = -1;
   const noHover = matchMedia('(hover:none)');
   const appOf = event => event.target.closest?.('.phone-app');
   const light = app => {
@@ -118,8 +129,10 @@ function wirePhoneNames(home) {
   home.addEventListener('pointerdown', event => {
     const app = appOf(event);
     clearTimeout(timer); clearTimeout(fade);
-    held = null;
+    held = pressed = null;
     touch = event.pointerType !== 'mouse';
+    // The icon a finger is on, and which pointer it is: a long press counts only while that finger is still down.
+    down = touch ? app : null; downId = event.pointerId;
     if (!touch) { if (app) light(app); return; }
     light(null);
     if (app && !home.hasAttribute('data-names')) timer = setTimeout(() => {
@@ -136,15 +149,35 @@ function wirePhoneNames(home) {
     setTimeout(() => { if (held === was) held = null; }, 350);
     fade = setTimeout(rest, 2000);
   };
-  home.addEventListener('pointerup', lift);
+  home.addEventListener('pointerup', event => {
+    // Only the finger that made the long press opens the app: not a mouse button let go over the icon later.
+    const app = event.pointerId === downId && event.pointerType !== 'mouse' ? pressed : null;
+    pressed = down = null; downId = -1;
+    lift();
+    const x = event.clientX, y = event.clientY;
+    const still = () => app.isConnected && home.hasAttribute('data-names') && app.contains(document.elementFromPoint(x, y));
+    if (!app || !still()) return;
+    waiting = app;
+    // Asked again when the wait is over: by then a dialog may have opened over the icon, or the names been turned off.
+    setTimeout(() => { if (waiting !== app) return; waiting = null; if (still()) app.click(); }, 80);
+  });
   // The browser takes the touch over when it becomes a swipe between pages.
-  home.addEventListener('pointercancel', () => { if (held) lift(); else { clearTimeout(timer); rest(); } });
+  home.addEventListener('pointercancel', () => { pressed = down = null; downId = -1; if (held) lift(); else { clearTimeout(timer); rest(); } });
   home.addEventListener('click', event => {
+    // The browser sent its own click after a long press with names on: the one kept in reserve (above) is not needed.
+    if (waiting && appOf(event) === waiting) waiting = null;
     if (held && appOf(event) === held) { event.preventDefault(); event.stopPropagation(); }
     held = null;
   }, true);
-  // A held touch must not bring up the browser's menu for the link; a right click still does.
-  home.addEventListener('contextmenu', event => { if (touch && appOf(event)) event.preventDefault(); });
+  // A held touch must not bring up the browser's menu for the link; a right click still does. With names on it is
+  // remembered, to open the app when the finger lifts, but only while that finger is still down on the icon: a
+  // contextmenu that comes after the finger has lifted is not a long press in progress and must open nothing later.
+  home.addEventListener('contextmenu', event => {
+    const app = touch && appOf(event);
+    if (!app) return;
+    event.preventDefault();
+    if (home.hasAttribute('data-names') && down === app) pressed = app;
+  });
   rest();
   return rest;
 }
@@ -316,6 +349,7 @@ async function phoneWakeLock() {
 
 function mountPhoneShell() {
   applyPhoneIconShape();
+  applyPhoneTextZoom();
   const nav = phoneShell.nav = document.createElement('nav');
   nav.id = 'phone-nav';
   nav.setAttribute('aria-label', 'Phone navigation');

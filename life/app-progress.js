@@ -379,7 +379,7 @@ hubScreens.reminders = app => renderReminders(app);
 function phoneReminderStrip() {
   const items = reminderData().items;
   if (!items.length) return '';
-  return '<a class="phone-remind" href="#app/reminders" data-action="phone-launch" data-id="reminders"><span class="phone-remind-icon" aria-hidden="true">'+phoneGlyph('reminders')+'</span>' +
+  return '<a class="phone-remind" href="#app/reminders" data-action="phone-launch" data-id="reminders" draggable="false"><span class="phone-remind-icon" aria-hidden="true">'+phoneGlyph('reminders')+'</span>' +
     '<span class="phone-remind-copy"><small>'+items.length+(items.length === 1 ? ' reminder' : ' reminders')+' · '+esc(items[0].brow)+'</small><strong>'+esc(items[0].title)+'</strong></span>'+phoneGlyph('chevron')+'</a>';
 }
 // Launcher badges: {mark, text} or null. `mark` is drawn on the icon (a number, the word New, or a ringed dot, so

@@ -9027,7 +9027,7 @@ function setSheet(sheet) {
 //   page     launcher page (1, 2 or 3)
 //   screen   the app draws its own screen at #app/<id> through hubScreens[id] (set `hub:true` as well)
 // Shown in Settings. Keep in step with versionName in android/build.gradle and the CHANGELOG entry.
-const leonidaVersion = '2.3.0 beta';
+const leonidaVersion = '2.3.1 beta';
 const phoneGlyphs = {
   map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14"/>',
   vehicles:'<path d="M5.200 17H4a1.500 1.500 0 0 1-1.500-1.500V13a1.500 1.500 0 0 1 1.100-1.450l2.900-.850 2.200-4A1.500 1.500 0 0 1 10 6h4.600a1.500 1.500 0 0 1 1.200.600l2.900 4 1.700.450a1.500 1.500 0 0 1 1.100 1.450v3A1.500 1.500 0 0 1 20 17h-1.200m-9 0h4.400M6.500 10.700h12.200"/><circle cx="7.500" cy="17" r="2.300"/><circle cx="16.500" cy="17" r="2.300"/>',
@@ -9059,7 +9059,7 @@ const phoneGlyphs = {
   legacy:'<path d="M4 5h16M4 19h16M7 5v14m5-14v14m5-14v14"/>',
   friends:'<circle cx="9.500" cy="8" r="4"/><path d="M2.500 20.500a7 7 0 0 1 14 0M19 8v6m-3-3h6"/>',
   online:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18m0-18c-3 3-3 15 0 18"/>',
-  classic:'<path d="M3 4.500A2.500 2.500 0 0 1 5.500 2H21v15H5.500A2.500 2.500 0 0 0 3 19.500zm0 15A2.500 2.500 0 0 0 5.500 22H21v-5M7.800 5h3.400v2.800H14v3.400h-2.800V14H7.800v-2.800H5V7.800h2.800z"/><path d="M17.500 7v.010M16.300 12v.010"/>',
+  classic:'<rect x="1" y="4.500" width="22" height="15" rx="2.500"/><path d="M6.500 8h2.800v2.600h2.600v2.800H9.300V16H6.500v-2.600H3.900v-2.800h2.600z" fill="currentColor" stroke="none"/><circle cx="15.200" cy="13.900" r="1.900" fill="currentColor" stroke="none"/><circle cx="18.900" cy="10.300" r="1.900" fill="currentColor" stroke="none"/>',
   about:'<circle cx="12" cy="12" r="9"/><path d="M12 11.500v5m0-9v.010"/>',
   home:'<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',
   back:'<path d="m14.500 5-7 7 7 7"/>',
@@ -9183,7 +9183,7 @@ const phoneApps = [
     description:'Research notes on vehicles, wildlife and more.',keywords:'research data tables records'},
   {id:'legacy',name:'Legacy',icon:'legacy',route:'#legacy',category:'Media',palette:['#e0a0ff','#6a2a9a'],page:2,
     description:'The earlier games, their maps and their casts.',keywords:'history series gta iii vice city san andreas iv v'},
-  {id:'classic',name:'Classic Codes',icon:'classic',route:'#classic-codes',category:'Reference',palette:['#ff9d6e','#a03a2a'],page:2,
+  {id:'classic',name:'Classic Codes',icon:'classic',route:'#classic-codes',category:'Reference',palette:['#b4c3e0','#4a5a85'],page:2,
     description:'Cheat books from the earlier games.',keywords:'old cheats classic codes gta iii vice city san andreas'},
   {id:'friends',name:'Friends',icon:'friends',route:'#friends',category:'Personal',palette:['#ff8f9f','#c22a5a'],page:2,
     description:'Share a progress card with a friend. Optional.',keywords:'share progress card compare social'},
@@ -9525,9 +9525,16 @@ const phoneDesktop = () => !mobileNavigation.matches;
 const phonePinned = () => { const choice = shellPrefs().phone; return choice === 'auto' ? innerWidth >= 1280 : choice === 'open'; };
 const phoneOpen = () => phoneDesktop() && (route?.view === 'discover' ? phonePinned() : phoneShell.overlay);
 
+// The Android app holds no VIBRATE permission, so navigator.vibrate() does nothing there. Its wrapper offers
+// LeonidaFiles.haptic() instead (GuideActivity.java): no argument, one short system touch feedback, no permission.
+// Where that exists it is used; everywhere else the browser's vibration is. Settings shows the switch if either exists.
+const phoneHapticBridge = () => typeof window.LeonidaFiles?.haptic === 'function';
 function phoneTap(ms = 8) {
-  if (shellPrefs().haptics && navigator.userActivation?.hasBeenActive !== false) try { navigator.vibrate?.(ms); } catch { /* Vibration is optional. */ }
+  if (!shellPrefs().haptics || navigator.userActivation?.hasBeenActive === false) return;
+  try { if (phoneHapticBridge()) window.LeonidaFiles.haptic(); else navigator.vibrate?.(ms); } catch { /* Vibration is optional. */ }
 }
+// The text zoom factor for the launcher's chrome (--sh-unzoom) is measured by applyPhoneTextZoom() in life/arrival.js,
+// which the opening needs too and which is the one file the hosted instant shell also carries.
 function phoneWallpaper() {
   const choice = shellPrefs().wallpaper;
   return phoneWallpapers.some(([id]) => id === choice) ? choice : 'vice-city';
@@ -9584,7 +9591,7 @@ function phoneHomeMarkup() {
     '<div class="phone-wall" aria-hidden="true"></div>' +
     '<header class="phone-greet"><p data-phone-date>'+esc(date)+'</p><p class="phone-clock" data-phone-clock>'+clock+'</p></header>' +
     '<button type="button" class="phone-searchbar" data-action="search">'+phoneGlyph('search')+'<span>Search Leonida</span><kbd>Ctrl K</kbd></button>' +
-    '<a class="phone-map-widget" href="#discover" data-action="phone-map" aria-label="Open the map. '+progress.found+' of '+progress.total.toLocaleString('en-GB')+' locations found.">' +
+    '<a class="phone-map-widget" href="#discover" data-action="phone-map" draggable="false" aria-label="Open the map. '+progress.found+' of '+progress.total.toLocaleString('en-GB')+' locations found.">' +
     '<span class="phone-map-art" aria-hidden="true" style="background-position:'+(x * 100).toFixed(1)+'% '+(y * 100).toFixed(1)+'%"><i></i></span>' +
     '<span class="phone-map-copy"><small>Map</small><strong>'+(memory ? 'Pick up where you left off' : 'Explore Leonida')+'</strong>' +
     '<span class="phone-meter"><i style="width:'+Math.max(1.5, progress.share * 100).toFixed(1)+'%"></i></span>' +
@@ -9607,9 +9614,13 @@ function phoneHomeMarkup() {
 // Device note in leonida.shell.v1: iconHold (true once a hold has been made here; the hint is then no longer shown).
 // With "Show app names" on (data-names on the launcher) every icon in the grid has its caption, the name line is not
 // drawn and a hold is nothing special: no ring, no hint used up, and the click that may follow it is left alone.
+// Android does not send that click: about half a second into a press it sends contextmenu instead, and lifting the
+// finger then ends in pointerup and nothing more (seen in the Android app on an emulator). So with names on, a touch
+// that got a contextmenu on an icon opens that icon when it lifts while still on it. The browser's own click is given
+// 80ms to arrive first: where one does come it opens the app as usual and nothing is added, so the app opens once.
 function wirePhoneNames(home) {
   const line = home.querySelector('.phone-name');
-  let held = null, timer = 0, fade = 0, touch = false;
+  let held = null, timer = 0, fade = 0, touch = false, pressed = null, waiting = null, down = null, downId = -1;
   const noHover = matchMedia('(hover:none)');
   const appOf = event => event.target.closest?.('.phone-app');
   const light = app => {
@@ -9632,8 +9643,10 @@ function wirePhoneNames(home) {
   home.addEventListener('pointerdown', event => {
     const app = appOf(event);
     clearTimeout(timer); clearTimeout(fade);
-    held = null;
+    held = pressed = null;
     touch = event.pointerType !== 'mouse';
+    // The icon a finger is on, and which pointer it is: a long press counts only while that finger is still down.
+    down = touch ? app : null; downId = event.pointerId;
     if (!touch) { if (app) light(app); return; }
     light(null);
     if (app && !home.hasAttribute('data-names')) timer = setTimeout(() => {
@@ -9650,15 +9663,35 @@ function wirePhoneNames(home) {
     setTimeout(() => { if (held === was) held = null; }, 350);
     fade = setTimeout(rest, 2000);
   };
-  home.addEventListener('pointerup', lift);
+  home.addEventListener('pointerup', event => {
+    // Only the finger that made the long press opens the app: not a mouse button let go over the icon later.
+    const app = event.pointerId === downId && event.pointerType !== 'mouse' ? pressed : null;
+    pressed = down = null; downId = -1;
+    lift();
+    const x = event.clientX, y = event.clientY;
+    const still = () => app.isConnected && home.hasAttribute('data-names') && app.contains(document.elementFromPoint(x, y));
+    if (!app || !still()) return;
+    waiting = app;
+    // Asked again when the wait is over: by then a dialog may have opened over the icon, or the names been turned off.
+    setTimeout(() => { if (waiting !== app) return; waiting = null; if (still()) app.click(); }, 80);
+  });
   // The browser takes the touch over when it becomes a swipe between pages.
-  home.addEventListener('pointercancel', () => { if (held) lift(); else { clearTimeout(timer); rest(); } });
+  home.addEventListener('pointercancel', () => { pressed = down = null; downId = -1; if (held) lift(); else { clearTimeout(timer); rest(); } });
   home.addEventListener('click', event => {
+    // The browser sent its own click after a long press with names on: the one kept in reserve (above) is not needed.
+    if (waiting && appOf(event) === waiting) waiting = null;
     if (held && appOf(event) === held) { event.preventDefault(); event.stopPropagation(); }
     held = null;
   }, true);
-  // A held touch must not bring up the browser's menu for the link; a right click still does.
-  home.addEventListener('contextmenu', event => { if (touch && appOf(event)) event.preventDefault(); });
+  // A held touch must not bring up the browser's menu for the link; a right click still does. With names on it is
+  // remembered, to open the app when the finger lifts, but only while that finger is still down on the icon: a
+  // contextmenu that comes after the finger has lifted is not a long press in progress and must open nothing later.
+  home.addEventListener('contextmenu', event => {
+    const app = touch && appOf(event);
+    if (!app) return;
+    event.preventDefault();
+    if (home.hasAttribute('data-names') && down === app) pressed = app;
+  });
   rest();
   return rest;
 }
@@ -9830,6 +9863,7 @@ async function phoneWakeLock() {
 
 function mountPhoneShell() {
   applyPhoneIconShape();
+  applyPhoneTextZoom();
   const nav = phoneShell.nav = document.createElement('nav');
   nav.id = 'phone-nav';
   nav.setAttribute('aria-label', 'Phone navigation');
@@ -10034,7 +10068,7 @@ function renderSettings() {
     '<div class="set-row set-stack"><span><strong>Icon shape</strong><small>The outline of every app icon, here and across the app.</small></span><div class="set-shapes" role="radiogroup" aria-label="Icon shape">'+phoneIconShapes.map(([id, name]) =>
       '<button type="button" role="radio" aria-checked="'+(phoneIconShape() === id)+'" data-shell-shape="'+id+'"><i class="shell-chip" data-icon-shape="'+id+'" aria-hidden="true">'+phoneGlyph('settings')+'</i><span>'+esc(name)+'</span></button>').join('')+'</div></div>' +
     row('Show app names', 'Smaller icons with each app’s name underneath.', toggle('appNames', prefs.appNames === true, 'Show app names')) +
-    ('vibrate' in navigator ? row('Haptic feedback', 'A short vibration on taps, where the device supports it.', toggle('haptics', prefs.haptics, 'Haptic feedback')) : '') +
+    ('vibrate' in navigator || phoneHapticBridge() ? row('Haptic feedback', 'A short vibration on taps, where the device supports it.', toggle('haptics', prefs.haptics, 'Haptic feedback')) : '') +
     ('wakeLock' in navigator ? row('Keep the screen awake', 'Handy while the phone sits beside your controller.', toggle('wake', prefs.wake, 'Keep the screen awake')) : '') +
     row('Colour scheme', '', open('Choose', 'data-preferences="palette"')) + '</section>' +
     '<section class="set-group" aria-labelledby="set-game"><h2 id="set-game">Game</h2>' +
@@ -10046,7 +10080,8 @@ function renderSettings() {
     row('Friends', 'Share a progress card with a friend. Optional.', '<a class="button ghost" href="#friends">Open</a>') +
     row('Back up or move progress', 'Export or import this playthrough as a file.', '<a class="button ghost" href="#session">My Session</a>') + '</section>' +
     '<section class="set-group" aria-labelledby="set-app"><h2 id="set-app">App</h2>' +
-    row('Install Leonida Life', 'Add it to your home screen and use saved content offline.', open('Install', 'data-preferences="install"')) +
+    // The Android app is already installed: the row is left out there, as the legacy Install button is (route-book.js).
+    (packagedAndroid ? '' : row('Install Leonida Life', 'Add it to your home screen and use saved content offline.', open('Install', 'data-preferences="install"'))) +
     row('Share Leonida Life', '', open('Share', 'data-shell-share')) +
     row('Privacy', '', '<a class="button ghost" href="life/privacy.html">Read</a>') +
     row('About and credits', '', '<a class="button ghost" href="#about">Open</a>') +
@@ -10128,6 +10163,26 @@ function setShellPref(key,value){
   try{localStorage.setItem(SHELL_KEY,JSON.stringify(next));}catch{/* Private browsing keeps the choice for this visit only. */}
   window.dispatchEvent(new CustomEvent('leonida:prefs',{detail:{key,value}}));
   return next;
+}
+
+// Android's WebView applies the system font size as a text zoom: every font size on the page is multiplied (2x at the
+// largest setting) while boxes, px and rem lengths stay as they are. The launcher's chrome, the map panel's tabs and
+// this opening are fixed layouts, so their rows ran into each other or off the screen. The zoom is measured from a
+// 100px line of text, and where it is over 1 its inverse goes on <html> as --sh-unzoom; phone.css, map-workspace.css
+// and arrival.css multiply those font sizes by it, so they are drawn at their designed size. Reading text is not
+// touched and keeps following the phone. A smaller system size (zoom under 1) is left alone: smaller text cannot
+// collide. Measured before the opening is shown and again when the launcher is mounted (life/phone.js); a change of
+// the system font size restarts the Android activity. It lives in this file because the opening can be the first
+// thing drawn, and in the hosted instant shell this file is all there is.
+function applyPhoneTextZoom(){
+  const probe=document.createElement('div');
+  probe.style.cssText='position:absolute;visibility:hidden;pointer-events:none;font:100px/1 sans-serif;white-space:nowrap';
+  probe.textContent='0';
+  document.documentElement.append(probe);
+  const zoom=probe.offsetHeight/100;
+  probe.remove();
+  if(zoom>1.01 && zoom<=4)document.documentElement.style.setProperty('--sh-unzoom',(1/zoom).toFixed(4));
+  else document.documentElement.style.removeProperty('--sh-unzoom');
 }
 
 // "Leonida Nights": an original score generated in the browser with Web Audio.
@@ -10291,6 +10346,9 @@ function showLeonidaArrival(replay=false) {
     }catch { /* The opening can also run without device storage. */ }
   }
   document.querySelector('.cast-arrival [data-enter]')?.click();
+  // The opening can be the first thing drawn, before the launcher is mounted: the text zoom factor its stylesheet
+  // uses (--sh-unzoom) is measured here first.
+  applyPhoneTextZoom();
   const scenes=arrivalScenes,motion=matchMedia('(prefers-reduced-motion: reduce)');
   const glyph=path=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';
   const speaker='<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>';
@@ -10363,7 +10421,8 @@ function showLeonidaArrival(replay=false) {
     paint();schedule();
     if(manual)tap();
   }
-  function tap(){if(shellPrefs().haptics && navigator.userActivation?.hasBeenActive!==false)try{navigator.vibrate?.(8);}catch{/* Optional. */}}
+  // In the Android app the wrapper's LeonidaFiles.haptic() stands in for navigator.vibrate (see phoneTap in phone.js).
+  function tap(){if(shellPrefs().haptics && navigator.userActivation?.hasBeenActive!==false)try{if(typeof window.LeonidaFiles?.haptic==='function')window.LeonidaFiles.haptic();else navigator.vibrate?.(8);}catch{/* Optional. */}}
   function reflect(){
     const state=leonidaScore.status();
     sound.setAttribute('aria-pressed',String(state!=='off'));
@@ -20736,7 +20795,7 @@ hubScreens.reminders = app => renderReminders(app);
 function phoneReminderStrip() {
   const items = reminderData().items;
   if (!items.length) return '';
-  return '<a class="phone-remind" href="#app/reminders" data-action="phone-launch" data-id="reminders"><span class="phone-remind-icon" aria-hidden="true">'+phoneGlyph('reminders')+'</span>' +
+  return '<a class="phone-remind" href="#app/reminders" data-action="phone-launch" data-id="reminders" draggable="false"><span class="phone-remind-icon" aria-hidden="true">'+phoneGlyph('reminders')+'</span>' +
     '<span class="phone-remind-copy"><small>'+items.length+(items.length === 1 ? ' reminder' : ' reminders')+' · '+esc(items[0].brow)+'</small><strong>'+esc(items[0].title)+'</strong></span>'+phoneGlyph('chevron')+'</a>';
 }
 // Launcher badges: {mark, text} or null. `mark` is drawn on the icon (a number, the word New, or a ringed dot, so

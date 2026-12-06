@@ -68,12 +68,14 @@
 .mw-peek-text strong{font:700 1.06rem/1.2 var(--ll-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mw-peek-text small{font:500 .78rem/1.2 var(--ll-body);color:var(--sh-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mw-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 12px 0;padding:4px;border-radius:16px;background:#ffffff12}
-.mw-tabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:40px;white-space:nowrap;border-radius:12px;color:var(--sh-dim);font:650 .78rem/1 var(--ll-body);cursor:pointer;transition:background .15s,color .15s}
+/* Four tabs in four fixed columns: like the launcher's chrome their labels are drawn at their designed size whatever
+   the system font size (--sh-unzoom, life/phone.css), or Info ran into Results and Results into Filters. */
+.mw-tabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:40px;white-space:nowrap;border-radius:12px;color:var(--sh-dim);font:650 calc(.78rem*var(--sh-unzoom,1))/1 var(--ll-body);cursor:pointer;transition:background .15s,color .15s}
 .mw-tabs .glyph{width:17px;height:17px}
 /* Very narrow screens (320px, or 200% zoom): the tabs keep their labels and drop the icons so the row never overflows. */
 @media (max-width:359px){.mw-tabs .glyph{display:none}.mw-tabs button{gap:4px}}
 .mw-tabs button[aria-selected=true]{background:#ffffff24;color:#fff}
-.mw-tabs b{font:700 .66rem/1 var(--ll-mono);padding:3px 5px;border-radius:7px;background:#ffffff1f}
+.mw-tabs b{font:700 calc(.66rem*var(--sh-unzoom,1))/1 var(--ll-mono);padding:3px 5px;border-radius:7px;background:#ffffff1f}
 .mw-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px calc(20px + var(--sh-safe-bottom));scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
 .mw-body h3{margin:14px 0 8px;font:700 .72rem/1 var(--ll-body);letter-spacing:.18em;text-transform:uppercase;color:var(--sh-dim)}
 .mw-body h3:first-child{margin-top:2px}

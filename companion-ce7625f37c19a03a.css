@@ -4859,6 +4859,11 @@ dialog[data-utility="capture"] { width:min(94vw,1250px); max-width:96vw; }
 }
 
 /* Opening sequence */
+/* Text sizes here go through --sh-unzoom (1 unless the Android WebView is zooming text for the system font size; see
+   applyPhoneTextZoom in life/arrival.js). The opening is one fixed screen, and at a large system size its title, Skip and
+   the unofficial line were pushed off small phones. em letter-spacing is divided by the factor to stay as drawn. This
+   file is also inlined into the hosted instant shell, where phone.css and its default for the factor are not loaded
+   yet: hence the fallback of 1. */
 dialog.cast-arrival{--accent:#ffc495;--drift-x:0px;--drift-y:0px;--hold:7.2s;position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;border:0;background:#0d0a14;color:#fff3e2;overflow:hidden;font-family:var(--ll-body,system-ui);
  padding:max(18px,env(safe-area-inset-top)) max(clamp(18px,5vw,72px),env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(clamp(18px,5vw,72px),env(safe-area-inset-left));animation:cast-open .7s ease-out both}
 dialog.cast-arrival[open]{display:flex;flex-direction:column}
@@ -4891,7 +4896,7 @@ dialog.cast-arrival[open]{display:flex;flex-direction:column}
 .cast-arrival>header,.cast-arrival>footer,.cast-copy{position:relative;z-index:1}
 .cast-arrival>header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .cast-arrival>header img{width:clamp(96px,10vw,168px);height:auto;filter:drop-shadow(0 2px 8px #0008)}
-.cast-arrival button{font:650 .9rem/1 var(--ll-body,system-ui);color:#fff3e2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cast-arrival button{font:650 calc(.9rem*var(--sh-unzoom,1))/1 var(--ll-body,system-ui);color:#fff3e2;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cast-arrival svg{width:22px;height:22px;flex:none}
 .cast-sound{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border:1px solid #ffffff3d;border-radius:999px;background:#120c1a8c;backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);transition:background .2s,border-color .2s}
 .cast-sound:hover{background:#120c1ac9;border-color:#fff8}
@@ -4902,9 +4907,9 @@ dialog.cast-arrival[open]{display:flex;flex-direction:column}
 @keyframes cast-pulse{50%{opacity:.35}}
 .cast-copy{margin-top:auto;transform:translate3d(calc(var(--drift-x)*-.55),calc(var(--drift-y)*-.55),0);transition:transform .9s cubic-bezier(.2,.7,.2,1)}
 .cast-wordmark{display:block;width:clamp(120px,12vw,190px);height:auto;margin-bottom:clamp(10px,2vh,22px);filter:drop-shadow(0 3px 10px #0009)}
-.cast-kicker{display:flex;align-items:center;gap:10px;margin:0 0 8px;font:700 clamp(.72rem,1.1vw,.9rem)/1 var(--ll-body,system-ui);letter-spacing:.22em;text-transform:uppercase;color:var(--accent);opacity:0}
+.cast-kicker{display:flex;align-items:center;gap:10px;margin:0 0 8px;font:700 calc(clamp(.72rem,1.1vw,.9rem)*var(--sh-unzoom,1))/1 var(--ll-body,system-ui);letter-spacing:calc(.22em/var(--sh-unzoom,1));text-transform:uppercase;color:var(--accent);opacity:0}
 .cast-kicker::before{content:"";width:28px;height:2px;background:currentColor}
-.cast-arrival h2{margin:0;font:900 clamp(3.4rem,min(11vw,15vh),10rem)/.84 var(--ll-display,Impact,system-ui);letter-spacing:-.04em;text-transform:uppercase;color:#fff5e6;text-shadow:0 4px 30px #0007}
+.cast-arrival h2{margin:0;font:900 calc(clamp(3.4rem,min(11vw,15vh),10rem)*var(--sh-unzoom,1))/.84 var(--ll-display,Impact,system-ui);letter-spacing:calc(-.04em/var(--sh-unzoom,1));text-transform:uppercase;color:#fff5e6;text-shadow:0 4px 30px #0007}
 .cast-arrival h2 span,.cast-arrival h2 strong{display:block;font-weight:inherit;opacity:0}
 .cast-arrival h2 strong{color:var(--accent)}
 .cast-arrival h2 strong:empty{display:none}
@@ -4917,7 +4922,7 @@ dialog.cast-arrival[open]{display:flex;flex-direction:column}
 .cast-transport button:hover{background:#120c1ad1}.cast-transport button:active{transform:scale(.92)}
 [data-pause][aria-pressed=false] .cast-play-icon,[data-pause][aria-pressed=true] .cast-pause-icon{display:none}
 .cast-play-icon{fill:currentColor}
-.cast-count{margin-left:8px;font:700 .82rem/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em;color:#fff3e2c7;font-variant-numeric:tabular-nums}
+.cast-count{margin-left:8px;font:700 calc(.82rem*var(--sh-unzoom,1))/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:calc(.08em/var(--sh-unzoom,1));color:#fff3e2c7;font-variant-numeric:tabular-nums}
 .cast-pips{display:flex;gap:4px;margin-top:14px;max-width:560px}
 .cast-pips i{flex:1;height:3px;border-radius:2px;background:#ffffff38;overflow:hidden;position:relative}
 .cast-pips i.is-done{background:#ffffffb3}
@@ -4925,26 +4930,26 @@ dialog.cast-arrival[open]{display:flex;flex-direction:column}
 .is-paused .cast-pips i.is-now::after{animation-play-state:paused}
 @keyframes cast-pip{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .cast-arrival>footer{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 22px;margin-top:clamp(14px,2.6vh,28px);padding-top:clamp(12px,2vh,20px);border-top:1px solid #ffffff2e}
-.cast-enter{grid-row:span 2;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:0 30px 0 34px;border:0;border-radius:999px;background:linear-gradient(135deg,#fff1dc,var(--accent));color:#22121f!important;font:800 1.02rem/1 var(--ll-body,system-ui)!important;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 10px 34px -8px color-mix(in srgb,var(--accent) 75%,transparent),inset 0 1px 0 #fff9;transition:transform .18s,box-shadow .25s,background 1.2s}
+.cast-enter{grid-row:span 2;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:0 30px 0 34px;border:0;border-radius:999px;background:linear-gradient(135deg,#fff1dc,var(--accent));color:#22121f!important;font:800 calc(1.02rem*var(--sh-unzoom,1))/1 var(--ll-body,system-ui)!important;letter-spacing:calc(.04em/var(--sh-unzoom,1));text-transform:uppercase;box-shadow:0 10px 34px -8px color-mix(in srgb,var(--accent) 75%,transparent),inset 0 1px 0 #fff9;transition:transform .18s,box-shadow .25s,background 1.2s}
 .cast-enter:hover{transform:translateY(-2px);box-shadow:0 16px 40px -8px var(--accent),inset 0 1px 0 #fff9}
 .cast-enter:active{transform:scale(.97)}
 .cast-enter svg{transition:transform .2s}.cast-enter:hover svg{transform:translateX(4px)}
-.cast-skip{display:inline-flex;align-items:center;gap:8px;min-height:28px;font:600 .84rem/1.2 var(--ll-body,system-ui);color:#fff3e2d9;cursor:pointer;align-self:end}
+.cast-skip{display:inline-flex;align-items:center;gap:8px;min-height:28px;font:600 calc(.84rem*var(--sh-unzoom,1))/1.2 var(--ll-body,system-ui);color:#fff3e2d9;cursor:pointer;align-self:end}
 .cast-skip input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
-.cast-arrival small{font:500 .72rem/1.35 var(--ll-body,system-ui);color:#fff3e29e;align-self:start}
+.cast-arrival small{font:500 calc(.72rem*var(--sh-unzoom,1))/1.35 var(--ll-body,system-ui);color:#fff3e29e;align-self:start}
 .cast-arrival :focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(max-width:640px){
- .cast-arrival h2{font-size:clamp(3.2rem,17.5vw,6rem)}
+ .cast-arrival h2{font-size:calc(clamp(3.2rem,17.5vw,6rem)*var(--sh-unzoom,1))}
  .cast-arrival>footer{grid-template-columns:1fr;gap:10px}
  .cast-enter{grid-row:auto;width:100%;min-height:58px}
  .cast-skip{justify-self:center;min-height:32px}
  .cast-arrival small{text-align:center}
- .cast-sound span{font-size:.82rem}
+ .cast-sound span{font-size:calc(.82rem*var(--sh-unzoom,1))}
 }
 @media(max-height:520px){
  .cast-wordmark,.cast-pips{display:none}
- .cast-arrival h2{font-size:clamp(2.2rem,13vh,4rem)}
- .cast-arrival h2 span,.cast-arrival h2 strong{display:inline-block;margin-right:.22em}
+ .cast-arrival h2{font-size:calc(clamp(2.2rem,13vh,4rem)*var(--sh-unzoom,1))}
+ .cast-arrival h2 span,.cast-arrival h2 strong{display:inline-block;margin-right:calc(.22em/var(--sh-unzoom,1))}
  .cast-transport{margin-top:6px}
  .cast-arrival>footer{margin-top:8px;padding-top:8px;grid-template-columns:auto 1fr}
  .cast-enter{min-height:46px;grid-row:span 2}
@@ -5199,6 +5204,14 @@ body:not([data-view="discover"]):not([data-view="atlas"]) #utility-dialog[data-u
   --sh-bar:52px;--sh-glass:#14101de0;--sh-glass-soft:#1a1524b8;--sh-line:#ffffff26;--sh-text:#fff6ea;--sh-dim:#fff6eaa6;
   --sh-accent:#ff7ab0;--sh-accent-2:#ffb86b;--sh-teal:#49e0cf;--sh-radius:20px;--sh-ease:cubic-bezier(.2,.85,.25,1);
   --sh-safe-top:env(safe-area-inset-top,0px);--sh-safe-bottom:env(safe-area-inset-bottom,0px);
+  /* Android's WebView turns the system font size into a text zoom: every font size is multiplied and no box is, so
+     at a large setting the launcher's fixed rows ran into each other. arrival.js measures the zoom and sets --sh-unzoom
+     to 1/zoom when it is over 1 (applyPhoneTextZoom); every font size of the launcher's own chrome (status bar,
+     clock and date, search bar, map card, reminder strip, captions, badges, name line) and of the bottom bar is
+     multiplied by it, so that chrome is drawn at the size it was designed at. Reading text elsewhere is left to
+     follow the phone. A new piece of text in that chrome needs the factor too (review/check-launcher.py looks), and em
+     letter-spacing there is divided by it, since an em follows the divided size and the drawn text does not. */
+  --sh-unzoom:1;
 }
 body[data-shell=phone]{--bar:var(--sh-bar);background:#0d0a14}
 .glyph{width:22px;height:22px;flex:none;display:block}
@@ -5229,8 +5242,8 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 #phone-nav,#phone-device{display:none}
 
 /* Launcher */
-.phone-status{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;font:650 .86rem/1 var(--ll-body);color:#fff;text-shadow:0 1px 3px #0009}
-.phone-carrier{font:700 .7rem/1 var(--ll-body);letter-spacing:.2em;text-transform:uppercase;opacity:.9}
+.phone-status{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;font:650 calc(.86rem*var(--sh-unzoom))/1 var(--ll-body);color:#fff;text-shadow:0 1px 3px #0009}
+.phone-carrier{font:700 calc(.7rem*var(--sh-unzoom))/1 var(--ll-body);letter-spacing:calc(.2em/var(--sh-unzoom));text-transform:uppercase;opacity:.9}
 .phone-status-icons{display:flex;align-items:center;gap:7px}
 .phone-status-icons .glyph{width:17px;height:17px}
 .phone-battery{width:25px;height:12px;border:1.5px solid currentColor;border-radius:4px;padding:1.5px;position:relative;display:block}
@@ -5248,18 +5261,23 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 [data-wallpaper=mount-kalaga] .phone-wall,[data-wallpaper=mount-kalaga]>i{background-image:url("life/assets/arrival-cast/scene-mount-kalaga.webp")}
 [data-wallpaper=night] .phone-wall,[data-wallpaper=night]>i{background-image:radial-gradient(120% 80% at 80% 0%,#ff5fa255,transparent 60%),radial-gradient(90% 70% at 0% 100%,#2fd3c455,transparent 60%),linear-gradient(160deg,#2a1450,#0f1030 55%,#0a0a18)}
 .phone-greet{padding:6px 4px 0;text-shadow:0 2px 12px #000a}
-.phone-greet p{margin:0;font:600 .9rem/1.2 var(--ll-body);opacity:.92}
-.phone-greet .phone-clock{font:700 clamp(3rem,15vw,4.4rem)/.95 var(--ll-display);letter-spacing:.01em;opacity:1}
-.phone-searchbar{display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:23px;background:#0d0a1466;-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border:1px solid #ffffff2e;color:#fff;font:500 .95rem/1 var(--ll-body);cursor:pointer;flex:none;text-align:left}
-.phone-searchbar span{flex:1;opacity:.85}.phone-searchbar .glyph{width:19px;height:19px}
+.phone-greet p{margin:0;font:600 calc(.9rem*var(--sh-unzoom))/1.2 var(--ll-body);opacity:.92}
+.phone-greet .phone-clock{font:700 calc(clamp(3rem,15vw,4.4rem)*var(--sh-unzoom))/.95 var(--ll-display);letter-spacing:calc(.01em/var(--sh-unzoom));opacity:1}
+.phone-searchbar{display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:23px;background:#0d0a1466;-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border:1px solid #ffffff2e;color:#fff;font:500 calc(.95rem*var(--sh-unzoom))/1 var(--ll-body);cursor:pointer;flex:none;text-align:left}
+.phone-searchbar span{flex:1;opacity:.85}.phone-searchbar .glyph{width:19px;height:19px}.phone-searchbar kbd{font-size:calc(.68rem*var(--sh-unzoom))}
+/* The launcher's chrome and the bottom bar are controls, not reading text. A long press on the clock, the date or a
+   label must not select it (Android brought up its selection handles), and one on the map card or the reminder strip
+   must not start a drag of the link (they also carry draggable="false"). Nothing here is a field to type in. */
+.phone-home,.phone-status,#phone-nav{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.phone-map-widget,.phone-remind{-webkit-user-drag:none}
 .phone-map-widget{display:flex;align-items:center;gap:12px;min-height:78px;padding:8px 12px 8px 8px;border-radius:22px;background:#120e1bb8;-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border:1px solid #ffffff2b;color:#fff;text-decoration:none;flex:none;touch-action:pan-x;transition:transform .15s}
 .phone-map-widget:active{transform:scale(.98)}
 .phone-map-art{width:62px;height:62px;border-radius:16px;flex:none;background:#10222c url("life/assets/discovery/overview.webp") 50% 50%/420% auto no-repeat;position:relative;box-shadow:inset 0 0 0 1px #fff3}
 .phone-map-art i{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:var(--sh-accent);border:2.5px solid #fff;box-shadow:0 0 0 6px #ff7ab040}
 .phone-map-copy{display:grid;gap:3px;min-width:0;flex:1}
-.phone-map-copy small{font:700 .66rem/1 var(--ll-body);letter-spacing:.18em;text-transform:uppercase;color:var(--sh-teal)}
-.phone-map-copy strong{font:700 1rem/1.15 var(--ll-body)}
-.phone-map-copy em{font:500 .74rem/1.2 var(--ll-body);font-style:normal;opacity:.78}
+.phone-map-copy small{font:700 calc(.66rem*var(--sh-unzoom))/1 var(--ll-body);letter-spacing:calc(.18em/var(--sh-unzoom));text-transform:uppercase;color:var(--sh-teal)}
+.phone-map-copy strong{font:700 calc(1rem*var(--sh-unzoom))/1.15 var(--ll-body)}
+.phone-map-copy em{font:500 calc(.74rem*var(--sh-unzoom))/1.2 var(--ll-body);font-style:normal;opacity:.78}
 .phone-map-go{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#ffffff1f;flex:none}
 .phone-meter{display:block;height:5px;border-radius:3px;background:#ffffff2e;overflow:hidden}
 .phone-meter i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--sh-teal),#8df0a8)}
@@ -5286,18 +5304,18 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 .phone-app:active .phone-icon{transform:scale(.94);filter:brightness(.85)}
 /* The caption is kept for screen readers only: it is the link's name. */
 .phone-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.phone-flag{position:absolute;z-index:1;top:-5px;left:50%;transform:translateX(-50%);padding:3px 6px;border-radius:9px;background:#fff;color:#1b1026;font:800 .56rem/1 var(--ll-body);letter-spacing:.04em;text-transform:uppercase;box-shadow:0 2px 6px #0007}
+.phone-flag{position:absolute;z-index:1;top:-5px;left:50%;transform:translateX(-50%);padding:3px 6px;border-radius:9px;background:#fff;color:#1b1026;font:800 calc(.56rem*var(--sh-unzoom))/1 var(--ll-body);letter-spacing:calc(.04em/var(--sh-unzoom));text-transform:uppercase;box-shadow:0 2px 6px #0007}
 /* Icon badges (app-progress.js), on the rim at the top left: a count or a ringed dot for "in progress" in the accent
    colour, and the word New as a white label like the flag. None depends on colour alone. */
-.phone-badge{position:absolute;z-index:1;top:-3px;left:-3px;display:grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--sh-accent);color:#1b1026;font:800 .74rem/1 var(--ll-body);box-shadow:0 0 0 2px #fff,0 2px 6px #0007}
-.phone-badge.is-new{top:-5px;left:-6px;height:auto;padding:3px 6px;border-radius:9px;background:#fff;font-size:.56rem;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 2px 6px #0007}
+.phone-badge{position:absolute;z-index:1;top:-3px;left:-3px;display:grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--sh-accent);color:#1b1026;font:800 calc(.74rem*var(--sh-unzoom))/1 var(--ll-body);box-shadow:0 0 0 2px #fff,0 2px 6px #0007}
+.phone-badge.is-new{top:-5px;left:-6px;height:auto;padding:3px 6px;border-radius:9px;background:#fff;font-size:calc(.56rem*var(--sh-unzoom));letter-spacing:calc(.04em/var(--sh-unzoom));text-transform:uppercase;box-shadow:0 2px 6px #0007}
 .phone-badge.is-dot{top:1px;left:1px;min-width:0;width:14px;height:14px;padding:0}
 /* A disc with corners has its rim at the corner, not a little way in. */
 [data-icon-shape=rounded] .phone-badge.is-dot{top:-2px;left:-2px}
 [data-icon-shape=square] .phone-badge.is-dot{top:-4px;left:-4px}
 /* The name of the highlighted app, in one place, as the game's phone has it. Empty on a touch screen it says how to ask,
    until the first hold on this device (data-hint is then left out). */
-.phone-name{flex:none;align-self:center;display:flex;align-items:center;justify-content:center;box-sizing:border-box;max-width:100%;height:28px;margin:0;padding:0 14px;border-radius:14px;background:#0d0a14cc;border:1px solid #ffffff24;color:#fff;font:650 .86rem/1 var(--ll-body);white-space:nowrap;overflow:hidden}
+.phone-name{flex:none;align-self:center;display:flex;align-items:center;justify-content:center;box-sizing:border-box;max-width:100%;height:28px;margin:0;padding:0 14px;border-radius:14px;background:#0d0a14cc;border:1px solid #ffffff24;color:#fff;font:650 calc(.86rem*var(--sh-unzoom))/1 var(--ll-body);white-space:nowrap;overflow:hidden}
 .phone-name:empty{visibility:hidden}
 @media (hover:none){.phone-name:empty{visibility:visible}.phone-name:empty::before{content:attr(data-hint);font-weight:500;opacity:.86}.phone-name:empty:not([data-hint]){visibility:hidden}}
 /* Captions. Two things draw each app's name under a smaller disc, in the grid: "Show app names" in Settings (data-names
@@ -5317,7 +5335,7 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 .phone-grid .phone-app{--cap-room:34px;--cap-max:min(13px,3.9cqw);--cap-lines:2.2;--cap-font:clamp(10px,.72rem,var(--cap-max));--cap-slot:calc(var(--cap-font)*var(--cap-lines) + 2px);--disc-cap:clamp(36px,min(15.5cqw,25cqh - var(--cap-room)),62px)}
 .phone-home[data-names] .phone-grid .phone-app{--cap-room:calc(var(--cap-slot) + 11px);grid-template-rows:auto var(--cap-slot);align-content:center;gap:5px;padding-top:6px}
 .phone-home[data-names] .phone-grid .phone-icon{width:var(--disc-cap)}
-.phone-home[data-names] .phone-grid .phone-label{position:static;align-self:start;box-sizing:border-box;width:auto;height:auto;max-width:100%;max-height:var(--cap-slot);padding:0 3px 2px;overflow:hidden;clip-path:none;white-space:normal;text-align:center;text-overflow:ellipsis;font:600 var(--cap-font)/1.1 var(--ll-body);text-shadow:0 1px 1px #000,0 0 3px #000,0 0 5px #000}
+.phone-home[data-names] .phone-grid .phone-label{position:static;align-self:start;box-sizing:border-box;width:auto;height:auto;max-width:100%;max-height:var(--cap-slot);padding:0 3px 2px;overflow:hidden;clip-path:none;white-space:normal;text-align:center;text-overflow:ellipsis;font:600 calc(var(--cap-font)*var(--sh-unzoom))/1.1 var(--ll-body);text-shadow:0 1px 1px #000,0 0 3px #000,0 0 5px #000}
 /* Where four rows cannot hold a 36px disc and two lines each (a split window, or a very large default text size that
    leaves the grid less of the screen), the caption keeps to one line and is cut with an ellipsis. The heights are the
    room four rows need at the largest caption, 13px, and at the largest a 320px phone gets. */
@@ -5327,7 +5345,7 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 }
 /* A count on a small disc must not sit on the symbol: it is smaller here and further out, its white edge within the 6px
    kept above the disc. */
-.phone-home[data-names] .phone-badge.is-count{top:-4px;left:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;font-size:11px}
+.phone-home[data-names] .phone-badge.is-count{top:-4px;left:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;font-size:calc(11px*var(--sh-unzoom))}
 /* With every name on show there is nothing for the name line to say: it gives its height to the icons, and the dock's
    discs step down with the grid's (the 1.x proportions). */
 .phone-home[data-names] .phone-name{display:none}
@@ -5338,7 +5356,7 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
   .phone-icon,.hub-icon,.shell-chip,.phone-remind-icon,.rem-icon{background:Canvas;color:CanvasText;border:2px solid CanvasText;box-shadow:none}
   .phone-home .phone-grid .phone-app{align-content:center;gap:5px}
   .phone-home .phone-grid .phone-icon{width:var(--disc-cap)}
-  .phone-home .phone-grid .phone-label{position:static;width:auto;height:auto;max-width:100%;overflow:hidden;clip-path:none;text-overflow:ellipsis;font:600 .68rem/1.1 var(--ll-body);background:Canvas;color:CanvasText}
+  .phone-home .phone-grid .phone-label{position:static;width:auto;height:auto;max-width:100%;overflow:hidden;clip-path:none;text-overflow:ellipsis;font:600 calc(.68rem*var(--sh-unzoom))/1.1 var(--ll-body);background:Canvas;color:CanvasText}
 }
 /* Reminder strip (app-progress.js): one row between the map card and the apps, only when there is a reminder. */
 .phone-remind{display:flex;align-items:center;gap:10px;min-height:46px;padding:5px 10px 5px 6px;border-radius:18px;background:#120e1bb8;-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border:1px solid #ffffff2b;color:#fff;text-decoration:none;flex:none;transition:transform .15s}
@@ -5347,8 +5365,8 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 .phone-remind-icon .glyph{width:18px;height:18px;stroke-width:2.200}
 .phone-remind-copy{display:grid;gap:3px;min-width:0;flex:1}
 .phone-remind-copy small,.phone-remind-copy strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.phone-remind-copy small{font:700 .64rem/1 var(--ll-body);letter-spacing:.12em;text-transform:uppercase;color:var(--sh-accent-2)}
-.phone-remind-copy strong{font:650 .88rem/1.15 var(--ll-body)}
+.phone-remind-copy small{font:700 calc(.64rem*var(--sh-unzoom))/1 var(--ll-body);letter-spacing:calc(.12em/var(--sh-unzoom));text-transform:uppercase;color:var(--sh-accent-2)}
+.phone-remind-copy strong{font:650 calc(.88rem*var(--sh-unzoom))/1.15 var(--ll-body)}
 .phone-remind>.glyph{width:18px;height:18px;opacity:.8}
 .phone-dots{display:flex;justify-content:center;gap:2px;flex:none}
 .phone-dots button{width:24px;height:20px;display:grid;place-items:center;cursor:pointer}
@@ -5369,7 +5387,7 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
   .phone-home-view .phone-home{padding-top:calc(40px + var(--sh-safe-top))}
   #phone-nav{position:fixed;inset:auto 0 0 0;z-index:20;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:var(--nav-height);padding:0 max(6px,env(safe-area-inset-right)) var(--sh-safe-bottom) max(6px,env(safe-area-inset-left));
     background:#0d0a14f2;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid var(--sh-line)}
-  #phone-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--sh-dim);font:600 .66rem/1 var(--ll-body);cursor:pointer;border-radius:14px;-webkit-tap-highlight-color:transparent;transition:color .15s,transform .12s}
+  #phone-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--sh-dim);font:600 calc(.66rem*var(--sh-unzoom))/1 var(--ll-body);cursor:pointer;border-radius:14px;-webkit-tap-highlight-color:transparent;transition:color .15s,transform .12s}
   #phone-nav button[hidden]{display:none}
   #phone-nav button:active{transform:scale(.92)}
   #phone-nav button[aria-current=page]{color:#fff}
@@ -5379,13 +5397,13 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 /* The page container takes focus on navigation for screen readers; it is not a control, so it draws no ring. */
 body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{outline:none}
 /* The home screen sheds its clock, then its map card, as the screen gets shorter. */
-@container phone (max-height:760px){.phone-greet{display:flex;align-items:baseline;gap:10px;flex-direction:row-reverse;justify-content:flex-end}.phone-greet .phone-clock{font-size:2rem}}
+@container phone (max-height:760px){.phone-greet{display:flex;align-items:baseline;gap:10px;flex-direction:row-reverse;justify-content:flex-end}.phone-greet .phone-clock{font-size:calc(2rem*var(--sh-unzoom))}}
 @container phone (max-height:690px){.phone-greet{display:none}}
-@container phone (max-height:600px){.phone-home{gap:8px}.phone-searchbar{height:42px}.phone-dots button{height:14px}.phone-name{height:24px;font-size:.8rem}.phone-dock{padding-block:7px}.phone-map-widget{min-height:58px;padding-block:5px}.phone-map-art{width:46px;height:46px;border-radius:12px}.phone-map-copy em,.phone-map-copy .phone-meter{display:none}}
+@container phone (max-height:600px){.phone-home{gap:8px}.phone-searchbar{height:42px}.phone-dots button{height:14px}.phone-name{height:24px;font-size:calc(.8rem*var(--sh-unzoom))}.phone-dock{padding-block:7px}.phone-map-widget{min-height:58px;padding-block:5px}.phone-map-art{width:46px;height:46px;border-radius:12px}.phone-map-copy em,.phone-map-copy .phone-meter{display:none}}
 @container phone (max-height:520px){.phone-map-widget{display:none}}
 /* The reminder strip must not cost the app grid its room: it is dropped on short screens, and on middling ones
    the clock steps down a size early to pay for it (the status bar still shows the time). */
-@container phone (max-height:840px){.phone-home:has(.phone-remind) .phone-greet{display:flex;align-items:baseline;gap:10px;flex-direction:row-reverse;justify-content:flex-end}.phone-home:has(.phone-remind) .phone-greet .phone-clock{font-size:2rem}}
+@container phone (max-height:840px){.phone-home:has(.phone-remind) .phone-greet{display:flex;align-items:baseline;gap:10px;flex-direction:row-reverse;justify-content:flex-end}.phone-home:has(.phone-remind) .phone-greet .phone-clock{font-size:calc(2rem*var(--sh-unzoom))}}
 @container phone (max-height:760px){.phone-home:has(.phone-remind) .phone-greet{display:none}}
 @container phone (max-height:690px){.phone-remind{display:none}}
 @media (pointer:coarse) and (max-height:540px) and (orientation:landscape){
@@ -5396,9 +5414,9 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
   /* Two rows here, so two lines fit down to half the height they need upright. */
   @container appgrid (min-height:156px) or ((min-height:147px) and (max-width:560px)){.phone-home[data-names] .phone-grid .phone-app{--cap-lines:2.2}.phone-home[data-names] .phone-grid .phone-label{white-space:normal}}
   .phone-dock{display:none}
-  .phone-home{gap:8px}.phone-searchbar{height:40px}.phone-dots button{height:14px}.phone-name{height:24px;font-size:.8rem}
+  .phone-home{gap:8px}.phone-searchbar{height:40px}.phone-dots button{height:14px}.phone-name{height:24px;font-size:calc(.8rem*var(--sh-unzoom))}
   body[data-shell=phone]{--nav-height:calc(46px + var(--sh-safe-bottom))}
-  #phone-nav button{flex-direction:row;gap:8px;font-size:.74rem}
+  #phone-nav button{flex-direction:row;gap:8px;font-size:calc(.74rem*var(--sh-unzoom))}
   .phone-dock{max-width:440px;margin-inline:auto}
 }
 /* Touch screens have no keyboard shortcut to show. */
@@ -6036,12 +6054,14 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 .mw-peek-text strong{font:700 1.06rem/1.2 var(--ll-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mw-peek-text small{font:500 .78rem/1.2 var(--ll-body);color:var(--sh-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mw-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 12px 0;padding:4px;border-radius:16px;background:#ffffff12}
-.mw-tabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:40px;white-space:nowrap;border-radius:12px;color:var(--sh-dim);font:650 .78rem/1 var(--ll-body);cursor:pointer;transition:background .15s,color .15s}
+/* Four tabs in four fixed columns: like the launcher's chrome their labels are drawn at their designed size whatever
+   the system font size (--sh-unzoom, life/phone.css), or Info ran into Results and Results into Filters. */
+.mw-tabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:40px;white-space:nowrap;border-radius:12px;color:var(--sh-dim);font:650 calc(.78rem*var(--sh-unzoom,1))/1 var(--ll-body);cursor:pointer;transition:background .15s,color .15s}
 .mw-tabs .glyph{width:17px;height:17px}
 /* Very narrow screens (320px, or 200% zoom): the tabs keep their labels and drop the icons so the row never overflows. */
 @media (max-width:359px){.mw-tabs .glyph{display:none}.mw-tabs button{gap:4px}}
 .mw-tabs button[aria-selected=true]{background:#ffffff24;color:#fff}
-.mw-tabs b{font:700 .66rem/1 var(--ll-mono);padding:3px 5px;border-radius:7px;background:#ffffff1f}
+.mw-tabs b{font:700 calc(.66rem*var(--sh-unzoom,1))/1 var(--ll-mono);padding:3px 5px;border-radius:7px;background:#ffffff1f}
 .mw-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px calc(20px + var(--sh-safe-bottom));scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
 .mw-body h3{margin:14px 0 8px;font:700 .72rem/1 var(--ll-body);letter-spacing:.18em;text-transform:uppercase;color:var(--sh-dim)}
 .mw-body h3:first-child{margin-top:2px}

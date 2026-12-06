@@ -129,7 +129,7 @@ function renderSettings() {
     '<div class="set-row set-stack"><span><strong>Icon shape</strong><small>The outline of every app icon, here and across the app.</small></span><div class="set-shapes" role="radiogroup" aria-label="Icon shape">'+phoneIconShapes.map(([id, name]) =>
       '<button type="button" role="radio" aria-checked="'+(phoneIconShape() === id)+'" data-shell-shape="'+id+'"><i class="shell-chip" data-icon-shape="'+id+'" aria-hidden="true">'+phoneGlyph('settings')+'</i><span>'+esc(name)+'</span></button>').join('')+'</div></div>' +
     row('Show app names', 'Smaller icons with each app’s name underneath.', toggle('appNames', prefs.appNames === true, 'Show app names')) +
-    ('vibrate' in navigator ? row('Haptic feedback', 'A short vibration on taps, where the device supports it.', toggle('haptics', prefs.haptics, 'Haptic feedback')) : '') +
+    ('vibrate' in navigator || phoneHapticBridge() ? row('Haptic feedback', 'A short vibration on taps, where the device supports it.', toggle('haptics', prefs.haptics, 'Haptic feedback')) : '') +
     ('wakeLock' in navigator ? row('Keep the screen awake', 'Handy while the phone sits beside your controller.', toggle('wake', prefs.wake, 'Keep the screen awake')) : '') +
     row('Colour scheme', '', open('Choose', 'data-preferences="palette"')) + '</section>' +
     '<section class="set-group" aria-labelledby="set-game"><h2 id="set-game">Game</h2>' +
@@ -141,7 +141,8 @@ function renderSettings() {
     row('Friends', 'Share a progress card with a friend. Optional.', '<a class="button ghost" href="#friends">Open</a>') +
     row('Back up or move progress', 'Export or import this playthrough as a file.', '<a class="button ghost" href="#session">My Session</a>') + '</section>' +
     '<section class="set-group" aria-labelledby="set-app"><h2 id="set-app">App</h2>' +
-    row('Install Leonida Life', 'Add it to your home screen and use saved content offline.', open('Install', 'data-preferences="install"')) +
+    // The Android app is already installed: the row is left out there, as the legacy Install button is (route-book.js).
+    (packagedAndroid ? '' : row('Install Leonida Life', 'Add it to your home screen and use saved content offline.', open('Install', 'data-preferences="install"'))) +
     row('Share Leonida Life', '', open('Share', 'data-shell-share')) +
     row('Privacy', '', '<a class="button ghost" href="life/privacy.html">Read</a>') +
     row('About and credits', '', '<a class="button ghost" href="#about">Open</a>') +

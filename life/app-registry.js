@@ -11,7 +11,7 @@
 //   page     launcher page (1, 2 or 3)
 //   screen   the app draws its own screen at #app/<id> through hubScreens[id] (set `hub:true` as well)
 // Shown in Settings. Keep in step with versionName in android/build.gradle and the CHANGELOG entry.
-const leonidaVersion = '2.3.0 beta';
+const leonidaVersion = '2.3.1 beta';
 const phoneGlyphs = {
   map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14"/>',
   vehicles:'<path d="M5.200 17H4a1.500 1.500 0 0 1-1.500-1.500V13a1.500 1.500 0 0 1 1.100-1.450l2.900-.850 2.200-4A1.500 1.500 0 0 1 10 6h4.600a1.500 1.500 0 0 1 1.200.600l2.900 4 1.700.450a1.500 1.500 0 0 1 1.100 1.450v3A1.500 1.500 0 0 1 20 17h-1.200m-9 0h4.400M6.500 10.700h12.200"/><circle cx="7.500" cy="17" r="2.300"/><circle cx="16.500" cy="17" r="2.300"/>',
@@ -43,7 +43,7 @@ const phoneGlyphs = {
   legacy:'<path d="M4 5h16M4 19h16M7 5v14m5-14v14m5-14v14"/>',
   friends:'<circle cx="9.500" cy="8" r="4"/><path d="M2.500 20.500a7 7 0 0 1 14 0M19 8v6m-3-3h6"/>',
   online:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18m0-18c-3 3-3 15 0 18"/>',
-  classic:'<path d="M3 4.500A2.500 2.500 0 0 1 5.500 2H21v15H5.500A2.500 2.500 0 0 0 3 19.500zm0 15A2.500 2.500 0 0 0 5.500 22H21v-5M7.800 5h3.400v2.800H14v3.400h-2.800V14H7.800v-2.800H5V7.800h2.800z"/><path d="M17.500 7v.010M16.300 12v.010"/>',
+  classic:'<rect x="1" y="4.500" width="22" height="15" rx="2.500"/><path d="M6.500 8h2.800v2.600h2.600v2.800H9.300V16H6.500v-2.600H3.900v-2.800h2.600z" fill="currentColor" stroke="none"/><circle cx="15.200" cy="13.900" r="1.900" fill="currentColor" stroke="none"/><circle cx="18.900" cy="10.300" r="1.900" fill="currentColor" stroke="none"/>',
   about:'<circle cx="12" cy="12" r="9"/><path d="M12 11.500v5m0-9v.010"/>',
   home:'<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',
   back:'<path d="m14.500 5-7 7 7 7"/>',
@@ -167,7 +167,7 @@ const phoneApps = [
     description:'Research notes on vehicles, wildlife and more.',keywords:'research data tables records'},
   {id:'legacy',name:'Legacy',icon:'legacy',route:'#legacy',category:'Media',palette:['#e0a0ff','#6a2a9a'],page:2,
     description:'The earlier games, their maps and their casts.',keywords:'history series gta iii vice city san andreas iv v'},
-  {id:'classic',name:'Classic Codes',icon:'classic',route:'#classic-codes',category:'Reference',palette:['#ff9d6e','#a03a2a'],page:2,
+  {id:'classic',name:'Classic Codes',icon:'classic',route:'#classic-codes',category:'Reference',palette:['#b4c3e0','#4a5a85'],page:2,
     description:'Cheat books from the earlier games.',keywords:'old cheats classic codes gta iii vice city san andreas'},
   {id:'friends',name:'Friends',icon:'friends',route:'#friends',category:'Personal',palette:['#ff8f9f','#c22a5a'],page:2,
     description:'Share a progress card with a friend. Optional.',keywords:'share progress card compare social'},

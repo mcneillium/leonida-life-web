@@ -2155,44 +2155,56 @@
     "author": "ELPABLO Studios",
     "origin": null,
     "download": null,
-    "usage": "Studio identity",
+    "usage": "App icon: a \"VI\" numeral drawn by ELPABLO Studios on 6 December 2026 in the manner of the studio mark (own lettering, studio colours; no game artwork)",
     "dimensions": [
       180,
       180
     ],
     "focalPoint": null,
-    "sha256": "cc0fb241d65eb82bc8fbe1091cc38c37db8484994aaf925c67bd3bf30895b6c2",
-    "parent": "Studio-Kit/design/ELPablo-Studios.svg",
-    "bytes": 3306
+    "sha256": "d500022a46548fa1121c333815a77c8bad4ca16131129b6e4a07e0ba6c94effc",
+    "parent": "review/app-icon/build-app-icon.py",
+    "bytes": 4918
   },
   {
     "local": "life/assets/app-192.png",
     "author": "ELPABLO Studios",
     "origin": null,
     "download": null,
-    "usage": "Studio identity",
+    "usage": "App icon: a \"VI\" numeral drawn by ELPABLO Studios on 6 December 2026 in the manner of the studio mark (own lettering, studio colours; no game artwork)",
     "dimensions": [
       192,
       192
     ],
     "focalPoint": null,
-    "sha256": "91c734753a5ab5cb674e4de877f167dc2352ad270a83b81ccdd01ea1f4db27e6",
-    "parent": "Studio-Kit/design/ELPablo-Studios.svg",
-    "bytes": 3563
+    "sha256": "bfbe8273713302119f489424e8598cf999088afa3c2f348b8703c08f27cfc475",
+    "parent": "review/app-icon/build-app-icon.py",
+    "bytes": 5104
   },
   {
     "local": "life/assets/app-512.png",
     "author": "ELPABLO Studios",
     "origin": null,
     "download": null,
-    "usage": "Studio identity",
+    "usage": "App icon: a \"VI\" numeral drawn by ELPABLO Studios on 6 December 2026 in the manner of the studio mark (own lettering, studio colours; no game artwork)",
     "dimensions": [
       512,
       512
     ],
     "focalPoint": null,
-    "sha256": "40c21541a6281ab1483dd5cb7c0365cfc5d6e94b33ddca1b16e0ab19b939f203",
-    "parent": "Studio-Kit/design/ELPablo-Studios.svg",
-    "bytes": 10095
+    "sha256": "866de0b805c94f8a37554dc946f06a527bc96c725211219d076f1ee012bc914f",
+    "parent": "review/app-icon/build-app-icon.py",
+    "bytes": 16540
+  },
+  {
+    "local": "life/assets/app-icon.svg",
+    "author": "ELPABLO Studios",
+    "origin": null,
+    "download": null,
+    "usage": "App icon: a \"VI\" numeral drawn by ELPABLO Studios on 6 December 2026 in the manner of the studio mark (own lettering, studio colours; no game artwork)",
+    "dimensions": null,
+    "focalPoint": null,
+    "sha256": "a13b2d3719d9cfad52457e1f98f3db7a02f35803ade55cd3c269fdaa23f5626f",
+    "parent": "review/app-icon/build-app-icon.py",
+    "bytes": 689
   }
 ]

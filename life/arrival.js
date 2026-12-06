@@ -19,6 +19,26 @@ function setShellPref(key,value){
   return next;
 }
 
+// Android's WebView applies the system font size as a text zoom: every font size on the page is multiplied (2x at the
+// largest setting) while boxes, px and rem lengths stay as they are. The launcher's chrome, the map panel's tabs and
+// this opening are fixed layouts, so their rows ran into each other or off the screen. The zoom is measured from a
+// 100px line of text, and where it is over 1 its inverse goes on <html> as --sh-unzoom; phone.css, map-workspace.css
+// and arrival.css multiply those font sizes by it, so they are drawn at their designed size. Reading text is not
+// touched and keeps following the phone. A smaller system size (zoom under 1) is left alone: smaller text cannot
+// collide. Measured before the opening is shown and again when the launcher is mounted (life/phone.js); a change of
+// the system font size restarts the Android activity. It lives in this file because the opening can be the first
+// thing drawn, and in the hosted instant shell this file is all there is.
+function applyPhoneTextZoom(){
+  const probe=document.createElement('div');
+  probe.style.cssText='position:absolute;visibility:hidden;pointer-events:none;font:100px/1 sans-serif;white-space:nowrap';
+  probe.textContent='0';
+  document.documentElement.append(probe);
+  const zoom=probe.offsetHeight/100;
+  probe.remove();
+  if(zoom>1.01 && zoom<=4)document.documentElement.style.setProperty('--sh-unzoom',(1/zoom).toFixed(4));
+  else document.documentElement.style.removeProperty('--sh-unzoom');
+}
+
 // "Leonida Nights": an original score generated in the browser with Web Audio.
 // No recording is shipped or streamed, so there is nothing to license.
 // One engine per page: the instant shell and the full app each include this file and must share the same score.
@@ -180,6 +200,9 @@ function showLeonidaArrival(replay=false) {
     }catch { /* The opening can also run without device storage. */ }
   }
   document.querySelector('.cast-arrival [data-enter]')?.click();
+  // The opening can be the first thing drawn, before the launcher is mounted: the text zoom factor its stylesheet
+  // uses (--sh-unzoom) is measured here first.
+  applyPhoneTextZoom();
   const scenes=arrivalScenes,motion=matchMedia('(prefers-reduced-motion: reduce)');
   const glyph=path=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';
   const speaker='<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>';
@@ -252,7 +275,8 @@ function showLeonidaArrival(replay=false) {
     paint();schedule();
     if(manual)tap();
   }
-  function tap(){if(shellPrefs().haptics && navigator.userActivation?.hasBeenActive!==false)try{navigator.vibrate?.(8);}catch{/* Optional. */}}
+  // In the Android app the wrapper's LeonidaFiles.haptic() stands in for navigator.vibrate (see phoneTap in phone.js).
+  function tap(){if(shellPrefs().haptics && navigator.userActivation?.hasBeenActive!==false)try{if(typeof window.LeonidaFiles?.haptic==='function')window.LeonidaFiles.haptic();else navigator.vibrate?.(8);}catch{/* Optional. */}}
   function reflect(){
     const state=leonidaScore.status();
     sound.setAttribute('aria-pressed',String(state!=='off'));
