@@ -2155,56 +2155,56 @@
     "author": "ELPABLO Studios",
     "origin": null,
     "download": null,
-    "usage": "App icon: a \"VI\" numeral drawn by ELPABLO Studios on 6 December 2026 in the manner of the studio mark (own lettering, studio colours; no game artwork)",
+    "usage": "App icon: an upright \"VI\" with a sunset and palms inside the letters, drawn by ELPABLO Studios on 6 December 2026 in the style of the game (own lettering and scene; no logo, no game artwork, no studio mark)",
     "dimensions": [
       180,
       180
     ],
     "focalPoint": null,
-    "sha256": "d500022a46548fa1121c333815a77c8bad4ca16131129b6e4a07e0ba6c94effc",
+    "sha256": "61ba283b3f1325f9a248f1466cbec5402885017f3af74001a286e4d4f5272a09",
     "parent": "review/app-icon/build-app-icon.py",
-    "bytes": 4918
+    "bytes": 23926
   },
   {
     "local": "life/assets/app-192.png",
     "author": "ELPABLO Studios",
     "origin": null,
     "download": null,
-    "usage": "App icon: a \"VI\" numeral drawn by ELPABLO Studios on 6 December 2026 in the manner of the studio mark (own lettering, studio colours; no game artwork)",
+    "usage": "App icon: an upright \"VI\" with a sunset and palms inside the letters, drawn by ELPABLO Studios on 6 December 2026 in the style of the game (own lettering and scene; no logo, no game artwork, no studio mark)",
     "dimensions": [
       192,
       192
     ],
     "focalPoint": null,
-    "sha256": "bfbe8273713302119f489424e8598cf999088afa3c2f348b8703c08f27cfc475",
+    "sha256": "5a7a6ff290c1c175a6bccb146c3276f66656ff1d2ec801dfa329656f63ce3443",
     "parent": "review/app-icon/build-app-icon.py",
-    "bytes": 5104
+    "bytes": 25916
   },
   {
     "local": "life/assets/app-512.png",
     "author": "ELPABLO Studios",
     "origin": null,
     "download": null,
-    "usage": "App icon: a \"VI\" numeral drawn by ELPABLO Studios on 6 December 2026 in the manner of the studio mark (own lettering, studio colours; no game artwork)",
+    "usage": "App icon: an upright \"VI\" with a sunset and palms inside the letters, drawn by ELPABLO Studios on 6 December 2026 in the style of the game (own lettering and scene; no logo, no game artwork, no studio mark)",
     "dimensions": [
       512,
       512
     ],
     "focalPoint": null,
-    "sha256": "866de0b805c94f8a37554dc946f06a527bc96c725211219d076f1ee012bc914f",
+    "sha256": "1a264150e69cb9daa0c3c63407a93dede2b8ef7dcda246827e863abe334cb65f",
     "parent": "review/app-icon/build-app-icon.py",
-    "bytes": 16540
+    "bytes": 122799
   },
   {
     "local": "life/assets/app-icon.svg",
     "author": "ELPABLO Studios",
     "origin": null,
     "download": null,
-    "usage": "App icon: a \"VI\" numeral drawn by ELPABLO Studios on 6 December 2026 in the manner of the studio mark (own lettering, studio colours; no game artwork)",
+    "usage": "App icon: an upright \"VI\" with a sunset and palms inside the letters, drawn by ELPABLO Studios on 6 December 2026 in the style of the game (own lettering and scene; no logo, no game artwork, no studio mark)",
     "dimensions": null,
     "focalPoint": null,
-    "sha256": "a13b2d3719d9cfad52457e1f98f3db7a02f35803ade55cd3c269fdaa23f5626f",
+    "sha256": "1edfa86e0cadd3865dac5e8e7263b4fc1de1f9fcae5bfc30a5ada14a7456b7e6",
     "parent": "review/app-icon/build-app-icon.py",
-    "bytes": 689
+    "bytes": 2877
   }
 ]
