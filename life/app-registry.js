@@ -11,7 +11,7 @@
 //   page     launcher page (1, 2 or 3)
 //   screen   the app draws its own screen at #app/<id> through hubScreens[id] (set `hub:true` as well)
 // Shown in Settings. Keep in step with versionName in android/build.gradle and the CHANGELOG entry.
-const leonidaVersion = '2.3.3 beta';
+const leonidaVersion = '2.3.4 beta';
 const phoneGlyphs = {
   map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14"/>',
   vehicles:'<path d="M5.200 17H4a1.500 1.500 0 0 1-1.500-1.500V13a1.500 1.500 0 0 1 1.100-1.450l2.900-.850 2.200-4A1.500 1.500 0 0 1 10 6h4.600a1.500 1.500 0 0 1 1.200.600l2.900 4 1.700.450a1.500 1.500 0 0 1 1.100 1.450v3A1.500 1.500 0 0 1 20 17h-1.200m-9 0h4.400M6.500 10.700h12.200"/><circle cx="7.500" cy="17" r="2.300"/><circle cx="16.500" cy="17" r="2.300"/>',
@@ -190,7 +190,7 @@ const phoneApps = [
   {id:'news',name:'News',icon:'news',route:'#app/news',hub:true,screen:true,category:'Media',palette:['#ffb36b','#c2412f'],page:3,
     description:'Grand Theft Auto VI news from Rockstar Newswire, newest first, with what is coming up and Leonida Life’s own updates.',keywords:'news newswire announcements updates album score store rockstar latest'},
 ];
-// The Android beta sign-up is for people who do not have the Android app yet, so the app itself never lists it.
+// Android Beta tells people who do not have the Android app yet how to join the test, so the app itself never lists it.
 if (location.hostname !== 'appassets.androidplatform.net') phoneApps.push(
   {id:'beta',name:'Android Beta',icon:'beta',route:'#app/beta',hub:true,screen:true,category:'System',palette:['#a8f08a','#2c8a4a'],page:3,
     description:'Get Leonida Life on your Android phone from Google Play before everyone else.',keywords:'android beta tester play store download install phone app join'});
