@@ -1,4 +1,8 @@
 /* Only local records and local media are rendered. Source URLs live in Credits. */
+// gtabase-covers.js picks each record's cover (GTA Base often lists a map of the spawn point first) and names the
+// placeholder art that stands in for a missing picture. An empty cover means no picture is shown for the record.
+for(const row of gtaBaseRows){const cover=gtaBaseCovers.covers[row[0]];if(cover!==undefined)row[5]=cover||'';}
+const gtaBaseHiddenPhotos=new Set(gtaBaseCovers.hide),gtaBaseMapPhotos=new Set(gtaBaseCovers.maps);
 const gtaBaseById=new Map(gtaBaseRows.map(row=>[row[0],row]));
 const gtaBaseNames={en:'English',de:'Deutsch',es:'Español',fr:'Français',it:'Italiano',pt:'Português'};
 const gtaBaseSafe=new Set(['Vehicles','Weapons','Animals','Properties','Radio Stations','Artworks','Covers','Screenshots']);
@@ -130,7 +134,7 @@ function renderBaseLibrary(){
       matches.length?matches.length.toLocaleString()+' records':'No matching records. Try another game or collection.';
     grid.innerHTML=matches.slice(0,limit).map(row=>'<a href="#catalog/gtabase/'+row[0]+'">'+
       (row[5]?picture(gtaBasePhoto(row[5]),''):'')+'<span><small>'+esc(row[3]+' · '+row[4])+'</small><strong>'+esc(row[1])+'</strong>'+
-      (!row[6]?'<small>Photo record</small>':'')+'</span></a>').join('');
+      (!row[6] && row[5]?'<small>Photo record</small>':'')+'</span></a>').join('');
     more.hidden=matches.length<=limit;
   }
   function searchBody(){
@@ -177,14 +181,18 @@ async function renderBaseRecord(id,openHeatmap=false){
     const order=label=>{const rank=priority.indexOf(label);return rank<0?priority.length:rank;};
     fields.sort(([a],[b])=>order(a)-order(b));
     const facts=list=>'<dl class="base-facts">'+list.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>';
-    const photos=protectedView?data.photos.slice(0,1):data.photos;
+    // The record's cover leads; placeholder art is left out; without a cover no picture leads.
+    const usable=data.photos.filter(p=>!gtaBaseHiddenPhotos.has(p[0]));
+    const lead=row[5]?usable.find(p=>p[0]===row[5]):null;
+    const photos=protectedView?(lead?[lead]:usable.slice(0,1)):lead?[lead,...usable.filter(p=>p!==lead)]:usable;
+    const gallery=lead?photos.slice(1):photos;
     const heatmap=data.photos.find(p=>p[2]===true);
-    const shot=([asset,caption],i)=>'<figure><button class="base-shot" type="button" data-photo="'+asset+'" aria-label="Enlarge '+esc(caption||row[1])+'">'+
-      picture(gtaBasePhoto(asset),caption||row[1],'',i>0)+'</button>'+(caption?'<figcaption>'+esc(caption)+'</figcaption>':'')+'</figure>';
+    const shot=([asset,caption],i)=>(caption=caption||(gtaBaseMapPhotos.has(asset)?'Where to find it on the map':''),'<figure><button class="base-shot" type="button" data-photo="'+asset+'" aria-label="Enlarge '+esc(caption||row[1])+'">'+
+      picture(gtaBasePhoto(asset),caption||row[1],'',i>0)+'</button>'+(caption?'<figcaption>'+esc(caption)+'</figcaption>':'')+'</figure>');
     const related=data.related.map(key=>gtaBaseById.get(key)).filter(r=>r && gtaBaseVisible(r));
     const pins=row[3]==='GTA VI' && ['Map Locations','Properties','Shops'].includes(row[4])
       ?discoveryRecords().rows.filter(pin=>normalise(pin.name)===normalise(row[1]) && catalogVisible({data:{pin}})):[];
-    host.innerHTML=(photos.length?shot(photos[0],0):'')+
+    host.innerHTML=(lead?shot(lead,0):'')+
       (dispatchLibraryGame(row[3])?catalogAnchor('#assistant/record/'+id,'Ask Dispatch about this','class="button"'):'')+
       (heatmap?'<button type="button" class="button" data-heatmap>View spawn heatmap</button>':'')+
       (pins.length===1?catalogAnchor(discoveryPinHref(pins[0].id),'View in Field atlas','class="button"'):'')+
@@ -193,8 +201,8 @@ async function renderBaseRecord(id,openHeatmap=false){
       (protectedView && (data.blocks.length || fields.length<data.fields.length || data.photos.length>1)?
         '<p>Full notes and gallery are available with story spoilers enabled.</p>'+action('spoilers','Spoiler settings'):
         baseArticleBlocks(data.blocks))+
-      (photos.length>1?'<details><summary>Gallery ('+photos.length+')</summary><div class="base-gallery">'+photos.slice(1).map((p,i)=>shot(p,i+1)).join('')+'</div></details>':'')+
-      (!row[6]?'<p>This edition has the source photographs for this record. Article text is pending.</p>':'')+
+      (gallery.length?'<details><summary>Gallery ('+gallery.length+')</summary><div class="base-gallery">'+gallery.map((p,i)=>shot(p,i+1)).join('')+'</div></details>':'')+
+      (!row[6]?'<p>'+(usable.length?'This edition has the source photographs for this record. Article text is pending.':'GTA Base has no article text or picture of this yet. The source link below has the latest.')+'</p>':'')+
       (related.length?'<details><summary>Related records ('+related.length+')</summary><ul>'+related.map(r=>'<li>'+baseRecordLink(r)+'</li>').join('')+'</ul></details>':'')+
       '<details><summary>Source credit</summary><p>'+esc([data.author,data.date].filter(Boolean).join(' · '))+'</p>'+
       (data.source?sourceLink(data.source,'GTA Base · gtabase.com','credits'):'GTA Base · gtabase.com')+'</details>'+

@@ -16,7 +16,9 @@ let discoveryView = null;
 
 function discoveryRecords() {
   if (discoveryIndex) return discoveryIndex;
+  const hiddenShots = new Set(pictureAudit.hiddenPinShots);
   const rows = discoveryData.rows.map(([id,name,type,kind,x,y,area,district,description,shot,confidence,sources]) => {
+    if (hiddenShots.has(id)) shot = '';
     const category = discoveryData.kinds[kind]?.[0] || kind;
     const [counterpart,service,latitude,longitude] = openMapData.notes[id] || [];
     const query = normalise([name,type,category,area,district,description,counterpart,service].join(' '));

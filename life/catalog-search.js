@@ -449,7 +449,7 @@ async function renderMediaIndex() {
     const edition=await response.json();
     for(const [id,name,size,owner] of edition.images){
       const record=gtaBaseById.get(owner);
-      if(record && gtaBaseVisible(record))files.push([gtaBasePhoto(id),'Image',size,'',name,record]);
+      if(record && gtaBaseVisible(record) && !gtaBaseHiddenPhotos.has(id))files.push([gtaBasePhoto(id),'Image',size,'',name,record]);
     }
   } catch {referenceUnavailable=true;}
   if(!list.isConnected) return;

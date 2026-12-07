@@ -6,7 +6,7 @@ const leonidaPeople = [
     bio:'Lucia learned to fight from her father. After her release from Leonida Penitentiary, she sets out to build the life her mother imagined in Liberty City.'},
   {id:'cal-hampton', name:'Cal Hampton', role:'Jason’s friend', source:'cal', photo:'cal-hampton-03', wallpaper:'cal-hampton',
     bio:'Jason’s friend Cal also knows Brian. At home he listens in on the Coast Guard and follows his suspicions online.'},
-  {id:'boobie-ike', name:'Boobie Ike', role:'Vice City businessman', source:'boobie', photo:'boobie-ike-01', wallpaper:'boobie-ike', place:'vice-city',
+  {id:'boobie-ike', name:'Boobie Ike', role:'Vice City businessman', source:'boobie', photo:'boobie-ike-03', wallpaper:'boobie-ike', place:'vice-city',
     bio:'In Vice City, Boobie has interests in property, nightlife and recording. He and Dre’Quan are partners in Only Raw Records.'},
   {id:'drequan-priest', name:'Dre’Quan Priest', role:'Only Raw Records', source:'drequan', photo:'drequan-priest-03', wallpaper:'dre-quan-priest', place:'vice-city',
     bio:'Dre’Quan booked performers for Boobie’s club. Signing Real Dimez gives him a new way into the Vice City music business.'},

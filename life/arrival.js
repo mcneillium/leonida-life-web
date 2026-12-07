@@ -39,14 +39,196 @@ function applyPhoneTextZoom(){
   else document.documentElement.style.removeProperty('--sh-unzoom');
 }
 
-// "Leonida Nights": an original score generated in the browser with Web Audio.
-// No recording is shipped or streamed, so there is nothing to license.
+// "Leonida Nights": an original score generated in the browser with Web Audio, written in the manner of a crime-game
+// menu theme: a slow half-time hip-hop beat, an 808 bass, wide analogue pads and a lead melody over F minor
+// (Fm9, Dbmaj9, Abmaj7, Eb add9). Melody, chords and arrangement are our own. No recording, sample or third-party
+// composition is shipped or streamed, so there is nothing to license.
 // One engine per page: the instant shell and the full app each include this file and must share the same score.
 const leonidaScore=window.leonidaScoreEngine||(window.leonidaScoreEngine=(()=>{
-  const tempo=92,beat=60/tempo,barLength=beat*4;
-  const chords=[[57,60,64,67,71],[53,57,60,64,67],[48,52,55,59,62],[55,59,62,66,69]];
+  const tempo=86,beat=60/tempo,barLength=beat*4,sixteenth=beat/4;
+  // [808 root, pad voicing] as MIDI notes.
+  const chords=[[41,[53,56,60,63,67]],[37,[49,53,56,60,63]],[44,[51,56,60,63,67]],[39,[51,55,58,63,65]]];
+  // The theme: four bars of [note, start beat, length in beats]. The second time round its last bar climbs instead of resolving.
+  const theme=[
+    [[72,1,1],[75,2,.5],[72,2.5,.5],[70,3,1]],
+    [[68,0,2.5],[65,3,.5],[68,3.5,.5]],
+    [[72,0,1.5],[70,1.5,.5],[67,2,2]],
+    [[70,0,1],[67,1,.5],[63,1.5,.5],[65,2,2]]];
+  const answer=[[70,0,1],[72,1,.5],[75,1.5,.5],[77,2,2]];
   const hz=note=>440*2**((note-69)/12);
-  let ctx,master,pump,reverb,delay,noise,timer=0,bar=0,nextBar=0,wanted=false,armed=null,listeners=new Set();
+
+  // Builds the instruments on an audio context and returns the bar scheduler. The live engine below uses it; so does
+  // review/render-score.py, which plays it into an offline context to write a listening copy.
+  function arrange(ctx,out){
+    const panner=value=>{
+      if(!ctx.createStereoPanner)return ctx.createGain();
+      const node=ctx.createStereoPanner();node.pan.value=value;return node;
+    };
+    // A low-pass over the whole mix: open while the beat plays, closed for the breakdown.
+    const tone=ctx.createBiquadFilter();tone.type='lowpass';tone.frequency.value=18000;tone.Q.value=.6;
+    const mix=ctx.createGain();mix.gain.value=1.9;tone.connect(mix);mix.connect(out);
+    const length=Math.floor(ctx.sampleRate*3.2),impulse=ctx.createBuffer(2,length,ctx.sampleRate);
+    for(let channel=0;channel<2;channel++){
+      const data=impulse.getChannelData(channel);
+      for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length)**3.2;
+    }
+    const reverb=ctx.createConvolver();reverb.buffer=impulse;
+    const wet=ctx.createGain();wet.gain.value=.3;reverb.connect(wet);wet.connect(tone);
+    // Ping-pong echo on a dotted eighth, darkened on every repeat.
+    const echo=ctx.createGain(),left=ctx.createDelay(2),right=ctx.createDelay(2),feedback=ctx.createGain(),damp=ctx.createBiquadFilter();
+    left.delayTime.value=right.delayTime.value=beat*.75;feedback.gain.value=.4;damp.type='lowpass';damp.frequency.value=2600;
+    const echoLeft=panner(-.7),echoRight=panner(.7),echoOut=ctx.createGain();echoOut.gain.value=.3;
+    echo.connect(left);left.connect(right);right.connect(damp);damp.connect(feedback);feedback.connect(left);
+    left.connect(echoLeft);right.connect(echoRight);echoLeft.connect(echoOut);echoRight.connect(echoOut);
+    echoOut.connect(tone);echoOut.connect(reverb);
+    // Everything but the drums ducks under the kick.
+    const pump=ctx.createGain();pump.connect(tone);
+    // The 808 is driven through a soft clipper so its overtones carry on small phone speakers.
+    const drive=ctx.createWaveShaper(),curve=new Float32Array(1024);
+    for(let i=0;i<curve.length;i++){const x=i/(curve.length-1)*2-1;curve[i]=Math.tanh(x*2.6)/Math.tanh(2.6);}
+    drive.curve=curve;const bassTone=ctx.createBiquadFilter();bassTone.type='lowpass';bassTone.frequency.value=1100;
+    const bassLevel=ctx.createGain();bassLevel.gain.value=.24;
+    drive.connect(bassTone);bassTone.connect(bassLevel);bassLevel.connect(pump);
+    const drums=ctx.createGain();drums.gain.value=.9;drums.connect(tone);
+    const noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),grain=noise.getChannelData(0);
+    for(let i=0;i<grain.length;i++)grain[i]=Math.random()*2-1;
+
+    function voice(type,frequency,start,end,detune=0){
+      const osc=ctx.createOscillator();osc.type=type;osc.frequency.value=frequency;osc.detune.value=detune;
+      osc.start(start);osc.stop(end);return osc;
+    }
+    function burst(t,type,frequency,gain,decay,target,q=1){
+      const source=ctx.createBufferSource();source.buffer=noise;
+      const filter=ctx.createBiquadFilter();filter.type=type;filter.frequency.value=frequency;filter.Q.value=q;
+      const level=ctx.createGain();level.gain.setValueAtTime(gain,t);level.gain.exponentialRampToValueAtTime(.001,t+decay);
+      source.connect(filter);filter.connect(level);level.connect(target);source.start(t,Math.random()*.5);source.stop(t+decay+.05);
+      return level;
+    }
+    function pad(notes,t,brightness,gain=.08){
+      const level=ctx.createGain();
+      level.gain.setValueAtTime(0,t);level.gain.linearRampToValueAtTime(gain,t+.9);
+      level.gain.setValueAtTime(gain,t+barLength-.3);level.gain.linearRampToValueAtTime(0,t+barLength+1.2);
+      level.connect(pump);
+      const send=ctx.createGain();send.gain.value=.6;level.connect(send);send.connect(reverb);
+      for(const [cents,side] of [[-11,-.55],[9,.55]]){
+        const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.Q.value=.9;
+        filter.frequency.setValueAtTime(380,t);filter.frequency.linearRampToValueAtTime(380+1100*brightness,t+barLength*.5);
+        filter.frequency.linearRampToValueAtTime(520,t+barLength+1);
+        const pan=panner(side);filter.connect(pan);pan.connect(level);
+        for(const note of notes)voice('sawtooth',hz(note),t,t+barLength+1.3,cents).connect(filter);
+      }
+      voice('triangle',hz(notes[0]-12),t,t+barLength+1.3).connect(level);
+    }
+    const plucks=[[0,null,2,null,4,3,null,2,0,null,2,4,null,3,1,null],[4,null,3,2,null,0,2,null,3,null,4,null,2,1,null,0]];
+    function pluck(notes,t,variation){
+      plucks[variation].forEach((index,step)=>{
+        if(index===null)return;
+        const at=t+step*sixteenth,level=ctx.createGain(),filter=ctx.createBiquadFilter(),pan=panner(step%2?.3:-.3);
+        filter.type='lowpass';filter.frequency.setValueAtTime(4200,at);filter.frequency.exponentialRampToValueAtTime(900,at+.25);
+        level.gain.setValueAtTime(0,at);level.gain.linearRampToValueAtTime(.075,at+.004);level.gain.exponentialRampToValueAtTime(.001,at+.38);
+        voice('triangle',hz(notes[index]+12),at,at+.42).connect(filter);
+        voice('sine',hz(notes[index]+24),at,at+.42,4).connect(filter);
+        filter.connect(level);level.connect(pan);pan.connect(pump);level.connect(echo);
+      });
+    }
+    function eight08(root,t,variation){
+      const hits=variation?[[0,6],[7,3],[10,4],[14,2,12]]:[[0,7],[7,3],[10,6]];
+      for(const [step,steps,slide=0] of hits){
+        const at=t+step*sixteenth,end=at+steps*sixteenth,level=ctx.createGain(),osc=ctx.createOscillator();
+        osc.type='sine';osc.frequency.setValueAtTime(hz(root)*1.6,at);osc.frequency.exponentialRampToValueAtTime(hz(root),at+.05);
+        if(slide)osc.frequency.exponentialRampToValueAtTime(hz(root+slide),end);
+        level.gain.setValueAtTime(0,at);level.gain.linearRampToValueAtTime(.5,at+.008);
+        level.gain.setValueAtTime(.5,end-.04);level.gain.exponentialRampToValueAtTime(.001,end+.12);
+        osc.connect(level);level.connect(drive);osc.start(at);osc.stop(end+.15);
+      }
+    }
+    // The duck recovers before the bar line, so no bar ever has to cancel the previous bar's automation.
+    function kick(at,barEnd){
+      const osc=ctx.createOscillator(),level=ctx.createGain();
+      osc.frequency.setValueAtTime(165,at);osc.frequency.exponentialRampToValueAtTime(46,at+.11);
+      level.gain.setValueAtTime(.55,at);level.gain.exponentialRampToValueAtTime(.001,at+.38);
+      osc.connect(level);level.connect(drums);osc.start(at);osc.stop(at+.45);
+      burst(at,'highpass',3200,.18,.012,drums);
+      pump.gain.setValueAtTime(.38,at);pump.gain.linearRampToValueAtTime(1,Math.min(at+beat*.7,barEnd-.005));
+    }
+    function snare(at,gain=1){
+      const body=ctx.createOscillator(),level=ctx.createGain();
+      body.type='triangle';body.frequency.setValueAtTime(205,at);body.frequency.exponentialRampToValueAtTime(150,at+.1);
+      level.gain.setValueAtTime(.28*gain,at);level.gain.exponentialRampToValueAtTime(.001,at+.14);
+      body.connect(level);level.connect(drums);body.start(at);body.stop(at+.16);
+      const crack=burst(at,'bandpass',2100,.42*gain,.24,drums,.7);
+      const room=ctx.createGain();room.gain.value=.55;crack.connect(room);room.connect(reverb);
+      for(const offset of [0,.011,.023])burst(at+offset,'bandpass',1250,.2*gain,.09,drums,1.4);
+    }
+    function hat(at,open,gain){
+      const pan=panner(.25);pan.connect(drums);
+      burst(at,'highpass',open?7000:8200,gain,open?.26:.045,pan);
+    }
+    function beatBar(t,index,fill){
+      const kicks=index%2?[0,3,10,14]:[0,7,10];
+      for(const step of kicks)kick(t+step*sixteenth,t+barLength);
+      snare(t+4*sixteenth);snare(t+12*sixteenth);
+      const roll=index%4===3 && !fill;
+      for(let step=0;step<16;step+=2){
+        if(roll && step>=12)continue;
+        hat(t+step*sixteenth,index%2===1 && step===6,step%4?.18:.28);
+      }
+      if(roll)for(let hit=0;hit<6;hit++)hat(t+(3+hit/6)*beat,false,.1+hit*.025);
+      if(fill)for(let step=12;step<16;step++)snare(t+step*sixteenth,.35+(step-12)*.15);
+    }
+    function lead(bar,t,second){
+      const notes=second && bar===3?answer:theme[bar];
+      const level=ctx.createGain(),filter=ctx.createBiquadFilter(),wobble=ctx.createOscillator(),depth=ctx.createGain();
+      filter.type='lowpass';filter.frequency.value=2400;filter.Q.value=2;
+      wobble.frequency.value=5.2;depth.gain.value=14;wobble.connect(depth);
+      level.gain.setValueAtTime(0,t);
+      const oscs=[voice('sawtooth',hz(notes[0][0]),t,t+barLength+.6,-6),voice('square',hz(notes[0][0]),t,t+barLength+.6,6)];
+      wobble.start(t);wobble.stop(t+barLength+.6);
+      for(const osc of oscs){depth.connect(osc.detune);osc.connect(filter);}
+      for(const [note,start,length] of notes){
+        const at=t+start*beat,end=at+length*beat;
+        for(const osc of oscs)osc.frequency.setTargetAtTime(hz(note),at,.025);
+        level.gain.setTargetAtTime(.095,at,.02);level.gain.setTargetAtTime(0,end-.05,.07);
+        filter.frequency.setTargetAtTime(3400,at,.02);filter.frequency.setTargetAtTime(1500,at+.08,.25);
+      }
+      filter.connect(level);level.connect(tone);
+      const send=ctx.createGain();send.gain.value=.5;level.connect(send);send.connect(echo);send.connect(reverb);
+    }
+    function wash(t,seconds,peak){
+      const source=ctx.createBufferSource();source.buffer=noise;source.loop=true;
+      const filter=ctx.createBiquadFilter();filter.type='bandpass';filter.Q.value=.6;
+      filter.frequency.setValueAtTime(320,t);filter.frequency.exponentialRampToValueAtTime(5200,t+seconds);
+      const level=ctx.createGain();level.gain.setValueAtTime(0,t);level.gain.linearRampToValueAtTime(peak,t+seconds*.92);
+      level.gain.linearRampToValueAtTime(0,t+seconds);
+      source.connect(filter);filter.connect(level);level.connect(tone);level.connect(reverb);source.start(t);source.stop(t+seconds+.05);
+    }
+    // Bars 0-3 are the opening (pads, then plucks, then a rise). After that a 32-bar cycle: beat, beat with the theme,
+    // beat with the second pluck pattern, the theme again with its climbing ending, and a filtered breakdown.
+    function bar(index,t){
+      const [root,notes]=chords[index%4];
+      if(index<4){
+        tone.frequency.setTargetAtTime(18000,t,.1);
+        pad(notes,t,.8,.11);
+        if(index>=2)pluck(notes,t,0);
+        if(index===3)wash(t+beat*2,beat*2,.08);
+        return;
+      }
+      const cycle=(index-4)%32,breakdown=cycle>=28;
+      tone.frequency.setTargetAtTime(breakdown?900:18000,t,breakdown?.5:.08);
+      pad(notes,t,breakdown?.5:1);
+      pluck(notes,t,cycle>=16 && cycle<24?1:0);
+      if(!breakdown || cycle===31)eight08(root,t,index%2);
+      if(cycle>=8 && cycle<16 || cycle>=20 && cycle<28)lead(index%4,t,cycle>=24);
+      if(!breakdown)beatBar(t,index,cycle%8===7);
+      else{
+        pump.gain.setValueAtTime(1,t);
+        if(cycle===31)wash(t,barLength,.12);
+      }
+    }
+    return {barLength,bar};
+  }
+
+  let ctx,master,score,timer=0,index=0,nextBar=0,wanted=false,armed=null,listeners=new Set();
   const status=()=>!wanted?'off':ctx?.state==='running'?'playing':'waiting';
   const announce=()=>{for(const listener of listeners)listener(status());};
   function build(){
@@ -56,83 +238,14 @@ const leonidaScore=window.leonidaScoreEngine||(window.leonidaScoreEngine=(()=>{
     master=ctx.createGain();master.gain.value=0;
     const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-14;limiter.ratio.value=5;
     master.connect(limiter);limiter.connect(ctx.destination);
-    const length=Math.floor(ctx.sampleRate*2.8),impulse=ctx.createBuffer(2,length,ctx.sampleRate);
-    for(let channel=0;channel<2;channel++){
-      const data=impulse.getChannelData(channel);
-      for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length)**2.7;
-    }
-    reverb=ctx.createConvolver();reverb.buffer=impulse;
-    const wet=ctx.createGain();wet.gain.value=.34;reverb.connect(wet);wet.connect(master);
-    delay=ctx.createDelay(1.5);delay.delayTime.value=beat*.75;
-    const feedback=ctx.createGain();feedback.gain.value=.38;delay.connect(feedback);feedback.connect(delay);
-    const echo=ctx.createGain();echo.gain.value=.3;delay.connect(echo);echo.connect(master);echo.connect(reverb);
-    pump=ctx.createGain();pump.connect(master);pump.connect(reverb);
-    noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
-    const grain=noise.getChannelData(0);for(let i=0;i<grain.length;i++)grain[i]=Math.random()*2-1;
+    score=arrange(ctx,master);
     ctx.onstatechange=announce;
     return true;
-  }
-  function voice(type,frequency,start,end,detune=0){
-    const osc=ctx.createOscillator();osc.type=type;osc.frequency.value=frequency;osc.detune.value=detune;
-    osc.start(start);osc.stop(end);return osc;
-  }
-  function pad(notes,t){
-    const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.Q.value=.7;
-    filter.frequency.setValueAtTime(520,t);filter.frequency.linearRampToValueAtTime(1500,t+barLength*.55);filter.frequency.linearRampToValueAtTime(640,t+barLength);
-    const level=ctx.createGain();level.gain.setValueAtTime(0,t);level.gain.linearRampToValueAtTime(.085,t+.7);
-    level.gain.setValueAtTime(.085,t+barLength-.25);level.gain.linearRampToValueAtTime(0,t+barLength+.9);
-    filter.connect(level);level.connect(pump);
-    for(const note of notes)for(const cents of [-8,7])voice('sawtooth',hz(note),t,t+barLength+1,cents).connect(filter);
-  }
-  function bass(root,t){
-    for(const [offset,length] of [[0,.9],[1.5,.4],[2.5,.9],[3.5,.35]]){
-      const at=t+offset*beat,level=ctx.createGain();
-      level.gain.setValueAtTime(0,at);level.gain.linearRampToValueAtTime(.3,at+.02);level.gain.exponentialRampToValueAtTime(.001,at+length*beat+.12);
-      const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=420;
-      voice('sawtooth',hz(root-24),at,at+length*beat+.2).connect(filter);voice('sine',hz(root-24),at,at+length*beat+.2).connect(level);
-      filter.connect(level);level.connect(pump);
-    }
-  }
-  function arp(notes,t,variation){
-    const order=variation%2?[0,2,4,3,2,4,3,1]:[0,1,2,4,3,2,1,2];
-    order.forEach((index,step)=>{
-      const at=t+step*beat/2,level=ctx.createGain(),filter=ctx.createBiquadFilter();
-      filter.type='lowpass';filter.frequency.setValueAtTime(3400,at);filter.frequency.exponentialRampToValueAtTime(700,at+.22);
-      level.gain.setValueAtTime(0,at);level.gain.linearRampToValueAtTime(.06,at+.008);level.gain.exponentialRampToValueAtTime(.001,at+.26);
-      voice('square',hz(notes[index]+12),at,at+.3).connect(filter);filter.connect(level);level.connect(master);level.connect(delay);
-    });
-  }
-  function burst(t,type,frequency,gain,decay,target=master){
-    const source=ctx.createBufferSource();source.buffer=noise;
-    const filter=ctx.createBiquadFilter();filter.type=type;filter.frequency.value=frequency;
-    const level=ctx.createGain();level.gain.setValueAtTime(gain,t);level.gain.exponentialRampToValueAtTime(.001,t+decay);
-    source.connect(filter);filter.connect(level);level.connect(target);source.start(t);source.stop(t+decay+.05);
-    return level;
-  }
-  function drums(t,fill){
-    for(let step=0;step<4;step++){
-      const at=t+step*beat,osc=ctx.createOscillator(),level=ctx.createGain();
-      osc.frequency.setValueAtTime(128,at);osc.frequency.exponentialRampToValueAtTime(44,at+.13);
-      level.gain.setValueAtTime(.62,at);level.gain.exponentialRampToValueAtTime(.001,at+.26);
-      osc.connect(level);level.connect(master);osc.start(at);osc.stop(at+.3);
-      pump.gain.setValueAtTime(.5,at);pump.gain.linearRampToValueAtTime(1,at+beat*.82);
-      if(step%2)burst(at,'bandpass',1900,.2,.2).connect(reverb);
-    }
-    for(let step=0;step<8;step++)burst(t+step*beat/2,'highpass',7400,step%2?.05:.028,.045);
-    if(fill)for(let step=0;step<4;step++)burst(t+(3+step/4)*beat,'bandpass',1500+step*260,.13,.11);
-  }
-  function scheduleBar(index,t){
-    const notes=chords[index%4],phrase=Math.floor(index/4);
-    pad(notes,t);
-    if(index>=2)arp(notes,t,phrase);
-    if(index>=4)bass(notes[0],t);
-    if(index>=8 && phrase%8!==7)drums(t,index%4===3);
-    else pump.gain.setValueAtTime(1,t);
   }
   function pulse(){
     if(!ctx || ctx.state!=='running')return;
     if(nextBar<ctx.currentTime)nextBar=ctx.currentTime+.08;
-    while(nextBar<ctx.currentTime+.45){scheduleBar(bar++,nextBar);nextBar+=barLength;}
+    while(nextBar<ctx.currentTime+.45){score.bar(index++,nextBar);nextBar+=score.barLength;}
   }
   function level(volume,seconds){
     const now=ctx.currentTime;master.gain.cancelScheduledValues(now);
@@ -141,7 +254,8 @@ const leonidaScore=window.leonidaScoreEngine||(window.leonidaScoreEngine=(()=>{
   function begin(){
     disarm();
     if(!wanted || !ctx || ctx.state!=='running')return;
-    if(!timer){bar=0;nextBar=ctx.currentTime+.1;timer=setInterval(pulse,110);pulse();}
+    // After a stop the suspended context still holds the bars queued during the fade: start the new run after them.
+    if(!timer){index=0;nextBar=Math.max(ctx.currentTime+.1,nextBar);timer=setInterval(pulse,110);pulse();}
     level(shellPrefs().musicVolume*.62,1.8);
     announce();
   }
@@ -178,7 +292,7 @@ const leonidaScore=window.leonidaScoreEngine||(window.leonidaScoreEngine=(()=>{
     if(!ctx || !wanted)return;
     if(document.hidden)ctx.suspend().catch(()=>{});else ctx.resume().then(begin,()=>{});
   });
-  return {start,stop,status,setVolume(volume){if(ctx && wanted && ctx.state==='running')level(volume*.62,.2);},
+  return {start,stop,status,arrange,setVolume(volume){if(ctx && wanted && ctx.state==='running')level(volume*.62,.2);},
     watch(listener){listeners.add(listener);return()=>listeners.delete(listener);}};
 })());
 

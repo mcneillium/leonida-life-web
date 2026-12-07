@@ -129,7 +129,7 @@ async function matchCatalogueFrame(file){
       const packed=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)),variants=[];
       for(let i=0;i<packed.length;i+=108)variants.push(frameSignature(packed.subarray(i,i+108)));
       return {kind,entry,variants,offset};
-    }).filter(r=>r.entry);
+    }).filter(r=>r.entry && (r.kind!=='pin' || r.entry.shot));
   }
   const matches=[];
   for(const {kind,entry,variants,offset} of preparedFrameIndex){
