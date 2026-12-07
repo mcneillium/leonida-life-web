@@ -539,6 +539,48 @@ button:active:not(:disabled),
 .missing-art {
   visibility: hidden;
 }
+/* No connection: the hidden picture's own box says so (pictureFailed() in interface.js). The picture stays
+   hidden, so the browser's own broken-picture mark never shows, and only this label is drawn, over the box the
+   picture already has: nothing moves. It is real text, so it follows the reader's text size; the lengths
+   around it are divided by the Android text zoom factor to keep up. Chromium draws it (the Android app,
+   Chrome, Edge); a browser that does not keeps the plain hidden box. */
+.missing-art.needs-connection-anchor {
+  position: relative;
+}
+/* A picture that failed is laid out as a plain box, and a plain box is stretched by a grid or a flex row where a
+   picture is not (one Photos tile grew from 173 by 97 to 193 by 108). Hold the labelled box to the picture's size.
+   No weight of its own, so a screen that aligns its pictures itself still does. */
+:where(.missing-art.needs-connection) {
+  align-self: start;
+}
+.missing-art.needs-connection::before {
+  content: 'Needs a connection';
+  visibility: visible;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  overflow: hidden;
+  padding: calc(1.8em / var(--sh-unzoom, 1)) 6px 0;
+  border-radius: inherit;
+  background: #14151b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23c2bece' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 20h2v-4H3zm5 0h2v-7H8z' fill='%23c2bece' stroke='none'/%3E%3Cpath d='m14 10 6 6m0-6-6 6'/%3E%3C/g%3E%3C/svg%3E")
+    center calc(50% - 0.775em / var(--sh-unzoom, 1)) / calc(1.5em / var(--sh-unzoom, 1)) no-repeat;
+  color: #c2bece;
+  font: 600 0.8125rem/1.25 var(--ll-body);
+  letter-spacing: 0;
+  text-align: center;
+  text-indent: 0;
+  text-shadow: none;
+  text-transform: none;
+  white-space: normal;
+}
+/* A thumbnail has no room for the words: the symbol alone. */
+.missing-art.needs-connection-small::before {
+  content: '';
+  padding: 0;
+  background-position: center;
+  background-size: min(60%, calc(1.5em / var(--sh-unzoom, 1)));
+}
 .atlas-frame {
   background: var(--ll-ink);
   width: 100%;
@@ -1383,6 +1425,75 @@ summary {
   min-height: 36px;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+/* "Update ready" (life/route-book.js): the toast's panel, kept until the player answers it. It sits in the top bar's
+   row: toasts, the home dock, the bottom bar and the map panel's handle are all at the bottom. On a phone it lies
+   between Back and Search, over the screen's title; on a wide screen in the empty stretch left of Search. It is
+   fixed, so nothing on the page moves when it arrives. */
+.update-notice {
+  top: calc(env(safe-area-inset-top, 0px) + 3px);
+  bottom: auto;
+  right: calc(env(safe-area-inset-right, 0px) + 56px);
+  z-index: 26;
+  gap: 8px;
+  min-width: min(278px, 100% - 112px);
+  max-width: calc(100% - 112px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  padding: 0 0 0 12px;
+  line-height: 1.15;
+}
+.update-notice [role='status'] {
+  flex: 1;
+  min-width: 0;
+}
+.update-notice button {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  text-decoration: none;
+}
+.update-notice .icon-button {
+  border-color: transparent;
+  background: none;
+  color: var(--ll-bone);
+  font-size: 1.25rem;
+}
+/* Wide screens: the bar has the logo and the title on the left and Search, Map and Phone on the right. */
+body[data-form='desktop'] .update-notice {
+  right: calc(14px + 19.5rem);
+  min-width: 0;
+}
+body[data-form='desktop'][data-map-chrome='hidden'] .update-notice {
+  top: calc(env(safe-area-inset-top, 0px) + 68px);
+}
+/* The phone's home screen has a status row for a bar: centred over the carrier name. */
+body[data-form='phone'][data-view='phone'] .update-notice {
+  top: env(safe-area-inset-top, 0px);
+  right: auto;
+  left: 50%;
+  min-width: 0;
+  transform: translateX(-50%);
+}
+/* The phone's map has its search field where the bar would be: under the filter chips, over the map itself. */
+body[data-form='phone'][data-view='discover'] .update-notice {
+  top: calc(env(safe-area-inset-top, 0px) + 120px);
+  right: auto;
+  left: calc(env(safe-area-inset-left, 0px) + 12px);
+}
+/* It waits while something is in front of it: a dialog (Search, the opening, a detail), which makes the rest of
+   the page unreachable, or the phone's map panel raised over that part of the map. It is back when that closes. */
+body:has(dialog:modal) .update-notice,
+body[data-form='phone'][data-view='discover']:has(.map-immersive[data-sheet='full']) .update-notice {
+  display: none;
+}
+/* A phone on its side (the query map-workspace.css uses): the chips sit 8px higher and the half-raised panel
+   reaches them. */
+@media (pointer: coarse) and (max-height: 540px) and (orientation: landscape) {
+  body[data-form='phone'][data-view='discover'] .update-notice {
+    top: calc(env(safe-area-inset-top, 0px) + 112px);
+  }
+  body[data-form='phone'][data-view='discover']:has(.map-immersive[data-sheet='half']) .update-notice {
+    display: none;
+  }
 }
 #storage-warning:not(:empty) {
   position: fixed;
@@ -4492,6 +4603,9 @@ dialog[data-utility="capture"] { width:min(94vw,1250px); max-width:96vw; }
 .crew-items li {padding:.25rem 0}
 .crew-filters label {flex:1 1 9rem}
 .crew-status {color:#8ce4d3;min-height:1.3rem}
+.crew-rules {margin:.75rem 0 0;color:#c9cfcf}
+.crew-report {margin:0 0 .9rem;line-height:1.5;color:#c9cfcf}
+.crew-report a {display:inline-flex;align-items:center;min-height:44px;color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 
 .cinematic-opening {
   min-height: clamp(560px, calc(90svh - var(--bar-actual, 64px)), 950px);

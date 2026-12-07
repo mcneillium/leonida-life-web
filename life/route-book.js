@@ -7,9 +7,69 @@ let shellRegistration;
 // Development: set localStorage 'leonida.dev.nosw' to work without the offline cache.
 const offlineShellOff = (() => { try { return !!localStorage.getItem('leonida.dev.nosw'); } catch { return false; } })();
 if (canInstallWeb && !offlineShellOff) {
+  // A returning visitor's page is answered from the cache of the release they already have. The next release
+  // installs behind it and takes control (offline.js: skipWaiting, clients.claim), but this page goes on running
+  // the older one. Say so. A page no worker was serving (a first visit, a forced refresh) has nothing to update.
+  const servedByWorker = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (servedByWorker && navigator.serviceWorker.controller) showUpdateNotice();
+  });
   shellRegistration = navigator.serviceWorker.register('offline.js').catch(() => null);
 } else if (canInstallWeb) {
   navigator.serviceWorker.getRegistrations().then(list => list.forEach(item => item.unregister())).catch(() => {});
+}
+// The player chooses when to reload: doing it for them could lose something half typed. Reloading keeps the
+// address, so they come back to the same screen. Nothing is stored; a dismissed notice is gone until the next release.
+function updateNoticeBlocked() {
+  // A dialog on top (Search, the opening, a detail) puts the rest of the page out of reach.
+  try { return !!document.querySelector('dialog:modal'); } catch { return !!document.querySelector('dialog[open]'); }
+}
+let updateNoticeWait = 0;
+function showUpdateNotice() {
+  if (document.querySelector('#update-notice')) return;
+  if (updateNoticeBlocked()) {
+    // Wait for it to close. The opening removes its dialog without a close event reaching the page, so look again.
+    updateNoticeWait ||= setInterval(() => {
+      if (updateNoticeBlocked()) return;
+      clearInterval(updateNoticeWait);
+      updateNoticeWait = 0;
+      showUpdateNotice();
+    }, 400);
+    return;
+  }
+  const notice = document.createElement('div');
+  notice.id = 'update-notice';
+  notice.className = 'toast update-notice';
+  notice.setAttribute('role', 'region');
+  notice.setAttribute('aria-label', 'App update');
+  notice.innerHTML =
+    '<span role="status"></span>' +
+    '<button type="button" class="button primary" data-update="reload">Reload</button>' +
+    '<button type="button" class="icon-button" data-update="dismiss" aria-label="Dismiss update notice">×</button>';
+  // Dismissing hands the keyboard back to wherever it was before it came into the notice.
+  let cameFrom = null;
+  notice.addEventListener('focusin', (event) => {
+    if (event.relatedTarget && !notice.contains(event.relatedTarget)) cameFrom = event.relatedTarget;
+  });
+  const dismiss = () => {
+    const held = notice.contains(document.activeElement);
+    notice.remove();
+    if (held && cameFrom?.isConnected) cameFrom.focus();
+  };
+  notice.querySelector('[data-update=reload]').onclick = () => location.reload();
+  notice.querySelector('[data-update=dismiss]').onclick = dismiss;
+  notice.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') dismiss();
+  });
+  // First in the page after the skip link, so the keyboard meets it early. It does not take the focus.
+  const bar = document.querySelector('#topbar');
+  if (bar) bar.before(notice);
+  else document.body.prepend(notice);
+  // A screen reader announces text that arrives after the live region exists.
+  setTimeout(() => {
+    notice.querySelector('[role=status]').innerHTML =
+      '<strong>Update ready</strong><span class="sr-only"> Reload to use the new version.</span>';
+  }, 80);
 }
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();

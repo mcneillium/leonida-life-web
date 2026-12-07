@@ -863,6 +863,114 @@ function restoreDetailFocus() {
   dismissedItem = null;
   if (toast.parentElement === detailDialog) document.body.append(toast);
 }
+// A picture that fails to load is hidden in place (.missing-art). If its own request failed for want of a
+// connection, its box says so instead (.needs-connection, interface.css) and it is asked for again when the
+// connection returns. A picture still loading, one that only timed out and one the server refused are left alone.
+// On the web "no connection" is navigator.onLine at the moment the request fails. The Android app has no
+// permission to watch the network: its wrapper answers 503 to a download that found no route, and reports the
+// browser offline after two such in a row and online on any answer from the network (OnlineMedia.java). So
+// until that flag turns, the app asks the wrapper about the failed address once; after it, the flag is enough.
+const pictureProbe = 'https://mcneillium.github.io/leonida-life-media/life/assets/hd/vice-city-26-thumb.webp'; // never in the APK, so asking for it always goes out
+let connectionProbe = 0,
+  pictureStatus = null;
+function pictureFailed(img) {
+  img.classList.add('missing-art');
+  const src = img.currentSrc || img.src;
+  if (!navigator.onLine) pictureNeedsConnection(img);
+  else if (packagedAndroid && src)
+    fetch(src, { method: 'HEAD', cache: 'no-store' })
+      .then((answer) => {
+        const same = img.isConnected && (img.currentSrc || img.src) === src && img.complete && !img.naturalWidth;
+        if (answer.status === 503 && same && img.classList.contains('missing-art')) pictureNeedsConnection(img);
+      })
+      .catch(() => {});
+}
+function pictureNeedsConnection(img) {
+  const first = !document.querySelector('img.needs-connection');
+  img.classList.add('needs-connection');
+  if (first) sayPicturesWaiting();
+  if (packagedAndroid && !connectionProbe) connectionProbe = setInterval(probeConnection, 20000);
+  // Measured with the class on: it takes the size the loaded picture has (interface.css).
+  const width = img.offsetWidth,
+    height = img.offsetHeight;
+  if (!width || !height) return;
+  // The words need room; a thumbnail gets the symbol alone.
+  img.classList.toggle('needs-connection-small', width < 120 || height < 56);
+  if (getComputedStyle(img).position === 'static') img.classList.add('needs-connection-anchor');
+  if (!img.getAttribute('alt')) {
+    // Chromium draws the label only for a picture that has a text alternative, so a decorative one borrows
+    // the label's words, unless that would move anything. It stays out of a screen reader's way, as it was:
+    // the status line says it once for the screen.
+    img.dataset.plainAlt = (img.hasAttribute('alt') ? 'empty' : 'none') + (img.hasAttribute('aria-hidden') ? '' : ' hide');
+    img.alt = 'Needs a connection';
+    if (img.offsetWidth !== width || img.offsetHeight !== height) restorePictureAlt(img);
+    else if (img.dataset.plainAlt.endsWith(' hide')) img.setAttribute('aria-hidden', 'true');
+  }
+}
+function restorePictureAlt(img) {
+  const plain = img.dataset.plainAlt;
+  if (!plain) return;
+  if (plain.startsWith('none')) img.removeAttribute('alt');
+  else img.alt = '';
+  if (plain.endsWith(' hide')) img.removeAttribute('aria-hidden');
+  delete img.dataset.plainAlt;
+}
+function sayPicturesWaiting() {
+  if (!pictureStatus) {
+    pictureStatus = document.createElement('p');
+    pictureStatus.id = 'picture-status';
+    pictureStatus.className = 'sr-only';
+    pictureStatus.setAttribute('role', 'status');
+    document.body.append(pictureStatus);
+  }
+  // Emptied first, so the same words are announced again on the next screen that needs them.
+  pictureStatus.textContent = '';
+  setTimeout(() => {
+    pictureStatus.textContent = document.querySelector('img.needs-connection') ? 'Some pictures need a connection.' : '';
+  }, 300);
+}
+function pictureArrived(img) {
+  img.classList.remove('missing-art', 'needs-connection', 'needs-connection-small', 'needs-connection-anchor');
+  restorePictureAlt(img);
+  if (pictureStatus && !document.querySelector('img.needs-connection')) pictureStatus.textContent = '';
+}
+function retryPictures() {
+  for (const img of document.querySelectorAll('img.needs-connection')) {
+    const src = img.getAttribute('src');
+    pictureArrived(img);
+    // Setting the same address again starts the request again; if it fails, the error handler is back.
+    if (src !== null) img.src = src;
+  }
+}
+// Only the Android app asks, and only while its flag is offline or a picture is waiting: nothing else tells it
+// the network is back. Any answer but the wrapper's 503 came from the network.
+function probeConnection() {
+  if (!packagedAndroid) return;
+  if (navigator.onLine && !document.querySelector('img.needs-connection')) {
+    clearInterval(connectionProbe);
+    connectionProbe = 0;
+    return;
+  }
+  if (document.visibilityState !== 'visible') return;
+  fetch(pictureProbe, { method: 'HEAD', cache: 'no-store' })
+    .then((answer) => {
+      if (answer.status !== 503) retryPictures();
+    })
+    .catch(() => {});
+}
+addEventListener('offline', () => {
+  if (packagedAndroid && !connectionProbe) connectionProbe = setInterval(probeConnection, 20000);
+});
+addEventListener('online', retryPictures);
+document.addEventListener('visibilitychange', probeConnection);
+document.addEventListener(
+  'load',
+  (event) => {
+    if (event.target instanceof HTMLImageElement && event.target.classList.contains('needs-connection'))
+      pictureArrived(event.target);
+  },
+  true,
+);
 function initialise() {
   document.querySelector('#storage-warning').textContent = storageProblem;
   if (!location.hash || location.hash === '#main') {
@@ -914,7 +1022,7 @@ function initialise() {
     'error',
     (event) => {
       if (event.target instanceof HTMLImageElement) {
-        event.target.classList.add('missing-art');
+        pictureFailed(event.target);
         if (event.target.matches('.map-base')) {
           atlas?.caption.insertAdjacentHTML(
             'beforeend',

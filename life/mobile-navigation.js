@@ -9,6 +9,23 @@ function rememberDrawer(kind='menu') {
   if (!history.state?.studioDrawer) history.pushState({...history.state,studioDrawer:true,drawerKind:kind},'',location.href);
 }
 window.addEventListener('popstate',event=>{
+  if (drawerUnwind) {
+    // Leaving the entries a reloaded Search left behind: its own, and the map preview's above it.
+    const same=drawerUnwind===location.href;
+    if (same && event.state?.studioDrawer) {
+      event.stopImmediatePropagation();
+      history.back();
+      return;
+    }
+    drawerUnwind='';
+    if (same) {
+      // The page was drawn for this address when it loaded. A panel opened in the moment before this
+      // arrived has lost its entry, so give it a new one.
+      event.stopImmediatePropagation();
+      if (utilityDialog.open && mobileNavigation.matches && (utilityKind==='search' || utilityKind==='menu')) rememberDrawer(utilityKind);
+      return;
+    }
+  }
   if (event.state?.studioDrawer && mobileNavigation.matches) {
     event.stopImmediatePropagation();
     openUtility(event.state.drawerKind==='search'?'search':'menu');
@@ -28,11 +45,19 @@ utilityDialog.addEventListener('close',()=>{
   if (history.state?.studioDrawer && drawerOrigin===location.href) history.back();
   else drawerOrigin='';
 });
+// A reload keeps history.state, so the page can start on a panel's own entry. The menu comes back as
+// it was. Search cannot: what was typed is gone, and it would open empty over the screen. Step back
+// off its entry instead, so the reload lands on the screen underneath and Back still means Back.
+let drawerUnwind='';
 function restoreMobileDrawer() {
-  if (history.state?.studioDrawer) {
-    drawerOrigin=location.href;
-    openUtility(history.state.drawerKind==='search'?'search':'menu');
+  if (!history.state?.studioDrawer) return;
+  if (history.state.drawerKind==='search') {
+    drawerUnwind=location.href;
+    history.back();
+    return;
   }
+  drawerOrigin=location.href;
+  openUtility('menu');
 }
 mobileNavigation.addEventListener('change',()=>{
   if (utilityDialog.open && utilityKind==='menu') openUtility('menu');

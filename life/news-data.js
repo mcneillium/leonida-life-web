@@ -8,6 +8,9 @@ const newsFacts = {
   checked: '2026-12-06',
   more: 'https://www.rockstargames.com/newswire',
   rows: [
+    {id:'app-230', date:'2026-12-06', kind:'app', title:'Leonida Life 2.3 beta: bigger icons and a new app icon',
+      summary:'App icons on the home screen are bigger and have no names under them; hold an icon to see its name, or turn names back on in Settings, where you can also choose the icon shape. The app has a new icon of its own. In the Android app a large phone font no longer breaks the home screen, and haptic feedback works.',
+      source:'Leonida Life', url:null},
     {id:'app-220', date:'2026-12-06', kind:'app', title:'Leonida Life 2.2 beta: Trophies and a better search',
       summary:'Trophies is now an app of its own, for PlayStation or Xbox, with hidden trophies kept hidden until you say. Search finds lists and apps, forgives plurals and typos, and understands questions. Cheats opens with every code listed.',
       source:'Leonida Life', url:null},

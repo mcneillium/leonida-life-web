@@ -558,21 +558,6 @@
     "bytes": 260485
   },
   {
-    "local": "Studio-Kit/assets/artwork/game-logo.webp",
-    "author": "Rockstar Games / Take-Two",
-    "origin": "https://www.rockstargames.com/VI",
-    "download": null,
-    "usage": "Official game identity",
-    "dimensions": [
-      800,
-      619
-    ],
-    "focalPoint": null,
-    "sha256": "ef48c97103cfb49fa8d42586848b2ae211bf579fbd9ff4bb87df40f1554bf7ae",
-    "parent": null,
-    "bytes": 89236
-  },
-  {
     "local": "life/assets/barlow.woff2",
     "author": "Font authors (OFL)",
     "origin": "https://github.com/google/fonts/tree/main/ofl",

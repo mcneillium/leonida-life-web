@@ -85,6 +85,7 @@ document.addEventListener('life-saved',scheduleFriendSync);
 window.addEventListener('online',scheduleFriendSync);
 window.addEventListener('pageshow',scheduleFriendSync);
 
+const friendReportPage='https://www.facebook.com/leonida.life.gta6';
 function renderFriends() {
   const key=friendStorage(),book=friendBook(key),sharing=book.sharing;
   const fromHash=location.hash.split('/')[1] || '';
@@ -92,11 +93,13 @@ function renderFriends() {
   main.innerHTML='<section class="page-shell crew-page">'+pageHeading('MY SESSION','Friends','Compare the missions, checklist steps and map finds you each mark in Leonida Life.')+
     '<div class="crew-tools"><section><h2>Your friend code</h2>'+
     (sharing?'<p>Sharing as <strong>'+esc(sharing.name)+'</strong>. Anyone with this code can see your recorded progress.</p><label>Share this code<input readonly class="crew-code" value="'+esc(sharing.code)+'"></label><div class="crew-actions"><button data-crew="share">Share code</button><button data-crew="stop">Stop sharing</button></div>':
-    '<p>Choose a display name to share your progress. Notes, email and saved routes stay private.</p><form data-crew-form="start"><label>Display name<input name="name" required maxlength="48" autocomplete="off"></label><button>Start sharing</button></form>')+
+    '<p>Choose a display name to share your progress. Notes, email and saved routes stay private.</p><form data-crew-form="start"><label>Display name<input name="name" required maxlength="48" autocomplete="off" aria-describedby="crew-rules"></label><p id="crew-rules" class="crew-rules">Names must not be offensive or pretend to be someone else. You can stop sharing at any time.</p><button>Start sharing</button></form>')+
     '</section><section><h2>Add a friend</h2><form data-crew-form="add"><label>Their code or invite link<input name="invite" required maxlength="320" value="'+esc(friendToken.test(fromHash)?fromHash:'')+'" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button>Add friend</button></form><p>Exchange codes so you can both see each other’s progress.</p></section></div>'+
     '<p class="crew-status" role="status"></p><section class="crew-compare"><h2>Compare playthroughs</h2>'+
     (!selected?'<p>Your first comparison appears here when you add a friend.</p>':
-    '<label>Friend<select class="crew-select">'+book.contacts.map(c=>'<option value="'+esc(c.code)+'" '+(selected.code===c.code?'selected':'')+'>'+esc(c.card.name)+'</option>').join('')+'</select></label><div class="crew-actions"><button data-crew="refresh">Refresh progress</button><button data-crew="remove">Remove friend</button></div><div class="crew-results"></div>')+'</section></section>';
+    '<label>Friend<select class="crew-select">'+book.contacts.map(c=>'<option value="'+esc(c.code)+'" '+(selected.code===c.code?'selected':'')+'>'+esc(c.card.name)+'</option>').join('')+'</select></label><div class="crew-actions"><button data-crew="refresh">Refresh progress</button><button data-crew="remove">Remove friend</button></div>'+
+    // There is no report service: the route is a message to the studio on its public page, and the words say so.
+    '<p class="crew-report"><a href="'+friendReportPage+'" target="_blank" rel="noopener noreferrer">Report this name</a> opens our Facebook page in your browser, where you can send us a message about it.</p><div class="crew-results"></div>')+'</section></section>';
   const panel=main.querySelector('.crew-page'),status=panel.querySelector('[role=status]');
   const message=s=>{if(panel.isConnected)status.textContent=s;};
   const repaint=s=>{if(panel.isConnected){renderFriends();main.querySelector('.crew-status').textContent=s;}};

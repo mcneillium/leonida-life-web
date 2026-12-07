@@ -9027,7 +9027,7 @@ function setSheet(sheet) {
 //   page     launcher page (1, 2 or 3)
 //   screen   the app draws its own screen at #app/<id> through hubScreens[id] (set `hub:true` as well)
 // Shown in Settings. Keep in step with versionName in android/build.gradle and the CHANGELOG entry.
-const leonidaVersion = '2.3.2 beta';
+const leonidaVersion = '2.3.3 beta';
 const phoneGlyphs = {
   map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14"/>',
   vehicles:'<path d="M5.200 17H4a1.500 1.500 0 0 1-1.500-1.500V13a1.500 1.500 0 0 1 1.100-1.450l2.900-.850 2.200-4A1.500 1.500 0 0 1 10 6h4.600a1.500 1.500 0 0 1 1.200.600l2.900 4 1.700.450a1.500 1.500 0 0 1 1.100 1.450v3A1.500 1.500 0 0 1 20 17h-1.200m-9 0h4.400M6.500 10.700h12.200"/><circle cx="7.500" cy="17" r="2.300"/><circle cx="16.500" cy="17" r="2.300"/>',
@@ -11353,6 +11353,114 @@ function restoreDetailFocus() {
   dismissedItem = null;
   if (toast.parentElement === detailDialog) document.body.append(toast);
 }
+// A picture that fails to load is hidden in place (.missing-art). If its own request failed for want of a
+// connection, its box says so instead (.needs-connection, interface.css) and it is asked for again when the
+// connection returns. A picture still loading, one that only timed out and one the server refused are left alone.
+// On the web "no connection" is navigator.onLine at the moment the request fails. The Android app has no
+// permission to watch the network: its wrapper answers 503 to a download that found no route, and reports the
+// browser offline after two such in a row and online on any answer from the network (OnlineMedia.java). So
+// until that flag turns, the app asks the wrapper about the failed address once; after it, the flag is enough.
+const pictureProbe = 'https://mcneillium.github.io/leonida-life-media/life/assets/hd/vice-city-26-thumb.webp'; // never in the APK, so asking for it always goes out
+let connectionProbe = 0,
+  pictureStatus = null;
+function pictureFailed(img) {
+  img.classList.add('missing-art');
+  const src = img.currentSrc || img.src;
+  if (!navigator.onLine) pictureNeedsConnection(img);
+  else if (packagedAndroid && src)
+    fetch(src, { method: 'HEAD', cache: 'no-store' })
+      .then((answer) => {
+        const same = img.isConnected && (img.currentSrc || img.src) === src && img.complete && !img.naturalWidth;
+        if (answer.status === 503 && same && img.classList.contains('missing-art')) pictureNeedsConnection(img);
+      })
+      .catch(() => {});
+}
+function pictureNeedsConnection(img) {
+  const first = !document.querySelector('img.needs-connection');
+  img.classList.add('needs-connection');
+  if (first) sayPicturesWaiting();
+  if (packagedAndroid && !connectionProbe) connectionProbe = setInterval(probeConnection, 20000);
+  // Measured with the class on: it takes the size the loaded picture has (interface.css).
+  const width = img.offsetWidth,
+    height = img.offsetHeight;
+  if (!width || !height) return;
+  // The words need room; a thumbnail gets the symbol alone.
+  img.classList.toggle('needs-connection-small', width < 120 || height < 56);
+  if (getComputedStyle(img).position === 'static') img.classList.add('needs-connection-anchor');
+  if (!img.getAttribute('alt')) {
+    // Chromium draws the label only for a picture that has a text alternative, so a decorative one borrows
+    // the label's words, unless that would move anything. It stays out of a screen reader's way, as it was:
+    // the status line says it once for the screen.
+    img.dataset.plainAlt = (img.hasAttribute('alt') ? 'empty' : 'none') + (img.hasAttribute('aria-hidden') ? '' : ' hide');
+    img.alt = 'Needs a connection';
+    if (img.offsetWidth !== width || img.offsetHeight !== height) restorePictureAlt(img);
+    else if (img.dataset.plainAlt.endsWith(' hide')) img.setAttribute('aria-hidden', 'true');
+  }
+}
+function restorePictureAlt(img) {
+  const plain = img.dataset.plainAlt;
+  if (!plain) return;
+  if (plain.startsWith('none')) img.removeAttribute('alt');
+  else img.alt = '';
+  if (plain.endsWith(' hide')) img.removeAttribute('aria-hidden');
+  delete img.dataset.plainAlt;
+}
+function sayPicturesWaiting() {
+  if (!pictureStatus) {
+    pictureStatus = document.createElement('p');
+    pictureStatus.id = 'picture-status';
+    pictureStatus.className = 'sr-only';
+    pictureStatus.setAttribute('role', 'status');
+    document.body.append(pictureStatus);
+  }
+  // Emptied first, so the same words are announced again on the next screen that needs them.
+  pictureStatus.textContent = '';
+  setTimeout(() => {
+    pictureStatus.textContent = document.querySelector('img.needs-connection') ? 'Some pictures need a connection.' : '';
+  }, 300);
+}
+function pictureArrived(img) {
+  img.classList.remove('missing-art', 'needs-connection', 'needs-connection-small', 'needs-connection-anchor');
+  restorePictureAlt(img);
+  if (pictureStatus && !document.querySelector('img.needs-connection')) pictureStatus.textContent = '';
+}
+function retryPictures() {
+  for (const img of document.querySelectorAll('img.needs-connection')) {
+    const src = img.getAttribute('src');
+    pictureArrived(img);
+    // Setting the same address again starts the request again; if it fails, the error handler is back.
+    if (src !== null) img.src = src;
+  }
+}
+// Only the Android app asks, and only while its flag is offline or a picture is waiting: nothing else tells it
+// the network is back. Any answer but the wrapper's 503 came from the network.
+function probeConnection() {
+  if (!packagedAndroid) return;
+  if (navigator.onLine && !document.querySelector('img.needs-connection')) {
+    clearInterval(connectionProbe);
+    connectionProbe = 0;
+    return;
+  }
+  if (document.visibilityState !== 'visible') return;
+  fetch(pictureProbe, { method: 'HEAD', cache: 'no-store' })
+    .then((answer) => {
+      if (answer.status !== 503) retryPictures();
+    })
+    .catch(() => {});
+}
+addEventListener('offline', () => {
+  if (packagedAndroid && !connectionProbe) connectionProbe = setInterval(probeConnection, 20000);
+});
+addEventListener('online', retryPictures);
+document.addEventListener('visibilitychange', probeConnection);
+document.addEventListener(
+  'load',
+  (event) => {
+    if (event.target instanceof HTMLImageElement && event.target.classList.contains('needs-connection'))
+      pictureArrived(event.target);
+  },
+  true,
+);
 function initialise() {
   document.querySelector('#storage-warning').textContent = storageProblem;
   if (!location.hash || location.hash === '#main') {
@@ -11404,7 +11512,7 @@ function initialise() {
     'error',
     (event) => {
       if (event.target instanceof HTMLImageElement) {
-        event.target.classList.add('missing-art');
+        pictureFailed(event.target);
         if (event.target.matches('.map-base')) {
           atlas?.caption.insertAdjacentHTML(
             'beforeend',
@@ -13164,9 +13272,69 @@ let shellRegistration;
 // Development: set localStorage 'leonida.dev.nosw' to work without the offline cache.
 const offlineShellOff = (() => { try { return !!localStorage.getItem('leonida.dev.nosw'); } catch { return false; } })();
 if (canInstallWeb && !offlineShellOff) {
+  // A returning visitor's page is answered from the cache of the release they already have. The next release
+  // installs behind it and takes control (offline.js: skipWaiting, clients.claim), but this page goes on running
+  // the older one. Say so. A page no worker was serving (a first visit, a forced refresh) has nothing to update.
+  const servedByWorker = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (servedByWorker && navigator.serviceWorker.controller) showUpdateNotice();
+  });
   shellRegistration = navigator.serviceWorker.register('offline.js').catch(() => null);
 } else if (canInstallWeb) {
   navigator.serviceWorker.getRegistrations().then(list => list.forEach(item => item.unregister())).catch(() => {});
+}
+// The player chooses when to reload: doing it for them could lose something half typed. Reloading keeps the
+// address, so they come back to the same screen. Nothing is stored; a dismissed notice is gone until the next release.
+function updateNoticeBlocked() {
+  // A dialog on top (Search, the opening, a detail) puts the rest of the page out of reach.
+  try { return !!document.querySelector('dialog:modal'); } catch { return !!document.querySelector('dialog[open]'); }
+}
+let updateNoticeWait = 0;
+function showUpdateNotice() {
+  if (document.querySelector('#update-notice')) return;
+  if (updateNoticeBlocked()) {
+    // Wait for it to close. The opening removes its dialog without a close event reaching the page, so look again.
+    updateNoticeWait ||= setInterval(() => {
+      if (updateNoticeBlocked()) return;
+      clearInterval(updateNoticeWait);
+      updateNoticeWait = 0;
+      showUpdateNotice();
+    }, 400);
+    return;
+  }
+  const notice = document.createElement('div');
+  notice.id = 'update-notice';
+  notice.className = 'toast update-notice';
+  notice.setAttribute('role', 'region');
+  notice.setAttribute('aria-label', 'App update');
+  notice.innerHTML =
+    '<span role="status"></span>' +
+    '<button type="button" class="button primary" data-update="reload">Reload</button>' +
+    '<button type="button" class="icon-button" data-update="dismiss" aria-label="Dismiss update notice">×</button>';
+  // Dismissing hands the keyboard back to wherever it was before it came into the notice.
+  let cameFrom = null;
+  notice.addEventListener('focusin', (event) => {
+    if (event.relatedTarget && !notice.contains(event.relatedTarget)) cameFrom = event.relatedTarget;
+  });
+  const dismiss = () => {
+    const held = notice.contains(document.activeElement);
+    notice.remove();
+    if (held && cameFrom?.isConnected) cameFrom.focus();
+  };
+  notice.querySelector('[data-update=reload]').onclick = () => location.reload();
+  notice.querySelector('[data-update=dismiss]').onclick = dismiss;
+  notice.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') dismiss();
+  });
+  // First in the page after the skip link, so the keyboard meets it early. It does not take the focus.
+  const bar = document.querySelector('#topbar');
+  if (bar) bar.before(notice);
+  else document.body.prepend(notice);
+  // A screen reader announces text that arrives after the live region exists.
+  setTimeout(() => {
+    notice.querySelector('[role=status]').innerHTML =
+      '<strong>Update ready</strong><span class="sr-only"> Reload to use the new version.</span>';
+  }, 80);
 }
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
@@ -18779,6 +18947,7 @@ document.addEventListener('life-saved',scheduleFriendSync);
 window.addEventListener('online',scheduleFriendSync);
 window.addEventListener('pageshow',scheduleFriendSync);
 
+const friendReportPage='https://www.facebook.com/leonida.life.gta6';
 function renderFriends() {
   const key=friendStorage(),book=friendBook(key),sharing=book.sharing;
   const fromHash=location.hash.split('/')[1] || '';
@@ -18786,11 +18955,13 @@ function renderFriends() {
   main.innerHTML='<section class="page-shell crew-page">'+pageHeading('MY SESSION','Friends','Compare the missions, checklist steps and map finds you each mark in Leonida Life.')+
     '<div class="crew-tools"><section><h2>Your friend code</h2>'+
     (sharing?'<p>Sharing as <strong>'+esc(sharing.name)+'</strong>. Anyone with this code can see your recorded progress.</p><label>Share this code<input readonly class="crew-code" value="'+esc(sharing.code)+'"></label><div class="crew-actions"><button data-crew="share">Share code</button><button data-crew="stop">Stop sharing</button></div>':
-    '<p>Choose a display name to share your progress. Notes, email and saved routes stay private.</p><form data-crew-form="start"><label>Display name<input name="name" required maxlength="48" autocomplete="off"></label><button>Start sharing</button></form>')+
+    '<p>Choose a display name to share your progress. Notes, email and saved routes stay private.</p><form data-crew-form="start"><label>Display name<input name="name" required maxlength="48" autocomplete="off" aria-describedby="crew-rules"></label><p id="crew-rules" class="crew-rules">Names must not be offensive or pretend to be someone else. You can stop sharing at any time.</p><button>Start sharing</button></form>')+
     '</section><section><h2>Add a friend</h2><form data-crew-form="add"><label>Their code or invite link<input name="invite" required maxlength="320" value="'+esc(friendToken.test(fromHash)?fromHash:'')+'" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button>Add friend</button></form><p>Exchange codes so you can both see each other’s progress.</p></section></div>'+
     '<p class="crew-status" role="status"></p><section class="crew-compare"><h2>Compare playthroughs</h2>'+
     (!selected?'<p>Your first comparison appears here when you add a friend.</p>':
-    '<label>Friend<select class="crew-select">'+book.contacts.map(c=>'<option value="'+esc(c.code)+'" '+(selected.code===c.code?'selected':'')+'>'+esc(c.card.name)+'</option>').join('')+'</select></label><div class="crew-actions"><button data-crew="refresh">Refresh progress</button><button data-crew="remove">Remove friend</button></div><div class="crew-results"></div>')+'</section></section>';
+    '<label>Friend<select class="crew-select">'+book.contacts.map(c=>'<option value="'+esc(c.code)+'" '+(selected.code===c.code?'selected':'')+'>'+esc(c.card.name)+'</option>').join('')+'</select></label><div class="crew-actions"><button data-crew="refresh">Refresh progress</button><button data-crew="remove">Remove friend</button></div>'+
+    // There is no report service: the route is a message to the studio on its public page, and the words say so.
+    '<p class="crew-report"><a href="'+friendReportPage+'" target="_blank" rel="noopener noreferrer">Report this name</a> opens our Facebook page in your browser, where you can send us a message about it.</p><div class="crew-results"></div>')+'</section></section>';
   const panel=main.querySelector('.crew-page'),status=panel.querySelector('[role=status]');
   const message=s=>{if(panel.isConnected)status.textContent=s;};
   const repaint=s=>{if(panel.isConnected){renderFriends();main.querySelector('.crew-status').textContent=s;}};
@@ -19870,6 +20041,23 @@ function rememberDrawer(kind='menu') {
   if (!history.state?.studioDrawer) history.pushState({...history.state,studioDrawer:true,drawerKind:kind},'',location.href);
 }
 window.addEventListener('popstate',event=>{
+  if (drawerUnwind) {
+    // Leaving the entries a reloaded Search left behind: its own, and the map preview's above it.
+    const same=drawerUnwind===location.href;
+    if (same && event.state?.studioDrawer) {
+      event.stopImmediatePropagation();
+      history.back();
+      return;
+    }
+    drawerUnwind='';
+    if (same) {
+      // The page was drawn for this address when it loaded. A panel opened in the moment before this
+      // arrived has lost its entry, so give it a new one.
+      event.stopImmediatePropagation();
+      if (utilityDialog.open && mobileNavigation.matches && (utilityKind==='search' || utilityKind==='menu')) rememberDrawer(utilityKind);
+      return;
+    }
+  }
   if (event.state?.studioDrawer && mobileNavigation.matches) {
     event.stopImmediatePropagation();
     openUtility(event.state.drawerKind==='search'?'search':'menu');
@@ -19889,11 +20077,19 @@ utilityDialog.addEventListener('close',()=>{
   if (history.state?.studioDrawer && drawerOrigin===location.href) history.back();
   else drawerOrigin='';
 });
+// A reload keeps history.state, so the page can start on a panel's own entry. The menu comes back as
+// it was. Search cannot: what was typed is gone, and it would open empty over the screen. Step back
+// off its entry instead, so the reload lands on the screen underneath and Back still means Back.
+let drawerUnwind='';
 function restoreMobileDrawer() {
-  if (history.state?.studioDrawer) {
-    drawerOrigin=location.href;
-    openUtility(history.state.drawerKind==='search'?'search':'menu');
+  if (!history.state?.studioDrawer) return;
+  if (history.state.drawerKind==='search') {
+    drawerUnwind=location.href;
+    history.back();
+    return;
   }
+  drawerOrigin=location.href;
+  openUtility('menu');
 }
 mobileNavigation.addEventListener('change',()=>{
   if (utilityDialog.open && utilityKind==='menu') openUtility('menu');
@@ -21584,6 +21780,9 @@ const newsFacts = {
   checked: '2026-12-06',
   more: 'https://www.rockstargames.com/newswire',
   rows: [
+    {id:'app-230', date:'2026-12-06', kind:'app', title:'Leonida Life 2.3 beta: bigger icons and a new app icon',
+      summary:'App icons on the home screen are bigger and have no names under them; hold an icon to see its name, or turn names back on in Settings, where you can also choose the icon shape. The app has a new icon of its own. In the Android app a large phone font no longer breaks the home screen, and haptic feedback works.',
+      source:'Leonida Life', url:null},
     {id:'app-220', date:'2026-12-06', kind:'app', title:'Leonida Life 2.2 beta: Trophies and a better search',
       summary:'Trophies is now an app of its own, for PlayStation or Xbox, with hidden trophies kept hidden until you say. Search finds lists and apps, forgives plurals and typos, and understands questions. Cheats opens with every code listed.',
       source:'Leonida Life', url:null},
