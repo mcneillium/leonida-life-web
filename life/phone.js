@@ -66,7 +66,7 @@ function phoneAppIcon(app, extra = '') {
     (badge ? '<span class="sr-only">, '+esc(badge.text)+'</span>' : '')+'</a>';
 }
 function phoneFoundSummary() {
-  const total = discoveryRecords().rows.length, found = new Set(state.discoveryFound || []).size;
+  const total = discoveryRows().length, found = new Set(state.discoveryFound || []).size;
   return {total, found, share: total ? found / total : 0};
 }
 function phoneHomeMarkup() {
@@ -83,7 +83,8 @@ function phoneHomeMarkup() {
     '<span class="phone-meter"><i style="width:'+Math.max(1.5, progress.share * 100).toFixed(1)+'%"></i></span>' +
     '<em>'+progress.found.toLocaleString('en-GB')+' of '+progress.total.toLocaleString('en-GB')+' locations found</em></span>' +
     '<span class="phone-map-go" aria-hidden="true">'+phoneGlyph('expand')+'</span></a>' +
-    (typeof phoneReminderStrip === 'function' ? phoneReminderStrip() : '') +
+    // The one-time "How far are you?" card (app-story.js) stands where the reminder would until it is answered or put away.
+    (typeof storyAsking === 'function' && storyAsking() ? storyAskCard() : typeof phoneReminderStrip === 'function' ? phoneReminderStrip() : '') +
     '<div class="phone-pages" tabindex="-1">' + pages.map((apps, index) =>
       '<section class="phone-grid" aria-label="'+(index ? 'More apps' : 'Apps')+'">'+apps.map(app => phoneAppIcon(app)).join('')+'</section>').join('') + '</div>' +
     '<div class="phone-dots" role="tablist" aria-label="App pages">'+pages.map((_, index) =>
@@ -227,7 +228,7 @@ let shellNoticeWatch = null; // started on the first header draw: #main is decla
 function renderShellHeader() {
   const bar = document.querySelector('#topbar'), view = route.view, app = phoneAppForRoute();
   const chip = app ? '<span class="shell-chip" style="'+appPaint(app)+'">'+phoneGlyph(app.icon)+'</span>' : '';
-  const title = view === 'phone' ? 'Home' : app?.name || {welcome:'Welcome'}[view] || 'Leonida Life';
+  const title = {phone:'Home', credits:'Credits'}[view] || app?.name || {welcome:'Welcome'}[view] || 'Leonida Life';
   // The browser tab, history and bookmarks name the screen (the map and the opening keep the plain title).
   document.title = view === 'welcome' || view === 'discover' && !mobileNavigation.matches || title === 'Leonida Life' ? shellBaseTitle : title+' · Leonida Life';
   bar.className = 'topbar shell-bar';

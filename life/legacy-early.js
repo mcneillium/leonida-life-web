@@ -93,12 +93,9 @@ function legacyEarlyCatalog(register) {
     {media:[earlyPortrait(p),p.name]},(p.game === 'gta2' ? 'Scott Maslen actor film Claude Speed' : 'selectable character PC protagonist') + ' ' + earlyGame(p.game).title);
   for (const map of earlyPaperMaps) register(earlyMapTitle(map),'Maps','US PlayStation package scan',earlyPath(map.game,'map-' + map.id),
     {media:[earlyMapAsset(map,true), map.title]},'1990s paper map printed sector edition ' + earlyGame(map.game).title);
-  for (const id of Object.keys(earlyScreenSources)) register(earlyGame(id).short + ' publisher screenshot','Photo collections','Rockstar Games original game gallery',
+  for (const id of Object.keys(earlyScreenSources)) register(earlyGame(id).short + ' publisher screenshot','Photo collections','Official screenshot',
     earlyPath(id,'screen'),{media:[earlyAsset(id + '-screen.jpg'),'Official gameplay screenshot']},'overhead early era ' + earlyGame(id).title);
   register('London 1961 title screen','Photo collections','PC mission pack',earlyPath('london61','title'),{media:[earlyAsset('london61.webp'),'London 1961 main menu']},'overhead early London');
-}
-function earlySourceButton(title) {
-  return '<a class="cast-text-link" href="#credits" data-action="early-source" data-query="' + esc(title) + '">View source credits →</a>';
 }
 function earlyCastTile(p) {
   return '<a class="cast-tile early-cast-tile" data-action="museum-link" href="' + earlyPath(p.game,p.id) + '">' +
@@ -121,20 +118,19 @@ function earlyMapShelf(game) {
 }
 function earlyMedia(game) {
   const london = game.id === 'london61';
-  const title = london ? 'London 1961 · PC title screen' : game.short + ' · publisher screen';
   return '<figure class="early-screen"><img class="early-pixels" src="' + earlyAsset(london ? 'london61.webp' : game.id + '-screen.jpg') +
-    '" alt="' + esc(london ? 'London 1961 PC title screen with Play and Options' : game.short + ' in-game screenshot from Rockstar’s gallery') + '"><figcaption>' +
-    esc(london ? 'The 1961 mission pack’s PC main menu. Capture preserved by iGrandTheftAuto.' :
-      'Rockstar Games · first screenshot in the publisher’s ' + game.short + ' gallery. Original ' + (game.id === 'gta' ? '320 × 200' : '320 × 240') + ' pixels.') +
-    '</figcaption></figure>' + earlySourceButton(title);
+    '" alt="' + esc(london ? 'London 1961 PC title screen with Play and Options' : game.short + ' in-game screenshot') + '"><figcaption>' +
+    esc(london ? 'The 1961 mission pack’s PC main menu.' :
+      'The first official ' + game.short + ' screenshot. Original ' + (game.id === 'gta' ? '320 × 200' : '320 × 240') + ' pixels.') +
+    '</figcaption></figure>';
 }
 function earlyPersonPanel(p,menu) {
   const film = p.game === 'gta2', london = p.game === 'london69';
   const source = menu ? earlyAsset(film ? 'rapsheet.jpg' : p.id + '-menu.webp') : earlyPortrait(p);
-  const caption = film ? (menu ? 'The film’s on-screen file for Claude Speed. Frame preserved by Grand Theft Wiki.' :
-    'Scott Maslen as Claude Speed in the promotional film. Still preserved by Grand Theft Wiki.') :
-    (menu ? 'Uncropped 640 × 480 PC selection screen preserved by iGrandTheftAuto.' : london ?
-      '102 × 141 portrait cropped from the matching London 1969 PC menu capture.' : '80 × 120 original portrait preserved by Grand Theft Wiki.');
+  const caption = film ? (menu ? 'The film’s on-screen file for Claude Speed.' :
+    'Scott Maslen as Claude Speed in the promotional film.') :
+    (menu ? 'Uncropped 640 × 480 PC selection screen.' : london ?
+      '102 × 141 portrait cropped from the matching London 1969 PC menu capture.' : '80 × 120 original portrait.');
   return '<section class="early-person"><figure class="early-screen ' + (!menu && !film ? 'early-portrait' : '') + '"><img src="' + source +
     '" class="' + (film ? '' : 'early-pixels') + '" alt="' + esc(menu ? p.name + (film ? ' film dossier' : ' selected in the PC game menu') : p.name + (film ? ' in the GTA 2 film' : ' selection portrait')) +
     '"><figcaption>' + caption + '</figcaption></figure><div>' + kicker(film ? '1999 promotional film' : 'PC player selection') +
@@ -144,7 +140,7 @@ function earlyPersonPanel(p,menu) {
     (film ? 'The file on screen identifies Claude Speed. Rockstar has left the surname of GTA III’s Claude open.' :
       london ? 'London’s selector pairs a yellow-and-black portrait with a default full name. The original screen also shows the rename and reset controls.' :
       'The PC release offers eight illustrated player identities. Select the menu view to see the name as it appeared in the game.') +
-    '</p><a class="button quiet" href="#assistant/early/' + p.id + '">Ask Dispatch about ' + esc(p.name) + '</a><p>' + earlySourceButton(earlyPersonTitle(p)) + '</p>' +
+    '</p><a class="button quiet" href="#assistant/early/' + p.id + '">Ask Intel about ' + esc(p.name) + '</a>' +
     (film ? '<p>' + castLink('#legacy/cast/claude/iii','GTA III’s Claude →') + '</p>' : '') + '</div></section>';
 }
 function earlyNav(path,name,selected) {
@@ -160,8 +156,8 @@ function renderEarlyArchive(id,entry,mode) {
   const active = map || entry === 'maps' ? 'maps' : entry === 'screen' || london61 ? 'screen' : 'people';
   let content;
   if (map) {
-    content = '<p>US PlayStation box map · ' + map.width + ' × ' + map.height + ' scan from VideoGameManual.</p>' +
-      classicPosterViewer(map.title + ' printed map', map.width,map.height,earlyMapAsset(map),earlyMapAsset(map,true)) + earlySourceButton(earlyMapTitle(map));
+    content = '<p>US PlayStation box map · ' + map.width + ' × ' + map.height + ' scan.</p>' +
+      classicPosterViewer(map.title + ' printed map', map.width,map.height,earlyMapAsset(map),earlyMapAsset(map,true));
   } else if (entry === 'maps' && maps) content = earlyMapShelf(game);
   else if (entry === 'screen' || (london61 && (!entry || entry === 'title'))) {
     content = earlyMedia(game) + (london61 ? '<p>Both London mission packs use the same eight names. The preserved selection screens in this collection come from London 1969.</p>' +

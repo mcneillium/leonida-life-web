@@ -210,7 +210,7 @@ registerMissionGuides(1, [
     steps: [
       ["Follow the coloured line", "As Lucia, turn left and go upstairs. Check with reception or follow the pink line through the left door to room 203."],
       ["Keep up with the wheelchair sequence", "Stay with the moving wheelchair as the game alternates between the pair. When Jason falls, follow the on-screen crawl-to-item prompt."],
-      ["Finish the ambulance ride", "Complete the scripted ambulance section until the motel scene starts. What’s in the Bag? follows immediately in Chapter 2."],
+      ["Finish the ambulance ride", "Complete the scripted ambulance section to its end. The next chapter starts immediately."],
     ],
   },
 ]);

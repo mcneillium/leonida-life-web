@@ -2,10 +2,11 @@
 // this module rearranges its controls into a floating search bar, a control stack and one
 // sheet (bottom sheet on phones, side panel on wide screens), and remembers the map between apps.
 const MAP_MEMORY_KEY = 'leonida.map.v1';
-const mapQuickLayers = ['Buildings and landmarks','Easter eggs','Hidden packages','Collectible cards','Standout vehicles','Weapon pickups','Races','Stunts and stunt jumps','Safehouses','Shops and services','Food, bars and clubs','Random events','Treasures'];
+const mapQuickLayers = ['Collectibles','Buildings and landmarks','Easter eggs','Hidden packages','Collectible cards','Standout vehicles','Weapon pickups','Races','Stunts and stunt jumps','Safehouses','Shops and services','Food, bars and clubs','Random events','Treasures'];
 const mapStyles = [['field','Atlas'],['day','Daylight'],['night','After dark'],['street','Streets'],['gtadb-day','Road map']];
 const MAP_ZERO_PAD = Object.freeze({top:0, right:0, bottom:0, left:0});
-const mapLowLandscape = matchMedia('(pointer:coarse) and (max-height:540px) and (orientation:landscape)');
+// A phone on its side: the panel stands at the left, under the search, and the map keeps the full height beside it.
+const mapLowLandscape = matchMedia('(pointer:coarse) and (max-height:540px) and (max-width:1024px) and (orientation:landscape)');
 let mapWorkspace = null;
 
 function mapMemory() {
@@ -17,10 +18,10 @@ function mapMemory() {
 function rememberMapMemory() {
   const view = discoveryView;
   if (!view || !location.hash.startsWith('#discover')) return;
-  const {theme, district, query, layer, legend, hide, photosOnly, limit, x, y, zoom} = view;
+  const {theme, district, query, layer, picked, legend, shade, hide, photosOnly, limit, x, y, zoom} = view;
   // A shared view link is a one-off; coming back should restore the camera, not replay the link.
   const hash = /^#discover\/(view|checklist)\//.test(location.hash) ? '#discover' : location.hash;
-  try { localStorage.setItem(MAP_MEMORY_KEY, JSON.stringify({hash, view:{theme, district, query, layer, legend, hide, photosOnly, limit, x, y, zoom}})); }
+  try { localStorage.setItem(MAP_MEMORY_KEY, JSON.stringify({hash, view:{theme, district, query, layer, picked, legend, shade, hide, photosOnly, limit, x, y, zoom}, three:map3dMemory(), run:mapRunMemory(view)})); }
   catch { /* The map still works without device storage. */ }
 }
 
@@ -28,7 +29,8 @@ function rememberMapMemory() {
 function mapFocusPad() {
   const ws = mapWorkspace;
   if (!ws || discoveryView?.legendDialog?.open) return MAP_ZERO_PAD;
-  return ws.pad;
+  // Measured on first use, after the results are written, so opening the map lays the page out once and not twice.
+  return ws.pad ||= {...mapPadTarget()};
 }
 function mapPadTarget() {
   const ws = mapWorkspace, page = ws.page;
@@ -37,15 +39,49 @@ function mapPadTarget() {
     const panel = page.dataset.sheet === 'closed' ? 0 : ws.sheet.offsetWidth + 32;
     return {top:0, bottom:0, left:panel, right:phoneOpen() ? phoneShell.device.offsetWidth + 40 : 0};
   }
-  const stage = ws.stage.clientHeight, low = mapLowLandscape.matches;
-  const shown = page.dataset.sheet === 'peek' ? (low ? 58 : 96) : low ? stage * .62 : Math.min(stage * .5, 460);
-  // Keep a strip clear of the chips (and on a phone on its side, of the control stack) for the selected pin.
-  const top = low ? 104 : 64;
-  return {top, right:0, left:0, bottom:Math.max(0, Math.min(shown, stage - top - (low ? 46 : 116)))};
+  if (mapLowLandscape.matches) return page.dataset.sheet === 'peek' ? {top:56, right:0, bottom:58, left:0} : {top:0, right:0, bottom:0, left:ws.sheet.offsetLeft + ws.sheet.offsetWidth};
+  const stage = ws.stage.clientHeight, shown = page.dataset.sheet === 'peek' ? 96 : Math.min(stage * .5, 460), top = 64;
+  // Keep a strip clear of the chips for the selected pin.
+  return {top, right:0, left:0, bottom:Math.max(0, Math.min(shown, stage - top - 116))};
+}
+// Work something out for the room the map will have once the panel has finished moving.
+function mapPadAhead(work) {
+  const ws = mapWorkspace, now = ws?.pad;
+  if (!now) return work();
+  ws.pad = {...mapPadTarget()};
+  try { return work(); } finally { ws.pad = now; }
+}
+// What the chips and the round buttons cover of the uncovered part of the map, in from its top, right and bottom. Pins
+// may pass under them; the stops of a run are kept clear.
+function mapControlRoom() {
+  const ws = mapWorkspace, full = document.body.dataset.mapChrome === 'hidden';
+  if (!ws || discoveryView.legendDialog?.open) return {top:0, right:0, bottom:0};
+  if (phoneDesktop()) return {top:68, right:70, bottom:0};
+  const chips = full || getComputedStyle(ws.chips).display === 'none' ? 0 : ws.chips.offsetTop + ws.chips.offsetHeight - 8;
+  return {top:Math.max(0, chips - mapFocusPad().top), right:ws.stage.clientWidth - ws.stage.querySelector('.discovery-map-buttons').offsetLeft, bottom:full ? 66 : 0};
+}
+// The round buttons and the compass as [left, top, right, bottom], for the names in 3D. Read once for each layout.
+function mapButtonBoxes() {
+  const ws = mapWorkspace;
+  if (!ws) return [];
+  const key = [ws.stage.clientWidth, ws.stage.clientHeight, ws.page.dataset.sheet, document.body.dataset.mapChrome, map3d.want].join();
+  if (ws.boxes?.key !== key) {
+    const a = ws.stage.querySelector('.discovery-map-buttons').getBoundingClientRect(), b = ws.stage.getBoundingClientRect();
+    ws.boxes = {key, list:[[a.left - b.left, a.top - b.top, a.right - b.left, a.bottom - b.top], mapCompassBox()].filter(Boolean)};
+  }
+  return ws.boxes.list;
+}
+// The compass on the map, as [left, top, right, bottom], while 3D shows it.
+function mapCompassBox() {
+  const button = mapWorkspace?.stage.querySelector('.map3d-compass');
+  if (!button?.offsetWidth) return null;
+  const a = button.getBoundingClientRect(), b = mapWorkspace.stage.getBoundingClientRect();
+  return [a.left - b.left, a.top - b.top, a.right - b.left, a.bottom - b.top];
 }
 function mapPadSync(animate = true) {
   const ws = mapWorkspace;
   if (!ws) return;
+  if (!ws.pad) { discoveryPaintSoon(); return; }
   const from = {...ws.pad}, to = mapPadTarget();
   cancelAnimationFrame(ws.padFrame);
   if (!animate || reduced.matches || ['top','right','bottom','left'].every(side => Math.abs(from[side] - to[side]) < 2)) {
@@ -77,10 +113,10 @@ function mapSheet(state, tab) {
   if (state) {
     if (phoneDesktop() && state !== 'closed') state = 'half';
     if (!phoneDesktop() && state === 'closed') state = 'peek';
+    if (mapLowLandscape.matches && state === 'full') state = 'half';
     page.dataset.sheet = state;
     ws.sheet.style.height = '';
-    const grip = ws.sheet.querySelector('.mw-grip');
-    grip.setAttribute('aria-expanded', String(state !== 'peek' && state !== 'closed'));
+    for (const handle of ws.sheet.querySelectorAll('[data-mw=peek]')) handle.setAttribute('aria-expanded', String(state !== 'peek' && state !== 'closed'));
     ws.page.querySelector('[data-mw=panel]')?.setAttribute('aria-pressed', String(state !== 'closed'));
   }
   mapPadSync();
@@ -91,25 +127,36 @@ function mapWorkspaceSync(pane) {
   if (!ws || !view || view.page !== ws.page) return;
   const row = view.active, count = (view.stack || view.matches).length;
   const peek = ws.sheet.querySelector('.mw-peek-text');
-  const layerName = view.legend ? legendRows.get(view.legend)?.[0] : view.layer || (view.query ? '“'+view.query+'”' : 'All locations');
-  peek.innerHTML = row ? '<strong>'+esc(row.name)+'</strong><small>'+esc([row.type, discoveryArea(row)].filter(Boolean).join(' · '))+'</small>' :
+  const inLayer = view.widened ? '' : view.layer, asked = view.query ? '“'+view.query+'”' : '';
+  const run = view.run && !view.stack && mapRunCurrent(view) ? mapRunRows(view) : [];
+  const layerName = view.legend ? legendRows.get(view.legend)?.[0] : asked ? asked+(inLayer ? ' in '+inLayer : '') : inLayer || 'All locations';
+  peek.innerHTML = row ? '<strong>'+esc(discoveryName(row))+'</strong><small>'+esc([discoveryType(row), discoveryArea(row)].filter(Boolean).join(' · '))+'</small>' :
     view.previewTrail ? '<strong>'+esc(view.previewTrail.name)+'</strong><small>Shared itinerary</small>' :
     view.point ? '<strong>Map point</strong><small>'+esc(view.point.x)+' / '+esc(view.point.y)+'</small>' :
+    run.length ? '<strong>Your run: '+run.length+' '+(run.length === 1 ? 'stop' : 'stops')+'</strong><small>About '+discoveryLength(mapRunLength(view.run.from, run))+' in straight lines</small>' :
     '<strong>'+count.toLocaleString('en-GB')+' '+(count === 1 ? 'location' : 'locations')+'</strong><small>'+esc(layerName || 'All locations')+(view.district ? ' · '+esc(view.district) : '')+'</small>';
   ws.sheet.querySelector('.mw-clear').hidden = !(row || view.point);
   // A newly selected place opens at the top of its record, not wherever the last one was scrolled to.
-  if (row !== ws.row) { ws.row = row; if (row) ws.sheet.querySelector('.mw-body').scrollTop = 0; }
+  const fresh = row !== ws.row;
+  if (fresh) { ws.row = row; if (row) ws.sheet.querySelector('.mw-body').scrollTop = 0; }
   ws.sheet.querySelector('[data-mw-tab=results] b').textContent = count > 999 ? '999+' : String(count);
   const active = [view.district, view.hide, view.photosOnly, view.legend].filter(Boolean).length;
   const badge = ws.page.querySelector('.mw-filter-count');
   badge.textContent = active || ''; badge.hidden = !active;
   for (const chip of ws.chips.querySelectorAll('[data-mw-layer]'))
-    chip.setAttribute('aria-pressed', String(chip.dataset.mwLayer === view.layer && !view.query && !view.legend));
+    chip.setAttribute('aria-pressed', String(chip.dataset.mwLayer === inLayer && !view.legend && (inLayer !== '' || !view.query)));
+  const district = ws.chips.querySelector('.mw-district');
+  district.querySelector('select').value = view.district;
+  district.querySelector('span').textContent = view.district || 'District';
+  district.classList.toggle('is-set', !!view.district);
   for (const button of ws.sheet.querySelectorAll('[data-mw-style]'))
     button.setAttribute('aria-checked', String(button.dataset.mwStyle === view.theme));
   if (pane === 'list') mapSheet(ws.page.dataset.sheet === 'full' ? 'full' : 'half', 'results');
   else if (pane === 'map') {
-    if (row || view.point) mapSheet(ws.page.dataset.sheet === 'peek' || ws.page.dataset.sheet === 'closed' ? 'half' : ws.page.dataset.sheet, 'info');
+    // On a phone a place that has just been chosen leaves the panel resting low, so the map around it is in view. Its name
+    // is there; a tap or a swipe up opens the rest. On a wide screen the panel is beside the map and opens.
+    if (row && !phoneDesktop()) mapSheet(fresh ? 'peek' : null, 'info');
+    else if (row || view.point) mapSheet(ws.page.dataset.sheet === 'peek' || ws.page.dataset.sheet === 'closed' ? 'half' : ws.page.dataset.sheet, 'info');
     else if (!phoneDesktop() && ws.page.dataset.tab === 'info') mapSheet('peek');
   }
   // A shared itinerary or checklist, or the message for a link that could not be read, is written into
@@ -143,11 +190,15 @@ function mountMapWorkspace(view) {
   const chips = document.createElement('div');
   chips.className = 'mw-chips';
   chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Quick layers');
-  chips.innerHTML = '<button type="button" data-mw-layer="" aria-pressed="false">All</button>' +
+  chips.innerHTML = '<label class="mw-district"><span aria-hidden="true">District</span>'+phoneGlyph('chevron')+'<select aria-label="District"><option value="">All districts</option>' +
+    [...q('#discovery-district').options].slice(1).map(option => '<option>'+esc(option.value)+'</option>').join('')+'</select></label>' +
+    '<button type="button" data-mw-layer="" aria-pressed="false">All</button>' +
     mapQuickLayers.filter(layer => view.layers.includes(layer)).map(layer => '<button type="button" data-mw-layer="'+esc(layer)+'" aria-pressed="false">'+esc(layer)+'</button>').join('');
 
   const controls = q('.discovery-map-buttons');
-  controls.innerHTML = '<button type="button" data-discovery="in" aria-label="Zoom in">'+phoneGlyph('plus')+'</button>' +
+  controls.innerHTML = map3dCompassButton() +
+    '<button type="button" class="map3d-toggle" data-mw="3d" data-needs3d="yes" aria-label="3D view" aria-keyshortcuts="3" hidden><span aria-hidden="true">3D</span></button>' +
+    '<button type="button" data-discovery="in" aria-label="Zoom in">'+phoneGlyph('plus')+'</button>' +
     '<button type="button" data-discovery="out" aria-label="Zoom out">'+phoneGlyph('minus')+'</button>' +
     '<button type="button" data-discovery="fit" aria-label="Fit all matching locations">'+phoneGlyph('fit')+'</button>' +
     '<button type="button" data-mw="legend" aria-label="Map legend">'+phoneGlyph('layers')+'</button>' +
@@ -172,7 +223,9 @@ function mountMapWorkspace(view) {
   const extra = q('.discovery-extra');
   extra.open = true;
   const filterTitle = document.createElement('h3'); filterTitle.textContent = 'Filters';
-  panel('filters').append(styleGroup, filterTitle, extra);
+  panel('filters').append(styleGroup);
+  panel('filters').insertAdjacentHTML('beforeend', map3dPanel());
+  panel('filters').append(filterTitle, extra);
   const links = document.createElement('p');
   links.className = 'mw-links';
   links.innerHTML = '<a href="#atlas" data-action="nav" data-id="atlas">Regional atlas</a><a href="#hd/maps">Full-resolution map editions</a>';
@@ -186,24 +239,29 @@ function mountMapWorkspace(view) {
   exit.innerHTML = phoneGlyph('contract')+'<span>Exit full screen</span>';
   page.append(bar, chips, sheet, toggle, exit);
 
-  const ws = mapWorkspace = {page, stage, sheet, chips, pad:{top:0, right:0, bottom:0, left:0}, padFrame:0};
+  const ws = mapWorkspace = {page, stage, sheet, chips, pad:null, padFrame:0};
   page.dataset.sheet = phoneDesktop() ? 'half' : 'peek';
   mapSheet(null, 'results');
-  ws.pad = {...mapPadTarget()};
   const on = (node, type, fn, options = {}) => node.addEventListener(type, fn, {signal:view.abort.signal, ...options});
   const setLayer = value => { const select = q('#discovery-layer'); select.value = value; select.dispatchEvent(new Event('change', {bubbles:true})); };
   const setImmersive = hidden => {
+    // If all the results were in view, they are again once the map has its new size.
+    const run = mapRunShown(view), rows = mapWhole(view, true);
     if (hidden) document.body.dataset.mapChrome = 'hidden'; else delete document.body.dataset.mapChrome;
     for (const button of page.querySelectorAll('[data-mw=immersive]')) button.setAttribute('aria-pressed', String(hidden));
     if (hidden) document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(() => {});
     else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     mapPadSync();
+    clearTimeout(ws.refit);
+    const at = [view.x, view.y, view.zoom].join();
+    if (rows) ws.refit = setTimeout(() => { if (discoveryView === view && at === [view.x, view.y, view.zoom].join()) { if (map3dLive()) map3dFit(rows, map3d.bearing, rows !== view.matches || undefined); else discoveryFit(rows, rows !== view.matches); if (run) mapRunShow(view, true); } }, 420);
   };
   on(page, 'click', event => {
     const layer = event.target.closest('[data-mw-layer]');
     if (layer) {
       phoneTap();
-      if (view.query) { view.query = ''; search.value = ''; }
+      // A layer narrows the search that is typed. "All" lifts the layer first, then clears the search.
+      if (!layer.dataset.mwLayer && (!view.layer || view.widened)) { view.query = ''; search.value = ''; }
       setLayer(layer.dataset.mwLayer);
       if (view.matches.length && layer.dataset.mwLayer) discoveryFit(view.matches);
       return;
@@ -212,14 +270,30 @@ function mountMapWorkspace(view) {
     if (style) { const select = q('#discovery-theme'); select.value = style.dataset.mwStyle; select.dispatchEvent(new Event('change', {bubbles:true})); mapWorkspaceSync(); return; }
     const tab = event.target.closest('[data-mw-tab]');
     if (tab) { mapSheet(page.dataset.sheet === 'peek' || page.dataset.sheet === 'closed' ? 'half' : null, tab.dataset.mwTab); return; }
+    const explore = event.target.closest('[data-mw-explore]');
+    if (explore) { phoneTap(); mapExploreGo(view, explore.dataset.mwExplore); return; }
+    const run = event.target.closest('[data-mw-run]');
+    if (run) { mapRunAction(view, run.dataset.mwRun, run); return; }
     const command = event.target.closest('[data-mw]')?.dataset.mw;
-    if (command === 'filters') mapSheet(page.dataset.sheet === 'full' ? 'full' : 'half', 'filters');
+    if (command === '3d') { phoneTap(); map3dToggle(); }
+    else if (command === 'filters') mapSheet(page.dataset.sheet === 'full' ? 'full' : 'half', 'filters');
     else if (command === 'legend') q('.legend-launch')?.click();
     else if (command === 'immersive') setImmersive(document.body.dataset.mapChrome !== 'hidden');
     else if (command === 'panel') mapSheet(page.dataset.sheet === 'closed' ? 'half' : 'closed');
-    else if (command === 'peek') mapSheet(page.dataset.sheet === 'peek' ? 'half' : page.dataset.sheet === 'half' && !phoneDesktop() ? 'full' : 'peek');
+    else if (command === 'peek') mapSheet(page.dataset.sheet === 'peek' ? 'half' : page.dataset.sheet === 'half' && !phoneDesktop() && !mapLowLandscape.matches ? 'full' : 'peek');
     else if (command === 'clear') { discoveryFilterChanged(); if (!phoneDesktop()) mapSheet('peek', 'results'); }
   });
+  on(chips.querySelector('select'), 'change', event => { const select = q('#discovery-district'); select.value = event.target.value; select.dispatchEvent(new Event('change', {bubbles:true})); });
+  on(page, 'change', event => {
+    if (event.target.matches('[data-mw-shade]')) { view.shade = event.target.checked; rememberDiscovery(); discoveryPaintSoon(); }
+    else if (event.target.closest('.map-run-form')) mapRunForm(view, event.target);
+  });
+  // A kept run can be folded by its own line as well as by the button.
+  on(page, 'toggle', event => {
+    if (!view.plan || !event.target.matches('.map-run-kept')) return;
+    view.plan.open = event.target.open; q('[data-mw-run=open]')?.setAttribute('aria-expanded', String(view.plan.open));
+  }, {capture:true});
+  on(page, 'submit', event => { if (event.target.matches('.map-run-save')) { event.preventDefault(); mapRunSave(view, event.target); } });
   on(sheet.querySelector('.mw-tabs'), 'keydown', event => {
     if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
     const all = [...sheet.querySelectorAll('[role=tab]')], index = all.indexOf(document.activeElement);
@@ -233,12 +307,17 @@ function mountMapWorkspace(view) {
     if (event.key === 'Escape' && document.body.dataset.mapChrome === 'hidden' && !document.querySelector('dialog[open]')) { setImmersive(false); event.preventDefault(); }
   });
   on(window, 'leonida:shell', () => mapPadSync());
-  on(window, 'resize', () => { if (phoneDesktop() && page.dataset.sheet !== 'closed') page.dataset.sheet = 'half'; else if (!phoneDesktop() && page.dataset.sheet === 'closed') page.dataset.sheet = 'peek'; mapPadSync(false); });
+  on(window, 'resize', () => { if (phoneDesktop() && page.dataset.sheet !== 'closed') page.dataset.sheet = 'half'; else if (!phoneDesktop() && page.dataset.sheet === 'closed') page.dataset.sheet = 'peek'; else if (mapLowLandscape.matches && page.dataset.sheet === 'full') page.dataset.sheet = 'half'; mapPadSync(false);
+    // A run that was being shown whole is shown whole again in the new shape.
+    const run = view.run, at = [view.x, view.y, view.zoom].join();
+    if (!mapRunShown(view)) return;
+    clearTimeout(ws.refit); ws.refit = setTimeout(() => { if (discoveryView === view && view.run === run && at === [view.x, view.y, view.zoom].join()) mapRunShow(view); }, 250);
+  });
 
   // Drag the sheet between its three heights. A flick picks the next height in that direction.
   const head = sheet.querySelector('.mw-head');
   let drag = null;
-  const heights = () => ({peek:96, half:Math.min(stage.clientHeight * .5, 460), full:stage.clientHeight - 72});
+  const heights = () => mapLowLandscape.matches ? {peek:58, half:stage.clientHeight - 66, full:stage.clientHeight - 66} : ({peek:96, half:Math.min(stage.clientHeight * .5, 460), full:stage.clientHeight - 72});
   on(head, 'pointerdown', event => {
     if (phoneDesktop() || event.button !== 0 || event.target.closest('.mw-tabs,.mw-clear')) return;
     drag = {id:event.pointerId, y:event.clientY, start:sheet.getBoundingClientRect().height, moved:false, last:event.clientY, speed:0, time:event.timeStamp};
@@ -269,14 +348,290 @@ function mountMapWorkspace(view) {
     setTimeout(() => head.removeEventListener('click', swallow, true), 80);
   };
   on(head, 'pointerup', release); on(head, 'pointercancel', release);
-  on(sheet.querySelector('.mw-grip'), 'keydown', event => {
+  for (const handle of sheet.querySelectorAll('[data-mw=peek]')) on(handle, 'keydown', event => {
     const order = ['peek','half','full'], index = order.indexOf(page.dataset.sheet);
     if (event.key === 'ArrowUp') { mapSheet(order[Math.min(2, index + 1)]); event.preventDefault(); }
     else if (event.key === 'ArrowDown') { mapSheet(order[Math.max(0, index - 1)]); event.preventDefault(); }
   });
+  mapRunRestore(view);
   view.abort.signal.addEventListener('abort', () => {
-    cancelAnimationFrame(ws.padFrame);
+    cancelAnimationFrame(ws.padFrame); clearTimeout(ws.refit);
     if (document.body.dataset.mapChrome) { delete document.body.dataset.mapChrome; if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); }
     if (mapWorkspace === ws) mapWorkspace = null;
   });
+}
+
+// Whether every row is in the uncovered part of the map (with `edges`, anywhere on it), from here or from `at`.
+function mapShowsAll(view, rows, at, edges) {
+  const cam = map3dCamera(at || {x:view.x, y:view.y, zoom:view.zoom, bearing:map3d.on ? map3d.bearing : 0, pitch:map3d.on ? map3d.pitch : 0});
+  return !!cam && rows.every(row => {
+    const [x, y, depth] = map3dProject(cam, row.x, row.y);
+    return depth > 0 && (edges ? x >= 0 && x <= cam.w && y >= 0 && y <= cam.h : Math.abs(x - cam.cx) <= cam.fw / 2 && Math.abs(y - cam.cy) <= cam.fh / 2);
+  });
+}
+// What the player is looking at as a whole, or null: the run if it was just shown, else all the results, else the run. (A
+// run that is only kept must not pull the map away from the results.) Going in or out of 3D also stays with a chosen pin;
+// full screen (`edges`) does not mind one.
+function mapWhole(view, edges) {
+  if (!edges && (view.active || view.point)) return null;
+  const run = view.run && !view.previewTrail ? [view.run.from, ...mapRunRows(view)] : [];
+  return (mapRunShown(view) ? [run, view.matches] : [view.matches, run]).find(rows => rows.length > 1 && mapShowsAll(view, rows, null, edges)) || null;
+}
+// Whether the map is still where "Show it all" put it.
+function mapRunShown(view) {
+  const ws = mapWorkspace, at = ws?.shownAt;
+  return !!view.run && ws?.shown === view.run && Math.hypot(at.x - view.x, at.y - view.y) < 1e-6 && Math.abs(at.zoom / view.zoom - 1) < 1e-6;
+}
+
+/* ---------- Above the results: what is being searched, plan a run ---------- */
+
+const mapFlyGlyph = '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 3 10.500l7 3.500 3.500 7zM10 14l5-5"/></svg>';
+const mapCanFly = () => (map3d.supported ?? map3dLikely()) && !reduced.matches;
+function mapResultsTools(view) {
+  const scope = view.widened ? '<p class="map-scope">Nothing in '+esc(view.layer)+' for this search, so every layer is shown.</p>'
+    : view.query && view.layer ? '<p class="map-scope">Searching '+esc(view.layer)+' only. <button type="button" class="discovery-link" data-mw-layer="">Search every layer</button></p>' : '';
+  if (view.previewTrail || !view.matches.length && !view.plan) return scope;
+  return scope+'<div class="map-tools"><button type="button" data-mw-run="open" aria-expanded="'+!!(view.plan && (view.plan.open || mapRunCurrent(view)))+'">'+phoneGlyph('routes')+'Plan a run</button></div>'+(view.plan ? mapRunMarkup(view) : '');
+}
+
+// Plan a run: pick the closest of the current results and put them in a short order. There is no road network with
+// turn-by-turn data for Leonida, so this is the order of straight lines, and the panel says so.
+const mapRunMost = 25, mapRunSizes = [5,10,15,20,25];
+const mapRunReach = [[0,'Any distance'],[500,'Within 500 m'],[1000,'Within 1 km'],[2000,'Within 2 km'],[5000,'Within 5 km']];
+function mapRunLength(from, rows) {
+  let sum = 0, last = from;
+  for (const row of rows) { sum += Math.hypot(row.x - last.x, row.y - last.y); last = row; }
+  return sum;
+}
+// Undo crossings: while turning a stretch round makes the path shorter, do it. The start is fixed, the end is free.
+function mapRunUncross(from, rows) {
+  rows = [...rows];
+  const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  for (let again = true, turns = 0; again && turns < 200; turns++) {
+    again = false;
+    for (let i = 0; i < rows.length - 1; i++) for (let j = i + 1; j < rows.length; j++) {
+      const before = i ? rows[i - 1] : from, after = rows[j + 1];
+      const saved = gap(before, rows[i]) + (after ? gap(rows[j], after) : 0) - gap(before, rows[j]) - (after ? gap(rows[i], after) : 0);
+      if (saved > 1e-9) { rows.splice(i, j - i + 1, ...rows.slice(i, j + 1).reverse()); again = true; }
+    }
+  }
+  return rows;
+}
+// Nearest neighbour, then uncrossed; the list as it came, uncrossed, is kept instead if that is shorter. So the answer
+// is never longer than the list it was given.
+function mapRunOrder(from, rows) {
+  const left = [...rows], near = [];
+  for (let at = from; left.length;) {
+    const next = left.reduce((best, row) => Math.hypot(row.x - at.x, row.y - at.y) < Math.hypot(best.x - at.x, best.y - at.y) ? row : best);
+    left.splice(left.indexOf(next), 1); near.push(next); at = next;
+  }
+  const a = mapRunUncross(from, near), b = mapRunUncross(from, rows);
+  return mapRunLength(from, a) <= mapRunLength(from, b) ? a : b;
+}
+function mapRunBuild(view) {
+  const plan = view.plan, from = plan.start === 'pin' && plan.pin ? plan.pin : plan.centre;
+  const reach = plan.reach / 32, away = row => Math.hypot(row.x - from.x, row.y - from.y);
+  // A pin whose name is kept for later in the story would be a stop nobody can look for. The pin it starts from is a stop too.
+  const rows = view.matches.filter(row => row !== from && !discoveryLater(row) && (!plan.unfound || !view.found.has(row.id)) && (!reach || away(row) <= reach)), first = from === plan.pin ? 1 : 0;
+  plan.candidates = rows.length + first; plan.of = mapRunFilters(view);
+  const chosen = new Set([...rows].sort((a, b) => away(a) - away(b)).slice(0, plan.stops - first)), listed = rows.filter(row => chosen.has(row));
+  if (first) listed.unshift(plan.pin);
+  plan.listed = mapRunLength(from, listed);
+  const ordered = mapRunOrder(from, listed);
+  view.run = ordered.length ? {from:{x:from.x, y:from.y}, stops:ordered.map(row => row.id), best:true} : null;
+}
+const mapRunRows = view => (view.run?.stops || []).map(id => view.source.byId.get(id));
+// The filters a run was picked with. While they are the same the form can change it; after that the run is left alone.
+const mapRunFilters = view => ({legend:view.legend, layer:view.widened ? '' : view.layer, district:view.district, query:view.query.trim(), hide:view.hide, photosOnly:view.photosOnly});
+const mapRunCurrent = view => JSON.stringify(view.plan.of) === JSON.stringify(mapRunFilters(view));
+function mapRunFrom({legend, layer, district, query}, none) {
+  const named = legend && legendRows.get(legend);
+  return (named && legendOpen(named) ? named[0] : layer || query || none)+(district ? ' in '+district : '');
+}
+// Kept on this device with the map's other memory, so another app, a reload or a new filter does not lose it.
+function mapRunMemory(view) {
+  const {run, plan} = view;
+  if (!run || !plan) return undefined;
+  return {from:[run.from.x, run.from.y], stops:run.stops, best:run.best, plan:{stops:plan.stops, reach:plan.reach, unfound:plan.unfound, start:plan.start, pin:plan.pin?.id, centre:[plan.centre.x, plan.centre.y], listed:plan.listed, candidates:plan.candidates, name:plan.name, of:plan.of}};
+}
+// Every value is checked: what is on the device may be damaged, or from another edition of the map.
+function mapRunRestore(view) {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(MAP_MEMORY_KEY) || 'null')?.run; } catch { /* Start without one. */ }
+  const thing = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}, spot = value => Array.isArray(value) && validDiscoveryPoint(value[0], value[1]) ? {x:value[0], y:value[1]} : null;
+  const {from:start, stops, best, plan:chosen} = thing(saved), from = spot(start), plan = thing(chosen), of = thing(plan.of), row = id => typeof id === 'string' && view.source.byId.get(id) || null, words = (value, most) => typeof value === 'string' ? value.slice(0, most) : '';
+  if (!from || !Array.isArray(stops)) return;
+  const ids = [...new Set(stops.filter(row))].slice(0, mapRunMost), pin = row(plan.pin), count = value => Number.isFinite(value) && value > 0 ? value : 0;
+  view.run = {from, stops:ids, best:best === true};
+  view.plan = {stops:mapRunSizes.includes(plan.stops) ? plan.stops : 15, reach:mapRunReach.some(([reach]) => reach === plan.reach) ? plan.reach : 0, unfound:plan.unfound === true, pin, start:plan.start === 'pin' && pin ? 'pin' : 'centre', centre:spot(plan.centre) || from,
+    listed:count(plan.listed), candidates:count(plan.candidates), name:words(plan.name, 64) || undefined,
+    of:{legend:legendRows.has(of.legend) ? of.legend : '', layer:view.layers.includes(of.layer) ? of.layer : '', district:view.source.rows.some(item => item.district === of.district) ? of.district || '' : '', query:words(of.query, 120), hide:of.hide === true, photosOnly:of.photosOnly === true}};
+  mapRunTrim(view);
+}
+// Takes out stops the story setting keeps for later.
+function mapRunTrim(view) {
+  if (!view.run) return;
+  const stops = view.run.stops.filter(id => !discoveryLater(view.source.byId.get(id)));
+  if (view.plan.pin && discoveryLater(view.plan.pin)) { view.plan.pin = null; view.plan.start = 'centre'; }
+  if (!stops.length) view.run = view.plan = null;
+  else if (stops.length < view.run.stops.length) view.run = {...view.run, stops};
+}
+// Puts the run away, with a way back. `show`: the map was then moved to something else, so Undo goes back to the run.
+function mapRunClose(view, message = 'Run closed.', show = false) {
+  const {run, plan} = view;
+  view.run = view.plan = null; rememberDiscovery();
+  if (run) notifyUser(message, () => {
+    const now = discoveryView;
+    if (now) {
+      // Undone in a flight: back to how the map was held before it.
+      const home = map3d.tour?.home || map3d.takeoff;
+      if (home) map3dStopTour();
+      if (home?.flat || map3d.busy) map3dLeave(false);
+      if (home && !phoneDesktop()) mapSheet(home.sheet === 'full' ? 'half' : home.sheet, home.tab);
+      plan.open = true; Object.assign(now, {run, plan}); mapRunRefresh(now, '#map-run-title');
+      if (show) mapRunShow(now);
+      if (document.activeElement?.id !== 'map-run-title') now.canvas.focus({preventScroll:true}); // its panel is put away
+      return;
+    }
+    // Undone from another app: it is there when the map opens again.
+    try { localStorage.setItem(MAP_MEMORY_KEY, JSON.stringify({...JSON.parse(localStorage.getItem(MAP_MEMORY_KEY)), run:mapRunMemory({run, plan})})); } catch { /* Nothing to put it in. */ }
+  });
+}
+// A run is drawn instead of the saved itinerary, so asking to see or fly the itinerary puts the run away.
+function mapRunAside(view) {
+  if (view.run) { mapRunClose(view, undefined, true); discoveryResults(); discoveryPaintSoon(); }
+}
+// The whole run in view, each stop clear of the chips and the buttons.
+function mapRunShow(view, done) {
+  if (!done) discoveryFit([view.run.from, ...mapRunRows(view)], true);
+  const {x, y, zoom} = map3dLive() && view.motion ? map3d.goal.to : view;
+  mapWorkspace.shown = view.run; mapWorkspace.shownAt = {x, y, zoom};
+}
+function mapRunName(view) {
+  return (mapRunFrom(view.plan.of, 'Map')+' run').replace(/[\u0000-\u001f\u007f\ud800-\udfff]/g, '').slice(0, 64).trim();
+}
+function mapRunMarkup(view) {
+  const plan = view.plan, rows = mapRunRows(view), run = view.run, current = mapRunCurrent(view);
+  const pick = (name, label, options, value) => '<label>'+label+'<select name="'+name+'">'+options.map(([id, text]) => '<option value="'+id+'"'+(String(id) === String(value) ? ' selected' : '')+'>'+esc(text)+'</option>').join('')+'</select></label>';
+  const button = (action, label, symbol, index, off) => '<button type="button" data-mw-run="'+action+'" data-index="'+index+'" aria-label="'+esc(label)+'"'+(off ? ' disabled' : '')+'>'+symbol+'</button>';
+  return (current ? '<section class="map-run" aria-labelledby="map-run-title"><h3 id="map-run-title" tabindex="-1">Plan a run</h3>'
+    : '<details class="map-run map-run-kept"'+(plan.open ? ' open' : '')+'><summary id="map-run-title">Your run: '+rows.length+' '+(rows.length === 1 ? 'stop' : 'stops')+'</summary>') +
+    (!current ? '<p class="map-run-note">Planned from '+esc(mapRunFrom(plan.of, 'all locations'))+', before the filters changed.</p>'+(view.matches.length ? '<div class="map-tools"><button type="button" data-mw-run="again">Plan again from these results</button></div>' : '') :
+    '<div class="map-run-form">'+pick('start', 'Start from', [['centre','Centre of the map'], ...(plan.pin ? [['pin',discoveryName(plan.pin)]] : [])], plan.start) +
+    pick('stops', 'Stops', mapRunSizes.map(n => [n, 'Up to '+n]), plan.stops)+pick('reach', 'How far', mapRunReach, plan.reach) +
+    '<label class="discovery-check"><input type="checkbox" name="unfound"'+(plan.unfound ? ' checked' : '')+'> Only ones I have not found</label></div>') +
+    (rows.length ? '<p class="map-run-sum" role="status"><strong>'+rows.length+' '+(rows.length === 1 ? 'stop' : 'stops')+', about '+discoveryLength(mapRunLength(run.from, rows))+'</strong> ' +
+      (run.best && plan.listed > mapRunLength(run.from, rows) * 1.02 ? 'In list order it would be '+discoveryLength(plan.listed)+'. ' : '') +
+      (plan.candidates > rows.length ? 'The closest of '+plan.candidates.toLocaleString('en-GB')+'. ' : '')+'</p>' +
+      '<p class="map-run-note">Straight lines between stops, in a short order. It does not follow roads.</p>' +
+      '<form class="map-run-save"><label>Name<input name="name" required maxlength="64" value="'+esc(plan.name ?? mapRunName(view))+'"></label><button type="submit" class="button primary">Save run</button></form>' +
+      '<div class="map-tools"><button type="button" data-mw-run="show">Show it all</button>'+(mapCanFly() ? '<button type="button" data-mw-run="fly-run">'+mapFlyGlyph+'Fly the run</button>' : '') +
+      (run.best ? '' : '<button type="button" data-mw-run="best">Shortest order</button>')+'</div>' +
+      '<ol class="discovery-trail-list">'+rows.map((row, i) => '<li><span class="discovery-step">'+(i + 1)+'</span><a href="'+discoveryPinHref(row.id)+'" data-discovery="pin" data-pin="'+esc(row.id)+'">'+esc(discoveryName(row))+'</a><span class="discovery-step-actions">' +
+        button('up', 'Move '+discoveryName(row)+' earlier', '↑', i, i === 0)+button('down', 'Move '+discoveryName(row)+' later', '↓', i, i === rows.length - 1)+button('drop', 'Take '+discoveryName(row)+' out of the run', '×', i)+'</span></li>').join('')+'</ol>'
+      : '<p class="map-run-sum" role="status">Nothing left to visit with these choices. Try a longer distance, or include the ones you have found.</p>') +
+    '<button type="button" class="discovery-link map-run-close" data-mw-run="close">Close the planner</button>'+(current ? '</section>' : '</details>');
+}
+function mapRunRefresh(view, focus) {
+  discoveryResults(); discoveryPaintSoon(); rememberDiscovery();
+  if (focus) view.page.querySelector(focus)?.focus({preventScroll:true});
+}
+function mapRunForm(view, field) {
+  if (!view.plan) return;
+  if (field.name === 'unfound') view.plan.unfound = field.checked;
+  else if (field.name === 'start') view.plan.start = field.value;
+  else view.plan[field.name] = Number(field.value);
+  mapRunBuild(view); mapRunRefresh(view, '.map-run-form [name='+field.name+']');
+  if (view.run) mapRunShow(view);
+}
+function mapRunAction(view, action, target) {
+  const index = Number(target.dataset.index), stops = view.run ? [...view.run.stops] : [];
+  // The button folds and unfolds a run from other filters. It does not put it away.
+  if (action === 'open' && view.plan && !mapRunCurrent(view)) { view.plan.open = !view.page.querySelector('.map-run-kept')?.open; mapRunRefresh(view, '[data-mw-run=open]'); return; }
+  if (action === 'open' && view.plan) action = 'close';
+  if (view.plan && target.closest('.map-run')) view.plan.open = true; // being used, so it stays unfolded when it is drawn again
+  if (action === 'open' || action === 'again') {
+    if (toast.textContent.includes('Run closed.')) toast.hidden = true; // its Undo would replace the new run
+    const pin = view.active && !discoveryLater(view.active) ? view.active : null, unfound = view.matches.some(row => !view.found.has(row.id)), {stops:most = 15, reach = 0} = view.plan || {};
+    view.plan = {stops:most, reach, unfound, pin, start:pin ? 'pin' : 'centre', centre:{x:view.x, y:view.y}};
+    mapRunBuild(view); mapRunRefresh(view, '#map-run-title');
+    if (view.run) mapRunShow(view);
+  } else if (action === 'close') { mapRunClose(view); mapRunRefresh(view, '[data-mw-run=open]'); }
+  else if (action === 'show') mapRunShow(view);
+  else if (action === 'best') { view.run = {...view.run, stops:mapRunOrder(view.run.from, mapRunRows(view)).map(row => row.id), best:true}; mapRunRefresh(view, '#map-run-title'); }
+  else if (action === 'fly-run') map3dFly(mapRunRows(view), 'Run', [view.run.from, ...mapRunRows(view)]);
+  else if (action === 'fly-trail') { mapRunAside(view); map3dFly(discoveryTrailRows(view).rows, 'Itinerary'); }
+  else if (action === 'drop' && stops.length === 1 && !mapRunCurrent(view)) { mapRunClose(view); mapRunRefresh(view, '[data-mw-run=open]'); }
+  else if (['up','down','drop'].includes(action) && view.run) {
+    const kept = stops[index], to = action === 'up' ? index - 1 : index + 1;
+    if (action === 'drop') stops.splice(index, 1); else [stops[index], stops[to]] = [stops[to], stops[index]];
+    // With a stop gone, the length in list order no longer compares.
+    if (action === 'drop') view.plan.listed = 0;
+    view.run = stops.length ? {...view.run, stops, best:false} : null;
+    const at = stops.indexOf(kept);
+    mapRunRefresh(view, at < 0 ? '#map-run-title' : '.map-run li:nth-child('+(at + 1)+') [data-mw-run='+action+']:not(:disabled),.map-run li:nth-child('+(at + 1)+') a');
+  }
+}
+function mapRunSave(view, form) {
+  const name = form.elements.name.value.trim();
+  if (!view.run || !name || !validDiscoveryTrail({name, stops:[]})) { notifyUser('Use a name of 1 to 64 characters.'); return; }
+  if (!discoveryCreateTrail(name, view.run.stops)) return;
+  view.plan = view.run = null; rememberDiscovery();
+  discoveryRefresh();
+  view.page.querySelector('[data-mw-run=open]')?.focus({preventScroll:true});
+  notifyUser('Run saved. Find it under More, in Routes and on Second Screen.');
+}
+
+/* ---------- Exploration: how much of each district's collectibles is found ---------- */
+
+let mapExploreIndex = null;
+// Counts only pins the map data files under Collectibles, in the ten districts it draws.
+function mapExploration() {
+  const found = discoveryView.found;
+  if (mapExploreIndex?.found === found) return mapExploreIndex.list;
+  const rows = mapExploreIndex?.rows || discoveryRecords().rows.filter(discoveryIsCollectible), names = discoveryData.districts.map(([name]) => name);
+  const list = names.map(name => ({name, found:0, total:0})), by = new Map(list.map(entry => [entry.name, entry])), outside = {name:'', found:0, total:0};
+  for (const row of rows) { const entry = by.get(row.district) || outside; entry.total++; if (found.has(row.id)) entry.found++; }
+  list.outside = outside;
+  mapExploreIndex = {found, rows, list:Object.assign(list.filter(entry => entry.total), {outside})};
+  return mapExploreIndex.list;
+}
+const mapShareText = entry => entry.found.toLocaleString('en-GB')+' of '+entry.total.toLocaleString('en-GB');
+// Dark violet for none found, through rose, to bright mint for all of them: lighter always means more.
+function mapShadeInk(share) {
+  const stops = [[70,48,122],[214,92,138],[134,246,214]], at = Math.min(1.999, Math.max(0, share) * 2), i = Math.floor(at);
+  return stops[i].map((value, k) => Math.round(value + (stops[i + 1][k] - value) * (at - i)));
+}
+let mapShadePaths = null;
+function mapShadePaint(c, g) {
+  if (!map3d.ground) { map3dGroundData().then(discoveryPaintSoon, () => {}); return; }
+  mapShadePaths ||= map3d.ground.districts.map(({name, rings}) => {
+    const path = new Path2D();
+    for (const ring of rings) { path.moveTo(ring[0], ring[1]); for (let i = 2; i < ring.length; i += 2) path.lineTo(ring[i], ring[i + 1]); path.closePath(); }
+    return {name, path};
+  });
+  const shares = mapExploration();
+  c.save(); c.translate(g.left, g.top); c.scale(g.scale, g.scale); c.lineWidth = 1.4 / g.scale; c.lineJoin = 'round';
+  for (const {name, path} of mapShadePaths) {
+    const entry = shares.find(item => item.name === name);
+    if (!entry) continue;
+    const ink = mapShadeInk(entry.found / entry.total).join();
+    c.fillStyle = 'rgba('+ink+',.44)'; c.fill(path, 'evenodd'); c.strokeStyle = 'rgba('+ink+',.95)'; c.stroke(path);
+  }
+  c.restore();
+}
+function mapExplorationMarkup(view) {
+  const list = mapExploration(), outside = list.outside;
+  return '<section class="map-explore" aria-labelledby="map-explore-title"><h3 id="map-explore-title">Collectibles by district</h3>' +
+    '<label class="discovery-check"><input type="checkbox" role="switch" data-mw-shade'+(view.shade ? ' checked' : '')+'> Shade the map by how much is found</label>' +
+    '<ul>'+[...list].sort((a, b) => b.found / b.total - a.found / a.total || b.total - a.total).map(entry => {
+      const ink = 'rgb('+mapShadeInk(entry.found / entry.total).join()+')';
+      return '<li><button type="button" data-mw-explore="'+esc(entry.name)+'"><span>'+esc(entry.name)+'</span><b>'+mapShareText(entry)+'</b><i aria-hidden="true"><em style="width:'+(entry.found / entry.total * 100).toFixed(1)+'%;background:'+ink+'"></em></i></button></li>';
+    }).join('')+'</ul><p>Tap a district to see its collectibles. '+(outside.total ? mapShareText(outside)+' more are outside these districts. ' : '')+'Counts are the pins on this map, which players reported.</p></section>';
+}
+function mapExploreGo(view, name) {
+  view.query = ''; view.legend = ''; view.layer = discoveryCollectibles; view.picked = true; view.district = name;
+  discoveryFilterChanged();
+  mapWorkspaceReveal('results');
+  if (view.matches.length) discoveryFit(view.matches);
 }

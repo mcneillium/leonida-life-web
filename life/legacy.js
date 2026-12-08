@@ -66,9 +66,9 @@ function renderCastProfile(person, game) {
     castLink(castListHash(game), game ? 'Cast directory' : 'The classic cast') + '</nav>' +
     '<div class="cast-feature"><figure><img src="' + esc(person.art.file) + '" alt="' + esc(person.art.alt) +
     '" width="' + person.art.width + '" height="' + person.art.height + '"><figcaption>' + esc(artworkGame.short) +
-    (person.art.kind === 'screenshot' ? ' screenshot' : ' artwork') + ' · Rockstar Games via GTA Base</figcaption></figure><div class="cast-dossier">' + kicker(home.short + ' · ' + home.year) +
+    (person.art.kind === 'screenshot' ? ' screenshot' : ' artwork') + '</figcaption></figure><div class="cast-dossier">' + kicker(home.short + ' · ' + home.year) +
     '<h1 tabindex="-1">' + esc(person.name) + '</h1><p class="cast-role">' + esc(person.role) + '</p><p>' + esc(person.bio) +
-    '</p><a class="cast-text-link" href="#assistant/cast/' + person.id + '">Ask Dispatch about ' + esc(person.name) + ' →</a></div></div>' +
+    '</p><a class="cast-text-link" href="#assistant/cast/' + person.id + '">Ask Intel about ' + esc(person.name) + ' →</a></div></div>' +
     '<section class="cast-release-list"><h2>Explore the releases</h2><div>' + person.games.map(id => {
       const release = legacyGames.find(g => g.id === id);
       return castLink('#legacy/game/' + id, release.short + ' · ' + release.year, 'cast-release');
@@ -228,24 +228,6 @@ function renderLegacy() {
 }
 const museumActions = {
   'museum-photo': link => navigate(link.hash,false,{hdImageEntry:true}),
-  'early-source': link => {
-    navigate('#credits');
-    const search = main.querySelector('#credit-query');
-    search.value = link.dataset.query;
-    search.dispatchEvent(new Event('input'));
-    search.focus();
-    search.scrollIntoView({block:'center'});
-  },
-  'museum-map-credits': (_, id) => {
-    const poster = classicCityPosters.find(row => row.id === id);
-    if (!poster) return;
-    navigate('#credits');
-    const search = main.querySelector('#credit-query');
-    search.value = classicMapGame(poster).title + ' · original ' + poster.city + ' poster';
-    search.dispatchEvent(new Event('input'));
-    search.focus();
-    search.scrollIntoView({block:'center'});
-  },
   'museum-link': (link) => {
     navigate(link.hash);
     main.querySelector('h1')?.focus({preventScroll: true});

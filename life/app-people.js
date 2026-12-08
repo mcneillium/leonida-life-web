@@ -20,7 +20,7 @@ function peopleNamedPins(name) {
     }
     peoplePinNames = {rows, byName};
   }
-  return (peoplePinNames.byName.get(normalise(name)) || []).filter(row => !(state.spoilers && discoverySpoilerLayers.has(discoveryLayer(row))));
+  return (peoplePinNames.byName.get(normalise(name)) || []).filter(row => !discoveryHeld(row) && !(state.spoilers && discoverySpoilerLayers.has(discoveryLayer(row))));
 }
 // One pin opens that pin. Several pins of one name open the map's own search for it, so no position is chosen here.
 function peopleMapHref(name) {
@@ -102,14 +102,14 @@ function renderContactCard(app, person) {
     '<div class="ppl-card-top">' +
     (photo ? '<figure class="ppl-portrait"><a data-action="museum-photo" href="'+esc(hdImagePath(photo))+'" aria-label="Open the photograph of '+esc(person.name)+' in the viewer">' +
       '<img src="'+esc(hdImageFile(photo, 'screen'))+'" width="'+photo.sizes.screen[0]+'" height="'+photo.sizes.screen[1]+'" alt="'+esc(photo.caption)+'" decoding="async"></a>' +
-      '<figcaption>'+esc(photo.caption)+' '+esc(photo.author)+'.</figcaption></figure>' : '') +
+      '<figcaption>'+esc(photo.caption)+'</figcaption></figure>' : '') +
     '<div class="ppl-about"><p class="hub-brow">'+esc(person.role)+'</p><h1 tabindex="-1">'+esc(person.name)+'</h1><p class="ppl-bio">'+esc(person.bio)+'</p>' +
-    '<p class="ppl-source">Profile from '+outLink(leonidaPeopleSource+person.source, 'Rockstar Games’ page for '+first, '')+'. Leonida Life is unofficial.</p></div></div>' +
+    '<p class="ppl-source">From the official character profile. Leonida Life is unofficial.</p></div></div>' +
     '<nav class="ppl-actions" aria-label="More about '+esc(person.name)+'">' +
     button(leonidaPeoplePath(person), 'Profile', 'characters', '') +
     (guides ? button(guides, 'Missions and guides', 'missions', 'ghost', ' aria-label="Search missions and guides for '+esc(first)+'"') : '') +
     (place ? button(place.href, place.title+' on the map', 'pin', 'ghost') : '') +
-    button('#assistant/people/'+encodeURIComponent(person.id), 'Ask Dispatch', 'dispatch', 'ghost', ' aria-label="Ask Dispatch about '+esc(first)+'"') +
+    button('#assistant/people/'+encodeURIComponent(person.id), 'Ask Intel', 'dispatch', 'ghost', ' aria-label="Ask Intel about '+esc(first)+'"') +
     '</nav></article>';
   main.querySelector('.ppl-card h1').focus({preventScroll:true});
 }
@@ -131,7 +131,7 @@ const feedView = {day:0, order:[], shown:feedStep, mapOnly:false, opened:''};
 // The same order all day and a new one tomorrow: a small seeded generator fed by the local date.
 function feedOrder() {
   const now = new Date(), day = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
-  if (feedView.day === day && feedView.order.length) return feedView.order;
+  if (feedView.day === day && feedView.order.length) return feedView.order.filter(storyPhotoShown);
   let seed = day >>> 0;
   const random = () => {
     seed = seed + 0x6D2B79F5 >>> 0;
@@ -145,7 +145,7 @@ function feedOrder() {
     [list[i], list[j]] = [list[j], list[i]];
   }
   feedView.day = day; feedView.order = list; feedView.shown = feedStep;
-  return list;
+  return list.filter(storyPhotoShown);
 }
 // Where a picture can be found, from data the map already has. A landmark photograph carries its own survey position
 // (the link the photo viewer offers). Otherwise the subject Rockstar names is looked up among the map pins by exact
@@ -156,7 +156,6 @@ function feedPlace(photo) {
   const href = peopleMapHref(photo.region);
   return href ? {href, label:photo.region+' on the map'} : null;
 }
-const feedLicence = photo => /creativecommons\.org\/licenses\/by\/4\.0/.test(photo.license || '') ? ' · CC BY 4.0' : '';
 function feedPost(photo) {
   const place = feedPlace(photo), [width, height] = photo.sizes.screen;
   const where = photo.title.startsWith(photo.region) ? photo.region : photo.title+' · '+photo.region;
@@ -165,7 +164,7 @@ function feedPost(photo) {
     '<a class="feed-pic" tabindex="-1"'+open+' aria-label="Open '+esc(photo.title)+' in the photo viewer">' +
     '<img data-thumb src="'+esc(hdImageFile(photo, 'screen'))+'" width="'+width+'" height="'+height+'" alt="'+esc(photo.caption)+'" loading="lazy" decoding="async"></a>' +
     '<div class="feed-text"><p class="feed-where">'+esc(where)+'</p><p class="feed-caption">'+esc(photo.caption)+'</p>' +
-    '<p class="feed-credit">'+esc(photo.author)+feedLicence(photo)+'</p></div>' +
+    '<p class="feed-credit">'+esc(pictureKind(photo.author))+'</p></div>' +
     '<div class="feed-actions"><a class="button ghost"'+open+' aria-label="Open '+esc(photo.title)+' in the photo viewer">'+phoneGlyph('expand')+'<span>Open picture</span></a>' +
     (place ? '<a class="button ghost" href="'+esc(place.href)+'">'+phoneGlyph('pin')+'<span>'+esc(place.label)+'</span></a>' : '') +
     '</div></article></li>';
@@ -178,7 +177,7 @@ hubScreens.feed = app => {
     '<button type="button" data-feed-filter="all">All pictures</button><button type="button" data-feed-filter="map">On the map</button></div>' +
     '<p class="feed-count" role="status"></p><ol class="feed-list"></ol>' +
     '<p class="feed-more"><button type="button" class="button" data-feed-more></button></p>' +
-    '<p class="hub-note">Screenshots are by Rockstar Games. Landmark photographs come from GTADB.ORG and its contributors under CC BY 4.0. ' +
+    '<p class="hub-note">Official screenshots and community pictures of landmarks, as marked on each. ' +
     'A map link appears only where the map already records the place, and the order is reshuffled once a day. Leonida Life is unofficial.</p></article>';
   const page = main.querySelector('.feed'), list = page.querySelector('.feed-list'), more = page.querySelector('[data-feed-more]');
   const picked = () => feedView.mapOnly ? order.filter(feedPlace) : order;

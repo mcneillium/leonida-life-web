@@ -1,5 +1,5 @@
 let dispatchGame = 'auto',
-  dispatchEngine = isHosted ? 'studio' : location.protocol === 'file:' ? 'reference' : 'pocket';
+  dispatchEngine = 'reference'; // the app's records; a language model is the player's choice
 const lastEngine=savedDispatchEngine();
 if(lastEngine==='reference' || (lastEngine==='pocket' && location.protocol!=='file:') || (lastEngine==='studio' && isHosted))dispatchEngine=lastEngine;
 let dispatchRecall = false,
@@ -49,6 +49,8 @@ function detectGames(question) {
   if(named.length)return [...new Set(named.filter(([,name],i)=>!named.slice(0,i).some(([,longer])=>longer.startsWith(name+' '))).map(([id])=>id))];
   if(dispatchRouteIntent.test(question) && q.includes(' vice city ') && !q.includes(' vice city stories '))return ['vi'];
   if(dispatchLeonidaNames(question).length)return ['vi'];
+  // "Is Niko in it", "how do I unlock CJ": an older name, but the question is about this game.
+  if(intelThisGame.test(q) && !intelOtherGame.test(q) && ['auto','vi'].includes(dispatchGame) && !dispatchContext() && !dispatchPrior()?.ids?.some(id=>id!=='vi') && (dispatchCastNames(question).length || earlyDispatchGameIds(question).length || /\b(niko|bellic|johnny klebitz|luis lopez|luis fernando lopez|huang lee)\b/.test(q)))return ['vi'];
   const early=earlyDispatchGameIds(question);
   if(early.length)return early;
   const localCast=dispatchCastNames(question);
@@ -85,7 +87,7 @@ function retrieveDispatch(question, ids) {
   const gameWords=new Set(ids.flatMap(id=>normalise(legacyGames.find(g=>g.id===id)?.title || '').split(' ')));
   const searchWords=words.filter(w=>!gameWords.has(w) && !/^(?:\d|vi|iv|iii|sa|gta|does|did|tell|please|would|should|could|any|this|there|its|have|has|with|which|from|much|many)$/.test(w));
   const candidates = [];
-  function add(title, text, url, boost = 0, extra = '', pinId = '', localPath = '') {
+  function add(title, text, url, boost = 0, extra = '', pinId = '', localPath = '', parts = null) {
     if (!text || !(/^https:\/\//.test(url || '') || (localPath?.startsWith('#') && /^research-gta-6-[a-z0-9-]+$/.test(url || '')))) return;
     const head = normalise(title),
       body = normalise(text + ' ' + extra);
@@ -95,14 +97,14 @@ function retrieveDispatch(question, ids) {
       if ((' ' + body + ' ').includes(' ' + word + ' ')) score += 1;
     }
     if (head.length > 3 && normalise(question).includes(head) && (boost || !searchWords.length)) score += 10;
-    if (score > 0) candidates.push({ title, text, url, score, pinId, localPath });
+    if (score > 0) candidates.push({ title, text, url, score, pinId, localPath, ...parts });
   }
   for (const g of legacyGames.filter((g) => ids.includes(g.id))) {
     add(
       g.title,
       'First release: ' + g.year + '. Setting: ' + g.setting + '. Playable: ' + g.people + '. ' + g.story,
       g.source,
-      /(?:play as|playable|protagonists?|setting|set in|first release|released?|came out|takes? place|episodes?|expansions?|what year|what is (?:gta|grand theft auto))\b/i.test(question) || !searchWords.length?8:0,
+      /(?:play as|playable|protagonists?|setting|set in|(?:is|was) [^?]+ set|when did|first release|released?|c[ao]me out|takes? place|episodes?|expansions?|what year|what is (?:gta|grand theft auto))\b/i.test(question) || !searchWords.length?8:0,
       'characters protagonist', '', '#legacy/game/'+g.id,
     );
   }
@@ -134,17 +136,13 @@ function retrieveDispatch(question, ids) {
       const fieldName = {reward:'Reward',requirement:'Requirements',objectives:'Listed objectives',start:'Starting location'}[questionField];
       if (value) add(mission.title,fieldName+' · '+(Array.isArray(value)?value.join(' → '):value),mission.source,35,'','','#guides/guide/'+guide.id);
     }
-    for(const [model,gameName,category] of communityReference.vehicles) {
-      if(![model,gameName].some(id=>phrase.includes(' '+normalise(id)+' '))) continue;
-      add(model,model+' is listed under '+category+' in the GTA VI vehicle compendium. Its game-name identifier is '+gameName+'.',
-        repositoryURL(0),12,'vehicle model scan','','#garage/model/'+encodeURIComponent(model));
-    }
+    // Not asked here: detailTables and the model names in communityReference. They are names read from the game's files,
+    // and no answer may rest on them (docs/GTA_VI_RESEARCH_INTELLIGENCE.md, section 5).
     if (words.length) for (const row of discoveryRecords().rows) {
       if (state.spoilers && !publicDiscoveryKinds.has(row.kind)) continue;
       const name = normalise(row.name);
-      if (name.length < 4 || !phrase.includes(' ' + name + ' ')) continue;
-      const text = [row.type, discoveryArea(row), 'Community map coordinates ' + row.x + ', ' + row.y].filter(Boolean).join('. ') + '.';
-      add(row.name, text, discoverySource, 15, row.category, row.id);
+      if (name.length < 4 || !phrase.includes(' ' + name + ' ') || discoveryLater(row) || discoveryHeld(row)) continue;
+      add(row.name, dispatchPinNote(row).text, discoverySource, 15, row.category, row.id);
     }
     for (const i of library) {
       if (!allowed(i, state)) continue;
@@ -155,6 +153,7 @@ function retrieveDispatch(question, ids) {
         i.source,
         0,
         i.category, '', pathFor(({guide:'guides',mission:'guides',entry:'field',station:'radio',region:'atlas',place:'atlas'})[i.type],i,i.region),
+        { lead: i.summary || i.prerequisite || '', steps: (i.steps || []).map((s) => [s.title, s.body].filter(Boolean)) },
       );
       if (i.broadcast) {
         const b = i.broadcast;
@@ -183,6 +182,7 @@ function stopDispatch() {
     dispatchRun = null;
   }
   dispatchStatus = '';
+  intelQuiet();
 }
 
 function checkedDispatchAnswer(question, ids, notes, proposed) {
@@ -194,16 +194,21 @@ function checkedDispatchAnswer(question, ids, notes, proposed) {
       !/\b(mission|chapter|heist)\b/i.test(question)) {
     return game.people + ' · ' + game.title;
   }
+  if (game && notes[0]?.localPath === '#legacy/game/'+game.id) {
+    if (/\b(?:when|what year|which year)\b[^?]*\b(?:released?|come out|came out|out|launch(?:ed)?)\b/i.test(question)) return game.title + ' came out in ' + game.year + '.';
+    if (/\bwhere\b[^?]*\b(?:set|take place|takes place)\b/i.test(question)) return game.title + ' is set in ' + game.setting.replace(/\.$/, '') + '.';
+  }
   if(notes.length>1 && notes.every(n=>n.recordId)){
     return dispatchPriceComparison(question,notes) || notes.map(n=>n.text).join('\n');
   }
   const quote = proposed.trim();
   if (quote.length>=9 && notes.some(n=>n.text.includes(quote))) return quote;
   const first=notes[0];
-  return first ? first.title + '\n' + first.text : 'The current guide has no matching reference for this question.';
+  return first ? first.title + '\n' + first.text : 'I could not find anything on that in the app.';
 }
 function resetDispatch() {
   stopDispatch();
+  if (dispatchStoryFresh()) dispatchCleared = '';
   dispatchTurns = [];
   dispatchGame = 'auto';
   dispatchRecall = false;
@@ -291,180 +296,359 @@ function pocketReply(question, evidence, recall, history, signal,engine) {
   pocketGeneration = result.catch(() => {});
   return result;
 }
-async function askDispatch(question) {
+// The question engine (intel-engine.js) reads every question first, whatever engine is chosen. The older lookup answers
+// what it cannot: other games, people, shops, clothing and the entry an #assistant/... link is about. A language model
+// is asked only when the player picked one and neither gave a direct record.
+const dispatchPoints = /\b(this|that|it|its|here|these|those|he|him|his|she|her|they|them|their|step|nearby|near|nearest|around|where exactly|do i already)\b/i;
+// Every answer goes through here, so this is where the names of outside sources stop (intelClean). Credits has them.
+async function dispatchLook(question, ids, context, prior, named) {
+  const about = intelSourceAnswer(intelPlainWords(question));
+  if (about?.answer) return about.answer;
+  const answer = intelClean(await dispatchFind(about?.text || question, ids, context, prior, named));
+  return about ? {...answer, notes:[...answer.notes, intelSourceText], links:[...answer.links, intelSourceLink(!answer.links.length)]} : answer;
+}
+async function dispatchFind(question, ids, context, prior, named) {
+  const last = prior?.result || null, vi = ids.length === 1 && ids[0] === 'vi';
+  if (context) {
+    const row = context.kind === 'record' && context.game === 'vi' ? intelIndex().byId.get(context.id) : null;
+    const fits = prior?.context === context.kind+context.id ? last : row ? {query:{type:'item', table:intelTableOf(row), id:row.id, keys:[], mode:''}, items:[intelRecordItem(row, '')], links:[]} : null;
+    const answer = intelEngine(question, fits);
+    if (answer?.known && (row || !dispatchPoints.test(question) && ['rank', 'list', 'compare', 'cheat', 'heat', 'next', 'missing', 'progress'].includes(answer.intent))) return intelAnswer(question, {prior:fits});
+    return intelAnswer(question, {prior:last, ids, context, older:true});
+  }
+  let follow = vi && !named.titled && await intelFollowAnswer(question, named.turn || prior);
+  // The last question had no answer, and neither has this one about it: "it" may be what was spoken of before.
+  if (vi && !named.titled && named.turn && prior && named.turn !== prior && (!follow || follow.known === false && named.turn.result.none)) follow = await intelFollowAnswer(question, prior);
+  if (follow) return follow;
+  const engine = ids.includes('vi') || !named.titled ? intelEngine(question, last) : null;
+  if (engine && (engine.known || vi) && (vi || !engine.lookup)) return intelAnswer(question, {prior:last}); // "who do you play as in Vice City" is about that game
+  const status = ids.join() === 'online' && dispatchGame === 'auto' && intelStatusAnswer(intelPlainWords(question)); // the app's own dated notes on the online mode
+  if (status) return status;
+  const older = await intelAnswer(question, {prior:last, ids, older:!vi});
+  if (older.none && !vi && !named.titled) { // "Vice City" is in two games: the older one had nothing, so this one is asked
+    const now = await intelAnswer(question, {prior:last});
+    if (now.known !== false || now.hiddenAll) return now;
+  }
+  return older.none && engine && ids.includes('vi') ? intelGuard(engine) : older;
+}
+// An answer is written for one playthrough at one story setting. When either changes, the conversation goes, and the
+// last question stays as a button, so it can be asked again at the new setting.
+let dispatchStory = '', dispatchCleared = '';
+const dispatchStoryKey = () => [STATE_KEY, state.spoilers, storyChosen(), storyLevel(), storyChapter()].join('|');
+function dispatchStoryFresh() {
+  const key = dispatchStoryKey(), same = key === dispatchStory, samePlayer = dispatchStory.startsWith(STATE_KEY+'|');
+  dispatchStory = key;
+  if (!samePlayer) dispatchCleared = '';
+  if (same || !dispatchTurns.length) return true;
+  if (samePlayer) dispatchCleared = dispatchTurns.at(-1).question;
+  dispatchTurns = [];
+  if (dispatchRun) { dispatchRun.abort(); dispatchRun = null; dispatchStatus = ''; }
+  intelQuiet();
+  return false;
+}
+// A follow-up is about the last question that had an answer. A miss in between does not lose the subject.
+const dispatchPrior = () => dispatchTurns.slice().reverse().find(turn => turn.result && turn.result.intent !== 'sources' && !turn.result.none && !turn.result.hiddenAll && (turn.result.known !== false || turn.result.query)) || null;
+// `records`: the question came by link, so only the app's own records may answer it, whatever engine is chosen.
+async function askDispatch(question, { records = false } = {}) {
   question = question.trim().slice(0, 700);
+  dispatchStoryFresh();
   if (!question || dispatchRun) return;
+  dispatchCleared = '';
+  const asked = dispatchStory;
   const initialContext=dispatchContext();
   const found = detectGames(question);
-  const ids = [
+  const prior=dispatchPrior();
+  let ids = [
     ...(found.length
       ? found
       : initialContext ? [initialContext.game] : dispatchGame !== 'auto'
         ? [dispatchGame]
-        : dispatchTurns.at(-1)?.ids || ['vi']),
+        : prior?.ids || ['vi']),
   ];
   if (ids.includes('iv') && /episodes?|expansions?/i.test(question)) {
     for (const id of ['lost', 'tony']) if (!ids.includes(id)) ids.push(id);
   }
-  const prior=dispatchTurns.at(-1);
   const history = dispatchTurns.slice(-2).flatMap((t) => [
     { role: 'user', content: t.question },
     { role: 'assistant', content: t.answer.slice(0, 600) },
   ]);
-  const scope = ids.map((id) => legacyGames.find((g) => g.id === id).short).join(' / ');
-  const recall = dispatchRecall;
-  const engine = dispatchEngine;
+  const engine = records ? 'reference' : dispatchEngine;
+  const recall = engine !== 'reference' && dispatchRecall;
+  stopDispatch();
   const controller = new AbortController();
   dispatchRun = controller;
-  const turn = { question, ids, scope, notes:[], answer: '', label: '', recall };
+  const named = {titled:intelOtherGame.test(normalise(question)) || dispatchGame !== 'auto' && dispatchGame !== 'vi', turn:dispatchTurns.filter(turn => turn.result?.intent !== 'sources').at(-1)}; // "says who" does not change the subject
+  const turn = { question, ids, scope:'', notes:[], answer: '', label: '', recall, result:null, context:initialContext ? initialContext.kind+initialContext.id : '' };
+  const rename = () => { turn.scope = turn.ids.map((id) => legacyGames.find((g) => g.id === id).short).join(' / '); };
+  rename();
   dispatchTurns.push(turn);
   dispatchTurns = dispatchTurns.slice(-10);
-  dispatchStatus = 'Looking up local records…';
-  dispatchRefresh();
   try {
-    turn.notes=await dispatchEvidence(question,ids,initialContext,prior);
+    const result = turn.result = await dispatchLook(question, ids, initialContext, prior, named);
     if(controller.signal.aborted)return;
-    const notes=turn.notes;
-    dispatchStatus=engine==='field'?'Reading with Qwen…':engine==='pocket'?'Reading with Pocket AI…':'Reading the guide…';
-    dispatchRefresh();
-    const evidence = notes
-      .map((n) => n.title + ' — ' + n.text)
-      .join('\n')
-      .slice(0, 5500);
+    if (asked !== dispatchStoryKey()) { dispatchStoryFresh(); dispatchRefresh(); return; }
+    const notes = turn.notes = result.lookup || [];
+    if (!result.lookup && result.engine === 'intel' && !result.none) { turn.ids = ids = ['vi']; rename(); }
+    turn.answer = result.headline;
+    turn.label = 'From the app’s records';
     const directLookup=!recall && notes.length>0 && notes.every(n=>n.recordId || n.styleId || n.guideId || n.pinId || n.imageId || n.cityMap || n.routeHelpGuide || n.regionLookup);
-    if (engine === 'reference' || directLookup || notes[0]?.itinerary || notes[0]?.routeHelp || (!notes.length && !recall)) {
-      turn.answer =
-        notes[0]?.text ||
-        'I could not find a matching entry. Try the game title and a character, shop or mission name.';
-      turn.label = 'Guide lookup';
-    } else if (engine === 'studio') {
-      const res = await api('assistant', {
-        question,
-        evidence: 'Selected game: ' + scope + '\n' + evidence,
-        history,
-        recall,
-      });
-      if (controller.signal.aborted) return;
-      turn.answer = res.answer;
-      turn.label = 'Studio AI · ' + res.model;
-    } else {
-      turn.answer = (
-        await pocketReply(scope + ' · ' + question, evidence, recall, history, controller.signal,engine)
-      ).trim();
-      if (!turn.answer) throw Error('The model returned an empty answer.');
-      turn.label = engine==='field'?'On-device AI · Qwen2.5':'Pocket AI · SmolLM2';
+    const model = engine !== 'reference' && (result.none ? recall : notes.length > 0 && !directLookup && !notes[0].itinerary && !notes[0].routeHelp);
+    if (model) {
+      dispatchStatus=engine==='field'?'Reading with Qwen…':engine==='pocket'?'Reading with Pocket AI…':'Reading with Studio AI…';
+      turn.answer = turn.label = '';
+      intelPaint();
+      const evidence = notes
+        .map((n) => n.title + ' — ' + n.text)
+        .join('\n')
+        .slice(0, 5500);
+      if (engine === 'studio') {
+        const res = await api('assistant', {
+          question,
+          evidence: 'Selected game: ' + turn.scope + '\n' + evidence,
+          history,
+          recall,
+        });
+        if (controller.signal.aborted) return;
+        turn.answer = res.answer;
+        turn.label = 'Studio AI · ' + res.model;
+      } else {
+        turn.answer = (
+          await pocketReply(turn.scope + ' · ' + question, evidence, recall, history, controller.signal,engine)
+        ).trim();
+        if (!turn.answer) throw Error('The model returned an empty answer.');
+        turn.label = engine==='field'?'On-device AI · Qwen2.5':'Pocket AI · SmolLM2';
+      }
+      if (result.none) { result.modelText = true; result.known = true; result.notes = ['Written by a language model from what it remembers, not from the app’s records. Check it before you rely on it.']; }
     }
     if (!recall && notes.length) {
-      const checked=checkedDispatchAnswer(question,ids,notes,turn.answer);
-      if (checked!==turn.answer && turn.label!=='Guide lookup') turn.label+=' · guide reference';
+      const checked=checkedDispatchAnswer(question,turn.ids,notes,turn.answer);
+      if (checked!==turn.answer && model) turn.label+=' · guide reference';
       turn.answer=checked;
     }
+    turn.answer = intelNameless(turn.answer) || 'I could not find anything on that in the app.';
   } catch (err) {
     if (controller.signal.aborted) return;
-    turn.label = 'Guide lookup · AI unavailable';
-    turn.answer =
+    if (!turn.result) console.error(err);
+    turn.label = turn.result ? 'From the app’s records · AI unavailable' : 'Could not look that up';
+    turn.answer = turn.result ?
       (engine === 'studio'
-        ? 'Choose Pocket AI to download the model on first use. '
+        ? 'Studio AI did not answer. '
         : (engine==='field'?'Qwen':'Pocket AI')+' could not run on this device. ') +
-      (turn.notes.map(n=>n.text).join('\n').slice(0,1300) || 'No matching reference was found.');
+      (turn.notes.map(n=>n.text).join('\n').slice(0,1300) || 'No matching reference was found.') : 'Something went wrong while reading the records. Try the question again.';
   } finally {
     if (dispatchRun === controller) {
+      if (turn.result) turn.result.text = turn.answer;
       dispatchRun = null;
       dispatchStatus = '';
-      dispatchRefresh();
-      if (matchMedia('(pointer:fine)').matches)
-        main.querySelector('#dispatch-input')?.focus({ preventScroll: true });
+      intelPaint(true);
+      if (shellPrefs().intelRead === true && route?.view === 'assistant' && turn.answer) intelReadTurn(turn, true);
+      const input = main.querySelector('#dispatch-input');
+      // With a mouse the field keeps the focus for the next question. On a touch screen its keyboard would cover the answer, so
+      // the focus goes to the button beside the field: a player with a real keyboard is one step away from it.
+      if (matchMedia('(pointer:fine)').matches) input?.focus({ preventScroll: true });
+      else if ([input, document.body].includes(document.activeElement)) main.querySelector('#dispatch-form [type=submit]')?.focus({ preventScroll: true });
     }
   }
 }
+
+// ---------------------------------------------------------------- reading answers out and taking questions by voice
+
+const intelIcons = {
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',
+  send:'<path d="M12 20V5m-6.500 6L12 4.500l6.500 6.500"/>', stop:'<rect x="7" y="7" width="10" height="10" rx="1.500"/>',
+  speak:'<path d="M4 10v4h3.500L12 18V6L7.500 10zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',
+  flag:'<path d="M6 21V4h11l-2.500 4L17 12H6"/>', tune:phoneGlyphs.settings, fresh:'<path d="M12 5v14m-7-7h14"/>',
+};
+const intelIcon = key => '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">'+intelIcons[key]+'</svg>';
+let intelReading = null, intelVoicesAsked = false, intelListening = null;
+// Only a voice that runs on this device: an online browser voice would send the answer to the browser's maker.
+const intelVoice = () => { const voices = (window.speechSynthesis?.getVoices() || []).filter(voice => voice.localService); return voices.find(voice => /^en-GB/i.test(voice.lang)) || voices.find(voice => /^en/i.test(voice.lang)) || null; };
+function intelCanRead() {
+  if (window.LeonidaFiles?.readScript) return true;
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return false;
+  if (!intelVoicesAsked) { intelVoicesAsked = true; speechSynthesis.addEventListener?.('voiceschanged', () => { if (route?.view === 'assistant' && !intelReading) intelPaint(); }); }
+  return !!intelVoice();
+}
+function intelQuiet() {
+  if (intelReading) { intelReading = null; stopReading(); }
+  if (intelListening) { const hearing = intelListening; intelListening = null; hearing.onresult = hearing.onend = hearing.onerror = null; hearing.abort(); }
+}
+function intelReadTurn(turn, auto = false) {
+  const again = intelReading === turn;
+  intelQuiet();
+  if (again) return intelPaint();
+  if (state.audio.mute) { if (!auto) notifyUser('Turn off Mute all audio in Sound settings to listen.'); return; }
+  const text = turn.result ? intelSpeech(turn.result) : turn.answer; stopReading();
+  if (window.LeonidaFiles?.readScript) { if (!window.LeonidaFiles.readScript(text)) { if (!auto) notifyUser('Android speech is unavailable. Check the text-to-speech engine in device settings.'); return; } intelReading = turn; }
+  else {
+    const voice = window.speechSynthesis && intelVoice(); if (!voice) return;
+    const speech = new SpeechSynthesisUtterance(text); speech.voice = voice; speech.lang = voice.lang;
+    speech.onend = speech.onerror = () => { if (intelReading === turn) { intelReading = null; if (route?.view === 'assistant') intelPaint(); } };
+    intelReading = turn; speechSynthesis.speak(speech);
+  }
+  intelPaint();
+}
+// The browser's own speech service, where there is one. The Android app has no microphone permission, so it has no button.
+const IntelHearing = !packagedAndroid && isSecureContext ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
+function intelListen() {
+  if (intelListening) { intelQuiet(); return intelComposer(); }
+  if (shellPrefs().intelMic !== true) { const note = main.querySelector('.intel-mic-note'); note.hidden = false; note.querySelector('button').focus(); return; }
+  intelQuiet(); stopReading();
+  const hearing = new IntelHearing(), input = main.querySelector('#dispatch-input'); let heard = '', failed = '';
+  hearing.lang = /^en/i.test(navigator.language) ? navigator.language : 'en-GB'; hearing.interimResults = true; hearing.maxAlternatives = 1;
+  hearing.onresult = event => { heard = [...event.results].map(result => result[0].transcript).join(' ').trim(); if (input.isConnected) { input.value = heard; intelGrow(input); } };
+  hearing.onerror = event => { failed = {'not-allowed':'The browser did not allow the microphone.', 'service-not-allowed':'This browser has no speech service.', 'audio-capture':'No microphone was found.', network:'The browser’s speech service needs a connection.', 'no-speech':'Nothing was heard.'}[event.error] || 'The browser could not hear that.'; };
+  // What was heard stays in the field, so a misheard name can be put right before it is asked.
+  hearing.onend = () => {
+    if (intelListening !== hearing) return;
+    intelListening = null; intelComposer();
+    if (!heard || failed) return notifyUser(failed || 'Nothing was heard.');
+    if (!input.isConnected) return;
+    main.querySelector('#intel-status').textContent = 'Heard: '+heard+'. Change it or send it.'; input.focus({preventScroll:true});
+  };
+  intelListening = hearing;
+  try { hearing.start(); } catch { intelListening = null; notifyUser('The browser could not start listening.'); }
+  intelComposer();
+}
+
+// A page nobody is looking at does not listen.
+document.addEventListener('visibilitychange', () => { if (document.hidden && intelListening) { intelQuiet(); intelComposer(); } });
+// "Change story setting" under an answer opens Chapters at the control itself.
+function intelStorySetting() {
+  if (location.hash !== '#app/story/setting') return;
+  setTimeout(() => { const box = location.hash === '#app/story/setting' && document.querySelector('#story-setting'); if (box) { box.scrollIntoView({block:'center'}); box.querySelector('input:checked,input,select,button')?.focus({preventScroll:true}); } }, 80);
+}
+addEventListener('hashchange', intelStorySetting);
+
+// ---------------------------------------------------------------- the screen
+
 function dispatchBubble(t) {
-  const cards=t.notes.filter(n=>n.localPath || n.pinId);
-  const visualGrid=cards.length>0 && cards.every(n=>n.image && !n.guideId && !n.pinId);
+  const index = dispatchTurns.indexOf(t), last = index === dispatchTurns.length - 1, waiting = !t.label && dispatchRun;
+  const result = t.result, offers = last && !dispatchRun ? result?.chips || [] : [], missed = !result || result.known === false && !result.lookup;
+  const chips = offers.length ? '<div class="intel-chips" role="group" aria-label="Ask next">'+offers.slice(0, 4).map(text => '<button type="button" data-action="dispatch-prompt" data-id="'+esc(text)+'">'+esc(text)+'</button>').join('')+'</div>' : '';
   return (
-    '<article class="dispatch-turn"><p class="dispatch-question">' +
-    esc(t.question) +
-    '</p><p class="kicker">' +
-    esc(t.label || dispatchStatus || 'Stopped') +
-    '</p>' +
-    (t.answer ? '<p class="dispatch-answer">' + esc(t.answer) + '</p>'+dispatchComparison(t.notes)+
-        '<div class="dispatch-source-grid'+(visualGrid?' dispatch-visuals':'')+'">'+cards.map(dispatchEvidenceCard).join('')+'</div>' : '') +
-    (t.recall && t.label.includes('AI')
-      ? '<small>Includes model recall. Check details against a reference.</small>'
+    '<article class="dispatch-turn intel-turn"><h2 class="dispatch-question">' + esc(t.question) + '</h2><div class="intel-answer">' +
+    (t.answer ? (result ? result.modelText ? '<p class="dispatch-answer intel-headline">'+esc(t.answer)+'</p>'+intelNotes(result) : intelAnswerMarkup(result, {chips}) : '<p class="dispatch-answer intel-headline is-unknown">'+esc(t.answer)+'</p>') : '<p class="intel-wait">'+esc(waiting ? dispatchStatus || 'Looking…' : 'Stopped.')+'</p>') +
+    (t.recall && t.label.includes('AI') && !result?.modelText
+      ? '<p class="intel-note">Includes what the model remembers. Check details against a reference.</p>'
       : '') +
     (t.notes.length
-      ? '<details><summary>Guide references · ' +
+      ? '<details class="intel-refs"><summary>Where this comes from · ' +
         t.notes.length +
         '</summary>' +
         t.notes
           .map((n) => '<p>' + '<strong>' + esc(n.title) + '</strong>' + '<br>' + esc(n.text.slice(0, 550)) +
-            (n.pinId ? '<br><a href="' + discoveryPinHref(n.pinId) + '">Open ' + esc(n.title) + ' on the discovery map</a>' : '') +
-            (n.localPath ? '<br><a class="button quiet" href="'+esc(n.localPath)+'">Open reference</a>' : '') + '</p>')
+            (n.pinId ? '<br><a href="' + discoveryPinHref(n.pinId) + '">Open ' + esc(n.title) + ' on the map</a>' : '') +
+            (n.localPath ? '<br><a class="button quiet" href="'+esc(n.localPath)+'">Open '+esc(n.title)+'</a>' : '') + '</p>')
           .join('') +
         '</details>'
       : '') +
-    (t.answer ? action('dispatch-report', 'Flag answer', 'quiet', String(dispatchTurns.indexOf(t))) : '') +
-    '</article>'
+    (t.answer ? '<div class="intel-tools">' + (missed && result ? '' : '<span class="kicker">' + esc((t.ids.length === 1 && t.ids[0] === 'vi' ? '' : t.scope+' · ')+t.label) + '</span>') +
+      (intelCanRead() && !missed ? '<button type="button" data-action="intel-read" data-id="'+index+'" aria-pressed="'+(intelReading === t)+'">'+intelIcon(intelReading === t ? 'stop' : 'speak')+(intelReading === t ? 'Stop reading' : 'Read answer')+'</button>' : '') +
+      '<button type="button" data-action="dispatch-report" data-id="'+index+'">'+intelIcon('flag')+'Flag answer</button></div>' : '') +
+    '</div></article>'
   );
 }
+const dispatchContextPrompts = context => context.kind==='image'?['What does this image show?','Where was this recorded?']:context.kind==='objective'?['How do I complete this step?','Where does this step take place?']:context.kind==='unavailable'?[]:context.kind==='style'?['Where can I buy it?','Do I already own it?']:context.kind==='record'?(intelIndex().byId.has(context.id)?['How much is it?','Where can I find it?','What is better than it?']:['What does this record tell me?','Where can I find it?']):context.kind==='pin'?['Where exactly is this?','Which landmarks nearby are still unmarked?']:['Who is '+context.title+'?'];
+// An older game picked in Options or in the museum has its own questions: the tables behind the usual ones are GTA VI.
+function intelGamePrompts() {
+  const game = !['auto', 'vi'].includes(dispatchGame) && legacyGames.find(g => g.id === dispatchGame);
+  return game && ['Who do you play as in '+game.short+'?', 'Where is '+game.short+' set?', 'When did '+game.short+' come out?'].map((text, i) => ({text, glyph:['contacts', 'pin', 'news'][i]}));
+}
+function intelTurnsMarkup() {
+  dispatchStoryFresh();
+  const context = dispatchContext(), prompts = context ? dispatchContextPrompts(context).map(text => ({text, glyph:'dispatch'})) : intelGamePrompts() || intelSuggestions();
+  const fresh = !dispatchTurns.length, offer = !dispatchRun && (fresh || context && dispatchTurns.at(-1).context !== context.kind+context.id);
+  return (dispatchCleared && fresh ? '<div class="intel-cleared"><p>Your story setting changed, so the last conversation was cleared.</p><button type="button" data-action="dispatch-prompt" data-id="'+esc(dispatchCleared)+'">Ask again: '+esc(dispatchCleared)+'</button></div>' : '') +
+    dispatchTurns.map(dispatchBubble).join('') +
+    (offer && prompts.length ? '<section class="dispatch-prompts intel-prompts" aria-label="Questions to start with">'+prompts.map(({text, glyph}) => '<button type="button" data-action="dispatch-prompt" data-id="'+esc(text)+'">'+phoneGlyph(glyph)+'<span>'+esc(text)+'</span></button>').join('')+'</section>' : '');
+}
+const intelGrow = input => { input.style.height = 'auto'; if (input.value) input.style.height = Math.min(input.scrollHeight + 2, 132)+'px'; };
+function intelComposer() {
+  const form = main.querySelector('#dispatch-form'); if (!form) return;
+  form.querySelector('[type=submit]').hidden = !!dispatchRun; form.querySelector('[data-action=dispatch-stop]').hidden = !dispatchRun;
+  const mic = form.querySelector('.intel-mic');
+  if (mic) { mic.setAttribute('aria-pressed', !!intelListening); mic.setAttribute('aria-label', intelListening ? 'Stop listening' : 'Ask by voice'); mic.innerHTML = intelIcon(intelListening ? 'stop' : 'mic'); }
+  form.querySelector('#dispatch-input').placeholder = intelListening ? 'Listening…' : dispatchTurns.length ? 'Ask another question' : 'Ask about the game';
+}
+// Draws the conversation again and leaves the rest of the screen alone, so the field keeps its text and focus.
+function intelPaint(done = false) {
+  const list = main.querySelector('.dispatch-transcript'); if (route?.view !== 'assistant' || !list) return;
+  list.innerHTML = intelTurnsMarkup(); intelComposer();
+  main.querySelector('.intel').classList.toggle('has-turns', dispatchTurns.length > 0);
+  if (!done) return;
+  const turn = dispatchTurns.at(-1);
+  main.querySelector('#intel-status').textContent = turn ? turn.answer.slice(0, 400) : '';
+  intelShowLast();
+}
+function intelShowLast() {
+  const turn = [...main.querySelectorAll('.dispatch-turn')].at(-1); if (!turn) return;
+  const bar = document.querySelector('#topbar')?.getBoundingClientRect().bottom || 0;
+  scrollTo({top:Math.max(0, scrollY + turn.getBoundingClientRect().top - Math.max(0, bar) - 12), behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+}
 function renderDispatch() {
-  const context=dispatchContext();
+  if (lateMissing('intel')) return lateScreen('intel', phoneAppById.get('dispatch'));
+  // #assistant/ask/<question>: from the answer card in Search. The question is asked once and the address goes back to #assistant.
+  const asked = location.hash.match(/^#assistant\/ask\/(.+)$/)?.[1];
+  if (asked) {
+    let question = ''; try { question = decodeURIComponent(asked).trim(); } catch { /* not a question */ }
+    history.replaceState(history.state, '', '#assistant');
+    renderDispatch();
+    if (question) askDispatch(question, {records:true});
+    return;
+  }
+  const context=dispatchContext(), app = phoneAppById.get('dispatch');
   const previousInput=main.querySelector('#dispatch-input')?.value || '';
-  const modelOpen=main.querySelector('.dispatch-model')?.open;
+  const modelOpen=main.querySelector('.dispatch-model')?.open, focusKey=context ? context.kind+context.id : '', shown=main.querySelector('.intel');
+  const moved=shown && shown.dataset.focus!==focusKey, optionsOpen=!moved && main.querySelector('.intel-options')?.open; // another entry: start at the top
   const engines = [
-    ...(isHosted ? [['studio', 'Studio AI · this PC']] : []),
+    ['reference', 'The app’s records only'],
     ...(location.protocol !== 'file:'
-      ? [['pocket', 'Pocket AI · 105 MB on first use']]
+      ? [['pocket', 'Records, then Pocket AI · 105 MB on first use']]
       : []),
-    ...(fieldModelInstalled?[['field','Qwen2.5 · installed']]:[]),
-    ['reference', 'Guide lookup'],
+    ...(fieldModelInstalled?[['field','Records, then Qwen2.5 · installed']]:[]),
+    ...(isHosted ? [['studio', 'Records, then Studio AI · this PC']] : []),
   ];
   main.innerHTML =
-    '<section class="dispatch-page"><header class="dispatch-head"><div>' +
-    kicker('ELPABLO Studios') +
-    '<h1>Ask Dispatch</h1><p>Find a map pin, compare two rides or pick up an unfinished guide.</p></div></header>' +
-    (context?'<div class="dispatch-context"><div><small>'+esc(context.label)+'</small><strong>'+esc(context.title)+'</strong></div>'+
+    '<section class="dispatch-page hub intel'+(dispatchTurns.length ? ' has-turns' : '')+'" data-focus="'+esc(focusKey)+'" style="'+appPaint(app)+'">' +
+    '<header class="intel-head"><div><h1>Intel</h1><span class="intel-beta">Beta</span><p>Looks things up in this app, with or without a connection. Not an AI chat, and it does not know everything yet.</p></div></header>' +
+    (context?'<div class="dispatch-context"><div><small>'+esc(intelNameless(context.label))+'</small><strong>'+esc(intelNameless(context.title))+'</strong></div>'+
       (context.kind==='unavailable'?'':'<a class="button quiet" href="'+esc(context.path)+'">View entry</a>')+'<a class="button quiet" href="#assistant">Clear focus</a></div>':'')+
-    '<div class="dispatch-layout"><div><div class="dispatch-transcript" aria-live="polite">' +
-    dispatchTurns.map(dispatchBubble).join('') +
-    '</div><form id="dispatch-form"><label for="dispatch-input">Your question</label><textarea id="dispatch-input" rows="3" maxlength="700" required placeholder="Ask about a game, character or location…">'+esc(previousInput)+'</textarea><div><button type="submit" class="button primary" ' +
-    (dispatchRun ? 'disabled' : '') +
-    '>Ask Dispatch</button>' +
-    (dispatchRun ? action('dispatch-stop', 'Stop') : '') +
-    '</div></form>' +
-    (!dispatchTurns.length || context
-      ? '<div class="dispatch-prompts">' +
-        (context?.kind==='image'?['What does this image show?','Where was this recorded?']:context?.kind==='objective'?['How do I complete this step?','Where does this step take place?']:context?.kind==='unavailable'?[]:context?.kind==='style'?['Where can I buy it?','Do I already own it?']:context?.kind==='record'?['What does this record tell me?','Where can I find it?']:context?.kind==='pin'?['Where exactly is this?','Which landmarks nearby are still unmarked?']:['cast','people','early'].includes(context?.kind)?['Who is '+context.title+'?']: [
-          'Compare the Bravado Banshee and Annis Hellion ’95 in GTA VI.',
-          'What is my next unchecked step?',
-          'Plan a three-stop food tour in Vice City.',
-          'Show me a photo of the iguana.',
-          'Who do you play as in San Andreas?',
-        ])
-          .map((q) => action('dispatch-prompt', q, 'quiet', q))
-          .join('') +
-        '</div>'
-      : '') +
-    '</div>' +
-    '<aside><h2>Field desk</h2><label>Game<select id="dispatch-game">' +
-    choices([['auto', 'Detect from question'], ...legacyGames.map((g) => [g.id, g.short])], dispatchGame) +
-    '</select></label><label>Answer engine<select id="dispatch-engine">' +
+    '<div class="dispatch-transcript">' + intelTurnsMarkup() + '</div><p class="sr-only" id="intel-status" role="status"></p>' +
+    '<details class="intel-options"><summary>'+intelIcon('tune')+'Options</summary><div class="intel-options-body">' +
+    (intelCanRead() ? '<label class="intel-switch"><span>Read answers aloud<small>With a voice that runs on this device.</small></span><span class="set-switch"><input type="checkbox" role="switch" id="intel-auto"'+(shellPrefs().intelRead === true ? ' checked' : '')+'><i aria-hidden="true"></i></span></label>' : '') +
+    (IntelHearing ? '<label class="intel-switch"><span>Voice questions<small>Your browser’s speech service hears you. On many browsers that is an online service.</small></span><span class="set-switch"><input type="checkbox" role="switch" id="intel-voice"'+(shellPrefs().intelMic === true ? ' checked' : '')+'><i aria-hidden="true"></i></span></label>' : '') +
+    '<label>Game<select id="dispatch-game">' +
+    choices([['auto', 'GTA VI, or the game I name'], ...legacyGames.map((g) => [g.id, g.short])], dispatchGame) +
+    '</select></label><label>Answer from<select id="dispatch-engine">' +
     choices(engines, dispatchEngine) +
-    '</select></label>'+fieldModelControls()+'<label class="recall-option"><input type="checkbox" id="dispatch-recall" ' +
+    '</select></label><p class="fine">The records always answer first. A language model is only asked when they have no direct answer.</p>'+fieldModelControls()+(dispatchEngine === 'reference' ? '' : '<label class="intel-switch"><span>Let the model use what it remembers<small>It can be wrong and can give away the story.</small></span><span class="set-switch"><input type="checkbox" role="switch" id="dispatch-recall" ' +
     (dispatchRecall ? 'checked' : '') +
-    '> Allow general model knowledge and spoilers</label>' +
-    '<p class="fine">Guide references respect your chapter. AI can make mistakes. Chat history clears when you switch profiles or close the app.</p>' +
+    '><i aria-hidden="true"></i></span></label>') +
+    '<p class="fine">Answers follow your story setting. The conversation clears when you change that, switch profiles or close the app.</p><div class="intel-links">' +
     action('dispatch-clear', 'Clear conversation', 'quiet') +
-    namedView('legacy', 'Open the GTA legacy') + '<a class="button quiet" href="#hd/match">Match a screenshot</a>' +
+    namedView('legacy', 'Open the GTA legacy') + '<a class="button quiet" href="#hd/match">Match a screenshot</a><a class="button quiet" href="#credits">Credits</a></div>' +
     (pendingFlags().length
       ? '<p>' +
         pendingFlags().length +
-        ' reports on this device.</p>' +
+        ' reports on this device.</p><div class="intel-links">' +
         action('flag-export', 'Export reports') +
         (isHosted || studioFeedbackURL ? action('flag-retry', 'Retry submission') : '') +
-        action('flag-clear', 'Clear local reports', 'quiet')
+        action('flag-clear', 'Clear local reports', 'quiet')+'</div>'
       : '') +
-    '</aside></div></section>';
+    '</div></details>' +
+    '<form id="dispatch-form" class="intel-ask">' +
+    (IntelHearing ? '<div class="intel-mic-note" role="group" aria-label="Before you use the microphone" hidden><p>Your browser’s own speech service will hear you. On many browsers that is an online service run by the browser’s maker.</p><button type="button" class="button primary" data-action="intel-mic-yes">Use the microphone</button><button type="button" class="button quiet" data-action="intel-mic-no">Not now</button></div>' : '') +
+    '<div class="intel-field"><label class="sr-only" for="dispatch-input">Your question</label><textarea id="dispatch-input" rows="1" maxlength="700" required enterkeyhint="send" autocomplete="off">'+esc(previousInput)+'</textarea>' +
+    (IntelHearing ? '<button type="button" class="intel-mic" data-action="intel-mic" aria-label="Ask by voice" aria-pressed="false">'+intelIcon('mic')+'</button>' : '') +
+    '<button type="submit" class="intel-send" aria-label="Ask Intel">'+intelIcon('send')+'</button><button type="button" class="intel-send" data-action="dispatch-stop" aria-label="Stop" hidden>'+intelIcon('stop')+'</button></div></form></section>';
+  if(moved)scrollTo(0,0);
+  const options=main.querySelector('.intel-options');
+  if(optionsOpen)options.open=true;
+  // Options opens under the field's edge on a phone, so it is brought up when the player opens it.
+  options.querySelector('summary').addEventListener('click',()=>requestAnimationFrame(()=>{if(options.open)options.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}));
   if(modelOpen && main.querySelector('.dispatch-model'))main.querySelector('.dispatch-model').open=true;
+  const input = main.querySelector('#dispatch-input'); intelGrow(input); intelComposer();
   refreshModelAvailability();
 }
 const dispatchActions = {
@@ -472,18 +656,23 @@ const dispatchActions = {
   'dispatch-model-cancel':()=>fieldModelDownload?.abort(),
   'dispatch-model-remove':()=>removeFieldModel(),
   'dispatch-prompt': (_, q) => askDispatch(q),
+  'intel-read': (_, index) => { const turn = dispatchTurns[Number(index)]; if (turn) intelReadTurn(turn); main.querySelector('[data-action=intel-read][data-id="'+Number(index)+'"]')?.focus({preventScroll:true}); },
+  'intel-mic': () => intelListen(),
+  'intel-mic-yes': () => { setShellPref('intelMic', true); const box = main.querySelector('#intel-voice'); if (box) box.checked = true; main.querySelector('.intel-mic-note').hidden = true; intelListen(); },
+  'intel-mic-no': () => { main.querySelector('.intel-mic-note').hidden = true; main.querySelector('.intel-mic')?.focus(); },
   'dispatch-stop': () => {
     stopDispatch();
     dispatchRefresh();
   },
   'dispatch-clear': () => {
     stopDispatch();
-    const cleared = dispatchTurns;
-    dispatchTurns = [];
+    const cleared = dispatchTurns, story = dispatchStory;
+    dispatchTurns = []; dispatchCleared = '';
     dispatchRefresh();
     // Same pattern as removing a route stop: the toast offers the conversation back.
     if (cleared.length)
       notifyUser('Conversation cleared.', () => {
+        if (story !== dispatchStoryKey()) return notifyUser('The story setting has changed since, so that conversation stays cleared.');
         if (!dispatchTurns.length) dispatchTurns = cleared;
         dispatchRefresh();
         notifyUser('Conversation restored.');
@@ -494,11 +683,18 @@ document.addEventListener('submit', (e) => {
   if (e.target.id === 'dispatch-form') {
     e.preventDefault();
     const input=document.querySelector('#dispatch-input'),question=input.value;
-    if(question.trim() && !dispatchRun){input.value='';askDispatch(question);}
+    if(question.trim() && !dispatchRun){input.value='';intelGrow(input);askDispatch(question);}
   }
+});
+document.addEventListener('input', (e) => { if (e.target.id === 'dispatch-input') intelGrow(e.target); });
+// Enter asks, Shift and Enter starts a new line.
+document.addEventListener('keydown', (e) => {
+  if (e.target.id === 'dispatch-input' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); }
 });
 document.addEventListener('change', (e) => {
   if(e.target.id==='dispatch-model-file' && e.target.files?.[0]){installFieldModel(e.target.files[0]);return;}
+  if (e.target.id === 'intel-auto') { setShellPref('intelRead', e.target.checked); if (!e.target.checked) { intelQuiet(); intelPaint(); } return; }
+  if (e.target.id === 'intel-voice') { setShellPref('intelMic', e.target.checked); if (!e.target.checked && intelListening) { intelQuiet(); intelComposer(); } return; }
   if (!['dispatch-engine', 'dispatch-game', 'dispatch-recall'].includes(e.target.id)) return;
   stopDispatch();
   if (e.target.id === 'dispatch-engine') chooseDispatchEngine(e.target.value);

@@ -6,11 +6,194 @@ const gtaBaseHiddenPhotos=new Set(gtaBaseCovers.hide),gtaBaseMapPhotos=new Set(g
 const gtaBaseById=new Map(gtaBaseRows.map(row=>[row[0],row]));
 const gtaBaseNames={en:'English',de:'Deutsch',es:'Español',fr:'Français',it:'Italiano',pt:'Português'};
 const gtaBaseSafe=new Set(['Vehicles','Weapons','Animals','Properties','Radio Stations','Artworks','Covers','Screenshots']);
-const gtaBaseVisible=row=>!state.spoilers || gtaBaseSafe.has(row[4]) ||
-  (row[3]==='GTA VI' && row[4]==='Characters' && ['Jason Duval','Lucia Caminos'].includes(row[1]));
+// What the story setting lets through. The setting itself is in state.js (storyLevel, storyChosen, storyChapter).
+// storyAllows(chapter): may something from this chapter be shown? A chapter nobody knows (null) is only for "Show everything".
+// storyRecordChapter(id): the chapter a GTA Base record is first met in, or null. Missions come from intel-data.js, the
+// rest from the table build-story.py writes into story-data.js.
+// Until the player has said where they are, no story record is open: that is what the app did before there were levels.
+const storyReach=()=>storyLevel()==='all'?Infinity:storyLevel()==='where' && storyChosen()?state.chapter:-1;
+const storyAllows=chapter=>!state.spoilers || Number.isInteger(chapter) && chapter<=storyReach();
+// Homes and map pins are named by a place, so they are measured differently. Somebody who has not said where they are is
+// in Chapter 1 here, as the story setting implies ("Up to where I am"). storyHomeReach(): how far the homes and garages
+// the story hands out may be shown; at "Hide the story" and "Gameplay only" that is the place the player gave, if any.
+const storyPinReach=()=>!state.spoilers?Infinity:storyChosen()?Math.max(0,storyReach()):1;
+const storyHomeReach=()=>!state.spoilers?Infinity:storyChosen()?Math.min(5,storyChapter()):1;
+const storyHomeGroups=new Set(['Properties','Immobilien','Propiedades','Proprietes','Proprieta','Propriedades']);
+// The chapter of a map pin (storyPins in story-data.js): null for a pin the table has nothing to say about, -1 for a garage
+// outside the story, and 6, so only for "Show everything", for a home the table does not know.
+let storyChapterByPin=null;
+function storyPinChapter(row){
+  if(!storyChapterByPin && typeof storyPins!=='undefined')
+    storyChapterByPin=new Map(Object.entries(storyPins).flatMap(([chapter,ids])=>ids.split(' ').map(id=>[id,chapter==='open'?-1:Number(chapter)])));
+  return storyChapterByPin?.get(row.id)??(row.kind==='safehouse'?6:null);
+}
+const storyNoteChapter=row=>typeof storyPinNotes==='undefined'?6:Number(Object.entries(storyPinNotes).find(([,ids])=>ids.split(' ').includes(row.id))?.[0]??0);
+let storyChapterById=null;
+function storyRecordChapter(id){
+  if(!storyChapterById){
+    if(typeof storyRecords==='undefined' || typeof intelData==='undefined')return null; // still loading: hidden, as before
+    storyChapterById=new Map();
+    for(const [chapter,ids] of Object.entries(storyRecords))for(const key of ids.split(' '))storyChapterById.set(key,Number(chapter));
+    for(const mission of intelData.missions)if(Number.isInteger(mission.chapter))storyChapterById.set(mission.id,mission.chapter);
+    // A guide article has no chapter of its own. One that the Chapters app sends people to opens with that chapter.
+    const point=(id,chapter)=>{const row=gtaBaseById.get(id);if(row && !gtaBaseSafe.has(row[4]) && !storyChapterById.has(id))storyChapterById.set(id,chapter);};
+    for(const gate of storyFacts.gates)for(const step of gate.before)if(step.link)point(step.link.split('/').pop(),gate.chapter);
+    for(const row of storyFacts.missables)if(row.recordId)point(row.recordId,row.chapter);
+  }
+  return storyChapterById.get(id)??null;
+}
+// Names that belong to chapters after `limit`: missions, strangers and the cast, with the short forms the texts use.
+// Case matters, and a name shared with an earlier chapter is not one. A common word can hide a harmless line; that is
+// the cheaper mistake. People are also known without their capitals ("for moses"), unless the name is then a word, in
+// English or in a language of the records (storyLowNot); mission titles are not ("checking out", "sunset").
+const storyNameNot=new Set(['President','Doctor','Mister','Papa','Scarlet','Grant','Priest','Caminos','Pillar','Delight','West','Duval']);
+const storyLowNot=new Set('audacity bailey benedict bill billy chase cisco delgado dunk gallo joey kirk león linda mangrove manuel pete pilot randy rosebud russo tomas'.split(' '));
+const storyLeads=new Set(['Jason Duval','Lucia Caminos']); // the two people you play are no secret at any level
+const storyFlat=content=>Array.isArray(content)?content.map(storyFlat).join(' '):String(content??'');
+const storyPlain=text=>storyFlat(text).replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
+// A Chapter 4 mission shares its name with the neighbourhood, and a biker gang is called Final Chapter: neither gives anything away.
+const storyPlaceNames=new Set(['Ocean Beach']),storyGangName=/\bFinal Chapter\b/g;
+// Streets, shop signs, players on trading cards and paint jobs that share a word with a later name and are something else.
+const storyOtherNames=/\b(?:Sunset (?:Blvd|Boulevard|Dr|Drive|RV Park|Sanchez|Baller)|Neon Sunset|(?:Elias|Christian) Delgado|Delgado & Sons|Noah Marcus|Kyle Lewicki|Bill Norton|Lori Scott|Brian Bradley|Hampton Social|Pizza Pete|Brian's Boat Works|Dunk's Bar|Randy's Big Gas Mart|Coffee Break Cafe|(?:Police|Car) Chase)\b/g;
+// Homes under the names that only a home has. A hotel or a tower is also a public place, so its plain name counts only
+// when it is all the text there is: that is how a home is listed. Two garages are also known by their street alone.
+const storyHomeNames={2:['Starlet Motel Safehouse'],3:['Bayside Apartment','Bayside apartment','Bayside Apartments',"Lucia's Apartment"],4:['Room 701','room 701','Thompson Court'],5:['NE 15th Street']};
+const storyHomeAlone={2:['Starlet Motel'],3:[],4:['The Y Hotel','Y Hotel','Y Vice City'],5:['Pegassi Residences']};
+const storyEscape=name=>name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const storyLaterNames=new Map();
+function storyLaterPattern(limit){
+  if(!storyLaterNames.has(limit)){
+    if(storyRecordChapter('')===null && !storyChapterById)return null;
+    const early=new Set(),late=new Set();
+    for(const row of gtaBaseRows){
+      if(row[2]!=='en' || row[3]!=='GTA VI' || !['Missions','Strangers','Side Missions','Characters','Properties'].includes(row[4]))continue;
+      const chapter=storyRecordChapter(row[0]);if(chapter===null)continue;
+      if(storyLeads.has(row[1]) || Object.values(storyHomeAlone).flat().includes(row[1]))continue;
+      const title=storyPlain(row[1]),names=[title,title.replace(/\s*\(.*\)/,'')];
+      // The same title as others write it: "Back In The Game" for "Back in the Game", and without its dots.
+      names.push(names[1].replace(/ (the|an?|of|in|to|and|for|on)(?= )/g,word=>' '+word[1].toUpperCase()+word.slice(2)).replace(/\s*…$/,''));
+      if(row[4]==='Characters'){
+        const nick=title.match(/"(.+?)"/)?.[1],words=title.replace(/"(.+?)"\s*/,'').split(' ');
+        if(nick)names.push(nick);
+        names.push(words.join(' '));
+        for(const word of [words[0],words.at(-1)])if(word.length>3 && !storyNameNot.has(word))names.push(word);
+        names.push(...names.map(name=>name.toLowerCase()).filter(name=>name.length>3 && !storyLowNot.has(name)));
+      }
+      for(const name of names)(chapter>limit?late:early).add(name);
+    }
+    const later=table=>Object.entries(table).flatMap(([chapter,names])=>chapter>limit?names:[]);
+    for(const name of later(storyHomeNames))late.add(name);
+    const list=[...late].filter(name=>name.length>2 && !early.has(name) && !storyPlaceNames.has(name)).sort((a,b)=>b.length-a.length);
+    storyLaterNames.set(limit,list.length?RegExp('(?:^|[^\\p{L}\\d])(?:'+list.map(storyEscape).join('|')+')(?![\\p{L}\\d])'+
+      later(storyHomeAlone).map(name=>'|^\\s*'+storyEscape(name)+'\\s*$').join(''),'u'):/(?!)/);
+  }
+  return storyLaterNames.get(limit);
+}
+const storyEndWords=/\b(?:endings?|finale|epilogue|(?:the|end) credits|(?:final|last) (?:mission|heist|chapter)|post-?game|(?:after|finish|finished|finishing|complete|completing|completed|beat|beating) (?:the )?(?:main |whole |entire )?story)\b/i;
+const storyChapterWord=/(?:chapters?|kapitel|chapitres?|cap[ií]tulos?|capitol[oi])\s*(\d)(?:\s*(?:-|–|to|and|&)\s*(\d))?/gi;
+// True when a text names nothing from later than the player is. "Gameplay only" reads as a player who has not started.
+function storyTextOk(text,limit=Math.max(0,storyReach())){
+  if(!state.spoilers)return true;
+  const flat=storyPlain(text),names=storyLaterPattern(limit);
+  if(!names)return false;
+  for(const hit of flat.matchAll(storyChapterWord))if(Math.max(Number(hit[1]),Number(hit[2]||0))>limit)return false;
+  return !(limit<5 && storyEndWords.test(flat.replace(storyGangName,''))) && !names.test(flat.replace(storyOtherNames,'·'));
+}
+// A person's role ("Antagonist", "Minor Character") tells what becomes of them, so it is for "Show everything" only: the field
+// and the sentence that repeats it. Intel has the same rule.
+const storyRoleField=/^role$/i,storyRoleLine=/appears as an? [^.]*(?:Character|Freaks|Cameo)[^.]* in Grand Theft Auto VI/;
+// The article of a record with the later story taken out: lines that name it, sections headed by it, and the later
+// entries of a list of appearances. Returns the same array when nothing had to go.
+function storyBlocks(blocks){
+  if(!state.spoilers)return blocks;
+  const limit=Math.max(0,storyReach());let skip=false,cut=false,out=[];
+  for(const block of blocks){
+    const [kind,content]=block;
+    if(kind==='h'){skip=!storyTextOk(content);if(skip)cut=true;else out.push(block);continue;}
+    if(skip)continue;
+    if(typeof content==='string' && storyRoleLine.test(content)){cut=true;continue;}
+    if(kind==='table'){
+      const rows=content.filter(row=>storyTextOk(row.map(cell=>cell[1])));
+      if(rows.length<content.length)cut=true;
+      if(rows.some(row=>row.some(cell=>cell[0]!=='th')))out.push(rows.length<content.length?[kind,rows]:block);
+      continue;
+    }
+    if(storyTextOk(content)){out.push(block);continue;}
+    cut=true;
+    const list=typeof content==='string' && content.match(/^([^:]{3,60}:)\s*(.*\(\s*Chapter\s*\d\s*\).*)$/s);
+    const kept=list?[...list[2].matchAll(/(.+?)\(\s*Chapter\s*(\d)\s*\)/gs)].filter(hit=>Number(hit[2])<=limit && storyTextOk(hit[1])).map(hit=>hit[1].trim()+' (Chapter '+hit[2]+')'):[];
+    if(kept.length)out.push([kind,list[1]+' '+kept.join(', ')]);
+  }
+  if(!cut)return blocks;
+  return out.filter((block,i)=>block[0]!=='h' || out[i+1] && out[i+1][0]!=='h'); // no headings over nothing
+}
+// The same for two lists that are in no story table. A Florida counterpart that is a player's guess may not say where
+// somebody lives before the player has met them; Rockstar's own sightings are public. A trading card goes by the person on it.
+const storyFloridaShown=place=>place.confidence==='official' || storyTextOk(place.name,storyPinReach());
+const storyCardShown=name=>storyTextOk(name,storyPinReach());
+// A landmark photograph follows its pin. Rockstar's own published pictures are always shown.
+const storyPhotoShown=photo=>photo.collection!=='landmarks' || storyCardShown(photo.title);
+// May this map pin be named in a list or in search? Shops and the like always. The rest (packages, weapons, vehicles)
+// once the player has chosen a level that covers them, never random events or gang operations. Homes and garages at every
+// level. And nothing the map itself keeps under a neutral name (discoveryLater in discovery-map.js).
+const storyPinShown=row=>!state.spoilers || !discoveryLater(row) && (publicDiscoveryKinds.has(row.kind) || row.kind==='safehouse' ||
+  (storyLevel()==='gameplay' || storyLevel()==='where' && storyChosen()) && !discoverySpoilerLayers.has(discoveryLayer(row)));
+// Which records are listed and may be opened.
+const storyGameplayGroups=new Set(['Side Missions','Activities','Map Locations']);
+const storyGear=new Set(['Vehicles','Weapons']);
+// The answer for a title is kept for each place in the story: lists ask for hundreds at a time.
+const storyTitles=new Map();
+function storyTitleOk(row){
+  const reach=storyPinReach();
+  if(!storyLaterPattern(reach))return false;
+  if(!storyTitles.has(reach))storyTitles.set(reach,new Map());
+  const kept=storyTitles.get(reach);
+  if(!kept.has(row[0]))kept.set(row[0],storyTextOk(row[1],reach));
+  return kept.get(row[0]);
+}
+// Nothing outside Credits names where the app's facts come from (life/credits.js). Articles say it in passing, so a sentence, or
+// a part between dots, that names one of the app's own sources is left out. Articles about a source's own site are not listed.
+const baseSourceNames=/gta ?base\b|mybase|gta ?wiki|gta\.wiki|gta ?db\b|gtadb|power ?pyx|meow ?db|nia ?db|hint ?atlas|grind ?coast|map ?heist|games atlas|smackdown hotel|broughy/i;
+// An article whose title names a site or a magazine is left out whole.
+const baseTitleNamed=title=>baseSourceNames.test(title) || /game informer|gamesradar|\bIGN\b/i.test(title);
+function baseText(text){
+  if(!baseSourceNames.test(text))return text;
+  return text.split(' · ').map(part=>part.split(/(?<=[.!?…:])\s+/).filter(sentence=>!baseSourceNames.test(sentence)).join(' ')).filter(Boolean).join(' · ');
+}
+const baseCleaned=new WeakSet();
+function baseRecordCleaned(data){
+  if(!data || baseCleaned.has(data))return data;
+  const clean=value=>Array.isArray(value)?value.map(clean):typeof value==='string'?baseText(value):value;
+  data.fields=data.fields.map(([label,value])=>[label,clean(value)]).filter(([,value])=>value);
+  data.blocks=data.blocks.map(([kind,content])=>[kind,clean(content)]).filter(([,content])=>content.length);
+  data.photos=data.photos.map(([asset,caption,...rest])=>[asset,caption?baseText(caption):caption,...rest]);
+  baseCleaned.add(data);
+  return data;
+}
+const gtaBaseVisible=row=>{
+  if(baseTitleNamed(row[1]))return false;
+  if(!state.spoilers)return true;
+  if(row[3]!=='GTA VI')return gtaBaseSafe.has(row[4]);
+  if(row[4]==='Characters' && storyLeads.has(row[1]))return true;
+  const level=storyLevel(),chapter=storyRecordChapter(row[0]);
+  // A home is shown once the player is in its chapter, whatever the level; one with no chapter is simply for sale.
+  if(storyHomeGroups.has(row[4])){
+    if(typeof storyRecords==='undefined')return false;
+    return chapter===null?gtaBaseSafe.has(row[4]):chapter<=storyHomeReach() && (gtaBaseSafe.has(row[4]) || level==='where' && storyChosen());
+  }
+  // A vehicle or weapon is shown when the map may name its pin: by its chapter, if it has one, and by its name.
+  if(storyGear.has(row[4]))return (chapter===null || chapter<=storyPinReach()) && storyTitleOk(row);
+  if(chapter!==null && level==='where' && storyChosen())return storyAllows(chapter);
+  if(gtaBaseSafe.has(row[4]))return true;
+  return level==='gameplay' && chapter===null && storyGameplayGroups.has(row[4]) && storyTextOk(row[1]);
+};
+// May more than the plain specifications of this record be read (with storyBlocks and storyTextOk applied)?
+const storyReads=data=>!state.spoilers || /gta-6/.test(data.source||'') && (storyLevel()==='gameplay' || storyLevel()==='where' && storyChosen());
 const gtaBasePhoto=id=>ASSETS+'gtabase/images/'+id+'.webp';
 const basePublicField=/^(vehicle class|model year|manufacturer|style|era|weapon class|animal species|class|type|(?:story mode )?price|top speed|transmission|mass(?: \/ weight)?|seats|drive train|power|handling|speed|acceleration|gears|storage)$/i;
-const baseVisibleFields=data=>data.fields.filter(([label])=>!state.spoilers || basePublicField.test(label));
+// "Required for 100%: Yes" on these activities is contradicted by GTA Base's own 100% guide (docs/audits/NEXT_GEN_CONTENT.md, FC-35).
+const baseNotRequired=/\/gta-6\/(parachuting|fishing|gym-working-out|off-road-races|sea-races)$/;
+const baseVisibleFields=data=>data.fields.filter(([label])=>label!=='Required for 100%' || !baseNotRequired.test(data.source||'')).filter(([label,value])=>!state.spoilers || basePublicField.test(label) || !storyRoleField.test(label) && storyReads(data) && storyTextOk(label+' '+value));
 const gtaBasePartLoads=new Map();
 window.leonidaGtaBaseParts=Object.create(null);
 
@@ -42,7 +225,7 @@ function baseWordPart(prefix){
   return gtaBasePartLoads.get(key);
 }
 function baseRecordData(id){
-  return baseBundle('records',id.slice(0,2),gtaBaseVersions,window.leonidaGtaBaseParts).then(part=>part[id]);
+  return baseBundle('records',id.slice(0,2),gtaBaseVersions,window.leonidaGtaBaseParts).then(part=>baseRecordCleaned(part[id]));
 }
 async function baseTextMatches(query){
   const plain=query.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -82,14 +265,14 @@ function baseArticleBlocks(blocks){
 function renderBaseLibrary(){
   const params=new URLSearchParams(location.hash.split('?')[1]);
   const back=catalogAnchor('#catalog','Browse');
-  main.innerHTML='<section class="page-shell catalog-page base-library">'+back+pageHeading('REFERENCE LIBRARY','GTA Base','')+
+  main.innerHTML='<section class="page-shell catalog-page base-library">'+back+pageHeading('GUIDES AND PICTURES','Reference library','')+
     '<div class="base-filters"><label>Search the library<input id="base-query" type="search" maxlength="120"></label>'+
     '<label>Game<select id="base-game"></select></label><label>Collection<select id="base-category"></select></label>'+
     '<label>Edition language<select id="base-lang"></select></label></div>'+
     (!state.spoilers?'<label><input id="base-deep" type="checkbox"> Search inside guides and specifications</label>':'')+
     '<p id="base-count" role="status"></p><div id="base-grid" class="base-grid"></div>'+
     '<button type="button" class="button" id="base-more">Show more</button>'+
-    (state.spoilers?'<p>Story records are hidden. '+action('spoilers','Spoiler settings')+'</p>':'')+'</section>';
+    (state.spoilers?'<p>'+(storyReach()<0?'Story records are hidden. ':'Story records after '+chapterName(state.chapter)+' are hidden. ')+action('spoilers','Spoiler settings')+'</p>':'')+'</section>';
   const input=main.querySelector('#base-query'),game=main.querySelector('#base-game'),lang=main.querySelector('#base-lang'),
     group=main.querySelector('#base-category'),grid=main.querySelector('#base-grid'),more=main.querySelector('#base-more');
   const options=(el,values,chosen,all,labels={})=>{
@@ -164,9 +347,9 @@ function renderBaseLibrary(){
 async function renderBaseRecord(id,openHeatmap=false){
   const row=gtaBaseById.get(id);
   const backPath=row?'#catalog/gtabase?'+new URLSearchParams({lang:row[2],game:row[3],group:row[4]}):'#catalog/gtabase';
-  const back=catalogAnchor(backPath,'GTA Base library');
+  const back=catalogAnchor(backPath,'Reference library');
   if(!row || !gtaBaseVisible(row)){
-    main.innerHTML='<section class="page-shell">'+back+pageHeading('GTA BASE','Record unavailable','Check your spoiler settings or choose another record.')+
+    main.innerHTML='<section class="page-shell">'+back+pageHeading('REFERENCE LIBRARY','Record unavailable',row?'Check your spoiler settings or choose another record.':'This record is no longer in the app. Choose another from the library.')+
       (row?action('spoilers','Spoiler settings'):'')+'</section>';return;
   }
   main.innerHTML='<article class="page-shell catalog-page base-record">'+back+pageHeading(row[3]+' · '+row[4],row[1],gtaBaseNames[row[2]]||row[2])+
@@ -175,7 +358,9 @@ async function renderBaseRecord(id,openHeatmap=false){
   try{
     const data=await baseRecordData(id);
     if(!host.isConnected)return;
-    const protectedView=state.spoilers;
+    const protectedView=!storyReads(data),blocks=storyBlocks(data.blocks),trimmed=blocks!==data.blocks;
+    // A person's gallery can run to the end of the story, so only the portrait is shown until then.
+    const portrait=state.spoilers && row[4]==='Characters' && storyReach()<5;
     const fields=baseVisibleFields(data);
     const priority=['Manufacturer','Model Year','Vehicle Class','Price','Location','Style','Seats'];
     const order=label=>{const rank=priority.indexOf(label);return rank<0?priority.length:rank;};
@@ -184,8 +369,8 @@ async function renderBaseRecord(id,openHeatmap=false){
     // The record's cover leads; placeholder art is left out; without a cover no picture leads.
     const usable=data.photos.filter(p=>!gtaBaseHiddenPhotos.has(p[0]));
     const lead=row[5]?usable.find(p=>p[0]===row[5]):null;
-    const photos=protectedView?(lead?[lead]:usable.slice(0,1)):lead?[lead,...usable.filter(p=>p!==lead)]:usable;
-    const gallery=lead?photos.slice(1):photos;
+    const photos=protectedView || portrait?(lead?[lead]:usable.slice(0,1)):lead?[lead,...usable.filter(p=>p!==lead)]:usable;
+    const gallery=(lead?photos.slice(1):photos).filter(p=>!p[1] || storyTextOk(p[1]));
     const heatmap=data.photos.find(p=>p[2]===true);
     const shot=([asset,caption],i)=>(caption=caption||(gtaBaseMapPhotos.has(asset)?'Where to find it on the map':''),'<figure><button class="base-shot" type="button" data-photo="'+asset+'" aria-label="Enlarge '+esc(caption||row[1])+'">'+
       picture(gtaBasePhoto(asset),caption||row[1],'',i>0)+'</button>'+(caption?'<figcaption>'+esc(caption)+'</figcaption>':'')+'</figure>');
@@ -193,19 +378,20 @@ async function renderBaseRecord(id,openHeatmap=false){
     const pins=row[3]==='GTA VI' && ['Map Locations','Properties','Shops'].includes(row[4])
       ?discoveryRecords().rows.filter(pin=>normalise(pin.name)===normalise(row[1]) && catalogVisible({data:{pin}})):[];
     host.innerHTML=(lead?shot(lead,0):'')+
-      (dispatchLibraryGame(row[3])?catalogAnchor('#assistant/record/'+id,'Ask Dispatch about this','class="button"'):'')+
+      (dispatchLibraryGame(row[3])?catalogAnchor('#assistant/record/'+id,'Ask Intel about this','class="button"'):'')+
+      (typeof showroomHas==='function' && showroomHas(id)?catalogAnchor('#app/showroom/'+id,'See in Showroom','class="button"'):'')+
       (heatmap?'<button type="button" class="button" data-heatmap>View spawn heatmap</button>':'')+
       (pins.length===1?catalogAnchor(discoveryPinHref(pins[0].id),'View in Field atlas','class="button"'):'')+
       (fields.length?facts(fields.slice(0,6)):'')+
       (fields.length>6?'<details><summary>More specifications ('+(fields.length-6)+')</summary>'+facts(fields.slice(6))+'</details>':'')+
       (protectedView && (data.blocks.length || fields.length<data.fields.length || data.photos.length>1)?
         '<p>Full notes and gallery are available with story spoilers enabled.</p>'+action('spoilers','Spoiler settings'):
-        baseArticleBlocks(data.blocks))+
+        baseArticleBlocks(blocks)+(trimmed || fields.length<data.fields.length?
+          '<p class="base-trimmed">Parts about later in the story are left out. '+action('spoilers','Spoiler settings')+'</p>':''))+
       (gallery.length?'<details><summary>Gallery ('+gallery.length+')</summary><div class="base-gallery">'+gallery.map((p,i)=>shot(p,i+1)).join('')+'</div></details>':'')+
-      (!row[6]?'<p>'+(usable.length?'This edition has the source photographs for this record. Article text is pending.':'GTA Base has no article text or picture of this yet. The source link below has the latest.')+'</p>':'')+
+      (!row[6]?'<p>'+(usable.length?'This record has photographs but no text yet.':'There is no text or picture of this yet.')+'</p>':'')+
       (related.length?'<details><summary>Related records ('+related.length+')</summary><ul>'+related.map(r=>'<li>'+baseRecordLink(r)+'</li>').join('')+'</ul></details>':'')+
-      '<details><summary>Source credit</summary><p>'+esc([data.author,data.date].filter(Boolean).join(' · '))+'</p>'+
-      (data.source?sourceLink(data.source,'GTA Base · gtabase.com','credits'):'GTA Base · gtabase.com')+'</details>'+
+      '<p class="fine">From a community guide'+(data.date?', '+esc(data.date):'')+'. Not checked in the game.</p>'+
       '<dialog class="base-lightbox" aria-label="Photo viewer"><form method="dialog"><button class="button">Close photo</button> '+
       '<button class="button" type="button" data-zoom>Actual size</button></form><div class="base-photo-scroll" tabindex="0"><img alt=""></div></dialog>';
     const dialog=host.querySelector('dialog');

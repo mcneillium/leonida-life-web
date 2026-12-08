@@ -234,3 +234,6 @@
 .map-report-form label { display:grid; width:100%; gap:.25rem; font-size:.85rem; }
 .map-report-form textarea,.map-report-form input { width:100%; color:var(--ll-bone); background:var(--ll-ink); padding:.6rem; border:1px solid #647074; border-radius:4px; }
 .map-report-form p { margin:0; color:var(--ll-muted); font-size:.84rem; }
+.discovery-hidden-note { margin:.2rem 1rem .6rem; color:var(--ll-muted); font-size:.84rem; line-height:1.45; }
+.discovery-hidden-note .button.button { display:inline; min-height:0; padding:15px 4px; margin:-15px 0; border:0; background:none; box-shadow:none; color:#ffb477; font:inherit; text-decoration:underline; cursor:pointer; }
+.hub-list .discovery-hidden-note,.map-immersive .discovery-hidden-note { margin-inline:2px; }

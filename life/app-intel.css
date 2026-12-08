@@ -1,0 +1,171 @@
+/* Intel (#assistant) and the answer card in Search. The markup comes from intel-engine.js and dispatch.js. */
+.intel{--card:#ffffff0d;display:flex;flex-direction:column;width:100%;max-width:820px;min-height:calc(100dvh - var(--sh-bar) - var(--sh-safe-top));padding:clamp(16px,3vw,32px) var(--pad) 0}
+.dispatch-page.intel h1{margin:0;font:700 clamp(2.1rem,6vw,3.2rem)/.95 var(--ll-display)}
+.intel-head{margin-bottom:18px}
+.intel-head h1{display:inline-block;margin-bottom:0}
+.intel-beta{margin-left:10px;font:600 .82rem/1 var(--ll-body);color:var(--sh-dim)}
+.intel-head p{margin:8px 0 0;max-width:54ch;font:400 .98rem/1.45 var(--ll-body);color:var(--sh-dim)}
+.intel.has-turns .intel-head{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%)}
+.intel .dispatch-transcript{flex:1 0 auto;min-width:0}
+.intel .dispatch-context{border-color:var(--sh-line);border-radius:var(--sh-radius);background:var(--card);padding:10px 14px}
+@media(max-width:480px){.intel .dispatch-context>div{flex-basis:100%}}
+.intel .dispatch-context small{color:var(--sh-dim)}
+
+/* Questions to start with */
+.dispatch-prompts.intel-prompts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:16px}
+.intel-prompts button{display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-height:104px;padding:14px;text-align:left;border-radius:var(--sh-radius);border:1px solid var(--sh-line);background:linear-gradient(155deg,color-mix(in srgb,var(--b) 34%,transparent),var(--card) 62%);color:var(--sh-text);font:650 1rem/1.25 var(--ll-body);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s,transform .12s}
+.intel-prompts .glyph{width:24px;height:24px;color:var(--a)}
+.intel-prompts button:hover{border-color:var(--a)}.intel-prompts button:active{transform:scale(.98)}
+
+/* A question and its answer */
+.dispatch-turn.intel-turn{margin:0 0 26px;padding:0;border:0;background:none;border-radius:0}
+.intel .intel-turn .dispatch-question{width:fit-content;max-width:88%;margin:0 0 12px auto;padding:10px 16px;border-radius:20px 20px 6px 20px;background:color-mix(in srgb,var(--b) 62%,#14101d);color:#fff;font:600 1rem/1.35 var(--ll-body);letter-spacing:0;text-transform:none;overflow-wrap:anywhere}
+.intel .intel-headline{margin:0 0 14px;font:700 clamp(1.16rem,3.6vw,1.42rem)/1.3 var(--ll-body);color:var(--sh-text);text-wrap:pretty}
+.intel-headline.is-unknown{font-weight:600}
+.intel-detail{margin:-6px 0 14px;font:500 1rem/1.5 var(--ll-body);color:var(--sh-text);text-wrap:pretty}
+.intel-card .intel-detail{margin:0 0 10px;font-size:.94rem}
+.intel-wait{margin:0;color:var(--sh-dim)}
+.intel-list{list-style:none;margin:0;padding:0}
+.intel .dispatch-answer{white-space:normal}
+/* A safe code: the figure is the answer */
+.intel-figure{display:inline-block;margin:0 0 14px;padding:10px 20px;border-radius:16px;border:1px dashed color-mix(in srgb,var(--a) 70%,transparent);background:#0006;font:700 clamp(2rem,9vw,2.8rem)/1 var(--ll-display);letter-spacing:.12em;font-variant-numeric:tabular-nums;color:var(--sh-accent-2);overflow-wrap:anywhere}
+.intel-steps{display:grid;gap:8px;margin:0 0 14px;padding:0 0 0 1.5em;font:400 .98rem/1.5 var(--ll-body);color:var(--sh-text)}
+.intel-steps li{padding-left:4px}.intel-steps li::marker{font-weight:700;color:var(--sh-dim)}.intel-steps strong{display:block;font-weight:650}
+.intel-more{margin:8px 0 0;font:400 .84rem/1.4 var(--ll-body);color:var(--sh-dim)}
+.intel-cleared{margin:0 0 18px;padding:14px;border-radius:var(--sh-radius);border:1px solid var(--sh-line);background:var(--card)}
+.intel-cleared p{margin:0 0 10px;font:400 .94rem/1.45 var(--ll-body)}
+.intel-cleared button{min-height:44px;max-width:100%;padding:8px 16px;border-radius:22px;border:1px solid color-mix(in srgb,var(--a) 60%,transparent);color:var(--sh-text);font:600 .9rem/1.25 var(--ll-body);text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.intel-list{display:grid;gap:8px}
+.intel-closest{font:600 .86rem/1.3 var(--ll-body);color:var(--sh-dim)}
+.intel-row>a{display:flex;align-items:center;gap:12px;min-height:68px;padding:8px 14px 8px 8px;border-radius:16px;border:1px solid var(--sh-line);background:#ffffff0d;color:var(--sh-text);text-decoration:none}
+.intel-row>a:hover{background:#ffffff1a}
+.intel-place{flex:none;width:1.3em;text-align:center;font:700 1.3rem/1 var(--ll-display);color:var(--sh-dim)}
+.intel-row:first-child .intel-place{color:var(--sh-accent-2)}
+.intel-thumb{flex:none;width:84px;height:52px;object-fit:cover;border-radius:10px;background:#0006}
+.intel-thumb-none{display:grid;place-items:center;width:52px;color:var(--sh-dim)}
+.intel-row-text{display:grid;gap:3px;flex:1;min-width:0}
+.intel-row-text strong{font:650 .98rem/1.25 var(--ll-body);overflow-wrap:anywhere}
+.intel-row-text small{font:400 .82rem/1.35 var(--ll-body);color:var(--sh-dim)}
+.intel-row-text .intel-done{color:var(--sh-teal);font-weight:650}
+.intel-row.is-done .intel-thumb{opacity:.55}
+.intel-bar{display:block;height:4px;margin-top:4px;border-radius:2px;background:#ffffff1f;overflow:hidden}
+.intel-bar>i{display:block;height:100%;border-radius:2px;background:var(--sh-teal)}
+.intel-value{flex:none;display:grid;justify-items:end;gap:2px;max-width:36%;text-align:right}
+.intel-value strong{font:700 1.14rem/1.1 var(--ll-body);font-variant-numeric:tabular-nums}
+.intel-value small{font:400 .78rem/1.2 var(--ll-body);color:var(--sh-dim)}
+
+/* A button sequence is the answer, so it is the big thing on the card */
+.intel-row.is-cheats .intel-row-text small:first-of-type{font:700 1.3rem/1.35 var(--ll-body);letter-spacing:.16em;color:var(--sh-accent-2)}
+/* Steps of a guide read as a list, not as cards */
+.intel-row.is-plain{padding:2px 0 2px 1.1em;font:400 .98rem/1.5 var(--ll-body);position:relative}
+.intel-row.is-plain::before{content:"";position:absolute;left:.2em;top:.75em;width:5px;height:5px;border-radius:50%;background:var(--sh-accent-2)}
+.intel-row.is-step .intel-thumb{display:none}.intel-row.is-step>a{min-height:0;padding:12px 14px}.intel-row.is-step strong{font-weight:500;line-height:1.4}
+
+/* One vehicle or weapon */
+.intel-hero{overflow:hidden;border-radius:var(--sh-radius);border:1px solid var(--sh-line);background:#ffffff0d}
+.intel-hero-photo{display:block}.intel-hero-photo img{display:block;width:100%;aspect-ratio:16/9;max-height:300px;object-fit:cover;background:#0006}
+.intel-hero>div{padding:14px 16px 16px}
+.intel-hero h3{margin:0;font:700 1.12rem/1.2 var(--ll-body);letter-spacing:0;text-transform:none}
+.intel-hero p{margin:3px 0 0;font:400 .88rem/1.4 var(--ll-body);color:var(--sh-dim)}
+.intel-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px 18px;margin:14px 0 0}
+.intel-facts div{min-width:0}.intel-facts dt{font:400 .8rem/1.3 var(--ll-body);color:var(--sh-dim)}
+.intel-facts dd{margin:1px 0 0;font:650 1rem/1.3 var(--ll-body);font-variant-numeric:tabular-nums}
+.intel-facts .is-hot dd{color:var(--sh-accent-2)}.intel-facts .is-hot .intel-bar>i{background:var(--sh-accent-2)}
+
+/* Side by side */
+.intel-compare{overflow-x:auto;border-radius:var(--sh-radius);border:1px solid var(--sh-line);background:#ffffff0d}
+.intel-compare table{width:100%;border-collapse:collapse;table-layout:fixed}
+.intel-compare thead td{width:29%}
+.intel-compare th,.intel-compare td{padding:9px 10px;text-align:left;vertical-align:top;border-top:1px solid #ffffff17;font:500 .95rem/1.3 var(--ll-body);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.intel-compare thead th,.intel-compare thead td{border-top:0;vertical-align:bottom}
+.intel-compare tbody th{padding-right:4px;font:400 .82rem/1.4 var(--ll-body);color:var(--sh-dim)}
+.intel-compare thead a{display:grid;gap:7px;color:var(--sh-text);text-decoration:none;font:700 .94rem/1.2 var(--ll-body)}
+.intel-compare thead a:hover span{text-decoration:underline}
+.intel-compare img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;background:#0006}
+.intel-compare td.is-win{font-weight:750;color:var(--sh-teal)}
+.intel-compare td:not(.is-win) .intel-bar>i{background:#fff6ea70}
+
+/* The newest question can always come to the top of the screen, with the field where it was */
+.intel.has-turns .intel-turn:last-child{min-height:calc(100dvh - var(--sh-bar) - var(--sh-safe-top) - 172px)}
+
+/* Around the answer */
+.intel-others{margin:10px 0 0;font:400 .86rem/1.5 var(--ll-body);color:var(--sh-dim)}
+.intel-links{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.intel-links .button,.intel .button{margin:0}
+.intel .button.quiet,.intel-options .button{background:#ffffff14;color:var(--sh-text);border:1px solid var(--sh-line)}
+.intel-headline+.intel-links,.intel-figure+.intel-links{margin:0 0 14px}
+.intel-notes,.intel-note{margin:0;font:400 .84rem/1.5 var(--ll-body);color:var(--sh-dim)}
+.intel-notes{margin-top:12px}
+.intel-tools{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:12px 0 0}
+.intel-tools .kicker+button{margin-left:-10px}
+.intel-tools .kicker{flex:1 1 100%;margin:0;font:400 .8rem/1.3 var(--ll-body);letter-spacing:0;text-transform:none;color:var(--sh-dim)}
+.intel-tools button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border-radius:22px;color:var(--sh-dim);font:600 .84rem/1 var(--ll-body);cursor:pointer}
+.intel-tools button:hover,.intel-tools button[aria-pressed=true]{color:var(--sh-text);background:#ffffff14}
+.intel-tools .glyph{width:18px;height:18px}
+.intel-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.intel-chips button{min-height:44px;padding:8px 16px;border-radius:22px;border:1px solid color-mix(in srgb,var(--a) 60%,transparent);color:var(--sh-text);font:600 .9rem/1.2 var(--ll-body);text-align:left;cursor:pointer}
+.intel-chips button:hover{background:color-mix(in srgb,var(--a) 20%,transparent)}
+.intel-refs{margin-top:10px;font-size:.88rem}.intel .intel-refs summary{display:flex;align-items:center;min-height:44px;color:var(--sh-dim)}
+.intel .dispatch-source-card{border-color:var(--sh-line);border-radius:16px;background:#ffffff0d}
+.intel .dispatch-source-card small{color:var(--sh-dim)}
+.intel .dispatch-source-card .button{min-height:44px;margin:6px 6px 0 0}
+
+/* Options */
+.intel-options{margin:0 0 12px;scroll-margin-top:calc(var(--sh-bar) + var(--sh-safe-top) + 8px)}
+.intel-options>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 10px;margin-left:-10px;border-radius:22px;color:var(--sh-dim);font:600 .88rem/1 var(--ll-body);cursor:pointer;list-style:none}
+.intel-options>summary::-webkit-details-marker{display:none}
+.intel-options>summary:hover,.intel-options[open]>summary{color:var(--sh-text)}
+.intel-options>summary .glyph{width:20px;height:20px}
+.intel-options-body{display:grid;gap:14px;margin-top:6px;padding:16px;border-radius:var(--sh-radius);border:1px solid var(--sh-line);background:#ffffff0d}
+.intel-options-body label{display:grid;gap:6px;font:600 .9rem/1.3 var(--ll-body)}
+.intel-options-body select{width:100%;min-height:46px;padding:0 12px;border-radius:14px;border:1px solid var(--sh-line);background:#1c1726;color:var(--sh-text);font:500 .95rem/1.2 var(--ll-body)}
+.intel-options-body p{margin:0;font:400 .84rem/1.5 var(--ll-body);color:var(--sh-dim)}
+.intel-options-body label.intel-switch{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.intel-switch>span:first-child{flex:1}
+.intel-switch small{display:block;margin-top:2px;font:400 .82rem/1.4 var(--ll-body);color:var(--sh-dim)}
+.intel-switch i{pointer-events:none}
+.intel-options-body .dispatch-model summary{display:flex;align-items:center;min-height:44px;font:600 .9rem/1.3 var(--ll-body)}
+
+/* The field: always at the bottom, where the thumb is */
+#dispatch-form.intel-ask{position:sticky;bottom:var(--radio-safe,0px);z-index:5;margin:0 calc(var(--pad)*-1);padding:10px var(--pad) calc(14px + var(--sh-safe-bottom));border:0;border-radius:0;background:linear-gradient(#0d0a1400,#0d0a14e6 22%,#0d0a14)}
+#dispatch-form .intel-field{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:4px;padding:5px;border-radius:28px;border:1px solid #ffffff40;background:#1c1726}
+.intel-field:focus-within{border-color:var(--ll-focus);box-shadow:0 0 0 1px var(--ll-focus)}
+.intel #dispatch-input,.intel #dispatch-input:focus-visible{flex:1;min-width:0;min-height:44px;height:44px;max-height:132px;margin:0;padding:11px 8px 11px 15px;border:0;outline:0;resize:none;background:none;color:var(--sh-text);font:500 1rem/1.35 var(--ll-body)}
+#dispatch-input::placeholder{color:var(--sh-dim);opacity:1}
+.intel-mic,.intel-send{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--sh-text);cursor:pointer}
+.intel-mic:hover{background:#ffffff14}.intel-mic[aria-pressed=true]{background:#d5304f;color:#fff}
+.intel-send{background:linear-gradient(140deg,var(--a),color-mix(in srgb,var(--a) 70%,var(--b)));color:#0d1526}
+.intel-send .glyph{stroke-width:2.2}.intel-send[hidden]{display:none}
+#dispatch-form .intel-mic-note{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;padding:14px;border-radius:var(--sh-radius);border:1px solid var(--sh-line);background:#1c1726}
+#dispatch-form .intel-mic-note[hidden]{display:none}
+.intel-mic-note p{flex:1 1 100%;margin:0;font:400 .9rem/1.45 var(--ll-body)}
+
+.intel .dispatch-source-grid:has(>:only-child){grid-template-columns:minmax(0,24rem)}
+@media(min-width:640px){.intel-tools .kicker{flex:1 1 auto}.intel-tools .kicker+button{margin-left:0}.dispatch-prompts.intel-prompts{grid-template-columns:repeat(3,minmax(0,1fr))}.intel-thumb{width:104px;height:62px}.intel-thumb-none{width:62px}}
+@media(max-width:820px),(pointer:coarse) and (max-width:1024px) and (max-height:540px){
+  .intel{min-height:calc(100dvh - var(--sh-bar) - var(--sh-safe-top) - var(--nav-height))}
+  .intel.has-turns .intel-turn:last-child{min-height:calc(100dvh - var(--sh-bar) - var(--sh-safe-top) - var(--nav-height) - 168px)}
+  #dispatch-form.intel-ask{bottom:calc(var(--nav-height) + var(--radio-safe,0px));padding-bottom:10px}
+}
+/* What the keyboard reaches is never left under the field or the bar */
+html:has(.intel-ask){scroll-padding:calc(var(--sh-bar) + var(--sh-safe-top) + 12px) 0 calc(96px + var(--sh-safe-bottom) + var(--radio-safe,0px))}
+@media(max-width:820px),(pointer:coarse) and (max-width:1024px) and (max-height:540px){html:has(.intel-ask){scroll-padding-bottom:calc(88px + var(--nav-height) + var(--radio-safe,0px))}}
+/* A phone held sideways has no room for a field over the answer: it waits under the answer, and pictures are left out */
+@media(max-height:540px){.intel.has-turns #dispatch-form.intel-ask{position:static}.intel.has-turns .intel-turn:last-child{min-height:0}.intel-compare img,.intel-hero-photo{display:none}
+html:has(.intel.has-turns){scroll-padding-bottom:calc(var(--nav-height) + 12px)}#dispatch-form.intel-ask{padding-block:6px}.intel-prompts button{min-height:72px;gap:8px}.intel-head{margin-bottom:12px}}
+@media(min-width:1180px){body[data-phone=open] .hub.intel{margin-right:max(404px,calc(50% - 410px));width:auto}}
+@media(prefers-reduced-motion:reduce){.intel-prompts button{transition:none}.intel-prompts button:active{transform:none}}
+@media(forced-colors:active){.intel-bar>i{background:Highlight}.intel-compare td.is-win{text-decoration:underline}}
+
+@media(max-width:359px){.intel-thumb{display:none}.intel-row>a{padding-left:14px}.intel-compare th,.intel-compare td{padding-inline:7px}.intel-compare thead td{width:32%}.intel-compare tbody th{padding-right:2px;font-size:.76rem}}
+/* The answer above the search results */
+.intel-card{--a:#8fd0ff;--b:#2e63c9;margin:4px 0 16px;padding:14px;border-radius:var(--sh-radius);border:1px solid color-mix(in srgb,var(--a) 45%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--b) 30%,transparent),#ffffff0a 70%);color:var(--sh-text)}
+.intel-card .intel-headline{margin:0 0 10px;font:700 1.1rem/1.3 var(--ll-body)}
+.intel-card .intel-list{gap:6px}.intel-card .intel-row>a{min-height:56px;padding:6px 12px 6px 6px}
+.intel-card .intel-thumb{width:68px;height:44px}.intel-card .intel-thumb-none{width:44px}
+.intel-card .intel-note{margin:10px 0 0}.intel-card .intel-links{margin:10px 0 0}
+.intel-card .intel-links .button{min-height:44px;margin:0}
+.intel-card .intel-card-open{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:12px 0 0;padding:0 18px;border:0;border-radius:22px;background:linear-gradient(140deg,var(--a),color-mix(in srgb,var(--a) 70%,var(--b)));color:#0d1526;font:700 .9rem/1 var(--ll-body);text-decoration:none}
+@media(max-width:359px){.intel-card{padding:12px}.intel-card .intel-row>a{flex-wrap:wrap;gap:4px 10px;padding:8px 12px}.intel-card .intel-thumb{display:none}.intel-card .intel-row-text{flex:1 1 60%}.intel-card .intel-value{max-width:none;margin-left:auto}}
+.search-real{display:block;color:var(--sh-dim)}
+#global-results a:focus-visible,#global-results .result-main:focus-visible{outline:2px solid var(--ll-focus);outline-offset:2px}

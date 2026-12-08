@@ -7,11 +7,11 @@ const vehiclePhotos = {
 };
 const ratingLabels = ['Speed','Acceleration','Asphalt handling','Off-road handling','Strength'];
 function vehicleCatalogImage(name) {
-  if(vehiclePhotos[name]) return ['Studio-Kit/assets/ultimate-edition/'+vehiclePhotos[name],'Rockstar Games · game artwork'];
+  if(vehiclePhotos[name]) return ['Studio-Kit/assets/ultimate-edition/'+vehiclePhotos[name],'Official picture'];
   const study=carStudies.find(item=>item.name===name);
-  if(study) return [studyFile(study.id,'thumb'),'Grind Coast · fan illustration'];
+  if(study) return [studyFile(study.id,'thumb'),'Fan illustration'];
   const profile=vehicleProfilePhoto(name);
-  if(profile) return [profile[0],profile[4]];
+  if(profile) return [profile[0],vehiclePictureLabel(profile)];
   return null;
 }
 
@@ -27,8 +27,8 @@ function researchView() {
     if (!byVehicle.has(key)) byVehicle.set(key,[]);
     byVehicle.get(key).push(row);
   }
-  const visiblePins = pins.filter(p=>!state.spoilers || publicDiscoveryKinds.has(p.kind));
-  const records = vehicles ? vehicleResearch.map(([name,maker,group,stats])=>{
+  const visiblePins = pins.filter(p=>!state.spoilers || publicDiscoveryKinds.has(p.kind) && !discoveryLater(p)).map(discoveryShown);
+  const records = vehicles ? vehicleResearch.filter(row=>storyCardShown(row[0])).map(([name,maker,group,stats])=>{
     const locations = byVehicle.get(normalise(name)) || [];
     const capture = locations.find(p=>p.shot);
     const study=carStudies.find(item=>item.name===name);
@@ -36,13 +36,13 @@ function researchView() {
     const media=vehicleCatalogImage(name);
     const useCapture=capture && !vehiclePhotos[name];
     const image=photo?photo[1]:useCapture?discoveryCaptureBase+encodeURIComponent(capture.shot):media?.[0] || '';
-    const credit=photo?photo[4]:useCapture?'Community map capture':media?.[1] || '';
+    const credit=photo?vehiclePictureLabel(photo):useCapture?'Community map capture':media?.[1] || '';
     return {name,group,info:maker,stats,image,credit,locations,study,photo};
   }) : profiles ? vehicleProfileRows.map(([name,,group,lead])=>{
     const photo=vehicleProfilePhoto(name);
-    return {name,group,info:lead?'Community lead · identification pending':'',photo,image:photo[0],credit:photo[4]};
+    return {name,group,info:lead?'Community lead · identification pending':'',photo,image:photo[0],credit:vehiclePictureLabel(photo)};
   }) : wildlife ? wildlifeResearch.map(row=>({...row,info:row.photo?.species || '',
-    image:row.photo?ASSETS+'wildlife/'+row.photo.file:'',credit:row.photo?'Real-world species · '+row.photo.credit+' / iNaturalist · CC0':''})) :
+    image:row.photo?ASSETS+'wildlife/'+row.photo.file:'',credit:row.photo?'Real-world species':''})) :
     visiblePins.map(p=>({name:p.name,group:p.type,info:discoveryArea(p),image:p.shot?discoveryCaptureBase+encodeURIComponent(p.shot):'',
       credit:'Community map capture',locations:[p]}));
   const groups=[...new Set(records.map(r=>r.group))].sort();

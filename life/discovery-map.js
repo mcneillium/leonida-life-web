@@ -4,7 +4,64 @@ const discoveryCaptureBase = ASSETS + 'discovery/captures/';
 // A pin's capture is shown wherever the pin is listed. Two layers are the exception while spoilers are hidden: a picture
 // of a random event or a gang operation gives more away than its name, so those stay behind a tap.
 const discoverySpoilerLayers = new Set(['Random events','Gang operations']);
-const discoveryThumbOk = row => !!row?.shot && !(state.spoilers && discoverySpoilerLayers.has(discoveryLayer(row)));
+const discoveryThumbOk = row => !!row?.shot && !discoveryTextLater(row) && !(state.spoilers && discoverySpoilerLayers.has(discoveryLayer(row)));
+// What the map may say about a pin while some of the story is hidden. A player who has not said where they are is in
+// Chapter 1 here (storyPinReach in gtabase.js).
+//   discoveryHeld(row)       a home or garage the story hands out later. A nameless pin among the safehouses, beside a
+//                            hotel with a name, would still tell, so it is left out of the map, the lists and the counts.
+//   discoveryLater(row)      its name or type gives away something later. It stays, under a neutral name.
+//   discoveryTextLater(row)  only its description does. It keeps its name and loses the description and the photograph.
+// The answers are worked out once for each place in the story, because a frame of the map asks for every name it draws.
+// Descriptions are read when one is first needed, or all together by the first search.
+const discoveryLaterName = 'Later in the story';
+let discoveryLaterKept = {key:null};
+function discoveryLaterPins() {
+  const key = state.spoilers ? storyPinReach()+'/'+storyHomeReach()+'/'+(typeof storyPins !== 'undefined') : '';
+  if (key === discoveryLaterKept.key) return discoveryLaterKept;
+  const {rows} = discoveryRecords(), ids = new Set(), held = new Set();
+  if (key) for (const row of rows) {
+    const chapter = storyPinChapter(row), home = row.kind === 'safehouse';
+    if (chapter !== null ? chapter > (home ? storyHomeReach() : storyPinReach()) : !storyTextOk([row.name, row.type], storyPinReach())) (home ? held : ids).add(row.id);
+  }
+  return discoveryLaterKept = {key, ids, held, text:new Map(), index:null, rows:held.size ? rows.filter(row => !held.has(row.id)) : rows};
+}
+const discoveryHeld = row => discoveryLaterPins().held.has(row.id);
+const discoveryLater = row => { const kept = discoveryLaterPins(); return kept.ids.has(row.id) || kept.held.has(row.id); };
+function discoveryTextLater(row) {
+  const kept = discoveryLaterPins();
+  if (!kept.key) return false;
+  if (!kept.text.has(row.id)) {
+    // "After Chapter 1, ..." belongs to Chapter 2, and how a home is lost ("until ...") to the chapter after it was given.
+    const reach = storyPinReach(), after = Number(/^After Chapter ([1-4]),/i.exec(row.description)?.[1] || 9);
+    kept.text.set(row.id, discoveryLater(row) || !!(row.description || row.counterpart || row.service) && (storyNoteChapter(row) > reach || reach <= after && after < 9 ||
+      row.kind === 'safehouse' && storyPinChapter(row) >= 0 && reach < 5 && reach <= Math.max(1, storyPinChapter(row)) && /\buntil\b/.test(row.description) ||
+      !storyTextOk([row.description, row.counterpart, row.service], reach)));
+  }
+  return kept.text.get(row.id);
+}
+// The pins a list, a count or a search may use.
+const discoveryRows = () => discoveryLaterPins().rows;
+const discoveryName = row => discoveryLater(row) ? discoveryLaterName : row.name;
+const discoveryType = row => discoveryHeld(row) ? '' : discoveryLater(row) && !storyTextOk(row.type, storyPinReach()) ? discoveryLayer(row) : row.type;
+// The pin as another screen may print it: the same record, or a copy without what must not be read yet.
+const discoveryShown = row => discoveryTextLater(row)
+  ? {...row, name:discoveryName(row), type:discoveryType(row), description:'', counterpart:'', service:'', shot:''} : row;
+// The words a pin can be found by. A search must not find one by a name or a sentence it is hiding.
+const discoveryWords = row => discoveryTextLater(row)
+  ? normalise([discoveryName(row), discoveryType(row), ...(discoveryLater(row) ? [] : [row.category, row.area]), row.district].join(' ')) : row.query;
+function discoverySearchIndex(source) {
+  const kept = discoveryLaterPins();
+  if (!kept.key) return source.searchIndex;
+  return kept.index ||= source.searchIndex.filter(entry => !kept.held.has(entry.it.id)).map(entry => discoveryTextLater(entry.it)
+    ? {it:entry.it, name:normalise(discoveryName(entry.it)), text:discoveryWords(entry.it)} : entry);
+}
+// One line over a list that has hidden names, or that a later home was left out of: why, and the way to change it.
+function discoveryHiddenNote(shown, match = () => true) {
+  const kept = discoveryLaterPins();
+  if (!kept.key || !shown.some(discoveryLater) && !discoveryRecords().rows.some(row => kept.held.has(row.id) && match(row))) return '';
+  return '<p class="discovery-hidden-note">'+(storyChosen() ? 'Names from later in the story are hidden. ' : 'Names from after Chapter 1 are hidden until you say where you are. ') +
+    action('spoilers', 'Story setting')+'</p>';
+}
 const discoveryThumb = (row, cls) => discoveryThumbOk(row)
   ? '<img class="'+cls+'" data-thumb src="'+esc(discoveryCaptureBase+encodeURIComponent(row.shot))+'" alt="" loading="lazy" decoding="async">' : '';
 // A thumbnail that cannot load (offline, or not yet cached by the Android app) leaves no broken frame behind.
@@ -13,13 +70,33 @@ const discoveryThemes = ['day','night','field','street','gtadb-day'];
 const discoveryIconNames = new Set(openMapData.icons);
 let discoveryIndex;
 let discoveryView = null;
+// Pins the source files under "Fence" that no guide we have read lists as one, and what each real one buys.
+// [type, layer, description], where '' keeps what the source has. Sources: docs/audits/NEXT_GEN_CONTENT.md, FC-23 and FC-34.
+const pawnNote = ' Takes collectibles such as cards, doubloons and meteorites. No source we have read says it buys stolen goods.';
+const pinCorrections = {
+  'fence-001':['Pawn shop','shop','A pawn shop in Crosstown, Vice City.'+pawnNote],
+  'fence-002':['Pawn shop','shop','A pawn shop in La Perle, Vice City.'+pawnNote],
+  'fence-003':['Pawn shop','shop','A pawn shop in Salton, Vice City.'+pawnNote],
+  'fence-004':['Pawn shop','shop','A pawn shop in Hamlet.'+pawnNote],
+  'fence-009':['','','Buys high-end cars only. Unlocked: Chapter 3'],
+  'fence-010':['Hunting','hunting','A hunting cabin. Not confirmed as a buyer of stolen goods.'],
+  'fence-011':['','','Not confirmed: no guide we have read says that Pete buys stolen goods.'],
+  'fence-012':['','','Pays well for narcotics. Unlocked: Chapter 3'],
+  'fence-013':['','','Pays well for jewelry and marked bills. Unlocked: Chapter 3'],
+  'fence-014':['Treasure buyer','','Buys treasure from shipwreck dives, not stolen goods. Unlocked: Chapter 1']
+};
 
 function discoveryRecords() {
   if (discoveryIndex) return discoveryIndex;
-  const hiddenShots = new Set(pictureAudit.hiddenPinShots);
+  const hiddenShots = new Set(pictureAudit.hiddenPinShots), unverified = new Set(pinUnverified.split(' '));
   const rows = discoveryData.rows.map(([id,name,type,kind,x,y,area,district,description,shot,confidence,sources]) => {
     if (hiddenShots.has(id)) shot = '';
+    if (pinCorrections[id]) { const [a,b,c] = pinCorrections[id]; type = a || type; kind = b || kind; description = c || description; }
+    description = description.replace('Pawn shop that buys collectibles, like cards, doubloons and meteorites.', 'Pawn shop.'+pawnNote);
     const category = discoveryData.kinds[kind]?.[0] || kind;
+    // Eight garages carry the price with BuckMe Gold; pinFullPrices has the full one. Both are said. (story-data.js)
+    if (pinFullPrices[id]) description = description.replace(/^Price: ([^;]+)/, (text, gold) => 'Price: '+gold+' with BuckMe Gold, '+pinFullPrices[id]+' without');
+    if (unverified.has(id)) confidence = 'unverified';
     const [counterpart,service,latitude,longitude] = openMapData.notes[id] || [];
     const query = normalise([name,type,category,area,district,description,counterpart,service].join(' '));
     return {id,name,type,kind,x,y,area,district,description,shot,confidence,sources,category,counterpart,service,latitude,longitude,query};
@@ -31,9 +108,12 @@ function discoveryRecords() {
     if(!landmarkCells.has(key))landmarkCells.set(key,[]);
     landmarkCells.get(key).push(place);
   }
+  // Some types are spelt in two ways ("Bus stop", "Bus Stop"); a search for one finds both.
+  const types=new Map();
+  for(const row of rows){const key=normalise(row.type);if(!types.has(key))types.set(key,new Set());types.get(key).add(row.type);}
   discoveryIndex = {rows, byId:new Map(rows.map(row => [row.id,row])),
     searchIndex:rows.map(it=>({it,name:normalise(it.name),text:it.query})),
-    types:new Map(rows.map(row=>[normalise(row.type),row.type])),
+    types,
     landmarks,landmarkCells};
   return discoveryIndex;
 }
@@ -119,6 +199,33 @@ function validDiscoveryPoint(x,y) {
   return Number.isFinite(x) && Number.isFinite(y) && x>=world.x && x<=world.x+world.w && y>=world.y && y<=world.y+world.h;
 }
 const discoveryLayer = row => row.type === 'Easter Egg' ? 'Easter eggs' : row.category;
+// "Collectibles" is every layer the map data files under that heading, shown together.
+const discoveryCollectibles = 'Collectibles';
+const discoveryIsCollectible = row => discoveryData.kinds[row.kind]?.[1] === 'Collectibles';
+const discoveryInLayer = (row,layer) => layer === discoveryCollectibles ? discoveryIsCollectible(row) : discoveryLayer(row) === layer;
+// What players type for things the map files under another name. Both sides are in the form normalise() gives.
+const discoveryAliases = [
+  [/\b(?:ammunation|amunation|ammo nation|amu nation|gun (?:shop|store))s?\b/g,'ammu nation'],
+  [/\b(?:paynspray|pay and spray|pay spray|respray)\b/g,'pay n spray'],
+  [/\b(?:petrol|fuel|filling) stations?\b/g,'gas station'],
+  [/\bsafe houses?\b/g,'safehouse'],
+  [/\b(?:cash machine|cashpoint|cash point)s?\b/g,'atm'],
+  [/\b(?:barbers?|hairdressers?|barber shop)\b/g,'hair salon'],
+  [/\btattoo (?:shop|studio)s?\b/g,'tattoo parlour'],
+  [/\boff licences?\b/g,'liquor store'],
+  [/\bcorner shops?\b/g,'convenience store'],
+  [/\bstunt ramps?\b/g,'stunt jump'],
+  [/\bfood trucks?\b/g,'street food'],
+];
+const discoveryQuery = text => discoveryAliases.reduce((query,[said,meant])=>query.replace(said,meant),normalise(text));
+// "Hidden packages" inside a sentence, leaving names such as WAiNK and Ahol as they are written.
+const discoverySetName = layer => /^(?:[A-Z][a-z]+ [a-z]|[A-Z][a-z]+$|[A-Z][a-z]+, )/.test(layer) && !/^(?:Bret|Kenton|Ahol)/.test(layer) ? layer[0].toLowerCase()+layer.slice(1) : layer;
+// One map unit is 32 game units. Players' own notes on three dive pins give distances in metres that come out close to
+// one game unit each (MAP_ARCHITECTURE.md), so distances are shown in metres, rounded and always as "about".
+function discoveryLength(units) {
+  const metres=units*32;
+  return metres<995 ? Math.max(5,metres<100?Math.round(metres/5)*5:Math.round(metres/10)*10)+' m' : (metres/1000).toFixed(metres<9950?1:0)+' km';
+}
 const discoveryArea = row => {
   if (!row.district || normalise(row.area).includes(normalise(row.district))) return row.area;
   return [row.district,row.area].filter(Boolean).join(' · ');
@@ -127,15 +234,16 @@ const discoveryNumber = value => Number(value.toFixed(2)).toString();
 const discoveryPinHref = id => '#discover/' + encodeURIComponent(openMapData.aliases[id] || id);
 
 function discoveryDefaults() {
-  return {theme:'field',district:'',query:'',layer:'Buildings and landmarks',hide:false,photosOnly:false,limit:28,
+  // `picked` says the player chose the layer, so a search stays inside it. The layer the map opens on is not a choice.
+  return {theme:'field',district:'',query:'',layer:'Buildings and landmarks',picked:false,shade:false,hide:false,photosOnly:false,limit:28,
     x:discoveryWorld.x + discoveryWorld.w/2, y:discoveryWorld.y + discoveryWorld.h/2, zoom:1};
 }
 
 function rememberDiscovery() {
   const view = discoveryView;
   if (!view || !location.hash.startsWith('#discover')) return;
-  const {theme,district,query,layer,legend,hide,photosOnly,limit,x,y,zoom} = view;
-  history.replaceState({...history.state,discovery:{theme,district,query,layer,legend,hide,photosOnly,limit,x,y,zoom}},'');
+  const {theme,district,query,layer,picked,legend,shade,hide,photosOnly,limit,x,y,zoom} = view;
+  history.replaceState({...history.state,discovery:{theme,district,query,layer,picked,legend,shade,hide,photosOnly,limit,x,y,zoom}},'');
   rememberMapMemory();
 }
 
@@ -151,31 +259,35 @@ function unmountDiscoveryMap() {
   discoveryView = null;
 }
 
+// Every layer, also one that has nothing to show at this place in the story: a remembered layer is looked up here.
+const discoveryLayers = () => [discoveryCollectibles,...[...new Set(discoveryRecords().rows.map(discoveryLayer))].sort((a,b) => a.localeCompare(b))];
+// The Layer menu, with how many pins each layer has at this place in the story.
+function discoveryLayerOptions() {
+  const counts = new Map();
+  for (const row of discoveryRows()) counts.set(discoveryLayer(row),(counts.get(discoveryLayer(row)) || 0)+1);
+  counts.set(discoveryCollectibles,discoveryRows().filter(discoveryIsCollectible).length);
+  return '<option value="">All locations</option>'+discoveryLayers().map(layer=>'<option value="'+esc(layer)+'">'+esc(layer===discoveryCollectibles?'All collectibles':layer)+' ('+(counts.get(layer) || 0)+')</option>').join('');
+}
 function renderDiscoveryMap() {
   unmountDiscoveryMap();
   const source = discoveryRecords();
-  const layers = [...new Set(source.rows.map(discoveryLayer))].sort((a,b) => a.localeCompare(b));
-  const counts = new Map();
-  for (const row of source.rows) counts.set(discoveryLayer(row),(counts.get(discoveryLayer(row)) || 0)+1);
   main.innerHTML = '<section class="discovery-page" data-pane="map" aria-labelledby="discovery-heading">' +
     '<header class="discovery-head"><div><p class="discovery-brow">LEONIDA FIELD ATLAS</p><h1 id="discovery-heading">Discovery map</h1></div>' +
     '<a href="#atlas" data-action="nav" data-id="atlas">Regional atlas <span aria-hidden="true">↗</span></a></header>' +
     '<div class="discovery-layout"><aside class="discovery-rail" aria-label="Discovery index">' +
     '<div class="discovery-tools"><label for="discovery-search">Search the map</label><input id="discovery-search" type="search" maxlength="120" placeholder="Place, clue or activity…" autocomplete="off">' +
-    '<details class="discovery-extra"><summary>Map filters</summary><div class="discovery-filter"><label for="discovery-layer">Layer</label><select id="discovery-layer"><option value="">All locations</option>' +
-    layers.map(layer=>'<option value="'+esc(layer)+'">'+esc(layer)+' ('+counts.get(layer)+')</option>').join('') +
-    '</select></div><div class="discovery-filter"><label for="discovery-district">District</label><select id="discovery-district"><option value="">All districts</option>'+
+    '<details class="discovery-extra"><summary>Map filters</summary><div class="discovery-filter"><label for="discovery-layer">Layer</label><select id="discovery-layer">'+discoveryLayerOptions()+'</select></div><div class="discovery-filter"><label for="discovery-district">District</label><select id="discovery-district"><option value="">All districts</option>'+
     [...new Set(source.rows.map(row=>row.district).filter(Boolean))].sort().map(d=>'<option>'+esc(d)+'</option>').join('')+
     '</select></div><div class="discovery-switches"><label class="discovery-check"><input type="checkbox" id="discovery-photos"> With photo</label><label class="discovery-check"><input type="checkbox" id="discovery-hide"> Hide found locations</label></div>' +
-    '<details class="coordinate-tool"><summary>Go to coordinates</summary><form id="discovery-coordinate-form"><label>Coordinate system<select name="system"><option value="map">Source map X / Y</option><option value="game">Game X / Y</option></select></label><div><label>X<input required type="number" step="any" name="x"></label><label>Y<input required type="number" step="any" name="y"></label></div><button type="submit">Show on map</button><small role="status"></small></form></details></details><div class="map-pane-switch" aria-label="Location display"><button type="button" data-pane-choice="map" aria-pressed="true">Map</button><button type="button" data-pane-choice="list" aria-pressed="false">Results</button></div></div>' +
+    '<details class="coordinate-tool"><summary>Go to coordinates</summary><form id="discovery-coordinate-form"><label>Coordinate system<select name="system"><option value="map">Map X / Y</option><option value="game">Game X / Y</option></select></label><div><label>X<input required type="number" step="any" name="x"></label><label>Y<input required type="number" step="any" name="y"></label></div><button type="submit">Show on map</button><small role="status"></small></form></details></details><div class="map-pane-switch" aria-label="Location display"><button type="button" data-pane-choice="map" aria-pressed="true">Map</button><button type="button" data-pane-choice="list" aria-pressed="false">Results</button></div></div>' +
     '<button class="legend-clear" type="button" hidden></button><details class="map-in-view"><summary>In view</summary><ol></ol></details><div id="discovery-results"></div></aside><div class="discovery-map-column">' +
-    '<div id="shop-map-context"></div><div class="discovery-stage"><canvas id="discovery-canvas" tabindex="0" role="region" aria-label="Discovery map. Drag to pan, pinch to zoom or use the arrow and plus or minus keys. Press Enter to inspect the centre. Every pin is also in the location index."></canvas>' +
+    '<div id="shop-map-context"></div><div class="discovery-stage"><canvas id="discovery-canvas" tabindex="0" role="region" aria-label="Discovery map. Drag to pan, pinch to zoom or use the arrow and plus or minus keys. Press Enter to look up the centre. Press 3 for the 3D view, where Q and E turn the map and Page Up and Page Down tilt it. Every pin is also in the results list."></canvas>' +
     '<div class="discovery-map-buttons" aria-label="Map controls"><button type="button" data-discovery="in" aria-label="Zoom in">+</button><button type="button" data-discovery="out" aria-label="Zoom out">−</button><button type="button" data-discovery="fit" aria-label="Fit all matching locations">⛶</button></div>' +
-    '<label class="map-style"><span id="map-style-label">Map style</span><select id="discovery-theme" aria-labelledby="map-style-label"><option value="field">Field atlas</option><option value="day">Daylight</option><option value="night">After dark</option><option value="street">Street and rail detail</option><option value="gtadb-day">GTADB road map</option></select></label><span class="discovery-north" aria-hidden="true">↑ N</span><span class="discovery-scale" aria-hidden="true"></span></div>' +
-    '<p id="street-legend" hidden>Gold · highways &nbsp; Teal · main roads &nbsp; Ivory · streets &nbsp; Dashed pink · rail</p><div class="discovery-credit"><p class="discovery-unofficial">Leonida Life is an unofficial fan-made companion. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive. Pin positions are community reports.</p><span id="gtadb-map-credit" hidden>GTA VI Map Tiles · GTADB.ORG and contributors · CC BY 4.0</span><button type="button" class="discovery-link" data-discovery="copy-view">Copy this map view</button> <a class="discovery-link" href="#hd/maps">Explore full-resolution maps</a></div>' +
+    '<label class="map-style"><span id="map-style-label">Map style</span><select id="discovery-theme" aria-labelledby="map-style-label"><option value="field">Field atlas</option><option value="day">Daylight</option><option value="night">After dark</option><option value="street">Street and rail detail</option><option value="gtadb-day">Road map</option></select></label><span class="discovery-north" aria-hidden="true">↑ N</span><span class="discovery-scale" aria-hidden="true"></span></div>' +
+    '<p id="street-legend" hidden>Gold · highways &nbsp; Teal · main roads &nbsp; Ivory · streets &nbsp; Dashed pink · rail</p><div class="discovery-credit"><p class="discovery-unofficial">Leonida Life is an unofficial fan-made companion. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive. Pin positions are community reports.</p><button type="button" class="discovery-link" data-discovery="copy-view">Copy this map view</button> <a class="discovery-link" href="#hd/maps">Explore full-resolution maps</a> <a class="discovery-link" href="#credits">Map data and credits</a></div>' +
     '<section id="discovery-trails" aria-label="Discovery itineraries"></section><details class="map-checklist"><summary>Share found checklist</summary><div></div></details><div id="discovery-detail"></div></div></div></section>';
   const page=main.querySelector('.discovery-page'), canvas=page.querySelector('canvas');
-  const view = discoveryView = {...discoveryDefaults(),source,layers,page,canvas,ctx:canvas.getContext('2d'),active:null,
+  const view = discoveryView = {...discoveryDefaults(),source,layers:discoveryLayers(),page,canvas,ctx:canvas.getContext('2d'),active:null,
     matches:[],hits:[],images:new Map(),rasters:new Map(),pointers:new Map(),frame:0,rememberTimer:0,abort:new AbortController()};
   const on=(node,type,fn,options={})=>node.addEventListener(type,fn,{signal:view.abort.signal,...options});
   mountAtlasLegend(view);
@@ -220,22 +332,25 @@ function renderDiscoveryMap() {
   });
   on(page.querySelector('#discovery-search'),'input',e=>{
     discoveryPane(e.target.value?'list':'map');
-    view.query=e.target.value; view.layer=''; view.legend=''; discoveryFilterChanged();
+    view.query=e.target.value; view.legend='';
+    if(!view.picked) view.layer='';
+    discoveryFilterChanged();
   });
   on(page.querySelector('#discovery-layer'),'change',e=>{
-    view.layer=e.target.value; view.legend=''; discoveryFilterChanged();
+    view.layer=e.target.value; view.picked=view.layer!==''; view.legend=''; discoveryFilterChanged();
+    // The search has nothing in the layer just asked for: the layer wins.
+    if(view.widened){view.query='';discoveryFilterChanged();}
   });
   on(page.querySelector('#discovery-theme'),'change',event=>{
     view.theme=event.target.value;
     page.querySelector('#street-legend').hidden=view.theme!=='street';
-    page.querySelector('#gtadb-map-credit').hidden=view.theme!=='gtadb-day';
     rememberDiscovery();
     discoveryPaintSoon();
     mapWorkspaceSync();
   });
   on(page.querySelector('#discovery-district'),'change',event=>{
     view.district=event.target.value;
-    view.layer='';
+    if(!view.picked) view.layer='';
     discoveryFilterChanged();
     if(view.matches.length) discoveryFit(view.matches);
   });
@@ -249,11 +364,16 @@ function renderDiscoveryMap() {
   on(canvas,'pointerup',discoveryUp);
   // Pointer handlers select the marker. A second, synthetic tap can land on a newly opened result.
   on(canvas,'touchend',event=>{if(event.cancelable)event.preventDefault();},{passive:false});
-  for(const event of ['pointercancel','lostpointercapture']) on(canvas,event,e=>{clearTimeout(view.pressTimer);view.pointers.delete(e.pointerId);});
-  on(canvas,'contextmenu',e=>{e.preventDefault();clearTimeout(view.pressTimer);discoveryInspect(discoveryPixel(e));});
+  for(const event of ['pointercancel','lostpointercapture']) on(canvas,event,e=>{clearTimeout(view.pressTimer);if(view.pointers.delete(e.pointerId))map3d.pair=null;});
+  on(canvas,'contextmenu',e=>{
+    e.preventDefault();
+    // In 3D the right button also turns the map; map3dUp() opens the spot if the mouse did not move.
+    if(map3dLive() && e.button===2 && e.pointerType!=='touch') return;
+    clearTimeout(view.pressTimer);discoveryInspect(discoveryPixel(e));
+  });
   // Wheel notches, trackpad scrolls and trackpad pinches (reported with ctrlKey) all zoom in proportion.
   on(canvas,'wheel',e=>{
-    e.preventDefault();discoveryStopMotion();
+    e.preventDefault();map3dStopTour();discoveryStopMotion();
     const delta=clamp(e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?320:1),-360,360);
     discoveryZoom(Math.exp(-delta*(e.ctrlKey?.0105:.0021)),discoveryPixel(e));
   },{passive:false});
@@ -268,11 +388,15 @@ function renderDiscoveryMap() {
   view.resize.observe(canvas);
   mountMapWorkspace(view);
   syncDiscoveryRoute();
+  map3dMount(view);
 }
 
 function syncDiscoveryRoute() {
   const view = discoveryView;
   if (!view) return;
+  const before=map3dLive()?{x:view.x,y:view.y,zoom:view.zoom}:null;
+  map3dStopTour();
+  if(before) discoveryStopMotion();
   view.pendingFit=null;
   const route = discoveryRoute();
   const stored = history.state?.discovery;
@@ -282,6 +406,8 @@ function syncDiscoveryRoute() {
   const previous = stored || route.camera || (memory ? plain ? {...baseline,...memory} : {...baseline,theme:memory.theme} : baseline);
   view.query = typeof previous.query === 'string' ? previous.query.slice(0,120) : '';
   view.layer = previous.layer === '' || view.layers.includes(previous.layer) ? previous.layer : baseline.layer;
+  view.picked = previous.picked === true && view.layer !== '';
+  view.shade = previous.shade === true;
   view.legend=typeof legendRows.get(previous.legend)?.[2]==='function'?previous.legend:'';
   view.limit = Number.isInteger(previous.limit) ? clamp(previous.limit,28,view.source.rows.length) : 28;
   view.theme=discoveryThemes.includes(previous.theme)?previous.theme:baseline.theme;
@@ -295,14 +421,14 @@ function syncDiscoveryRoute() {
   view.previewTrail=route.trail || null;
   view.point=route.point || null;
   view.invalidTrail=Boolean(route.invalidTrail);
-  if (!stored && 'query' in route) { view.query=route.query; view.layer=''; }
-  if(!stored && route.district) {view.district=route.district;view.layer='';}
+  if (!stored && 'query' in route) { view.query=route.query; view.layer=''; view.picked=false; }
+  if(!stored && route.district) {view.district=route.district;view.layer='';view.picked=false;}
   if (view.point && !stored) {
-    view.layer=''; view.query=''; view.hide=false; view.photosOnly=false;
+    view.layer=''; view.picked=false; view.query=''; view.hide=false; view.photosOnly=false;
     view.x=view.point.x; view.y=view.point.y; view.zoom=18;
   }
   if (view.active && !stored && !route.camera) {
-    view.query=''; view.layer=discoveryLayer(view.active); view.hide=false;
+    view.query=''; view.layer=discoveryLayer(view.active); view.picked=false; view.hide=false;
     view.x=view.active.x; view.y=view.active.y; view.zoom=13;
   }
   discoveryPane(route.camera || view.active || view.point || !view.query?'map':'list');
@@ -311,9 +437,10 @@ function syncDiscoveryRoute() {
   discoveryRefresh();
   if(!stored && route.district && view.matches.length) discoveryFit(view.matches);
   if (view.previewTrail && !stored) discoveryFit(view.previewTrail.stops.map(id=>view.source.byId.get(id)));
-  if (route.id && !view.active) view.page.querySelector('#discovery-detail').insertAdjacentHTML('afterbegin','<p role="status">This pin is missing from the current edition.</p>');
+  if (route.id && !view.active) view.page.querySelector('#discovery-detail').insertAdjacentHTML('afterbegin','<p role="status">This pin is not on the current map.</p>');
   if (route.invalidPoint) view.page.querySelector('#discovery-detail').insertAdjacentHTML('afterbegin','<p role="status">The linked coordinates are outside this atlas.</p>');
-  if (route.invalidView) view.page.querySelector('#discovery-detail').insertAdjacentHTML('afterbegin','<p role="status">This shared view contains invalid map coordinates.</p>');
+  if (route.invalidView) view.page.querySelector('#discovery-detail').insertAdjacentHTML('afterbegin','<p role="status">This shared view has a position that is not on the map.</p>');
+  map3dArrive(before);
 }
 
 function discoveryFilterChanged() {
@@ -321,6 +448,8 @@ function discoveryFilterChanged() {
   view.limit=28; view.stack=null; view.active=null;view.pendingFit=null;
   view.previewTrail=null;view.invalidTrail=false;view.point=null;
   view.sharedChecklist=undefined;
+  // A run being planned is kept, folded to one line, so the new results are not pushed down.
+  if(view.plan) view.plan.open=false;
   history.replaceState({...history.state},'',view.query ? '#discover/search/'+encodeURIComponent(view.query) : view.district?'#discover/district/'+encodeURIComponent(view.district):'#discover');
   rememberDiscovery();
   discoveryRefresh();
@@ -330,28 +459,40 @@ function discoveryRefresh() {
   const view=discoveryView;
   view.found=new Set(Array.isArray(state.discoveryFound) ? state.discoveryFound : []);
   view.page.querySelector('#discovery-search').value=view.query;
-  view.page.querySelector('#discovery-layer').value=view.layer;
+  // The setting can change while the map is open: the menu's counts follow it, and so does a legend filter that names somebody.
+  const layers=view.page.querySelector('#discovery-layer'),place=discoveryLaterPins().key;
+  if(view.place!==undefined && view.place!==place) {layers.innerHTML=discoveryLayerOptions();mapRunTrim(view);}
+  view.place=place;
+  if(view.legend && !legendOpen(legendRows.get(view.legend))) view.legend='';
+  layers.value=view.layer;
   view.page.querySelector('#discovery-theme').value=view.theme;
   view.page.querySelector('#street-legend').hidden=view.theme!=='street';
-  view.page.querySelector('#gtadb-map-credit').hidden=view.theme!=='gtadb-day';
   view.page.querySelector('#discovery-district').value=view.district;
   view.page.querySelector('#discovery-hide').checked=view.hide;
   view.page.querySelector('#discovery-photos').checked=view.photosOnly;
-  const query=normalise(view.query),exactType=view.source.types.get(query);
-  let candidates=view.source.rows;
+  const query=discoveryQuery(view.query),exactType=view.source.types.get(query);
+  let candidates=discoveryRows();
   view.fuzzy=false;
   if(query && !exactType) {
-    if(view.lastSearch?.query!==query) {
-      const result=query.length<2?{items:candidates.filter(row=>row.query.includes(query)),fuzzy:false}:
-        searchOpenMap(view.source.searchIndex,query,[],[],candidates.length);
-      view.lastSearch={query,result};
+    const index=discoverySearchIndex(view.source);
+    if(view.lastSearch?.query!==query || view.lastSearch.index!==index) {
+      const result=query.length<2?{items:index.filter(entry=>entry.text.includes(query)).map(entry=>entry.it),fuzzy:false}:
+        searchOpenMap(index,query,[],[],candidates.length);
+      view.lastSearch={query,index,result};
     }
     candidates=view.lastSearch.result.items;
     view.fuzzy=view.lastSearch.result.fuzzy && candidates.length>0;
   }
-  view.matches=view.previewTrail ? view.previewTrail.stops.map(id=>view.source.byId.get(id)) : candidates.filter(row=>
-    (!view.legend || legendMatch(view.legend,row)) && (!view.district || row.district===view.district) && (!view.layer || discoveryLayer(row)===view.layer) &&
-    (!view.photosOnly || row.shot) && (!view.hide || !view.found.has(row.id)) && (!exactType || row.type===exactType));
+  const inLayer=layer=>candidates.filter(row=>
+    (!view.legend || legendMatch(view.legend,row)) && (!view.district || row.district===view.district) && (!layer || discoveryInLayer(row,layer)) &&
+    (!view.photosOnly || row.shot && !discoveryTextLater(row)) && (!view.hide || !view.found.has(row.id)) && (!exactType || exactType.has(discoveryType(row))));
+  view.matches=view.previewTrail ? view.previewTrail.stops.map(id=>view.source.byId.get(id)) : inLayer(view.layer);
+  // A search that has nothing in the chosen layer looks in all of them, and the results say so.
+  view.widened=false;
+  if(query && view.layer && !view.matches.length && !view.previewTrail) {
+    const wider=inLayer('');
+    if(wider.length){view.matches=wider;view.widened=true;}
+  }
   const clear=view.page.querySelector('.legend-clear');
   clear.hidden=!view.legend;clear.textContent=view.legend?'Clear filter · '+legendRows.get(view.legend)[0]:'';
   discoveryResults();
@@ -385,16 +526,17 @@ function discoveryResults() {
   const list=view.page.querySelector('#discovery-results');
   const count=rows.length.toLocaleString('en-GB');
   view.page.querySelector('[data-pane-choice=list]').textContent='Results ('+count+')';
-  const heading=view.stack ? 'Pins at this point' : view.fuzzy?'Closest spelling matches':'Location index';
+  const heading=view.stack ? 'Pins at this point' : view.fuzzy?'Closest spelling matches':'Results';
   list.innerHTML='<div class="discovery-list-title"><h2>'+heading+'</h2><span role="status">'+count+' '+(rows.length===1?'result':'results')+'</span></div>'+
-    (view.stack?'<button class="discovery-link" data-discovery="all">Back to results</button>':'')+
+    (view.stack?'<button class="discovery-link" data-discovery="all">Back to results</button>':mapResultsTools(view))+
+    discoveryHiddenNote(displayed,row=>!view.previewTrail && (!view.layer || discoveryInLayer(row,view.layer)) && (!view.district || row.district===view.district))+
     (rows.length?'<ol>'+displayed.map(row=>{
       const active=row.id===view.active?.id;
       return '<li><a class="discovery-result" href="'+discoveryPinHref(row.id)+'" data-discovery="pin" data-pin="'+esc(row.id)+'"'+(active?' aria-current="location"':'')+'>'+
-        '<span class="discovery-result-mark" aria-hidden="true">'+(view.found.has(row.id)?'✓':'◆')+'</span><span><strong>'+esc(row.name)+'</strong><small>'+
-        esc([row.type,discoveryArea(row)].filter(Boolean).join(' · '))+'</small></span>'+discoveryThumb(row,'discovery-result-thumb')+'</a></li>';
-    }).join('')+'</ol>':'<p class="discovery-empty">No matches. Try a shorter search or another layer.</p>')+
-    (rows.length>view.limit?'<button type="button" class="discovery-more" data-discovery="more">Show more locations</button>':'');
+        '<span class="discovery-result-mark" aria-hidden="true">'+(view.found.has(row.id)?'✓':'◆')+'</span><span><strong>'+esc(discoveryName(row))+'</strong><small>'+
+        esc([discoveryType(row),discoveryArea(row)].filter(Boolean).join(' · '))+'</small></span>'+discoveryThumb(row,'discovery-result-thumb')+'</a></li>';
+    }).join('')+'</ol>':'<p class="discovery-empty">Nothing matches. Try a shorter search, another layer or another district.</p>')+
+    (rows.length>view.limit?'<button type="button" class="discovery-more" data-discovery="more">Show more</button>':'');
   mapWorkspaceSync();
 }
 
@@ -403,44 +545,47 @@ function discoverySelect(row) {
   if (!row) return;
   view.closeLegend?.();
   rememberDiscovery();
-  const foundHidden=view.hide && view.found.has(row.id);
+  const foundHidden=view.hide && view.found.has(row.id), again=view.active===row;
   const next={...history.state?.discovery,x:row.x,y:row.y,zoom:Math.max(view.zoom,13),
     hide:foundHidden?false:view.hide};
-  if (!view.matches.includes(row)) { next.legend=''; next.query=''; if(row.district!==next.district) next.district=''; next.layer=discoveryLayer(row); if (!row.shot) next.photosOnly=false; }
+  if (!view.matches.includes(row)) { next.legend=''; next.query=''; if(row.district!==next.district) next.district=''; next.layer=discoveryLayer(row); next.picked=false; if (!row.shot) next.photosOnly=false; }
   if (location.hash===discoveryPinHref(row.id)) {
     history.replaceState({...history.state,discovery:next},'');
     syncDiscoveryRoute();
   } else navigate(discoveryPinHref(row.id),false,{discovery:next});
   discoveryPane('map');
-  const title=view.page.querySelector('#discovery-record-heading');
+  // Pressing the chosen pin once more opens its details, where the panel rests low.
+  if (again && !phoneDesktop()) mapSheet('half','info');
+  const title=view.page.querySelector(view.page.dataset.sheet==='peek'?'.mw-peek-text':'#discovery-record-heading');
   title?.focus({preventScroll:true});
 }
 
 function discoveryDirections(row,other) {
   const dx=other.x-row.x, dy=other.y-row.y;
   const directions=['N','NE','E','SE','S','SW','W','NW'];
-  const bearing=(Math.atan2(dx,-dy)*180/Math.PI+360)%360;
   const distance=Math.hypot(dx,dy);
-  return distance<.02?'Same map point':directions[Math.round(bearing/45)%8]+' · '+discoveryNumber(distance)+' map units';
+  return distance<.02?'Same spot':directions[discoveryHeading(dx,dy)]+' · about '+discoveryLength(distance);
 }
+const discoveryHeading=(dx,dy)=>Math.round((Math.atan2(dx,-dy)*180/Math.PI+360)%360/45)%8;
 
 function discoveryReference(row) {
   let nearest=null, best=Infinity;
   for (const candidate of discoveryRecords().landmarks) {
-    if (candidate.id===row.id || candidate.name===row.name) continue;
+    if (candidate.id===row.id || candidate.name===row.name || discoveryHeld(candidate)) continue;
     const distance=(row.x-candidate.x)**2+(row.y-candidate.y)**2;
     if (distance<best) { nearest=candidate; best=distance; }
   }
   if (!nearest) return '';
-  const link='<a href="'+discoveryPinHref(nearest.id)+'" data-discovery="pin" data-pin="'+esc(nearest.id)+'">'+esc(nearest.name)+'</a>';
-  return '<p class="discovery-reference"><strong>Nearest named reference</strong> '+link+
-    ' · '+discoveryDirections(nearest,row)+' to this pin, measured straight across the map.</p>';
+  const link='<a href="'+discoveryPinHref(nearest.id)+'" data-discovery="pin" data-pin="'+esc(nearest.id)+'">'+esc(discoveryName(nearest))+'</a>';
+  const dx=row.x-nearest.x,dy=row.y-nearest.y,away=Math.hypot(dx,dy);
+  const way=['north','north-east','east','south-east','south','south-west','west','north-west'][discoveryHeading(dx,dy)];
+  return '<p class="discovery-reference"><strong>Nearest landmark</strong> '+(away<.02?'At ':'About '+discoveryLength(away)+' '+way+' of ')+link+(away<.02?'.':', in a straight line.')+'</p>';
 }
 
 function discoveryInspect([px,py]) {
-  const g=discoveryGeometry();
-  const x=Number(((px-g.left)/g.scale).toFixed(4)),y=Number(((py-g.top)/g.scale).toFixed(4));
-  if(!validDiscoveryPoint(x,y)) {notifyUser('Choose a point inside the Leonida atlas.');return;}
+  const g=discoveryGeometry(),spot=map3dLive()?map3dPoint([px,py]) || [NaN,NaN]:[(px-g.left)/g.scale,(py-g.top)/g.scale];
+  const [x,y]=spot.map(value=>Number(value.toFixed(4)));
+  if(!validDiscoveryPoint(x,y)) {notifyUser('Choose a spot on the map of Leonida.');return;}
   discoveryView.closeLegend?.();
   rememberDiscovery();
   navigate('#discover/point/'+x+'/'+y,false,{discovery:history.state?.discovery});
@@ -450,32 +595,32 @@ function discoveryInspect([px,py]) {
 }
 
 function discoveryReportForm(missing) {
-  return '<details class="map-report"><summary>'+ (missing?'Record a missing location':'Record a map correction')+'</summary>'+
+  return '<details class="map-report"><summary>'+ (missing?'Record a missing location':'Report a wrong pin')+'</summary>'+
     '<form class="map-report-form"><label>Observation<textarea name="note" required maxlength="1600" rows="3" placeholder="What did you find here?"></textarea></label>'+
     '<label>Gameplay photo (optional)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>'+
-    '<p>Download a field report with this position, your note and an optional photo. It stays on your device.</p>'+
+    '<p>Saves a file on your device with this position, your note and the photo if you add one. Nothing is sent.</p>'+
     '<button class="button" type="submit">Download field report</button><small role="status"></small></form></details>';
 }
 
 function nearbyLandmarkPhoto(point) {
   let nearest = null, distance = 300; // game units, measured directly between the two map positions
   for (const photo of hdPhotos) {
-    if (photo.collection !== 'landmarks') continue;
+    if (photo.collection !== 'landmarks' || !storyPhotoShown(photo)) continue;
     const [x,y] = hdSurveyPoint(photo);
     const separation = Math.hypot(point.x-x, point.y-y)*32;
     if (separation < distance) { nearest = photo; distance = separation; }
   }
   if (!nearest) return '';
-  const label = distance < 1 ? 'At this map point' : Math.round(distance) + ' game units away';
+  const label = distance < 1 ? 'At this spot' : 'About ' + discoveryLength(distance/32) + ' away';
   return '<a class="nearby-landmark-photo" href="' + esc(hdImagePath(nearest)) + '" data-action="drawer-link">' +
-    picture(hdFile(nearest,'thumb'), '', '', true) + '<span><small>Nearby 4K landmark photograph</small><strong>' +
+    picture(hdFile(nearest,'thumb'), '', '', true) + '<span><small>Landmark photo nearby</small><strong>' +
     esc(nearest.title) + '</strong><small>' + label + '</small></span></a>';
 }
 async function exportDiscoveryReport(form) {
   const row=discoveryView.point || discoveryView.active,button=form.querySelector('button'),status=form.querySelector('[role=status]');
   const text=form.elements.note.value.trim();
-  if(!row || !text){status.textContent='Describe your observation first.';return;}
-  const report={edition:discoveryData.rev,pin:row.id || null,place:row.name || null,
+  if(!row || !text){status.textContent='Say what you saw first.';return;}
+  const report={edition:discoveryData.rev,pin:row.id || null,place:row.name ? discoveryName(row) : null,
     map:{x:row.x,y:row.y},game:{x:row.x*32-16384,y:16384-row.y*32},note:text};
   const file=form.elements.photo.files[0];
   button.disabled=true;
@@ -505,55 +650,78 @@ function discoveryDetails() {
   shopping.hidden=!shopping.firstElementChild;
   if (view.point) {
     const point=view.point, distance=row=>(row.x-point.x)**2+(row.y-point.y)**2;
-    const nearest=view.source.rows.map(row=>({row,d:distance(row)})).sort((a,b)=>a.d-b.d).slice(0,5);
+    const nearest=discoveryRows().map(row=>({row,d:distance(row)})).sort((a,b)=>a.d-b.d).slice(0,5);
     panel.innerHTML='<section class="coordinate-result"><h2 id="discovery-coordinate-heading" tabindex="-1">Map point '+esc(point.x)+' / '+esc(point.y)+'</h2>' +
-      '<p>Game X / Y · '+discoveryNumber(point.x*32-16384)+' / '+discoveryNumber(16384-point.y*32)+'</p><h3>Closest mapped locations</h3><ol>'+
-      nearest.map(({row})=>'<li><a data-discovery="pin" data-pin="'+esc(row.id)+'" href="'+discoveryPinHref(row.id)+'">'+esc(row.name)+'</a> <small>'+discoveryDirections(point,row)+'</small></li>').join('')+'</ol>'+
-      '<a data-discovery="copy" href="'+esc(location.hash)+'">Copy coordinates link</a>'+nearbyLandmarkPhoto(point)+discoveryReportForm(true)+'</section>';
+      '<p>Game X / Y · '+discoveryNumber(point.x*32-16384)+' / '+discoveryNumber(16384-point.y*32)+'</p><h3>Closest pins</h3><ol>'+
+      nearest.map(({row})=>'<li><a data-discovery="pin" data-pin="'+esc(row.id)+'" href="'+discoveryPinHref(row.id)+'">'+esc(discoveryName(row))+'</a> <small>'+discoveryDirections(point,row)+'</small></li>').join('')+'</ol>'+
+      '<a data-discovery="copy" href="'+esc(location.hash)+'">Copy a link to this spot</a>'+nearbyLandmarkPhoto(point)+discoveryReportForm(true)+'</section>';
     return;
   }
   if (!row) {
     const hold=matchMedia('(pointer:coarse)').matches ? 'Hold' : 'Right-click';
-    panel.innerHTML='<p class="discovery-hint">Choose a pin to see its notes, coordinates and source. '+hold+' the map to check any other spot and record a find there.</p>'+mapNearestMarkup();
+    panel.innerHTML='<p class="discovery-hint">Choose a pin to read about it. '+hold+' the map to look up any other spot.</p>'+mapNearestMarkup()+mapExplorationMarkup(view);
     return;
   }
-  const found=view.found.has(row.id), direct=discoveryPinHref(row.id);
-  const nearby=view.source.rows.filter(other=> other.id!==row.id && (!view.district || view.district===other.district) && discoveryLayer(other)===discoveryLayer(row) && !view.found.has(other.id)).
+  const direct=discoveryPinHref(row.id), later=discoveryLater(row), held=discoveryHeld(row), shown=discoveryShown(row);
+  const nearby=later?[]:discoveryRows().filter(other=> other.id!==row.id && (!view.district || view.district===other.district) && discoveryLayer(other)===discoveryLayer(row) && !view.found.has(other.id)).
     sort((a,b)=>((a.x-row.x)**2+(a.y-row.y)**2)-((b.x-row.x)**2+(b.y-row.y)**2)).slice(0,3);
-  const guideLinks=companionGuides.filter(g=>allowed(g,state) && g.encounter?.discoveryStops?.some(stop=>stop.id===row.id));
-  const confidence=row.confidence==='press'?'Press reference':row.confidence==='unverified'?'Unverified report':'Community-reported location';
-  panel.innerHTML='<article class="discovery-record"><div class="discovery-record-title"><div><p class="discovery-brow">'+esc(row.type)+'</p>'+
-    '<h2 id="discovery-record-heading" tabindex="-1">'+esc(row.name)+'</h2></div><label class="discovery-found"><input type="checkbox" data-discovery="found" '+(found?'checked':'')+'> Found</label></div>'+
+  const guideLinks=later?[]:companionGuides.filter(g=>allowed(g,state) && g.encounter?.discoveryStops?.some(stop=>stop.id===row.id));
+  const confidence=row.confidence==='press'?'From press coverage':row.confidence==='unverified'?'Reported by a player, not confirmed':'Reported by players';
+  panel.innerHTML='<article class="discovery-record"><div class="discovery-record-title"><div><p class="discovery-brow">'+esc(discoveryType(row) || 'Map pin')+'</p>'+
+    '<h2 id="discovery-record-heading" tabindex="-1">'+esc(discoveryName(row))+'</h2></div></div>'+(held?'':discoveryFoundMarkup(view,row))+
     '<p class="discovery-area">'+esc(discoveryArea(row) || 'Leonida')+' · '+confidence+'</p>'+
-    (row.counterpart?'<p class="discovery-reference"><strong>Real-world counterpart</strong> '+esc(row.counterpart)+(Number.isFinite(row.latitude)?'<br>'+esc(row.latitude)+'°, '+esc(row.longitude)+'°':'')+'</p>':'')+
+    (shown!==row?'<p class="discovery-clue">'+(later?'This one gives away something from later than where you are, so its details are hidden.':'The description of this one gives away something from later than where you are, so it is hidden.')+' <a href="#app/story">Change where you are in the story</a></p>':
+    (row.counterpart?'<p class="discovery-reference"><strong>Real-life place</strong> '+esc(row.counterpart)+(Number.isFinite(row.latitude)?'<br>'+esc(row.latitude)+'°, '+esc(row.longitude)+'°':'')+'</p>':'')+
     (row.service?'<p><strong>Service</strong> '+esc(row.service)+'</p>':'')+
-    (row.description?'<p class="discovery-clue">'+esc(row.description)+'</p>':'<p class="discovery-hint">The contributor supplied a map position without an approach or trigger.</p>')+
+    (row.description?'<p class="discovery-clue">'+esc(row.description)+'</p>':'<p class="discovery-hint">Whoever reported this one gave its place on the map and nothing more.</p>')+
+    (row.confidence==='unverified' && row.kind==='safehouse'?'<p class="discovery-hint">Unverified: no garage guide we have read lists this one.</p>':''))+
     (guideLinks.length?'<div class="discovery-related">'+guideLinks.map(g=>'<a href="#guides/guide/'+esc(g.id)+'">'+esc(g.title)+' ↗</a>').join('')+'</div>':'')+
-    (row.shot?'<div class="discovery-media"><button type="button" class="discovery-link" data-discovery="photo">View location capture</button><div class="discovery-photo"></div></div>':'')+
-    discoveryReference(row)+nearbyLandmarkPhoto(row)+
-    '<div class="discovery-facts"><span><small>Source map X / Y</small>'+row.x+' / '+row.y+'</span>'+
-    '<span><small>Game X / Y · converted</small>'+discoveryNumber(row.x*32-16384)+' / '+discoveryNumber(16384-row.y*32)+'</span></div>'+
+    (shown.shot?'<div class="discovery-media"><button type="button" class="discovery-link" data-discovery="photo">Show the photo</button><div class="discovery-photo"></div></div>':'')+
+    (held?'':discoveryReference(row)+nearbyLandmarkPhoto(row))+
     '<div class="discovery-sources">'+
     '<a href="'+esc(direct)+'" data-discovery="copy">Copy pin link</a>'+
-    (catalogVisible({data:{pin:row}})?'<a href="#assistant/pin/'+esc(encodeURIComponent(row.id))+'">Ask Dispatch</a>':'')+
-    discoveryAddButton(row.id)+'</div>'+privatePinEditor(row)+discoveryReportForm(false)+
-    (nearby.length?'<details class="discovery-near"><summary>Nearby unfound locations in this layer</summary><ul>'+nearby.map(other=>'<li><a href="'+discoveryPinHref(other.id)+'" data-discovery="pin" data-pin="'+esc(other.id)+'">'+esc(other.name)+'</a><small>'+discoveryDirections(row,other)+'</small></li>').join('')+'</ul></details>':'')+
-    '<p class="discovery-attribution">Community-reported position. Check individual reports in game.</p></article>';
+    (!later && catalogVisible({data:{pin:row}})?'<a href="#assistant/pin/'+esc(encodeURIComponent(row.id))+'">Ask Intel</a>':'')+
+    discoveryAddButton(row.id)+'</div>'+privatePinEditor({id:row.id,name:discoveryName(row)})+discoveryReportForm(false)+
+    (nearby.length?'<details class="discovery-near"><summary>Closest ones you have not found</summary><ul>'+nearby.map(other=>'<li><a href="'+discoveryPinHref(other.id)+'" data-discovery="pin" data-pin="'+esc(other.id)+'">'+esc(discoveryName(other))+'</a><small>'+discoveryDirections(row,other)+'</small></li>').join('')+'</ul></details>':'')+
+    '<details class="map-coordinates"><summary>Coordinates</summary><div class="discovery-facts"><span><small>Map X / Y</small>'+row.x+' / '+row.y+'</span>'+
+    '<span><small>Game X / Y</small>'+discoveryNumber(row.x*32-16384)+' / '+discoveryNumber(16384-row.y*32)+'</span></div>'+
+    '<p>Worked out from the map position. Distances on this page take one game unit as about a metre.</p></details>'+
+    '<p class="discovery-attribution">Positions are reported by players, not published by the game. Check them in the game.</p></article>';
   // The pin's own picture opens with the panel; it used to wait behind the button.
   if (discoveryThumbOk(row)) discoveryShowCapture(row, panel.querySelector('[data-discovery=photo]'), true);
 }
 
+// The main thing to do with a pin, so it is the width of the panel and says how the set is going. It is a checkbox
+// underneath: it has two states and keeps the name "Found" for assistive technology.
+function discoveryFoundCount(view,layer) {
+  const rows=discoveryRows().filter(row=>discoveryLayer(row)===layer);
+  return rows.filter(row=>view.found.has(row.id)).length.toLocaleString('en-GB')+' of '+rows.length.toLocaleString('en-GB')+' '+discoverySetName(layer);
+}
+function discoveryFoundMarkup(view,row) {
+  const found=view.found.has(row.id);
+  return '<label class="discovery-found map-found"><input type="checkbox" data-discovery="found" aria-label="Found" aria-describedby="map-found-count" '+(found?'checked':'')+'>'+
+    '<span class="map-found-face" aria-hidden="true"><i>'+(found?phoneGlyph('check'):'')+'</i><b>'+(found?'Found':'Mark as found')+'</b>'+(found?'<small>Tap to undo</small>':'')+'</span></label>'+
+    '<p class="map-found-count" id="map-found-count">'+esc(discoveryFoundCount(view,discoveryLayer(row)))+' found</p>';
+}
+function discoverySetFound(id,found) {
+  const view=discoveryView,previous=state.discoveryFound,next=new Set(Array.isArray(previous)?previous:[]);
+  if(found) next.add(id); else next.delete(id);
+  state.discoveryFound=[...next];
+  if(save()) return true;
+  state.discoveryFound=previous;notifyUser('Could not save this on this device.');
+  return false;
+}
 // Loads a pin's capture into its panel. `quiet` is the automatic load: if the picture cannot be fetched the button
 // simply comes back, with no error line under every pin when the device is offline.
 function discoveryShowCapture(row, button, quiet) {
   const area=button?.parentElement?.querySelector('.discovery-photo');
-  if (!area || !row?.shot) return;
+  if (!area || !row?.shot || discoveryTextLater(row)) return;
   const wrapper=document.createElement('button');
   wrapper.type='button'; wrapper.disabled=true;
   const img=new Image(); img.alt=row.name+' · contributor capture'; img.decoding='async';
-  const caption=document.createElement('small');caption.textContent='Loading location capture…';
+  const caption=document.createElement('small');caption.textContent='Loading the photo…';
   img.onerror=()=>{
-    if (quiet) wrapper.remove(); else { wrapper.replaceWith(caption);caption.textContent='This capture could not load.'; }
+    if (quiet) wrapper.remove(); else { wrapper.replaceWith(caption);caption.textContent='This photo could not load.'; }
     button.hidden=false;
   };
   img.onload=()=>{caption.textContent='Enlarge location capture';wrapper.disabled=false;};
@@ -585,7 +753,8 @@ function discoveryCreateTrail(name,stops=[]) {
   return persistDiscoveryBook({active:trail.id,routes:[...book.routes,trail]});
 }
 function discoverySetActiveTrail(id) {
-  if (persistDiscoveryBook({...state.discoveryTrails,active:id})) discoveryRefresh();
+  // A run being planned is drawn instead of the saved itinerary, so asking for one puts the run away.
+  if (persistDiscoveryBook({...state.discoveryTrails,active:id})) {mapRunAside(discoveryView);discoveryRefresh();}
 }
 function discoveryEditTrail(changes) {
   const trail=activeDiscoveryTrail();
@@ -599,11 +768,11 @@ function discoveryTrailList(trail,editable) {
     '" data-pin="'+esc(id)+'" aria-label="'+esc(label)+'"'+(disabled?' disabled':'')+'>'+symbol+'</button>';
   return '<ol class="discovery-trail-list">'+trail.stops.map((id,i)=>{
     const row=byId.get(id);
-    return '<li><span class="discovery-step">'+(i+1)+'</span><a href="'+discoveryPinHref(id)+'" data-discovery="pin" data-pin="'+esc(id)+'">'+esc(row.name)+'</a>'+
+    return '<li><span class="discovery-step">'+(i+1)+'</span><a href="'+discoveryPinHref(id)+'" data-discovery="pin" data-pin="'+esc(id)+'">'+esc(discoveryName(row))+'</a>'+
       (editable?'<span class="discovery-step-actions">'+
-        control('up','Move '+row.name+' earlier','↑',id,i===0)+
-        control('down','Move '+row.name+' later','↓',id,i===trail.stops.length-1)+
-        control('remove','Remove '+row.name+' from itinerary','×',id,false)+'</span>':'')+'</li>';
+        control('up','Move '+discoveryName(row)+' earlier','↑',id,i===0)+
+        control('down','Move '+discoveryName(row)+' later','↓',id,i===trail.stops.length-1)+
+        control('remove','Remove '+discoveryName(row)+' from itinerary','×',id,false)+'</span>':'')+'</li>';
   }).join('')+'</ol>';
 }
 function discoveryTrailPanel() {
@@ -619,7 +788,7 @@ function discoveryTrailPanel() {
   }
   if (issued) {
     holder.innerHTML='<div class="discovery-trail-preview"><p class="discovery-brow">Shared itinerary</p><h2>'+esc(issued.name)+'</h2>'+
-      '<p class="discovery-trail-note">The line connects stops in visit order.</p>'+discoveryTrailList(issued,false)+'<button type="button" class="button primary" data-discovery="trail-import">Save to this playthrough</button></div>';
+      '<p class="discovery-trail-note">The line joins the stops in order. It does not follow roads.</p>'+discoveryTrailList(issued,false)+'<button type="button" class="button primary" data-discovery="trail-import">Save to this playthrough</button></div>';
     return;
   }
   const wasOpen=holder.querySelector('details')?.open;
@@ -629,9 +798,9 @@ function discoveryTrailPanel() {
     (total?'<label for="discovery-trail-select">Saved itinerary</label><select id="discovery-trail-select">'+book.routes.map(r=>
       '<option value="'+esc(r.id)+'"'+(r.id===book.active?' selected':'')+'>'+esc(r.name)+'</option>').join('')+'</select>':'')+
     (route?'<form data-trail-form="rename"><label>Itinerary name<input required maxlength="64" name="name" value="'+esc(route.name)+'"></label><button type="submit">Rename</button></form>'+
-      (route.stops.length?discoveryTrailList(route,true)+'<div class="discovery-trail-actions"><button class="discovery-link" type="button" data-discovery="trail-fit">Fit itinerary on map</button>'+
+      (route.stops.length?discoveryTrailList(route,true)+'<div class="discovery-trail-actions"><button class="discovery-link" type="button" data-discovery="trail-fit">Fit itinerary on map</button>'+(mapCanFly()?'<button class="discovery-link" type="button" data-mw-run="fly-trail">Fly the itinerary</button>':'')+
         '<a class="discovery-link" data-discovery="copy" href="'+esc(discoveryTrailHash(route))+'">Copy itinerary link</a></div>'+
-        '<a class="button" href="'+fieldRoutePath(route)+'">Follow itinerary</a>'+routeStreetControls()+'<p class="discovery-trail-note">The line shows stop order. The link shares the name and locations.</p>':'<p class="discovery-trail-note">Choose a map pin and select Add to itinerary.</p>'):'')+
+        '<a class="button" href="'+fieldRoutePath(route)+'">Follow itinerary</a>'+routeStreetControls()+'<p class="discovery-trail-note">The line joins the stops in order. It does not follow roads. The link shares the name and the stops.</p>':'<p class="discovery-trail-note">Choose a map pin and select Add to itinerary.</p>'):'')+
     '<form data-trail-form="new"><label>New itinerary<input required maxlength="64" name="name" placeholder="Itinerary name"></label><button type="submit">Create</button></form></div></details>';
 }
 function discoveryTrailSubmit(event) {
@@ -663,8 +832,10 @@ function discoveryTrailAction(cmd,target) {
     if (!done) return;
     view.previewTrail=null;view.invalidTrail=false;
     history.replaceState({...history.state},'','#discover');
+    const note=prior?'This itinerary is already saved.':'Itinerary saved to this playthrough.',run=view.run;
+    if(run)mapRunClose(view,note+' Run closed.',true);
     rememberDiscovery();discoveryRefresh();discoveryTrailAction('trail-open',target);
-    notifyUser(prior?'This itinerary is already saved.':'Itinerary saved to this playthrough.');
+    if(!run)notifyUser(note);
     return;
   }
   if (cmd==='trail-add') {
@@ -677,7 +848,7 @@ function discoveryTrailAction(cmd,target) {
   }
   if (!trail) return;
   if(cmd==='trail-download'){saveRouteStreets(trail,target,view);return;}
-  if (cmd==='trail-fit') {discoveryFit(trail.stops.map(id=>view.source.byId.get(id)));view.canvas.focus({preventScroll:true});return;}
+  if (cmd==='trail-fit') {mapRunAside(view);discoveryFit(trail.stops.map(id=>view.source.byId.get(id)));view.canvas.focus({preventScroll:true});return;}
   const id=target.dataset.pin,idx=trail.stops.indexOf(id);if(idx<0)return;
   const stops=[...trail.stops];
   if(cmd==='trail-remove') stops.splice(idx,1);
@@ -710,12 +881,13 @@ async function discoveryClick(event) {
     }
     case 'pin': discoverySelect(view.source.byId.get(target.dataset.pin)); break;
     case 'found': {
-      const id=view.active.id;
-      const previous=state.discoveryFound;
-      if (target.checked) view.found.add(id); else view.found.delete(id);
-      state.discoveryFound=[...view.found];
-      if (!save()) { state.discoveryFound=previous;notifyUser('Could not save this location on this device.'); }
-      discoveryRefresh(); view.page.querySelector('[data-discovery=found]')?.focus({preventScroll:true}); break;
+      const id=view.active.id,found=target.checked,layer=discoveryLayer(view.active);
+      const saved=discoverySetFound(id,found);
+      discoveryRefresh(); view.page.querySelector('[data-discovery=found]')?.focus({preventScroll:true});
+      if(saved) notifyUser((found?'Found. ':'No longer marked as found. ')+discoveryFoundCount(view,layer)+'.',()=>{
+        if(discoverySetFound(id,!found) && discoveryView) discoveryRefresh();
+      });
+      break;
     }
     case 'photo': discoveryShowCapture(view.active, target, false); break;
     case 'nearest': mapNearestGo(target.dataset.type); break;
@@ -744,8 +916,8 @@ async function discoveryClick(event) {
   }
 }
 
-function discoveryGeometry() {
-  const {canvas,x,y,zoom}=discoveryView;
+function discoveryGeometry(zoom=discoveryView.zoom) {
+  const {canvas,x,y}=discoveryView;
   const w=canvas.clientWidth,h=canvas.clientHeight;
   const scale=Math.min(w/discoveryWorld.w,h/discoveryWorld.h)*zoom;
   // The camera centres on the part of the canvas that panels do not cover.
@@ -763,6 +935,8 @@ function discoveryCameraChanged() {
   discoveryView.rememberTimer=setTimeout(rememberDiscovery,120);
 }
 function discoveryZoom(factor, pixel) {
+  discoveryView.fitRows=null;
+  if(map3dLive()) return map3dZoom(factor,pixel);
   const v=discoveryView,g=discoveryGeometry();if (!g.scale) return;
   const [px,py]=pixel || [g.cx,g.cy];
   const gx=(px-g.left)/g.scale,gy=(py-g.top)/g.scale;
@@ -773,11 +947,15 @@ function discoveryZoom(factor, pixel) {
 function discoveryStopMotion() {
   const v=discoveryView;if(!v||!v.motion)return;
   cancelAnimationFrame(v.motion);v.motion=0;
+  const finish=map3d.settle;
+  if(finish){map3d.settle=null;finish();}
 }
 // Eased zoom about a screen point, for buttons, keys and double taps.
 function discoveryZoomTo(factor, pixel, ms=240) {
+  map3dStopTour();discoveryStopMotion();
+  if(map3dLive()) return map3dZoomTo(factor,pixel,ms);
   const v=discoveryView,g=discoveryGeometry();if(!g.scale)return;
-  discoveryStopMotion();
+  v.fitRows=null;
   if(reduced.matches){discoveryZoom(factor,pixel);return;}
   const [px,py]=pixel || [g.cx,g.cy],gx=(px-g.left)/g.scale,gy=(py-g.top)/g.scale;
   const from=v.zoom,to=clamp(from*factor,.75,192),start=performance.now();
@@ -808,29 +986,37 @@ function discoveryFling(vx,vy) {
   };
   v.motion=requestAnimationFrame(step);
 }
-function discoveryFit(rows) {
+// Where the flat map shows every row. `clear` is for a run: each stop is also kept from under the chips and the buttons.
+function discoveryFitTarget(rows,clear) {
+  if(clear) return map3dFitTarget(rows,0,0,true);
+  const {fw:w,fh:h,scale}=discoveryGeometry(),xs=rows.map(r=>r.x),ys=rows.map(r=>r.y);
+  const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+  return {x:(left+right)/2,y:(top+bottom)/2,zoom:clamp(Math.min(w*.82/Math.max(1,right-left),h*.82/Math.max(1,bottom-top))/(scale/discoveryView.zoom),.75,64)};
+}
+function discoveryFit(rows,clear) {
   const v=discoveryView;
-  const {fw:w,fh:h,scale}=discoveryGeometry();
-  if (!scale) {
+  if (!discoveryGeometry().scale) {
     // The phone's results pane hides the canvas until the player switches back to Map.
     v.pendingFit=rows;
     return;
   }
   v.pendingFit=null;
-  if (!rows.length) {const d=discoveryDefaults();v.x=d.x;v.y=d.y;v.zoom=d.zoom;}
-  else {
-    const xs=rows.map(r=>r.x),ys=rows.map(r=>r.y);
-    const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
-    v.x=(left+right)/2;v.y=(top+bottom)/2;
-    v.zoom=clamp(Math.min(w*.82/Math.max(1,right-left),h*.82/Math.max(1,bottom-top))/(scale/v.zoom),.75,64);
-  }
+  map3dStopTour();discoveryStopMotion();
+  if(map3dLive()) return map3dFit(rows,0,clear);
+  // If the map is on its way into a remembered 3D view, that view fits the same rows its own way.
+  v.fitRows=rows;
+  const to=rows.length?clear?mapPadAhead(()=>discoveryFitTarget(rows,true)):discoveryFitTarget(rows):discoveryDefaults();
+  v.x=to.x;v.y=to.y;v.zoom=to.zoom;
   discoveryCameraChanged();
 }
 function discoveryPixel(event) {
   const rect=discoveryView.canvas.getBoundingClientRect();return [event.clientX-rect.left,event.clientY-rect.top];
 }
 function discoveryDown(e) {
+  if(e.button===0||e.button===2&&map3dLive()) discoveryStopMotion();
+  if(map3dLive()) return map3dDown(e);
   if(e.button!==0) return;
+  discoveryView.fitRows=null;
   discoveryStopMotion();
   const v=discoveryView,p=discoveryPixel(e);v.canvas.setPointerCapture(e.pointerId);
   v.pointers.set(e.pointerId,{p,start:p,drag:false,trace:[[e.timeStamp,p[0],p[1]]]});
@@ -842,6 +1028,7 @@ function discoveryDown(e) {
   if(v.pointers.size>1) for(const finger of v.pointers.values()) finger.drag=true;
 }
 function discoveryMove(e) {
+  if(map3dLive()) return map3dMove(e);
   const v=discoveryView,f=v.pointers.get(e.pointerId);if(!f) return;
   const p=discoveryPixel(e),before=f.p,g=discoveryGeometry();if (!g.scale) return;
   f.p=p;
@@ -863,6 +1050,7 @@ function discoveryMove(e) {
   discoveryCameraChanged();
 }
 function discoveryUp(e) {
+  if(map3dLive()) return map3dUp(e);
   const v=discoveryView,f=v.pointers.get(e.pointerId);if(!f) return;
   clearTimeout(v.pressTimer);
   v.pointers.delete(e.pointerId);
@@ -895,6 +1083,8 @@ function discoveryUp(e) {
   }
 }
 function discoveryKey(e) {
+  if(map3d.settle) discoveryStopMotion();
+  if(map3dLive() && map3dKey(e)) {e.preventDefault();return;}
   const v=discoveryView,g=discoveryGeometry(),step=(e.shiftKey?140:50)/g.scale;
   switch(e.key) {
     case 'ArrowLeft':v.x-=step;break;case 'ArrowRight':v.x+=step;break;
@@ -957,16 +1147,20 @@ function drawDiscoveryLabels(c,g,active,showRoutes,showPlaces,preview=false,boxe
     c.fillStyle=shield?'#ffdfab':place?'#dee6dc':'#f6f0e4';c.fillText(name,x,cy);
   }
   if(showRoutes)for(const [name,x,y] of discoveryData.routes)label(name,px(x),py(y),'route');
-  for(const [name,x,y] of discoveryData.districts)label(name.toUpperCase(),px(x),py(y),'district');
+  const shares=!preview && discoveryView?.shade && mapExploration();
+  for(const [name,x,y] of discoveryData.districts){
+    const share=shares && shares.find(entry=>entry.name===name);
+    label(name.toUpperCase()+(share?'  '+mapShareText(share):''),px(x),py(y),'district');
+  }
   if(showPlaces){
     const cells=discoveryRecords().landmarkCells,visible=[];
     const minX=Math.floor(-g.left/g.scale/32),minY=Math.floor(-g.top/g.scale/32);
     const maxX=Math.floor((g.w-g.left)/g.scale/32),maxY=Math.floor((g.h-g.top)/g.scale/32);
     for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++)
-      for(const place of cells.get(x+','+y)||[])if(place!==active)visible.push(place);
+      for(const place of cells.get(x+','+y)||[])if(place!==active && !discoveryHeld(place))visible.push(place);
     const distance=p=>Math.hypot(px(p.x)-g.w/2,py(p.y)-g.h/2);
     visible.sort((a,b)=>distance(a)-distance(b));
-    for(const place of visible)label(place.name,px(place.x),py(place.y),'place');
+    for(const place of visible)label(discoveryName(place),px(place.x),py(place.y),'place');
   }
   c.restore();
 }
@@ -1031,7 +1225,38 @@ function drawDiscoveryRaster(view,ctx,g,dpr,requestPaint) {
   }
 }
 
+// The stops drawn on the map, in order: a shared itinerary, else a run being planned, else the saved one in use.
+// `line` is what the line passes through; a planned run starts from where the player said.
+function discoveryTrailRows(v) {
+  const run=v.previewTrail?null:v.run,trail=v.previewTrail || run || activeDiscoveryTrail(),stops=trail?.stops || [];
+  const key=(run?run.from.x+','+run.from.y+';':'')+stops.join();
+  if(v.trailCache?.key===key) return v.trailCache;
+  const rows=stops.map(id=>v.source.byId.get(id)).filter(Boolean);
+  const start=run && rows[0] && Math.hypot(rows[0].x-run.from.x,rows[0].y-run.from.y)>.01?run.from:null;
+  return v.trailCache={key,rows,set:new Set(rows),line:run?[run.from,...rows]:rows,start};
+}
+// The parts of the page that follow the picture: the "In view" list and the scale.
+function discoveryNotes(scale,visible) {
+  const v=discoveryView,inView=v.page.querySelector('.map-in-view');
+  if(inView.open) {
+    const nearest=v.matches.filter(visible)
+      .sort((a,b)=>Math.hypot(a.x-v.x,a.y-v.y)-Math.hypot(b.x-v.x,b.y-v.y)).slice(0,30);
+    const list=inView.querySelector('ol'),signature=discoveryLaterPins().key+';'+nearest.map(r=>r.id).join(',');
+    if(list.dataset.pins!==signature) {
+      list.dataset.pins=signature;
+      list.innerHTML=nearest.length?nearest.map(row=>'<li><a href="'+discoveryPinHref(row.id)+'" data-discovery="pin" data-pin="'+esc(row.id)+'">'+esc(discoveryName(row))+'</a></li>').join(''):'<li>No matching pins in view.</li>';
+    }
+  }
+  // A round distance and a bar of that length, between 40 and 100 pixels.
+  const most=100/scale*32,power=10**Math.floor(Math.log10(most)),round=[5,2,1].find(n=>n*power<=most)*power;
+  const text='about '+(round>=1000?round/1000+' km':round>=1?round+' m':Math.round(round*100)+' cm'),bar=v.page.querySelector('.discovery-scale');
+  if(bar.textContent!==text) bar.textContent=text;
+  const width=(round/32*scale).toFixed(0)+'px';
+  if(v.barWidth!==width){v.barWidth=width;bar.style.setProperty('--bar',width);}
+}
+
 function paintDiscovery() {
+  if(map3dPaint()) return;
   const v=discoveryView,c=v.ctx,g=discoveryGeometry();if(!g.scale||!c)return;
   const dpr=mapPixelRatio(g.w,g.h);
   if(v.canvas.width!==Math.round(g.w*dpr)||v.canvas.height!==Math.round(g.h*dpr)) {
@@ -1045,13 +1270,12 @@ function paintDiscovery() {
   if(v.theme==='field') drawFieldAtlasTiles(c,g,discoveryImage,discoveryPaintSoon,gameColours);
   else drawDiscoveryRaster(v,c,g,dpr,()=>{if(discoveryView===v) discoveryPaintSoon();});
   if(v.theme==='street')streetDetail(c,g);
+  if(v.shade)mapShadePaint(c,g);
   c.lineJoin='round';c.textAlign='center';c.textBaseline='middle';
-  const trail=v.previewTrail || activeDiscoveryTrail();
-  const trailRows=(trail?.stops || []).map(id=>v.source.byId.get(id)).filter(Boolean);
-  const trailSet=new Set(trailRows);
-  if(trailRows.length>1){
+  const {rows:trailRows,set:trailSet,line:trailLine,start:trailStart}=discoveryTrailRows(v);
+  if(trailLine.length>1){
     c.beginPath();
-    trailRows.forEach((row,i)=>i ? c.lineTo(px(row.x),py(row.y)) : c.moveTo(px(row.x),py(row.y)));
+    trailLine.forEach((row,i)=>i ? c.lineTo(px(row.x),py(row.y)) : c.moveTo(px(row.x),py(row.y)));
     c.strokeStyle='#111b20';c.lineWidth=4;c.stroke();
     c.setLineDash([7,5]);c.lineWidth=2;c.strokeStyle='#ffb477';c.stroke();c.setLineDash([]);
   }
@@ -1084,6 +1308,11 @@ function paintDiscovery() {
   // selected pin and personal marks are drawn last, over the names.
   c.textAlign='center';c.textBaseline='middle';
   drawDiscoveryLabels(c,g,v.active,v.zoom>3,v.zoom>=9);
+  if(trailStart){
+    const x=px(trailStart.x),y=py(trailStart.y);
+    c.beginPath();c.arc(x,y,5.5,0,Math.PI*2);c.fillStyle='#fff3e2';c.fill();c.strokeStyle='#142029';c.lineWidth=2;c.stroke();
+    c.font='bold 11px system-ui';c.lineWidth=3;c.strokeText('Start',x,y+15);c.fillText('Start',x,y+15);
+  }
   trailRows.forEach((row,i)=>{
     const x=px(row.x),y=py(row.y);
     if(x< -15||x>g.w+15||y< -15||y>g.h+15)return;
@@ -1099,7 +1328,7 @@ function paintDiscovery() {
       c.strokeStyle='#ff712c';c.lineWidth=2.5;c.stroke();
       c.beginPath();c.arc(x,y,4,0,Math.PI*2);c.fillStyle='#ff712c';c.fill();
       c.font='600 12px system-ui';
-      const name=row.name.length>38 ? row.name.slice(0,36)+'…' : row.name;
+      const known=discoveryName(row),name=known.length>38 ? known.slice(0,36)+'…' : known;
       const width=c.measureText(name).width+16, labelX=clamp(x,width/2+4,g.w-width/2-4), labelY=y>45?y-27:y+27;
       c.fillStyle='#10191ef0';c.fillRect(labelX-width/2,labelY-10,width,21);
       c.fillStyle='#ffe5c9';c.fillText(name,labelX,labelY);
@@ -1120,15 +1349,5 @@ function paintDiscovery() {
     c.font='bold 12px system-ui';c.lineWidth=3;c.strokeStyle='#102629';c.strokeText(label,x,y-18);c.fillStyle='#fff';c.fillText(label,x,y-18);
   }
   v.hits=hits;
-  const inView=v.page.querySelector('.map-in-view');
-  if(inView.open) {
-    const nearest=v.matches.filter(row=>px(row.x)>=0 && px(row.x)<=g.w && py(row.y)>=0 && py(row.y)<=g.h)
-      .sort((a,b)=>Math.hypot(a.x-v.x,a.y-v.y)-Math.hypot(b.x-v.x,b.y-v.y)).slice(0,30);
-    const list=inView.querySelector('ol'),signature=nearest.map(r=>r.id).join(',');
-    if(list.dataset.pins!==signature) {
-      list.dataset.pins=signature;
-      list.innerHTML=nearest.length?nearest.map(row=>'<li><a href="'+discoveryPinHref(row.id)+'" data-discovery="pin" data-pin="'+esc(row.id)+'">'+esc(row.name)+'</a></li>').join(''):'<li>No matching pins in view.</li>';
-    }
-  }
-  const span=Math.max(1,Math.round(64/g.scale*32));v.page.querySelector('.discovery-scale').textContent='64 px ≈ '+span+' game units';
+  discoveryNotes(g.scale,row=>px(row.x)>=0 && px(row.x)<=g.w && py(row.y)>=0 && py(row.y)<=g.h);
 }

@@ -30,7 +30,7 @@
 .classic-map-release img { height: 6rem; }
 .classic-map-room { min-width: 0; }
 .classic-map-room > header { margin-top: 1rem; }
-.classic-map-description, .classic-map-credit p { max-width: 75ch; line-height: 1.55; }
+.classic-map-description { max-width: 75ch; line-height: 1.55; }
 legacy-city-viewer { display: block; margin-block: 1rem; min-width: 0; }
 .classic-map-stage {
   width: 100%;
@@ -62,8 +62,7 @@ legacy-city-viewer { display: block; margin-block: 1rem; min-width: 0; }
 }
 .classic-map-tools button:disabled { opacity: .5; cursor: default; }
 .classic-map-tools output { min-width: 3.2em; text-align: center; font: .9rem var(--ll-mono); }
-.classic-map-tools + p, .classic-map-credit { color: var(--ll-muted); font-size: .88rem; line-height: 1.5; }
-.classic-map-credit summary { width: fit-content; cursor: pointer; padding: .6rem 0; }
+.classic-map-tools + p { color: var(--ll-muted); font-size: .88rem; line-height: 1.5; }
 .early-release-nav, .early-sections, .early-switch { display:flex; flex-wrap:wrap; gap:.4rem .7rem; align-items:center; }
 .early-release-nav { margin-block:1rem .7rem; }
 .early-sections { padding-bottom:.9rem; border-bottom:1px solid var(--edge); margin-bottom:1.3rem; }

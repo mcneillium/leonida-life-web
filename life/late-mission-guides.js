@@ -354,7 +354,7 @@ registerMissionGuides(4, [
       ["Meet Andrea after Sunset", "Leave the junkyard by car and go to Aqua Stadium. Andrea waits toward the southwest end of the stands. If the police have spotted you, follow her updated pickup instructions."],
       ["Open the storage locker", "Continue to Big House Storage Inc in Crosstown. Enter the building and let the locker scene play."],
       ["Reach the hotel terrace", "At the next hotel, take the lift as Lucia and follow the hostess to the table. When Jason gains control, use the lift again to join her upstairs."],
-      ["Settle into the penthouse", "Finish Giorgio’s conversation, walk with him through the penthouse, then follow Dardan to the bedroom. Going to bed leads directly into Bird in the Hand."],
+      ["Settle into the penthouse", "Finish Giorgio’s conversation, walk with him through the penthouse, then follow Dardan to the bedroom. Going to bed starts the next mission."],
     ],
     stops: [
       ["waink-landmark-024", "Aqua Stadium grounds"],

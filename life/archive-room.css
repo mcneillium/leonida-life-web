@@ -322,6 +322,21 @@
 .chapter-reminders details { margin-block:.65rem; }
 .reference-license { white-space:pre-wrap; overflow-wrap:anywhere; font: .85rem/1.6 var(--ll-mono); }
 .credits-page .source-box p { overflow-wrap:anywhere; }
+.credits-page h2 { margin-top:1.8rem; }
+.credits-page ul { list-style:none; margin:0; padding:0; }
+.credits-page #credit-list li p { margin:.15rem 0 0; max-width:75ch; line-height:1.5; }
+.credits-page #credit-list li { padding:.45rem 0; margin:0; }
+.credits-page label { display:grid; gap:.4rem; max-width:34rem; margin-top:1.4rem; }
+.credits-page #credit-query { min-height:46px; padding:0 .8rem; font-size:1rem; }
+.credit-link { display:inline-block; padding:.3rem 0; color:var(--ll-bone); text-decoration:underline; text-decoration-color:var(--ll-tide); text-underline-offset:.22em; overflow-wrap:anywhere; }
+.credits-page #credit-list li > .credit-link { font-weight:600; }
+.credits-page .credit-reading { columns:13rem; }
+.credits-page #credit-list .credit-reading li { padding:.1rem 0; break-inside:avoid; }
+.credits-page #credit-list .credit-reading li > .credit-link { font-weight:400; }
+.credit-pictures { margin-top:.6rem; }
+.credit-pictures summary { cursor:pointer; padding:.7rem 0; }
+.credit-pictures li { margin:0; padding:.2rem 0; }
+.credit-pictures li span { color:var(--ll-muted); }
 @media(max-width:560px){ .reference-filters label:first-child { flex-basis:100%; } .reference-filters label { flex:1; } }
 
 .reference-list details { font-size:.85rem; }

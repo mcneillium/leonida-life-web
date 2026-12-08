@@ -37,10 +37,10 @@
       ['GPS takes you to the wrong destination','The update addresses incorrect routes, early spoken turns and missing minimap directions. Check your installed version before following an older workaround.'],
       ['BuckMe interest stops arriving','Rockstar fixed a blocked interest-payment issue in this version. Check the installed update before changing your account balance.'],
       ['Phone leaves the camera stuck in first person','This camera lock is listed as fixed. Install the update and test the phone again.'],
-      ['Unwanted Attention ignores the disguise','Community workaround reported by NiaMeowDB: wait for the equipment wheel to close, then put on the disguise at the garage prompt.'],
-      ['Feng Shui stalls at the fridge','Community report: bringing beer from outside can stall this task. Use the beer in Jason’s fridge when the on-screen objective asks.'],
+      ['A disguise does nothing at the garage prompt','Wait for the equipment wheel to close, then put on the disguise at the garage prompt. A community list had this workaround on 1 December 2026 and no longer does, so it may have been fixed.'],
+      ['A task stalls at the fridge','Community report: bringing beer from outside can stall this task. Use the beer already in the fridge when the on-screen objective asks.'],
     ],{source:patch,sourceLabel:'Version 930.087.001 · Rockstar Support',references:[['Community observations · NiaMeowDB','https://meowdb.com/gta6/glitches']],
-      aliases:['glitches','glitch','gitches','glitchs','bug','bugs','stuck','workarounds','patch notes'],checked:'2026-12-01'});
+      aliases:['glitches','glitch','gitches','glitchs','bug','bugs','stuck','workarounds','patch notes','unwanted attention','feng shui'],checked:'2026-12-01'});
   for(const guide of [wish,bugs]) {companionGuides.push(guide);library.push(guide);}
 })();
 
@@ -56,8 +56,8 @@ function finderLinks(terms) {
   const wish=findItem('guide','randys-wish-list');
   const carTerms=terms.filter(term=>!['randy','car','request','requests','wish','list'].includes(term));
   const related=carTerms.length && wish.steps.find(step=>carTerms.every(t=>normalise(step.title).includes(t)));
-  if(terms.includes('randy') || related) add(wish.title,'#guides/guide/'+wish.id,
-    allowed(wish,state)?(related?.body || '18 requests · start, pickup areas and showroom'):'Chapter 3 · open to review spoiler settings');
+  if(allowed(wish,state)) {if(terms.includes('randy') || related) add(wish.title,'#guides/guide/'+wish.id,related?.body || '18 requests · start, pickup areas and showroom');}
+  else if(terms.includes('randy')) add('A guide your story setting hides','#guides/guide/'+wish.id,'Open it to choose whether to reveal it');
   if(allowed(wish,state) && (related || (terms.includes('randy') && !carTerms.length))) {
     const step=related || wish.steps[0],path=wish.stepPaths[wish.steps.indexOf(step)];
     if(path?.startsWith('#discover/vehicle-request-')) {
@@ -69,7 +69,7 @@ function finderLinks(terms) {
   if(terms.includes('easter') || terms.includes('secret')) add('Easter egg locations','#discover/search/Easter%20Egg','Open the map’s Easter egg collection · contains spoilers');
   if(terms.length) {
     for (const [section,records] of [['vehicles',vehicleResearch],['wildlife',wildlifeResearch]]) {
-      const names=records.map(r=>section==='vehicles'?r[0]:r.name);
+      const names=records.map(r=>section==='vehicles'?r[0]:r.name).filter(storyCardShown); // "Moses' Sultan" is named after someone from Chapter 2
       const matches=names.filter(name=>terms.every(t=>normalise(name).includes(t))).slice(0,4);
       for(const name of matches) add(name,'#database/'+section+'/q='+encodeURIComponent(name),section==='vehicles'?'Vehicle database':'Wildlife database');
     }

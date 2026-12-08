@@ -10,7 +10,7 @@ function nearestOrigin() {
 }
 // The closest pins of one type to a point, nearest first. Straight-line distance in map units.
 function nearestPins(type, from, count = 1) {
-  return discoveryRecords().rows.filter(row => row.type === type)
+  return discoveryRows().filter(row => row.type === type)
     .map(row => ({row, distance:Math.hypot(row.x - from.x, row.y - from.y)}))
     .sort((a, b) => a.distance - b.distance).slice(0, count);
 }
@@ -24,7 +24,7 @@ const heatGlyphs = {
   cloud:'<path d="M7 18a4 4 0 0 1-.500-8 5.500 5.500 0 0 1 10.600 1.200A3.500 3.500 0 0 1 17 18z"/><path d="M9.500 14.500h5"/>'
 };
 const heatGlyph = key => '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">'+(heatGlyphs[key] || '')+'</svg>';
-const heatSourceNote = id => id === 'both' ? 'Both guides agree' : 'From the GTA Base guide only';
+const heatSourceNote = id => id === 'both' ? 'Guides agree' : 'From one guide only';
 let heatPicked = new Set();
 
 function heatNearMarkup(near, origin) {
@@ -34,7 +34,7 @@ function heatNearMarkup(near, origin) {
     const hit = nearestPins(type, origin)[0];
     if (!hit) return '';
     return '<li><a class="heat-near-pin" href="'+discoveryPinHref(hit.row.id)+'">'+phoneGlyph('pin')+'<span><strong>Nearest '+esc(label)+'</strong>' +
-      '<small>'+esc(hit.row.name)+(discoveryArea(hit.row) ? ' · '+esc(discoveryArea(hit.row)) : '')+'</small>' +
+      '<small>'+esc(discoveryName(hit.row))+(discoveryArea(hit.row) ? ' · '+esc(discoveryArea(hit.row)) : '')+'</small>' +
       '<em>'+esc(discoveryDirections(origin, hit.row))+'</em></span></a>' +
       '<a class="heat-near-all" href="'+esc(hubSetMapHash(['type', type]))+'" aria-label="Show every '+esc(label)+' on the map">All</a></li>';
   }).join('')+'</ul>';
@@ -58,8 +58,7 @@ hubScreens.heat = app => {
     '<section class="heat-states" aria-labelledby="heat-states-title"><h2 id="heat-states-title">What the stars are telling you</h2>' +
     heatFacts.states.map(item => '<details class="heat-state"><summary>'+esc(item.name)+'</summary><p>'+esc(item.means)+(item.look ? ' '+esc(item.look) : '')+'</p><p><strong>What helps:</strong> '+esc(item.helps)+'</p></details>').join('')+'</section>' +
     '<section class="heat-tips" aria-labelledby="heat-tips-title"><h2 id="heat-tips-title">Worth knowing</h2><ul>'+heatFacts.tips.map(tip => '<li>'+esc(tip.text)+'</li>').join('')+'</ul></section>' +
-    '<p class="hub-note">Written for Leonida Life from two published guides, read on '+esc(date)+': '+heatFacts.sources.map(source =>
-      sourceLink(source.url, source.label, 'credits')).join(' and ')+'. Not checked in the game, and not official.</p></article>';
+    '<p class="hub-note">Written for Leonida Life from three published guides and the official patch notes, read on '+esc(date)+'. Not checked in the game, and not official.</p></article>';
   main.querySelector('.heat-chips').addEventListener('click', event => {
     const chip = event.target.closest('[data-heat]');
     if (!chip) return;
@@ -83,5 +82,5 @@ function mapNearestGo(type) {
   if (!hit) { notifyUser('No '+type+' is recorded on the map.'); return; }
   const label = mapNearestTypes.find(([key]) => key === type)?.[1] || type;
   navigate(discoveryPinHref(hit.row.id));
-  notifyUser('Nearest '+label+': '+hit.row.name+', '+discoveryDirections(origin, hit.row)+' from the centre of your view, in a straight line.');
+  notifyUser('Nearest '+label+': '+discoveryName(hit.row)+', '+discoveryDirections(origin, hit.row)+' from the centre of your view, in a straight line.');
 }

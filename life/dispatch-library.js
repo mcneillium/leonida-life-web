@@ -29,7 +29,7 @@ function dispatchLeonidaNames(question){
 }
 function dispatchLeonidaNote(person){
   const photo=leonidaPeoplePhoto(person.photo);
-  return {title:person.name,text:person.bio,personId:person.id,sourceName:'Rockstar Games · People & Places',
+  return {title:person.name,text:person.bio,personId:person.id,sourceName:'Official profile',
     localPath:leonidaPeoplePath(person),url:leonidaPeopleSource+person.source,image:hdImageFile(photo,'thumb')};
 }
 function dispatchRegionNotes(question){
@@ -41,7 +41,7 @@ function dispatchRegionNotes(question){
   const query=match[1].replace(/^the /,'');
   const places=library.filter(p=>p.type==='place' && allowed(p,state) &&
     [p.title,p.id,...(p.aliases||[])].some(name=>normalise(name).replace(/^the /,'')===query));
-  if(!places.length)return [{title:'Regional atlas',text:'The regional atlas has no verified region for “'+match[1]+'”. Check the place name on the map.',sourceName:'Regional atlas',regionLookup:true,localPath:'#atlas'}];
+  if(!places.length)return [{title:'Regional atlas',text:'I could not find “'+match[1]+'” in the regional atlas. Check the place name on the map.',sourceName:'Regional atlas',regionLookup:true,localPath:'#atlas'}];
   return places.map(place=>{
     const region=regions.find(r=>r.id===place.region);
     return {title:place.title,text:place.title+' is in '+region.title+'.',regionLookup:true,
@@ -62,13 +62,13 @@ function dispatchCitySheets(question,ids){
     years.length?years.includes(String(map.setting)) || years.includes(String(classicMapGame(map).year)):
     ids.includes(map.id));
   return matches.map(map=>({title:map.city+' · '+map.setting,text:classicMapGame(map).short+' was released in '+classicMapGame(map).year+
-    ' and depicts '+map.city+' in '+map.setting+'. '+map.detail,sourceName:'Rockstar Games · printed map',
+    ' and depicts '+map.city+' in '+map.setting+'. '+map.detail,sourceName:'Official printed map',
     url:map.stories?classicStoriesMapSource:classicTrilogyMapSource,image:classicMapAsset(map,true),cityMap:true,localPath:classicMapHash(map)}));
 }
 
 function dispatchContext() {
   const [view,kind,raw,extra] = location.hash.slice(1).split('/');
-  if(view!=='assistant' || !raw)return null;
+  if(view!=='assistant' || !raw || kind==='ask')return null;
   let id;
   const missing={kind:'unavailable',game:'vi',title:'Reference unavailable',label:'Field desk',path:'#assistant'};
   try{
@@ -89,7 +89,7 @@ function dispatchContext() {
   }
   if(kind==='pin'){
     const pin=discoveryRecords().byId.get(id);
-    if(pin && catalogVisible({data:{pin}}))return {kind,id,game:'vi',title:pin.name,label:'Field atlas',path:discoveryPinHref(id)};
+    if(pin && catalogVisible({data:{pin}}))return {kind,id,game:'vi',title:discoveryName(pin),label:'Field atlas',path:discoveryPinHref(id)};
   }
   if(kind==='cast'){
     const person=classicCast.find(p=>p.id===id);
@@ -101,7 +101,7 @@ function dispatchContext() {
   }
   if(kind==='image'){
     const item=[...fieldMapEditions,...hdPhotos].find(p=>p.id===id && p.collection);
-    if(item)return {kind,id,game:'vi',title:item.title,label:item.collection==='maps'?'Map editions':item.region,path:dispatchImagePath(item)};
+    if(item && storyPhotoShown(item))return {kind,id,game:'vi',title:item.title,label:item.collection==='maps'?'Map editions':item.region,path:dispatchImagePath(item)};
   }
   return missing;
 }
@@ -113,14 +113,14 @@ function dispatchImageNote(item,question){
   const pair=landmarkCounterparts[item.id];
   if(pair && /\b(real|florida|counterpart|inspiration|inspired)\b/i.test(question))return {
     title:pair.title,text:pair.comparison+' The Florida survey places it in '+pair.city+'.',
-    sourceName:pair.author+' · '+pair.licenseName,imageId:item.id,image:'https://mcneillium.github.io/leonida-life-media/life/assets/counterparts/'+item.id+'-screen.webp',
+    sourceName:'Real-world photograph',imageId:item.id,image:'https://mcneillium.github.io/leonida-life-media/life/assets/counterparts/'+item.id+'-screen.webp',
     url:pair.source,localPath:dispatchImagePath(item)+'/counterpart',surveyPath,
   };
   const text=dispatchLocationIntent.test(question)?
-    item.gameXY?item.surveyName+'. The survey records game coordinates '+item.gameXY.map(v=>Math.round(v)).join(', ')+'.':
+    item.gameXY?item.surveyName+'. The survey records the position it was taken from.':
       'The source identifies '+item.region+'. The precise viewpoint is unrecorded for this image.':
     (item.caption || item.title)+' '+(item.collection==='maps'?'Map dimensions':'Original image dimensions')+': '+size+' pixels.';
-  return {title:item.title,text,score:95,imageId:item.id,url:item.source,sourceName:item.author,
+  return {title:item.title,text,score:95,imageId:item.id,url:item.source,sourceName:pictureKind(item.author),
     image:hdImageFile(item,'thumb'),localPath:dispatchImagePath(item),surveyPath};
 }
 function findDispatchImages(question){
@@ -129,7 +129,7 @@ function findDispatchImages(question){
   const terms=[...new Set(normalise(question).split(' ').filter(t=>!ignore.has(t)))].slice(0,10);
   if(!terms.length)return [];
   const wantsWallpaper=/\b(wallpapers?|posters?)\b/i.test(question);
-  const scored=hdPhotos.filter(item=>wantsWallpaper?item.collection==='wallpapers':item.collection==='release' || item.collection==='landmarks').map(item=>{
+  const scored=hdPhotos.filter(item=>wantsWallpaper?item.collection==='wallpapers':item.collection==='release' || item.collection==='landmarks' && storyPhotoShown(item)).map(item=>{
     const title=normalise(item.title+' '+item.region).split(' '),caption=normalise(item.caption+' '+(item.surveyName||'')).split(' ');
     const matches=terms.map(term=>title.includes(term)?3:caption.includes(term)?2:term.length>=4 && [...title,...caption].some(word=>word.startsWith(term.replace(/s$/,'')))?1:0);
     return {item,score:matches.every(Boolean)?matches.reduce((a,b)=>a+b,0):0};
@@ -174,50 +174,58 @@ function dispatchNamedRecords(question,ids) {
 function dispatchRequestedFields(question,fields) {
   const requests=dispatchFieldIntents.filter(([pattern])=>pattern.test(question));
   if(requests.length)return fields.filter(([label])=>requests.some(([,pattern])=>pattern.test(label)));
-  const priorities=['Vehicle Class','Manufacturer','Model Year','Story Mode Price','Seats','Drive Train','Animal Species','Style','Role','Type'];
+  const priorities=['Vehicle Class','Manufacturer','Model Year','Cost to register','Story Mode Price','Seats','Drive Train','Animal Species','Style','Role','Type'];
   const rank=([label])=>priorities.includes(label)?priorities.indexOf(label):priorities.length;
   return [...fields].sort((a,b)=>rank(a)-rank(b)).slice(0,6);
 }
 
+// What a record's field table may say. "Role" (antagonist, ally) is story in itself, so it waits for "Show everything".
+// GTA Base's "Story Mode Price" of a GTA VI vehicle is what the game asks to register it; cars are not bought there.
+function dispatchRecordFields(row,data) {
+  return baseVisibleFields(data).filter(([label])=>!state.spoilers || !/^role$/i.test(label))
+    .map(field=>row[3]==='GTA VI' && row[4]==='Vehicles' && field[0]==='Story Mode Price'?['Cost to register',...field.slice(1)]:field);
+}
 async function dispatchRecordNote(id,question) {
   const row=gtaBaseById.get(id);
   if(!row || !gtaBaseVisible(row))return null;
   const data=await baseRecordData(id);
   if(!data || !gtaBaseVisible(row))return null;
-  const fields=dispatchRequestedFields(question,baseVisibleFields(data));
-  const note={title:row[1],url:data.source,recordId:id,sourceName:'GTA Base · '+row[3],score:90,
+  const visible=dispatchRecordFields(row,data),fields=dispatchRequestedFields(question,visible);
+  const note={title:row[1],url:data.source,recordId:id,sourceName:'Community guide · '+row[3],score:90,
     localPath:'#catalog/gtabase/'+id, image:row[5]?gtaBasePhoto(row[5]):'', fields};
   const wantsLocation=dispatchLocationIntent.test(question);
   if(wantsLocation){
     const matches=['Shops','Map Locations','Properties'].includes(row[4]) && row[3]==='GTA VI'
       ?discoveryRecords().rows.filter(pin=>catalogVisible({data:{pin}}) && normalise(pin.name)===normalise(row[1])):[];
-    if(matches.length===1){note.pinId=matches[0].id;note.text=dispatchPinText(matches[0]);}
+    if(matches.length===1){note.pinId=matches[0].id;note.text=dispatchPinNote(matches[0]).text;}
     else if(data.photos.some(photo=>photo[2]===true)){
       note.heatmap=true;
       note.text='The location evidence for '+row[1]+' is a spawn heatmap. It shows an area to search. A guaranteed spawn point is unknown.';
     }else{
-      const place=baseVisibleFields(data).find(([label])=>/^(location|locations|where to find)$/i.test(label));
-      note.text=place?'Listed area for '+row[1]+': '+place[1]+'.':'The available record has no confirmed map pin or spawn heatmap for '+row[1]+'.';
+      const place=visible.find(([label])=>/^(location|locations|where to find)$/i.test(label));
+      note.text=place?'Listed area for '+row[1]+': '+place[1]+'.':'I could not find a map pin or spawn heatmap for '+row[1]+'.';
     }
   }else if(fields.length){
     note.text=row[1]+' — '+fields.map(([label,value])=>label+': '+value).join(' · ')+'.';
   }else if(dispatchFieldIntents.some(([pattern])=>pattern.test(question))){
-    note.text='The available record for '+row[1]+' does not list that specification.';
+    note.text='I could not find that figure for '+row[1]+'.';
   }else{
     const paragraph=!state.spoilers && data.blocks.find(([kind,text])=>kind==='p' && typeof text==='string' && text.length>20);
-    note.text=paragraph?paragraph[1].slice(0,600):row[1]+' is listed in '+row[3]+' under '+row[4]+'.';
+    const said=paragraph && (typeof baseText==='function'?baseText(paragraph[1]):paragraph[1]); note.text=said?said.slice(0,600):row[1]+' is listed in '+row[3]+' under '+row[4]+'.';
   }
   return note;
 }
 
+const dispatchPinCredit=pin=>pin.confidence==='unverified'?'Unverified community report':pin.confidence==='press'?'Press reference on the community map':'Community-reported map position';
+// The printed route has no map to open, so it keeps the position in figures. An answer links to the pin instead.
 function dispatchPinText(pin){
-  const attribution=pin.confidence==='unverified'?'Unverified community report':pin.confidence==='press'?'Press reference on the community map':'Community-reported map position';
-  return [pin.name,discoveryArea(pin),attribution+' ('+pin.x+', '+pin.y+')'].filter(Boolean).join(' · ')+'.';
+  return [discoveryName(pin),discoveryArea(pin),dispatchPinCredit(pin)+' ('+pin.x+', '+pin.y+')'].filter(Boolean).join(' · ')+'.';
 }
 function dispatchPinNote(pin,extra=''){
-  return {title:pin.name,text:dispatchPinText(pin)+(extra?' '+extra:''),score:98,pinId:pin.id,
+  const shown=discoveryShown(pin),kind=shown.type && normalise(shown.type)!==normalise(shown.name)?shown.type:'',area=discoveryArea(pin);
+  return {title:shown.name,text:shown.name+(kind?' ('+kind.toLowerCase()+')':'')+' is '+(area?'in '+area:'on the map')+'. '+dispatchPinCredit(pin)+'.'+(extra?' '+extra:''),score:98,pinId:pin.id,
     sourceName:'Field atlas',url:discoverySource,localPath:discoveryPinHref(pin.id),
-    image:pin.shot?discoveryCaptureBase+encodeURIComponent(pin.shot):''};
+    image:shown.shot?discoveryCaptureBase+encodeURIComponent(shown.shot):''};
 }
 
 function dispatchNextStep(){
@@ -256,6 +264,13 @@ async function dispatchEvidence(question,ids,context,prior){
       return dispatchGuideNotes(dispatchGuideContext(guide.id,step.id));
     }
   }
+  // A cheat for an older game comes from its code table or not at all: the record of a tank is not a cheat.
+  // When an older game came out, where it is set and who you play as: the game's own entry and nothing beside it.
+  if(!context && !ids.includes('vi') && /^(?:when (?:did|was|is)|(?:what|which) year|where (?:is|was|does)|who (?:do|can) (?:you|we|i))\b[^?]*\b(?:come out|came out|released?|launch(?:ed)?|set|takes? place|play as)\??$/i.test(question.trim())){
+    const games=retrieveDispatch(question,ids).filter(note=>note.localPath.startsWith('#legacy/game/'));
+    if(games.length)return games;
+  }
+  if(!context && !ids.includes('vi') && /\bcheats?\b/i.test(question))return retrieveDispatch(question,ids).filter(note=>note.localPath.startsWith('#classic-codes'));
   if(context?.kind==='early')return earlyDispatchNotes(context.title,[context.game]);
   const early=earlyDispatchNotes(question,ids);
   if(early.length)return early;
@@ -284,7 +299,14 @@ async function dispatchEvidence(question,ids,context,prior){
   const names=dispatchCastNames(question);
   const mentionedCast=names.filter(c=>c.games.some(id=>ids.includes(id)));
   const outsideCast=!mentionedCast.length && names[0];
-  if(outsideCast && !named.length)return [{title:outsideCast.name,text:'The cast archive has no verified appearance for '+outsideCast.name+' in '+ids.map(id=>legacyGames.find(g=>g.id===id)?.short || id).join(' or ')+'. The profile lists documented appearances.',castId:outsideCast.id,localPath:'#legacy/cast/'+outsideCast.id,image:outsideCast.art.file,sourceName:'The GTA legacy'}];
+  if(outsideCast && !named.length && ids.includes('vi')) {
+    // Whether an older character turns up is story, so below "Show everything" everybody gets the same words.
+    const card={title:outsideCast.name,castId:outsideCast.id,localPath:'#legacy/cast/'+outsideCast.id,image:outsideCast.art.file,sourceName:'The GTA legacy'};
+    const there=gtaBaseRows.find(row=>row[2]==='en' && row[3]==='GTA VI' && row[4]==='Characters' && normalise(row[1])===normalise(outsideCast.name));
+    if(!state.spoilers && there)return [await dispatchRecordNote(there[0],question)];
+    return [{...card,text:state.spoilers?'Who turns up in the story is closed by your story setting, so I cannot say. The profile lists '+outsideCast.name+'’s earlier games.':outsideCast.name+' is not among the GTA VI characters in the app’s records. The profile lists the documented appearances.'}];
+  }
+  if(outsideCast && !named.length)return [{title:outsideCast.name,text:'I could not find '+outsideCast.name+' in the cast archive for '+ids.map(id=>legacyGames.find(g=>g.id===id)?.short || id).join(' or ')+'. The profile lists documented appearances.',castId:outsideCast.id,localPath:'#legacy/cast/'+outsideCast.id,image:outsideCast.art.file,sourceName:'The GTA legacy'}];
   const person=mentionedCast[0] || (context?.kind==='cast'?classicCast.find(c=>c.id===context.id):
     (!named.length && continuing && classicCast.find(c=>c.id===prior.notes[0]?.castId)));
   const castNote=person && {title:person.name,text:person.bio,sourceName:'The GTA legacy',url:person.source,
@@ -299,7 +321,7 @@ async function dispatchEvidence(question,ids,context,prior){
       const target=classicCast.find(c=>c.id===link.id);
       return target && {title:target.name,text:link.label,castId:target.id,image:target.art.file,localPath:'#legacy/cast/'+target.id,url:target.source,sourceName:'The GTA legacy'};
     }).filter(Boolean);
-    castNote.text=linked.length?linked.map(n=>n.title+' · '+n.text).join('\n'):'The cast archive does not document that connection.';
+    castNote.text=linked.length?linked.map(n=>n.title+' · '+n.text).join('\n'):'I could not find that connection in the cast archive.';
     return [castNote,...linked];
   }
   const pinId=context?.kind==='pin'?context.id:(!named.length && continuing?prior.notes.find(n=>n.pinId)?.pinId:null);
@@ -308,10 +330,10 @@ async function dispatchEvidence(question,ids,context,prior){
     const notes=[dispatchPinNote(pin)];
     if(/nearby|nearest|around|next stop/i.test(question)){
       const found=new Set(state.discoveryFound);
-      const nearby=discoveryRecords().landmarks.filter(p=>p.id!==pin.id && p.name!==pin.name && catalogVisible({data:{pin:p}}) && !found.has(p.id))
+      const nearby=discoveryRecords().landmarks.filter(p=>p.id!==pin.id && p.name!==pin.name && !discoveryLater(p) && catalogVisible({data:{pin:p}}) && !found.has(p.id))
         .sort((a,b)=>Math.hypot(a.x-pin.x,a.y-pin.y)-Math.hypot(b.x-pin.x,b.y-pin.y)).slice(0,3);
-      for(const p of nearby)notes.push(dispatchPinNote(p,discoveryDirections(pin,p)+' from '+pin.name+' in a straight line.'));
-      notes[0].text=nearby.length?'Closest unmarked landmarks to '+pin.name+': '+nearby.map(p=>p.name+' ('+discoveryDirections(pin,p)+')').join('; ')+'. Distances are measured straight across the map.':'No visible unmarked landmarks nearby.';
+      for(const p of nearby)notes.push(dispatchPinNote(p,discoveryDirections(pin,p)+' from '+discoveryName(pin)+' in a straight line.'));
+      notes[0].text=nearby.length?'Closest unmarked landmarks to '+discoveryName(pin)+': '+nearby.map(p=>p.name+' ('+discoveryDirections(pin,p)+')').join('; ')+'. Distances are measured straight across the map.':'No visible unmarked landmarks nearby.';
     }
     return notes;
   }
@@ -330,9 +352,9 @@ function dispatchEvidenceCard(note){
   if(note.guideId)return dispatchGuideCard(note);
   if(!note.localPath && !note.pinId)return '';
   const path=note.localPath || discoveryPinHref(note.pinId);
-  const label=note.regionLookup?'Open regional atlas':note.personId?'Open character and photographs':note.styleId?'Item and sellers':note.earlyCast?'Early-era exhibit':note.cityMap?'Explore original map':note.itinerary?'Preview and save route':note.routeHelp?'Open Field Atlas':note.imageId?'Inspect original':note.castId?'Character profile':note.pinId?'Open '+note.title+' on the map':note.recordId?'Catalogue record':'Open reference';
+  const label=note.regionLookup?'Open regional atlas':note.personId?'Open character and photographs':note.styleId?'Item and sellers':note.earlyCast?'Early-era exhibit':note.cityMap?'Explore original map':note.itinerary?'Preview and save route':note.routeHelp?'Open Field Atlas':note.imageId?'Inspect original':note.castId?'Character profile':note.pinId?'Open '+note.title+' on the map':note.recordId?'Catalogue record':'Open '+note.title;
   return '<div class="dispatch-source-card">'+(note.image?'<img src="'+esc(note.image)+'" alt="" loading="lazy">':'')+
-    '<div><small>'+esc(note.sourceName || label)+'</small><strong>'+esc(note.title)+'</strong>'+
+    '<div><small>'+esc(note.sourceName || (note.url===discoverySource?'Field atlas':/^#guides/.test(note.localPath||'')?'Guide':'In this app'))+'</small><strong>'+esc(note.title)+'</strong>'+
     '<a class="button" href="'+esc(path)+'">'+esc(label)+'</a>'+
     (note.storePath?'<a class="button" href="'+esc(note.storePath)+'">Open shop on map</a>':'')+
     (note.surveyPath?'<a class="button" href="'+esc(note.surveyPath)+'">Open survey position</a>':'')+
@@ -350,13 +372,14 @@ function dispatchComparison(notes){
 function dispatchPriceComparison(question,notes){
   if(!/\b(cheap\w*|expensive|costlier|price difference|difference in price)\b/i.test(question))return '';
   const prices=notes.map(note=>{
-    const value=note.fields?.find(([key])=>key==='Story Mode Price')?.[1];
+    const value=note.fields?.find(([key])=>key==='Cost to register' || key==='Story Mode Price')?.[1];
     return typeof value==='string' && /^\$[\d,]+$/.test(value.trim())?{name:note.title,price:Number(value.replace(/[$,]/g,''))}:null;
   });
   if(prices.some(p=>!p) || prices.length<2)return '';
   prices.sort((a,b)=>a.price-b.price);
   const low=prices[0],high=prices.at(-1);
   const amount=n=>'$'+n.toLocaleString('en-US');
-  if(low.price===high.price)return 'Their recorded story-mode prices are the same at '+amount(low.price)+'.';
-  return low.name+' costs '+amount(low.price)+', '+amount(high.price-low.price)+' less than '+high.name+' at '+amount(high.price)+'.';
+  const register=notes.every(note=>note.fields.some(([key])=>key==='Cost to register'))?' to register':'';
+  if(low.price===high.price)return register?'Both cost '+amount(low.price)+' to register.':'Their recorded story-mode prices are the same at '+amount(low.price)+'.';
+  return low.name+' costs '+amount(low.price)+register+', '+amount(high.price-low.price)+' less than '+high.name+' at '+amount(high.price)+'.';
 }

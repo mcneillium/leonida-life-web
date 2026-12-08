@@ -4,7 +4,7 @@
 // `published` is the date on the source, or null where the page carries none (store and product pages).
 // To add a row: open the source, write the summary in your own words, and record the source in DATA_SOURCES.md.
 const onlineFacts = {
-  checked: '2026-12-06',
+  checked: '2026-12-07',
   groups: [
     {id:'status', title:'Where things stand',
       intro:'Grand Theft Auto VI is a single-player game today. This is everything on record about online play.'},
@@ -21,7 +21,7 @@ const onlineFacts = {
       summary:'Rockstar’s launch announcement covers Jason and Lucia’s story and says nothing about an online mode.',
       source:'Rockstar Newswire', url:'https://www.rockstargames.com/newswire/article/39akk424a9oo53/grand-theft-auto-vi-now-available', published:'2026-11-19'},
     {id:'playstation-one-player', group:'status', status:'official', title:'PlayStation Store lists one player',
-      summary:'The store page lists one player and offline play, and describes the game as a single-player experience.',
+      summary:'The store page lists one player and offline play, describes the game as a single-player experience, and marks in-game purchases as optional.',
       source:'PlayStation Store (US)', url:'https://store.playstation.com/en-us/concept/10000730', published:null},
     {id:'xbox-single-player', group:'status', status:'official', title:'Xbox store lists single player only',
       summary:'The store page lists “Single player” among the game’s capabilities. Online multiplayer and co-op are not listed.',
@@ -29,7 +29,7 @@ const onlineFacts = {
     {id:'news-from-rockstar', group:'status', status:'press', title:'Take-Two leaves the announcement to Rockstar',
       summary:'Asked before launch when an online version, a PC version and user-made content would come, Take-Two’s chief executive Strauss Zelnick gave no dates and said its labels answer such questions in their own time.',
       source:'GamesBeat', url:'https://gamesbeat.com/gta-vi-awareness-and-participation-is-very-strong-indeed-strauss-zelnick-exclusive-interview/', published:'2026-11-09'},
-    {id:'no-spending-at-launch', group:'status', status:'press', title:'No in-game spending was planned for launch',
+    {id:'no-spending-at-launch', group:'status', status:'press', title:'No recurring spending was expected from the launch',
       summary:'At Take-Two’s shareholder meeting, Strauss Zelnick said the game was launching as a single-player experience on two platforms and that no recurrent consumer spending was expected from the launch.',
       source:'Inven Global', url:'https://www.invenglobal.com/articles/26226/take-two-ceo-addresses-gta-6-monetisation-and-management-criticism-at-shareholder-meeting', published:'2026-09-18'},
 

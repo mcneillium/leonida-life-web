@@ -32,7 +32,7 @@ const completionNear = .8; // a line or set this far along, and not finished, is
 const reminderLimit = 5;
 const reminderSpoilerLayers = ['Random events','Gang operations']; // never a daily lead while spoilers are hidden
 const reminderRadius = 45; // "near", in map units, around the last map position
-const phoneNewApps = ['progress','reminders','heat','contacts','feed','second','news','beta']; // the apps added with this update; marked until first opened
+const phoneNewApps = ['showroom','story','lens','briefing']; // the apps added with this update; marked until first opened
 
 const completionNumber = value => value.toLocaleString('en-GB');
 // One decimal, rounded down, so the figure never reads 100 before every line is done.
@@ -78,9 +78,9 @@ function completionEstimate(lines = completionLines()) {
 }
 // Every map set of every app, once each (Garages are listed by two apps), with how many pins are ticked.
 function completionSets(found = completionFound()) {
-  const pins = completionPins(), seen = new Set(), sets = [];
+  const pins = completionPins(), {held} = discoveryLaterPins(), seen = new Set(), sets = [];
   for (const app of phoneApps) (app.sets || []).forEach((set, index) => {
-    const key = 'set:'+set[0]+':'+set[1], ids = pins[set[0]]?.get(set[1]) || [];
+    const key = 'set:'+set[0]+':'+set[1], ids = (pins[set[0]]?.get(set[1]) || []).filter(id => !held.has(id));
     if (!ids.length || seen.has(key)) return;
     seen.add(key);
     sets.push({key, app, index, kind:set[0], value:set[1], label:set[2] || set[1], total:ids.length, found:completionTicked(ids, found)});
@@ -157,8 +157,9 @@ function renderCompletion(app) {
   main.innerHTML = '<article class="hub prog" style="'+appPaint(app)+'">' +
     '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p><h1>'+esc(app.name)+'</h1><p>'+esc(app.description)+'</p></div>' +
     '<div class="hub-progress">'+completionHeadline(estimate)+'</div></header>' +
-    '<p class="prog-how">Each line is worth the share shown beside it, as listed in the '+outLink(completionSource, 'GTA Base 100% completion guide', 'prog-source')+' (checked 6 December 2026). ' +
+    '<p class="prog-how">Each line is worth the share shown beside it, as listed in a community 100% guide (checked 6 December 2026). ' +
     'A part-finished line counts in proportion here. That is this app’s assumption: the game may only credit a line once it is finished, so treat the figure as an estimate.</p>' +
+    '<p class="prog-how"><a class="button ghost" href="#app/story">What can I miss?</a></p>' +
     '<ul class="prog-groups" aria-label="Estimate by group">'+estimate.groups.map(completionGroupMarkup).join('')+'</ul>' +
     completionGroups.map((entry, index) => '<section class="prog-section" aria-labelledby="prog-group-'+index+'"><h2 id="prog-group-'+index+'">'+esc(entry.name)+' · '+estimate.groups[index].weight+'%</h2>' +
       '<ol class="prog-lines">'+lines.filter(line => line.group === index).map(completionLineMarkup).join('')+'</ol></section>').join('') +
@@ -282,7 +283,7 @@ function reminderRoute(found) {
   const at = trail ? trail.stops.findIndex(id => byId.has(id) && !found.has(id)) : -1;
   if (at < 0) return null;
   const pin = byId.get(trail.stops[at]), hidden = state.spoilers && reminderSpoilerLayers.includes(discoveryLayer(pin));
-  return {id:'route:'+trail.id, kind:'route', brow:'Active route', title:hidden ? 'Stop '+(at + 1)+' of '+trail.stops.length : 'Next stop: '+pin.name,
+  return {id:'route:'+trail.id, kind:'route', brow:'Active route', title:hidden ? 'Stop '+(at + 1)+' of '+trail.stops.length : 'Next stop: '+discoveryName(pin),
     note:trail.name+' · stop '+(at + 1)+' of '+trail.stops.length+(hidden ? ' · name hidden by your spoiler setting' : discoveryArea(pin) ? ' · '+discoveryArea(pin) : ''),
     href:hidden ? '#routes' : discoveryPinHref(pin.id), glyph:'routes'};
 }
@@ -308,7 +309,7 @@ function reminderLead(found) {
   for (const layer of layers) {
     const count = (pins.layer.get(layer) || []).reduce((sum, id) => {
       const row = byId.get(id);
-      return sum + (!found.has(id) && Math.hypot(row.x - memory.x, row.y - memory.y) <= reminderRadius ? 1 : 0);
+      return sum + (!found.has(id) && !discoveryHeld(row) && Math.hypot(row.x - memory.x, row.y - memory.y) <= reminderRadius ? 1 : 0);
     }, 0);
     if (count) return {id:'lead', kind:'lead', brow:'Today’s lead', title:layer, note:completionNumber(count)+' not ticked near your last map position',
       href:'#discover/view/'+new URLSearchParams({x:String(memory.x), y:String(memory.y), z:'4', layer}), glyph:'pin'};
@@ -327,11 +328,12 @@ function reminderData() {
   const today = reminderToday();
   if (reminderCache && reminderCache.state === state && reminderCache.today === today && reminderCache.memory === memory) return reminderCache.data;
   const found = completionFound(), lines = completionLines(found), dismissed = new Set(reminderDismissed());
+  const gate = typeof storyReminder === 'function' ? storyReminder() : null; // app-story.js: the next point of no return
   const guide = reminderGuide(), trail = reminderRoute(found), lead = reminderLead(found), near = reminderNearlyDone(found, lines);
   const open = entry => entry && !dismissed.has(entry.id);
-  const head = [guide, trail].filter(open), tail = open(lead) ? [lead] : [];
+  const head = [gate, guide, trail].filter(open), tail = open(lead) ? [lead] : [];
   const items = [...head, ...near.filter(open).slice(0, Math.max(0, reminderLimit - head.length - tail.length)), ...tail];
-  const data = {items, dismissed:[guide, trail, lead, ...near].filter(entry => entry && dismissed.has(entry.id)).length,
+  const data = {items, dismissed:[gate, guide, trail, lead, ...near].filter(entry => entry && dismissed.has(entry.id)).length,
     guide:Boolean(guide), route:Boolean(trail), nearLines:lines.filter(line => !line.done && line.share >= completionNear).length};
   reminderCache = {state, today, memory, data};
   return data;

@@ -473,7 +473,7 @@ function entryDetail(item) {
     action('add', sessionStop(item) ? 'In My Session' : 'Add to session', '', itemKey(item)) +
     action('favourite', state.favourites.includes(item.id) ? 'Remove favourite' : 'Favourite', '', item.id) +
     action('close-detail', atlas ? 'Back to map' : 'Back') +
-    '</div><p class="fine">Source checked ' +
+    '</div><p class="fine">Checked ' +
     CHECKED +
     '</p>' +
     '</div>'

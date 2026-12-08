@@ -1,0 +1,63 @@
+/* The 3D view of the map (life/map-3d.js): its canvas, the compass, the settings in the Filters tab and the flight bar. */
+#map3d-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;visibility:hidden}
+.map-immersive[data-three=on] #map3d-canvas[data-frame=yes]{visibility:visible}
+.legend-world #map3d-canvas{display:none}
+/* The flat canvas underneath keeps the focus, so the picture over it wears the ring. */
+.map-immersive[data-three=on] #discovery-canvas:focus-visible+#map3d-canvas{outline:3px solid var(--ll-focus);outline-offset:-3px}
+.map-immersive [data-needs3d][hidden]{display:none!important}
+
+/* One scale bar cannot be right for both the near and the far ground. The legend's own flat map keeps it. */
+.map-immersive[data-three=on] .discovery-stage:not(.legend-world *) .discovery-scale{display:none}
+
+.map-immersive .map3d-toggle span{font:800 .95rem/1 var(--ll-body);letter-spacing:.02em}
+.map-immersive .map3d-toggle[aria-busy=true] span{animation:map3d-wait .9s ease-in-out infinite alternate}
+@keyframes map3d-wait{to{opacity:.35}}
+.map-immersive .discovery-map-buttons .map3d-compass{position:absolute;top:54px;right:54px}
+.map3d-needle{width:26px;height:26px}
+
+.map3d-panel{margin:16px 0 4px}
+.map3d-label{margin:0 0 6px;font:600 .88rem/1.2 var(--ll-body)}
+.map3d-row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:16px;background:#ffffff12}
+.map3d-row button{min-width:0;min-height:44px;padding:0 4px;border-radius:12px;color:var(--sh-dim);font:650 .78rem/1.15 var(--ll-body);cursor:pointer}
+.map3d-row button:hover{color:#fff}
+.map3d-row button[aria-checked=true]{background:#ffffff24;color:#fff}
+.map3d-turns{margin-top:8px}.map3d-turns button{color:var(--sh-text)}
+.map3d-tilt{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;min-height:48px;margin-top:6px;font:600 .88rem/1 var(--ll-body)}
+.map3d-tilt input{width:100%;height:44px;accent-color:var(--sh-accent)}
+.map3d-sunset{margin-top:2px}
+.map-immersive .map3d-sunset[hidden]{display:none}
+.map3d-note{margin:8px 0 0;font:400 .8rem/1.5 var(--ll-body);color:var(--sh-dim)}
+
+.map3d-tour{position:fixed;z-index:7;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(var(--nav-height) + var(--radio-safe) + 12px);display:grid;gap:10px;padding:14px 14px 12px;border-radius:22px;background:#130f1cf2;border:1px solid var(--sh-line);box-shadow:0 14px 40px #000a;color:var(--sh-text)}
+.map3d-tour>div{display:flex;gap:8px}
+.map3d-tour p{min-width:0;margin:0;display:grid;gap:4px}
+.map3d-tour small{font:600 .72rem/1.2 var(--ll-body);color:var(--sh-dim)}
+.map3d-tour strong{font:700 1rem/1.2 var(--ll-body);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.map3d-tour button{flex:1;min-width:60px;height:46px;padding:0 6px;border-radius:23px;background:#ffffff1c;border:0;color:var(--sh-text);font:650 .86rem/1 var(--ll-body);cursor:pointer}
+.map3d-tour button[aria-disabled=true]{opacity:.4}
+.map3d-tour button:last-child{background:linear-gradient(140deg,var(--sh-accent),var(--sh-accent-2));color:#1d0f1c}
+/* While flying, the resting sheet steps aside: the bar says where the camera is. */
+@media (max-width:820px),(max-height:540px){.map-immersive[data-tour=on] .mw-sheet{visibility:hidden}}
+/* In a flight, and while one is about to begin, a message goes to the top, so it never lies on Stop. */
+body:has(.map3d-tour,[data-takeoff]) .toast{top:calc(62px + var(--sh-safe-top));bottom:auto}
+/* Shown once, the first time 3D is turned on. */
+.map3d-tell{position:fixed;z-index:5;left:max(12px,env(safe-area-inset-left));right:calc(70px + env(safe-area-inset-right));bottom:calc(var(--nav-height) + var(--radio-safe) + 108px);display:flex;align-items:center;gap:12px;max-width:440px;padding:12px 10px 12px 16px;border-radius:20px;background:#130f1cf2;border:1px solid var(--sh-line);box-shadow:0 14px 40px #000a;color:var(--sh-text)}
+.map3d-tell p{flex:1;margin:0;font:500 .86rem/1.45 var(--ll-body)}
+.map3d-tell button{flex:none;min-width:52px;height:44px;border-radius:22px;background:#ffffff1c;color:var(--sh-text);font:650 .86rem/1 var(--ll-body);cursor:pointer}
+.map-immersive:is([data-sheet=half],[data-sheet=full]) .map3d-tell{bottom:auto;top:calc(124px + var(--sh-safe-top))}
+@media (pointer:coarse) and (max-height:540px) and (max-width:1024px) and (orientation:landscape){
+  .map-immersive .map3d-tell{bottom:calc(var(--nav-height) + var(--radio-safe) + 66px);left:var(--mw-left);right:auto;width:var(--mw-wide)}
+  .map-immersive:is([data-sheet=half],[data-sheet=full]) .map3d-tell{top:auto;bottom:calc(var(--nav-height) + 10px);left:calc(var(--mw-side) + 12px);right:12px;width:auto}
+  .map3d-tour{bottom:calc(var(--nav-height) + var(--radio-safe) + 6px);grid-template-columns:minmax(0,1fr) minmax(0,340px);align-items:center;padding:7px 8px 7px 18px}
+  .map3d-tour strong{-webkit-line-clamp:1}
+  .map-immersive[data-tour=on] .mw-chips{display:none}
+}
+body[data-map-chrome=hidden] .map3d-tour{bottom:calc(76px + var(--sh-safe-bottom))}
+@media (min-width:821px) and (min-height:541px),(min-width:1025px),(min-width:821px) and (pointer:fine){
+  .map3d-tour{left:calc(var(--mw-panel) + 48px);right:auto;bottom:24px;width:min(440px,calc(100vw - var(--mw-panel) - 140px))}
+  .map-immersive[data-sheet=closed] .map3d-tour{left:48px}
+  body[data-map-chrome=hidden] .map3d-tour{bottom:24px;left:24px}
+  .map-immersive .map3d-tell,.map-immersive:is([data-sheet=half],[data-sheet=full]) .map3d-tell{left:calc(var(--mw-panel) + 48px);right:auto;top:auto;bottom:24px}
+  .map-immersive[data-sheet=closed] .map3d-tell{left:48px}
+}
+@media (prefers-reduced-motion:reduce){.map-immersive .map3d-toggle[aria-busy=true] span{animation:none}}

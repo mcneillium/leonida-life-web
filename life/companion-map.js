@@ -3,7 +3,7 @@ function pinPreviewButton(path,title) {
   const pin=/^#discover\/([\w-]+)(?:\/style\/[\w-]+)?$/.exec(path || '')?.[1];
   if (!pin || !discoveryRecords().byId.has(pin)) return '';
   return '<button type="button" class="pin-preview-trigger" aria-haspopup="dialog" data-preview-path="'+esc(path)+
-    '" aria-label="Preview map for '+esc(title || discoveryRecords().byId.get(pin).name)+'">'+icon('waypoint')+'Preview map</button>';
+    '" aria-label="Preview map for '+esc(title || discoveryName(discoveryRecords().byId.get(pin)))+'">'+icon('waypoint')+'Preview map</button>';
 }
 
 (() => {
@@ -102,18 +102,19 @@ function pinPreviewButton(path,title) {
     });
   }
   function show(button,push=true) {
-    const path=button.dataset.previewPath,pin=discoveryRecords().byId.get(path.split('/')[1]);
+    const path=button.dataset.previewPath,found=discoveryRecords().byId.get(path.split('/')[1]),pin=found && discoveryShown(found);
     if(!pin || view) return;
     const randy=pin.type==='Vehicle request' && /\(Randy's request\)/i.test(pin.name);
     const title=randy?pin.name.replace(/\s*\(Randy's request\)/i,''):pin.name;
-    const missionCar=pin.id==='vehicle-request-013';
-    const note=missionCar?'After Crosstown Traffic, wait for Randy’s message. In Clonin’ Keys, Makin’ Gs, check the east side of the ground-floor parking area at Hathaway Apartments.':
+    const later=discoveryTextLater(found),missionCar= pin.id==='vehicle-request-013';
+    let note=missionCar?'After Crosstown Traffic, wait for Randy’s message. In Clonin’ Keys, Makin’ Gs, check the east side of the ground-floor parking area at Hathaway Apartments.':
       pin.id==='vehicle-request-006'?'When Randy gives you his Waning Sands lead, check the garage on the right at the mansion on the southeastern tip.':
       pin.description?.replace(/\.\s*;\s*/g,'. ') || (randy?'A player reported this vehicle here. Check Randy’s current lead in the game for its spawn condition.':'A player recorded this map position without additional approach notes.');
+    if(later || !storyTextOk(note,storyPinReach()))note='The details are hidden until you reach that part of the story.';
     const style=path.split('/')[2]==='style'?styleById.get(path.split('/')[3]):null;
     const offer=styleOfferAtPin(style,pin);
     const region=missionCar?'Hathaway Apartments · Ocean Beach':[discoveryArea(pin) || 'Leonida',pin.service].filter(Boolean).join(' · ');
-    dialog.innerHTML='<header class="pin-preview-head"><div><p class="kicker">'+esc(randy?'Randy’s vehicle request':pin.type)+'</p>'+
+    dialog.innerHTML='<header class="pin-preview-head"><div><p class="kicker">'+esc(randy?'Randy’s vehicle request':pin.type || 'Map pin')+'</p>'+
       '<h2 id="pin-preview-title">'+esc(title)+'</h2><p>'+esc(region)+'</p></div>'+
       '<button type="button" class="pin-preview-close" data-pin-close aria-label="Close map preview" autofocus>×</button></header>'+
       '<div class="pin-preview-body"><div class="pin-map-stage"><canvas tabindex="0" role="region" aria-label="Location map. Use the arrow keys to pan, plus or minus to zoom, and Home to centre the pin."></canvas>'+

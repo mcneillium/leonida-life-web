@@ -1,0 +1,207 @@
+/* Chapters (#app/story), the story setting (also in the Spoiler settings dialog) and the one-time question on the home
+   screen. One accent: --a, from the app's palette. The line of chapters is the only decoration. */
+.story{--ink:#170b10;--edge:color-mix(in srgb,var(--a) 55%,transparent)}
+.hub .story-brow{margin:0;font:700 .74rem/1 var(--ll-body);letter-spacing:.18em;text-transform:uppercase;color:var(--a)}
+.story-head{padding:6px 2px 0}
+.hub.story h1{margin:8px 0 0;font-size:clamp(3.4rem,15vw,7.5rem);line-height:.84;letter-spacing:-.005em}
+.story-head>p:last-child:not(.story-brow){margin:10px 0 0;max-width:46ch;font:500 1.02rem/1.45 var(--ll-body);color:var(--sh-dim)}
+
+/* The line */
+.story-spine{position:relative;display:flex;margin:22px -4px 0;isolation:isolate}
+.story-spine button{position:relative;flex:1 1 0;min-width:0;height:64px;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--sh-text);cursor:pointer}
+.story-spine button::before{content:"";position:absolute;z-index:-1;left:-50%;width:100%;top:50%;height:4px;margin-top:-2px;background:#ffffff2e}
+.story-spine button:first-child::before{display:none}
+.story-spine .is-past::before,.story-spine .is-here::before{background:var(--a)}
+.story-spine .is-here+button::before{background:linear-gradient(90deg,var(--a) calc(var(--done)*100%),#ffffff2e calc(var(--done)*100%))}
+/* A bar across the line after each chapter: that is where it shuts. */
+.story-spine .has-gate::after{content:"";position:absolute;z-index:-1;right:-1.5px;top:50%;width:3px;height:22px;margin-top:-11px;background:#5d5768}
+.story-spine .has-gate.is-past::after{background:var(--a)}
+.story-spine .has-gate.is-here::after{height:40px;margin-top:-20px;width:4px;background:var(--sh-text)}
+.story-spine i{display:grid;place-items:center;min-width:32px;height:32px;padding:0 6px;border-radius:16px;background:#221b2c;border:2px solid #6b6478;font:700 1.05rem/1 var(--ll-display);font-style:normal;transition:transform .18s var(--sh-ease)}
+.story-spine button:is(:first-child,:last-child) i{padding:0 5px;font-size:.92rem}
+.story-spine .is-past i{background:#3a1a25;border-color:var(--a)}
+.story-spine .is-here i{min-width:48px;height:48px;border-radius:24px;background:var(--a);border-color:var(--a);color:var(--ink);font-size:1.75rem}
+.story-spine .is-here:is(:first-child,:last-child) i{font-size:1.15rem}
+.story-spine button:hover i{transform:scale(1.08);border-color:var(--sh-text)}
+.hub .story-spine button:focus-visible{outline:none}
+.story-spine button:focus-visible i{outline:3px solid var(--ll-focus);outline-offset:3px}
+.story-done{margin:2px 2px 0;font:500 .84rem/1.4 var(--ll-body);color:var(--sh-dim)}
+
+/* The gate */
+.story-gate{display:grid;margin:18px calc(var(--pad)*-1) 0;background:#1d1019;border-block:1px solid var(--edge)}
+.story-gate-what{padding:24px var(--pad) 18px}
+.hub.story .story-gate :is(h2,.story-gate-title){margin:12px 0 0;font:700 clamp(2rem,8vw,3.3rem)/.95 var(--ll-display);letter-spacing:0;text-transform:none;color:var(--sh-text);text-wrap:balance}
+.story-sum{margin:12px 0 0;max-width:58ch;font:400 1rem/1.5 var(--ll-body)}
+.hub.story .story-gate-what>.button{margin-top:18px;background:var(--a);color:var(--ink)}
+.story h3,.story h4.story-keep{margin:20px 0 0;font:700 .92rem/1.25 var(--ll-body);color:var(--sh-text)}
+.story-loses,.story-keeps{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:7px;font:400 .95rem/1.4 var(--ll-body)}
+.story-loses li{position:relative;padding-left:22px;font-weight:600}
+.story-loses li::before{content:"";position:absolute;left:0;top:.6em;width:12px;height:3px;background:var(--a)}
+.story-keeps li{position:relative;padding-left:22px;color:var(--sh-dim)}
+.story-keeps li::before{content:"";position:absolute;left:0;top:.35em;width:12px;height:12px;border:2px solid #8d8598;border-radius:50%;box-sizing:border-box}
+.story-before{padding:20px var(--pad) 22px;background:#00000040}
+.story-before-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.hub.story .story-before-title,.hub.story .story-before h3{margin:0;font:700 1.5rem/1 var(--ll-display)}
+.story-before-head p{margin:0;font:600 .86rem/1.3 var(--ll-body);color:var(--a);text-align:right}
+.story-before ol{list-style:none;margin:8px 0 0;padding:0}
+.story-before li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:6px;min-height:56px;border-bottom:1px solid var(--sh-line)}
+.story-before li>div>p:first-child{margin:0;padding:6px 0;font:500 .97rem/1.4 var(--ll-body)}
+.story-before li:has(:checked)>div>p:first-child{color:var(--sh-dim);text-decoration:line-through;text-decoration-color:#ffffff59}
+.story-before li a{display:inline-flex;align-items:center;justify-content:end;min-width:44px;min-height:44px;color:var(--sh-text);font:600 .88rem/1 var(--ll-body);text-decoration-color:var(--a);text-decoration-thickness:2px;text-underline-offset:4px}
+.story-replay{margin:14px 0 0;font:400 .84rem/1.5 var(--ll-body);color:var(--sh-dim)}
+
+.story-tick{display:grid;place-items:center;width:44px;height:44px;margin-left:-9px;cursor:pointer}
+.story-tick input{position:absolute;opacity:0;width:1px;height:1px}
+.story-tick span{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;border:2px solid #a39bae;color:transparent}
+.story-tick:hover span{border-color:var(--sh-text)}
+.story-tick input:checked+span{background:var(--a);border-color:var(--a);color:var(--ink)}
+.story-tick input:focus-visible+span{outline:3px solid var(--ll-focus);outline-offset:3px}
+.story-tick .glyph{width:18px;height:18px;stroke-width:3}
+
+/* What can still be missed, hung on the same line turned on its side: one stop for each deadline. */
+.story-open,.story-rest,.story-set{margin-top:34px}
+.hub.story :is(.story-open,.story-rest)>h2{margin:0;font:700 clamp(1.6rem,6vw,2.2rem)/1 var(--ll-display);letter-spacing:0;text-transform:none;color:var(--sh-text)}
+.story-said{margin:8px 0 0;font:400 .92rem/1.5 var(--ll-body);color:var(--sh-dim)}
+.story-line{list-style:none;margin:16px 0 0;padding:0}
+.story-line>li{position:relative;padding:0 0 10px 24px}
+.story-line>li::before{content:"";position:absolute;left:5px;top:8px;bottom:-8px;width:3px;background:#ffffff24}
+.story-line>li:last-child::before{bottom:0}
+.story-line>li::after{content:"";position:absolute;left:0;top:7px;width:13px;height:3px;background:var(--a)}
+.story-line h3{margin:0;font:700 1.22rem/1.15 var(--ll-display);letter-spacing:.01em}
+.story-line h3 small{display:block;margin-bottom:4px;font:600 .78rem/1.2 var(--ll-body);letter-spacing:0;color:var(--a)}
+.story-line ul{list-style:none;margin:4px 0 0;padding:0}
+.story-row{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:4px;padding:8px 0 2px;border-bottom:1px solid var(--sh-line)}
+.story-row h4{margin:0;padding-top:11px;font:700 1rem/1.3 var(--ll-body)}
+.story-row p{margin:3px 0 0;max-width:62ch;font:400 .92rem/1.5 var(--ll-body);color:#e4dad6}
+.story-row>.story-acts{grid-column:2}
+.story-row.is-got h4{color:var(--sh-dim);text-decoration:line-through;text-decoration-color:#ffffff59}
+.story-row.is-got p{display:none}
+.story-row.is-gone h4,.story-row.is-gone p{color:var(--sh-dim)}
+.story-acts{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;min-height:44px;font:500 .84rem/1.2 var(--ll-body);color:var(--sh-dim)}
+.story-acts b{font-weight:700;color:var(--sh-text)}
+.story-row .story-acts>span{display:none}
+.story-acts a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;color:var(--sh-text);font-weight:600;text-decoration:underline;text-decoration-color:var(--a);text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer}
+.story .story-src{display:inline-flex;align-items:center;min-height:30px;margin:0;font:500 .86rem/1.3 var(--ll-body);color:var(--sh-dim)}
+.story .story-src:not([data-said="sources agree"]){color:var(--sh-accent-2)}
+.story-acts :is(a,summary):hover{color:var(--a)}
+.story-gate-what .story-acts{margin-top:12px}
+/* What happens, folded away until asked for */
+.story-lose{margin-top:14px}
+.story-lose summary{display:inline-flex;align-items:center;min-height:44px;font:700 .97rem/1.2 var(--ll-body);color:var(--sh-text);text-decoration:underline;text-decoration-color:var(--a);text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer;list-style:none}
+.story-lose summary::-webkit-details-marker{display:none}
+.story-lose summary::after{content:"";width:8px;height:8px;margin:-4px 0 0 10px;border:solid var(--a);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.story-lose[open] summary::after{margin-top:4px;transform:rotate(225deg)}
+:is(.story-open,.story-chapter):not(.is-full) .story-more{display:none}
+.story-tools{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 0}
+.story-tools:empty{display:none}
+.hub.story .story-tools .button,.story-seal .button{min-height:44px}
+/* The second question before "Finished" takes the protection off */
+.story-sure button{min-height:44px;cursor:pointer}
+.hub.story>.story-sure,dialog .story-sure{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin:14px 0 4px;padding:14px 16px;border:1px solid #ff8d7a8c;border-radius:6px;background:#1d1019;color:#fff6e9}
+.hub.story>.story-sure p,dialog .story-sure p{margin:0;font:400 .97rem/1.45 var(--ll-body)}
+.hub.story>.story-sure strong,dialog .story-sure strong{display:block;font:700 1.3rem/1.15 var(--ll-display)}
+.hub.story>.story-sure>div,dialog .story-sure>div{display:flex;flex-wrap:wrap;gap:10px}
+.hub.story>.story-sure button,dialog .story-sure button{padding:0 18px;border:1px solid #ffffff59;border-radius:22px;background:none;color:inherit;font:650 .95rem/1 var(--ll-body)}
+.hub.story>.story-sure [data-story-stay],dialog .story-sure [data-story-stay]{background:#ff8d7a;border-color:#ff8d7a;color:#170b10}
+
+/* Chapters behind and ahead */
+.story-rest>ol{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--sh-line)}
+.story-rest>ol>li{border-bottom:1px solid var(--sh-line)}
+.story-chapter>summary,.story-seal{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:68px}
+.story-chapter>summary{cursor:pointer;list-style:none}
+.story-chapter>summary::-webkit-details-marker{display:none}
+.story-num{font:700 2.5rem/1 var(--ll-display);color:var(--a)}
+.story-seal .story-num{color:#8d8598}
+.story-seal p{margin:0}
+:is(.story-seal,.story-chapter>summary) strong{display:block;font:700 1rem/1.25 var(--ll-body)}
+:is(.story-seal,.story-chapter>summary) small{display:block;margin-top:2px;font:400 .86rem/1.35 var(--ll-body);color:var(--sh-dim)}
+.story-chapter>summary em{font:600 .84rem/1.2 var(--ll-body);font-style:normal;color:var(--sh-dim)}
+.story-chapter>summary:hover strong{color:var(--a)}
+.story-chapter[open]{padding-bottom:16px}
+.story-chapter .story-said{margin:0}
+.story-gate.is-inner{margin:4px 0 0;border:1px solid var(--edge);border-radius:6px;overflow:hidden}
+
+/* The setting: four choices in one list. Also drawn in the Spoiler settings dialog, outside .hub. */
+.story-levels{margin:0;padding:0;border:0}
+.story-levels legend{padding:0;margin-bottom:8px;font:700 1.3rem/1 var(--ll-display)}
+.story-levels label{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:12px;min-height:60px;padding:8px 2px;border-top:1px solid #ffffff26;cursor:pointer}
+.story-levels input{width:22px;height:22px;margin:0;accent-color:#ff8d7a}
+.story-levels input:focus-visible{outline:3px solid var(--ll-focus);outline-offset:3px}
+.story-levels strong{display:block;font:700 .98rem/1.3 var(--ll-body)}
+.story-levels small{display:block;margin-top:2px;font:400 .86rem/1.4 var(--ll-body);opacity:.76}
+
+@media (min-width:900px){
+  .story-spine{margin-top:30px}
+  .story-gate{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);margin-inline:0;border:1px solid var(--edge);border-radius:6px;overflow:hidden}
+  .story-gate.is-sealed:not(:has(.story-before)){grid-template-columns:1fr}
+  .story-gate-what{padding:34px 36px 24px}
+  .story-before{padding:34px 30px 28px}
+  .story-line>li{display:grid;grid-template-columns:210px minmax(0,1fr);gap:26px;padding-bottom:18px}
+  .story-line h3{padding-top:2px}
+  .story-line ul{margin:-8px 0 0}
+  .story-row .story-acts>span{display:inline}
+  .story-levels{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}
+  .story-levels legend{grid-column:1/-1}
+  dialog .story-levels{display:block}
+}
+
+/* The question on the home screen. Two forms, so that no icon changes size when it comes or goes.
+   With room (over 690px): a heading row with the close button, a clear gap, then seven answers of 44px. The room comes
+   from the date and clock and, on a tall screen, from a smaller map card as well.
+   Without (and on a phone held sideways): one link to Chapters and the close button, in the map card's place. */
+.phone-story{position:relative;display:grid;grid-template:44px 44px/minmax(0,1fr) 44px;align-content:center;row-gap:8px;flex:none;box-sizing:border-box;height:97px;padding:0;border-radius:18px;background:#120e1bd9;border:1px solid #ffffff2b;color:#fff}
+.phone-story h2{margin:0;padding:0 0 0 14px;align-self:center;font:700 calc(1rem*var(--sh-unzoom))/1.2 var(--ll-body);letter-spacing:0;text-transform:none;color:#fff}
+.phone-story small{display:block;margin-top:2px;font:500 calc(.8rem*var(--sh-unzoom))/1.2 var(--ll-body);color:#ffffffd1}
+.phone-story button{display:grid;place-items:center;min-width:44px;height:44px;padding:0 4px;border:0;border-radius:14px;background:none;color:#fff;font:700 calc(1.15rem*var(--sh-unzoom))/1 var(--ll-display);cursor:pointer}
+.phone-story-skip .glyph{width:18px;height:18px}
+.phone-story-row{grid-column:1/-1;display:flex;padding:0 1px}
+.phone-story-row button{flex:1 0 44px;border:1px solid transparent;background:#ffffff1f padding-box}
+.phone-story-row button:is(:first-child,:last-child){flex-basis:44px;padding:0;font:650 calc(.72rem*var(--sh-unzoom))/1.1 var(--ll-body);letter-spacing:-.02em}
+.phone-story-go{display:none;min-width:0;align-self:stretch;align-content:center;padding:0 0 0 14px;border-radius:17px;color:#fff;text-decoration:none;-webkit-user-drag:none}
+.phone-story-go strong{font:700 calc(1rem*var(--sh-unzoom))/1.2 var(--ll-body);text-decoration:underline;text-decoration-color:#ff8d7a;text-decoration-thickness:2px;text-underline-offset:4px}
+.phone-home .phone-story :is(button,a):focus-visible{outline-offset:-3px}
+/* "Finished" asks once more, in the same box. "Go back" stands where "Finished" was, so a double tap changes nothing. */
+.phone-story.is-ending>:not(.story-sure){display:none}
+.phone-story .story-sure{grid-area:1/1/-1/-1;display:grid;grid-template-rows:44px 44px;row-gap:8px;padding:0 1px}
+.phone-story .story-sure p{margin:0;padding:0 14px;align-self:center;font:500 calc(.8rem*var(--sh-unzoom))/1.2 var(--ll-body)}
+.phone-story .story-sure strong{display:block;margin-bottom:2px;font-size:calc(1rem*var(--sh-unzoom))}
+.phone-story .story-sure>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.phone-story .story-sure button{border:1px solid transparent;background:#ffffff1f padding-box;font:650 calc(.86rem*var(--sh-unzoom))/1.1 var(--ll-body)}
+@media (hover:hover){.phone-story :is(.phone-story-row,.story-sure) button:hover{background-color:#ffffff3d}}
+.phone-home:has(.phone-story) .phone-greet{display:none}
+@container phone (min-height:770.1px){
+  .phone-home:has(.phone-story) .phone-map-widget{min-height:0;height:61.84px;padding-block:5px;box-sizing:border-box}
+  .phone-home:has(.phone-story) .phone-map-art{width:46px;height:46px;border-radius:12px}
+  .phone-home:has(.phone-story) .phone-map-copy .phone-meter{display:none}
+}
+@container phone (max-height:770px){
+  .phone-home:has(.phone-story) .phone-map-widget{display:none}
+  .phone-story{height:127.28px}
+}
+@container phone (max-height:690px){
+  .phone-story{height:80px;grid-template:minmax(44px,1fr)/minmax(0,1fr) 48px;align-items:center}
+  .phone-story>:is(h2,.phone-story-row,.story-sure){display:none}
+  .phone-story .phone-story-go{display:grid}
+}
+@container phone (max-height:600px){.phone-story{height:58px}}
+/* Held sideways there is no map card: the link shares the search bar's line. */
+@media (pointer:coarse) and (max-height:540px) and (orientation:landscape){
+  .phone-home:has(.phone-story) .phone-searchbar{width:calc(50% - 5px)}
+  .phone-story{width:calc(50% - 5px);height:46px;margin:-51px 0 -3px auto;border-radius:23px}
+  .phone-story-go{border-radius:22px}
+}
+@media (max-height:540px) and (orientation:landscape){
+  .hub.story h1{margin-top:4px;font-size:3rem}
+  .story-head>p:last-child:not(.story-brow){margin-top:6px}
+  .story-spine{margin-top:10px}
+}
+/* On a wide screen the phone stands in the corner where messages appear. An answer given on it can be undone only if the
+   message is in front. */
+body[data-phone=open] #toast{z-index:31}
+@media (prefers-reduced-motion:reduce){.story-spine i{transition:none}}
+@media (forced-colors:active){
+  .story-spine button::before,.story-spine .has-gate::after{background:CanvasText}
+  .story-spine .is-here i{background:Highlight;color:HighlightText}
+  .story-tick input:checked+span{background:Highlight;color:HighlightText}
+  .story-loses li::before,.story-line>li::before,.story-line>li::after{background:CanvasText}
+}

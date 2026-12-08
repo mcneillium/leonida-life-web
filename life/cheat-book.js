@@ -11,12 +11,15 @@ function cheatSummary(row,shown) {
   return shown || from<0 || to<from ? row.summary : row.summary.slice(0,from)+row.summary.slice(to);
 }
 
+// Where the guides disagree with HintAtlas's list, the note says what each has. Read on 8 December 2026 (DATA_SOURCES.md).
+const cheatUnlockNotes={'Cycle weather':'Finish the main story, two guides say. A third says revealing the whole map instead.',
+  '$250,000':'Finish the main story, two guides say. A third says making $250,000 from fenced goods instead.'};
 function storyCheatNote(title,sequence,unlocks) {
   const arrows={Up:'↑',Right:'→',Down:'↓',Left:'←'};
   const evidence=unlocks.find(row=>row.d_pad===sequence.map(key=>arrows[key]).join(' '));
   const disputed=title==='Raise heat level' && evidence?.name==='Lower / Escape Heat Level';
-  const unlock=evidence && !disputed?cheatUnlockMark+evidence.unlock_requirement+' (as listed by HintAtlas).':'';
-  return (disputed?'Sources disagree on whether this sequence raises or lowers heat. Check its effect in Progress → Cheats.':
+  const unlock=evidence && !disputed?cheatUnlockMark+(cheatUnlockNotes[title] || evidence.unlock_requirement+' (from one community list).'):'';
+  return (disputed?'Guides disagree on whether this sequence raises or lowers heat. Check its effect in Progress → Cheats.':
       'After finishing the story, open Progress → Cheats.'+unlock)+' Save your game first. Using a cheat suspends saving and achievements for the session.';
 }
 
@@ -70,5 +73,5 @@ function drawCheatBook(main,all,visible) {
     const target=reader.querySelector('[data-cheat="'+action+'"]:not(:disabled)')||reader.querySelector('.primary');
     target?.focus({preventScroll:true});
   });
-  search.oninput=choose; list.onchange=()=>{step=0;paint();}; controller.onchange=paint; choose();
+  search.oninput=choose; list.onchange=()=>{step=0;paint();}; controller.onchange=paint; page.addEventListener('storychange',paint); choose();
 }

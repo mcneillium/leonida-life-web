@@ -358,7 +358,7 @@ registerMissionGuides(3, [
       ["Open the vault with Nicole", "As Lucia, repeat the gauges from Safe Word. The camera route bends sharply right this time. Complete the final hold prompt and collect the marked stacks first."],
       ["Regroup in the lobby", "The game alternates Jason and Lucia. Follow Raul’s regroup marker and inspect the rear of the vehicle that arrives in the lobby. Lucia’s next waypoint leads to the bus."],
       ["Stay with Nicole", "Back as Jason, help her up. Turn right to the downstairs stairwell and use the left door when she calls out the delivery bay. Take the Brigade at the ramp and wait for her to board."],
-      ["Finish the bus transfer", "Play Lucia’s bus sequence until control returns to Jason. Catch up on the bus’s left for the transfer prompt, then follow Raul’s freeway directions. At the end you can stay or proceed straight into Chapter 4."],
+      ["Finish the bus transfer", "Play Lucia’s bus sequence until control returns to Jason. Catch up on the bus’s left for the transfer prompt, then follow Raul’s freeway directions. At the end you can stay or go straight on to the next chapter."],
     ],
   },
 ]);

@@ -160,7 +160,7 @@ function secondResumeLink() {
     if (secondGuideOk(guide) && Number.isInteger(n) && guide.steps[n - 1]) return [guide.title, 'Guide · step '+n+' of '+guide.steps.length, secondHash('guide', guide.id, n)];
   } else if (source === 'route') {
     const trail = activeDiscoveryTrail(), stops = trail && trail.id === id ? secondStops(trail) : [];
-    if (Number.isInteger(n) && stops[n - 1]) return [stops[n - 1].name, trail.name+' · stop '+n+' of '+stops.length, secondHash('route', n)];
+    if (Number.isInteger(n) && stops[n - 1]) return [discoveryName(stops[n - 1]), trail.name+' · stop '+n+' of '+stops.length, secondHash('route', n)];
   } else if (source === 'cheats') {
     const code = secondCodes().find(row => row.id === id);
     if (code) return [code.title, 'Cheat · '+secondPadName(secondPad())+' buttons', secondHash('cheats', code.id)];
@@ -399,9 +399,9 @@ function secondRoute(app, position) {
     hash:(pin, i) => secondHash('route', i + 1),
     last:(pin, i) => ['route', trail.id, i + 1],
     flag:pin => found.has(pin.id) ? 'Found' : '',
-    say:pin => [pin.name, pin.type, discoveryArea(pin)].filter(Boolean).join('. '),
-    card:pin => '<p class="second-main">'+esc(pin.name)+'</p><p class="second-sub">'+esc([pin.type, discoveryArea(pin)].filter(Boolean).join(' · ') || 'Leonida')+'</p>' +
-      (pin.description ? '<p class="second-body">'+esc(pin.description)+'</p>' : '') +
+    say:pin => [discoveryName(pin), discoveryType(pin), discoveryArea(pin)].filter(Boolean).join('. '),
+    card:pin => '<p class="second-main">'+esc(discoveryName(pin))+'</p><p class="second-sub">'+esc([discoveryType(pin), discoveryArea(pin)].filter(Boolean).join(' · ') || 'Leonida')+'</p>' +
+      (discoveryShown(pin).description ? '<p class="second-body">'+esc(discoveryShown(pin).description)+'</p>' : '') +
       '<p class="second-actions"><a class="second-chip" href="'+esc(discoveryPinHref(pin.id))+'">'+phoneGlyph('pin')+'<span>Show on map</span></a></p>'});
 }
 function secondCheat(app, id) {

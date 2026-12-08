@@ -247,7 +247,7 @@ function styleGallery(item) {
 function styleArticle(item) {
   const photo=styleGallery(item);
   const shopRows=styleShopRows(item);
-  return '<div class="shop-quick">'+styleQuickMap(item)+' <a class="button quiet" href="#assistant/style/'+encodeURIComponent(item.id)+'">Ask Dispatch about this item</a> <button type="button" class="button" data-preferences="narration">Read aloud</button></div><div class="shop-detail">'+photo+'<div><p class="kicker">'+esc(item.kind||'Clothing')+' · '+esc(styleCharacter(item))+'</p><p class="shop-price">'+esc(styleQuote(item))+'</p>'+
+  return '<div class="shop-quick">'+styleQuickMap(item)+' <a class="button quiet" href="#assistant/style/'+encodeURIComponent(item.id)+'">Ask Intel about this item</a> <button type="button" class="button" data-preferences="narration">Read aloud</button></div><div class="shop-detail">'+photo+'<div><p class="kicker">'+esc(item.kind||'Clothing')+' · '+esc(styleCharacter(item))+'</p><p class="shop-price">'+esc(styleQuote(item))+'</p>'+
     styleVariants(item)+(item.note?'<p>'+esc(item.note)+'</p>':'')+
     '<div class="shop-collection">'+styleHeroes(item).map(who=>styleToggle(item,who)).join('')+'</div>'+
     '<h2 tabindex="-1" id="shop-sellers-title">Where to get it</h2>'+(shopRows?'<ul class="shop-sellers">'+shopRows+'</ul>':'<p>No retail seller is recorded for this item.</p>')+

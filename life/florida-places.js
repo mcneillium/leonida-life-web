@@ -843,7 +843,7 @@ const floridaPlaces = [
     "id": "place-brians-marina",
     "name": "Brian's Marina",
     "region": "leonida-keys",
-    "place": "The Marina Club at Blackwater Sound, Key Largo (GTA Wiki's reading)",
+    "place": "The Marina Club at Blackwater Sound, Key Largo (a community reading)",
     "confidence": "community",
     "latitude": 25.14297,
     "longitude": -80.3987

@@ -12,7 +12,7 @@ function privatePinEditor(pin) {
   if (!visibleNotePin(pin.id)) return '';
   const text = privatePinText(pin.id);
   return '<details class="pin-note-editor" data-pin-note="' + esc(pin.id) + '"><summary>My private pin note' +
-    (text ? ' · saved' : '') + '</summary><label>Note for ' + esc(pin.name) +
+    (text ? ' · saved' : '') + '</summary><label>Note for ' + esc(discoveryName(pin)) +
     '<textarea maxlength="600" rows="3" placeholder="What do you want to remember?" aria-describedby="pin-note-privacy">' +
     esc(text) + '</textarea></label><p id="pin-note-privacy">Saved to this playthrough and included in your backups. Shared map links omit your note.</p>' +
     '<div><button type="button" class="button quiet" data-note-delete' + (text ? '' : ' disabled') + '>Delete note</button>' +
@@ -30,7 +30,7 @@ function privateMapNotebook() {
     if (typeof text !== 'string' || !text.trim()) continue;
     if (key.startsWith('pin/')) {
       const pin = visibleNotePin(key.slice(4));
-      if (pin) rows.push([pin.name, discoveryPinHref(pin.id), text, key]);
+      if (pin) rows.push([discoveryName(pin), discoveryPinHref(pin.id), text, key]);
     } else {
       const item = byKey(key);
       if (item && ['place','region'].includes(item.type) && allowed(item,state)) {

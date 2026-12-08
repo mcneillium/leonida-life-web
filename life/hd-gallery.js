@@ -62,7 +62,7 @@ function renderHdGallery() {
     return;
   }
   if (section === 'landmarks' || section === 'release' || section==='wallpapers') {
-    const landmark = section === 'landmarks', wallpapers=section==='wallpapers', records = hdPhotos.filter(item => item.collection === section);
+    const landmark = section === 'landmarks', wallpapers=section==='wallpapers', records = hdPhotos.filter(item => item.collection === section && storyPhotoShown(item));
     const group = item => landmark ? item.region : item.series || item.region;
     main.innerHTML = header + '<div class="hd-filters"><label>' + (landmark?'Find a landmark':wallpapers?'Find a wallpaper':'Find a photograph') +
       '<input type="search" maxlength="100" placeholder="' + (landmark?'Name, area or Florida counterpart':'Title, subject or series') + '"></label>' +
@@ -81,7 +81,7 @@ function renderHdGallery() {
       const terms = normalise(query.value).split(/\s+/).filter(Boolean);
       const results = records.filter(item => {
         const pair = hdCounterpart(item);
-        const searchable = [item.title, item.series, item.region, item.caption, item.surveyName, item.author, pair?.title, pair?.city, pair?.author];
+        const searchable = [item.title, item.series, item.region, item.caption, item.surveyName, pair?.title, pair?.city];
         return (!region.value || group(item) === region.value) && (!paired?.checked || pair) &&
           terms.every(term => normalise(searchable.join(' ')).includes(term));
       });
@@ -117,7 +117,7 @@ function renderHdGallery() {
 }
 function syncHdDetail(section) {
   const [, , id, ...extra] = location.hash.slice(1).split('/');
-  const records = section === 'maps' ? fieldMapEditions : hdPhotos.filter(item => item.collection === section);
+  const records = section === 'maps' ? fieldMapEditions : hdPhotos.filter(item => item.collection === section && storyPhotoShown(item));
   const record = records.find(row => row.id === id);
   const compare = !!(record && extra.length === 1 && extra[0] === 'counterpart' && hdCounterpart(record));
   const item = (!extra.length || compare) && record;
@@ -227,7 +227,7 @@ function updateHdViewer() {
     '</h3><p>' +
     esc(item.caption) +
     '</p><p class="fine">' +
-    esc(item.author) +
+    esc(pictureKind(item.author)) +
     '</p><p class="hd-image-status" role="status"></p><div class="hd-links">' +
     sourceLink(item.original, 'View full resolution · ' + item.dimensions.join(' × '), 'media') +
     '</div>';
@@ -247,9 +247,9 @@ function mountCounterpart(item, tools, on) {
   const details = document.createElement('details');
   details.className = 'hd-counterpart';
   const views = [
-    {label:'GTA VI', title:item.title, caption:item.caption, credit:item.author, dimensions:hdDimensions(item),
+    {label:'GTA VI', title:item.title, caption:item.caption, credit:pictureKind(item.author), dimensions:hdDimensions(item),
       preview:hdImageFile(item,'screen'), original:'https://mcneillium.github.io/leonida-life-media/life/assets/hd/' + item.id + '-original.jpg'},
-    {label:'Florida', title:pair.title, caption:pair.caption, credit:(pair.credit || pair.author) + ' · ' + pair.licenseName,
+    {label:'Florida', title:pair.title, caption:pair.caption, credit:'Photograph of the real place',
       dimensions:pair.dimensions, preview:'https://mcneillium.github.io/leonida-life-media/life/assets/counterparts/' + item.id + '-screen.webp',
       original:'https://mcneillium.github.io/leonida-life-media/life/assets/counterparts/' + item.id + '-original.jpg'},
   ];
@@ -260,12 +260,8 @@ function mountCounterpart(item, tools, on) {
       ' photograph" tabindex="0"><img alt="' + esc(view.caption) + '"></div><p class="fine">' + esc(view.credit) +
       ' · ' + view.dimensions.join(' × ') + ' px</p><button type="button" class="button" data-inspect="' + index +
       '" aria-pressed="false">Inspect ' + esc(view.label) + ' pixels</button></figure>').join('') +
-    '</div><p class="fine">' + esc(pair.city) + ' · GTADB survey position ' + pair.realXY.map(number => number.toFixed(5)).join(', ') +
-    '.</p><details class="hd-attribution"><summary>Florida photograph and location sources</summary><p>' +
-    esc(pair.fileTitle) + ' by ' + esc(pair.author) + ', ' + esc(pair.date) + '. The publisher’s full-size JPEG is preserved. Rights for the photograph and its uncropped WebP preview are recorded as ' +
-    esc(pair.licenseName) + '.</p>' + [pair.source, pair.license, pair.reference, pair.surveySource, pair.master].filter(Boolean).map(url =>
-      '<p class="hd-address">' + esc(url) + '</p>').join('') +
-    '<a href="#credits" data-action="drawer-link">Open Credits</a></details><p role="status"></p></div>';
+    '</div><p class="fine">' + esc(pair.city) + ' · survey position ' + pair.realXY.map(number => number.toFixed(5)).join(', ') +
+    '. The photographer and licence are on <a href="#credits" data-action="drawer-link">Credits</a>.</p><p role="status"></p></div>';
   tools.after(details);
   const frames = [...details.querySelectorAll('.hd-counterpart-frame')];
   const buttons = [...details.querySelectorAll('[data-inspect]')];
@@ -417,17 +413,10 @@ function mountFieldImage(item) {
     position.map(discoveryNumber).join('/') + '" data-action="drawer-link">Show in Field Atlas</a>' : '';
   const sceneRegion=item.collection==='scenes' && regions.find(r=>r.title===item.region || (item.region==='Mount Kalaga' && r.id==='mount-kalaga-national-park'));
   caption.innerHTML = kicker(item.region) + '<h3>' + esc(item.title) + '</h3><p>' + esc(item.caption) +
-    '</p><p class="fine">' + esc(item.author) + ' · ' + hdDimensions(item).join(' × ') + ' px</p>' +
-    '<div class="hd-links">' + mapLink + (sceneRegion?'<a href="#atlas/'+sceneRegion.id+'" data-action="drawer-link">Open region in the atlas</a>':'') + '<a href="#assistant/image/'+encodeURIComponent(item.id)+'" data-action="drawer-link">Ask Dispatch about this image</a>' +
+    '</p><p class="fine">' + esc(pictureKind(item.author)) + ' · ' + hdDimensions(item).join(' × ') + ' px</p>' +
+    '<div class="hd-links">' + mapLink + (sceneRegion?'<a href="#atlas/'+sceneRegion.id+'" data-action="drawer-link">Open region in the atlas</a>':'') + '<a href="#assistant/image/'+encodeURIComponent(item.id)+'" data-action="drawer-link">Ask Intel about this image</a>' +
     (isMap ? '' : item.collection==='wallpapers'?wallpaperActions(item):sourceLink(item.original, 'View original photograph', 'media')) +
-    '</div><details class="hd-attribution"><summary>' + (item.license?'Image credit and licence':'Image credit') + '</summary>' +
-    (item.license ? '<p>' + esc(isMap ? 'GTA VI Map Tiles / cartography' : 'GTA VI Landmarks Data') +
-    ' · GTADB.ORG and contributors · CC BY 4.0. ' +
-    (isMap ? (item.native ? 'The street-detail layer joins the source JPEG tiles into lossless blocks. The overview uses the publisher’s lower zoom level.' : item.tileFormat === 'jpg' ? 'The viewer arranges the source tiles and supplies smaller previews.' :
-      'The viewer divides the original mosaic into smaller files and supplies smaller previews.') :
-      'The original game-image file is preserved. Smaller previews have been generated for this gallery.') +
-    '</p>' : '<p>' + esc(item.author) + '</p>') + '<p class="hd-address">' + esc(item.native?.source || item.source) +
-    '</p>' + (item.license ? '<p class="hd-address">' + esc(item.license) + '</p>' : '') + '</details>';
+    '</div>';
   mountCounterpart(item, tools, on);
 
   function error(message) {
@@ -676,7 +665,7 @@ const hdActions = {
     if (!selected) return;
     const grid = button.closest('.hd-page');
     hdSelection = grid ? [...grid.querySelectorAll('[data-action="hd-open"]')].map(tile => hdRecord(tile.dataset.id)) :
-      hdPhotos.filter(item => item.collection === selected.collection);
+      hdPhotos.filter(item => item.collection === selected.collection && storyPhotoShown(item));
     hdIndex = hdSelection.indexOf(selected);
     hdZoom = false;
     if (grid && selected.collection)

@@ -181,18 +181,6 @@ entry(
   },
 );
 entry(
-  'tuff-bmx',
-  'Spawn a Tuff BMX',
-  'Story cheat',
-  'After the story, complete five fitness challenges and check the Cheats menu. Activating cheats disables saving and trophies or achievements for that session. Save first.',
-  'https://vicedex.app/gta-6-bmx-cheat/',
-  {
-    chapter: 5,
-    instructions:
-      'Open the phone with D-pad Up. Hold L1 and press R1 on PS5, or hold LB and press RB on Xbox. Enter Left, Up, Right, Down, Left, Left, Up, Right. Look for the bike beside your character.',
-  },
-);
-entry(
   'autosave-fix',
   'Autosave did not update',
   'Patch note',
@@ -370,6 +358,19 @@ for (const [title, sequence, verified] of storyCodes) {
     },
   );
 }
+entry(
+  'tuff-bmx',
+  'Spawn a Tuff BMX',
+  'Story cheat',
+  'After finishing the story, open Progress → Cheats.' + cheatUnlockMark + 'complete five fitness challenges (from community reports).' + cheatUnlockEnd + ' Using a cheat suspends saving and achievements for the session.',
+  'https://vicedex.app/gta-6-bmx-cheat/',
+  {
+    chapter: 5,
+    sequence: ['Left', 'Up', 'Right', 'Down', 'Left', 'Left', 'Up', 'Right'],
+    instructions:
+      'PS5 and Xbox Series X|S · Open the phone with D-pad Up. Hold L1 and press R1 (LB then RB while held on Xbox). Enter Left → Up → Right → Down → Left → Left → Up → Right. Look for the bike beside your character. Retail-input check published 29 Nov 2026.',
+  },
+);
 for (const [title, price] of [
   ['Caesar Cut', 34],
   ['Buzz Cut', 35],

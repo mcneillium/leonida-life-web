@@ -78,7 +78,7 @@ const flagActions = {
   'flag-export': () =>
     saveDocument(
       new Blob([JSON.stringify(pendingFlags(), null, 2)], { type: 'application/json' }),
-      'Dispatch-reports.json',
+      'Intel-reports.json',
     ),
   'flag-clear': () => {
     localStorage.removeItem(flagKey());

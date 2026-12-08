@@ -9,12 +9,6 @@ const repositoryURL = index => {
   const source = communityReference.notices[index];
   return 'https://github.com/' + source.repository + '/tree/' + source.revision;
 };
-const communityCredits = () => '<h2>Community reference collections</h2>' +
-  communityReference.notices.map((record,i) => '<details class="source-box"><summary>' +
-    esc(['Vehicle compendium · NotHGM','Chapter reminders and cheat requirements · HintAtlas',
-      'San Andreas cheat inputs · Th3ryks'][i]) + '</summary><p>' + esc(repositoryURL(i)) +
-    '</p><pre class="reference-license">' + esc(record.license) + '</pre></details>').join('');
-
 function chapterReminders() {
   const links = {'balcony-meditation':'ch1-down-to-earth','the-missing-link':'ch3-the-missing-link',
     'making-gainz':'ch4-making-gainz','bad-driver':'ch4-bad-driver','protective-custody':'ch5-protective-custody'};
@@ -48,13 +42,13 @@ function openVehiclePhoto(button){
   const name=button.dataset.carPhoto,photos=button.hasAttribute('data-profile-only')?[vehicleProfilePhoto(name)].filter(Boolean):vehiclePhotoChoices(name);
   if(!photos.length)return;
   const [first]=photos;
-  openUtility('capture',{vehicleImage:true,src:first[0],alt:name+' · '+first[4],naturalWidth:first[2],naturalHeight:first[3]});
+  openUtility('capture',{vehicleImage:true,src:first[0],alt:name+' · '+vehiclePictureLabel(first),naturalWidth:first[2],naturalHeight:first[3]});
   if(photos.length<2)return;
   const caption=utilityDialog.querySelector('.utility-body>p');
   const chooser=document.createElement('label'),select=document.createElement('select');
   select.setAttribute('aria-label','Photograph');
   chooser.className='vehicle-view-choice';chooser.append('Photograph ',select);
-  photos.forEach((photo,i)=>select.add(new Option(photo[4]+' · '+photo[2]+' × '+photo[3],i)));
+  photos.forEach((photo,i)=>select.add(new Option(vehiclePictureLabel(photo)+' · '+photo[2]+' × '+photo[3],i)));
   select.onchange=()=>{
     const [src,,w,h,credit]=photos[select.selectedIndex];
     const img=utilityDialog.querySelector('.capture-viewport img');
@@ -67,7 +61,7 @@ function garageMenu(){
   const destinations=[
     ['gallery','Illustrated vehicle studies','#catalog/group/Vehicle%20studies'],
     ['gallery','Vehicle silhouettes','#database/profiles'],
-    ['waypoint','Randy’s car locations','#guides/guide/randys-wish-list'],
+    ...(allowed(findItem('guide','randys-wish-list'),state)?[['waypoint','Randy’s car locations','#guides/guide/randys-wish-list']]:[]), // SEC-35 (story): he is from Chapter 3
     ['guide','How to scan a vehicle','#field/entry/vehicle-scan'],
     ['search','Vehicle photos and tuning ratings','#database/vehicles']
   ];
@@ -93,7 +87,9 @@ function renderReferenceCollection(mode) {
     '</div><p role="status" class="reference-count"></p><ul class="reference-list"></ul><button class="button" type="button" data-more>Show more</button>'+
     '<p class="fine">'+(garage?'Scan marks are saved to this playthrough.':
       'Inputs can vary by game edition.')+'</p></section>';
-  const page=main.querySelector('.reference-page'), filters=page.querySelector('.reference-filters');
+  const page=main.querySelector('.reference-page');
+  if(garage)page.addEventListener('storychange',()=>{page.querySelector('.garage-menu').outerHTML=garageMenu();});
+  const filters=page.querySelector('.reference-filters');
   const search=filters.querySelector('[type=search]'), category=filters.querySelector('[name=category]');
   const hd=filters.querySelector('[name=hd]');
   const platform=filters.querySelector('[name=platform]'), remaining=filters.querySelector('[name=remaining]');

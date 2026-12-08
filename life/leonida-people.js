@@ -42,21 +42,17 @@ function leonidaPeopleShelf() {
     '</header><div class="cast-grid">' + leonidaPeople.slice(0,4).map(leonidaPeopleTile).join('') + '</div></section>';
 }
 function leonidaPeopleCatalog(register) {
-  register('GTA VI People & Places','App destinations','Rockstar character and region photographs','#legacy/people',{},'Leonida cast portraits landscapes');
+  register('GTA VI People & Places','App destinations','Official character and region pictures','#legacy/people',{},'Leonida cast portraits landscapes');
   for (const person of leonidaPeople) {
     const photo = leonidaPeoplePhoto(person.photo);
-    register(person.name, 'GTA VI cast', 'Rockstar character profile', leonidaPeoplePath(person),
+    register(person.name, 'GTA VI cast', 'Character profile', leonidaPeoplePath(person),
       {media:[hdImageFile(photo,'thumb'),photo.caption]}, person.bio);
   }
   for (const [id,key] of leonidaPlaceFrames) {
     const region = regions.find(row => row.id === id), photo = leonidaPeoplePhoto(key);
-    register(region.title + ' · People & Places','GTA VI regions','Rockstar regional photograph and postcard',leonidaPlacePath(id),
+    register(region.title + ' · People & Places','GTA VI regions','Regional picture and postcard',leonidaPlacePath(id),
       {media:[hdImageFile(photo,'thumb'),photo.caption]},photo.caption);
   }
-}
-function leonidaPeopleCredits(add) {
-  for (const person of leonidaPeople) add(leonidaPeopleSource + person.source, person.name + ' · Rockstar Games character profile');
-  for (const [id] of leonidaPlaceFrames) add(leonidaPlaceSource(id),regions.find(row => row.id === id).title + ' · Rockstar Games region');
 }
 function renderLeonidaPeople(id, placeId) {
   const directory = '<nav class="cast-breadcrumb" aria-label="People and places">' +
@@ -81,12 +77,12 @@ function renderLeonidaPeople(id, placeId) {
   main.innerHTML = '<article class="museum cast-room">' + directory + '<div class="cast-feature"><figure><a data-action="museum-photo" href="' +
     hdImagePath(photo) + '" aria-label="Open ' + esc(photo.title) + ' in 4K"><img width="1200" height="675" src="' +
     esc(hdImageFile(photo,'screen')) + '" alt="' + esc(photo.caption) + '"></a><figcaption>' + esc(photo.title) +
-    ' · Rockstar Games</figcaption></figure><div class="cast-dossier">' + kicker(person ? 'GTA VI cast' : 'GTA VI region') +
+    ' · Official picture</figcaption></figure><div class="cast-dossier">' + kicker(person ? 'GTA VI cast' : 'GTA VI region') +
     '<h1 tabindex="-1">' + esc(title) + '</h1><p>' + esc(person ? person.bio : photo.caption) +
-    '</p>' + earlySourceButton(title + ' · Rockstar Games ' + (person ? 'character profile' : 'region')) + '</div></div>' +
+    '</p></div></div>' +
     '<section class="cast-release-list"><h2>Explore ' + esc(title) + '</h2><div>' + link(hdImagePath(photo),'Open 4K photograph') +
     link(hdImagePath(wallpaper),wallpaper.title + ' · wallpaper') +
-    (person ? link('#assistant/people/' + person.id,'Ask Dispatch about ' + (person.id === 'real-dimez' ? person.name : person.name.split(' ')[0])) : '') +
+    (person ? link('#assistant/people/' + person.id,'Ask Intel about ' + (person.id === 'real-dimez' ? person.name : person.name.split(' ')[0])) : '') +
     (place ? link('#atlas/' + region.id,'Open region in the atlas') : person.place ? link(leonidaPlacePath(person.place),regions.find(row => row.id === person.place).title + ' · region') : '') +
     '</div></section>' + (related.length ? '<section class="cast-shelf"><header><h2>People in ' + esc(title) +
       '</h2></header><div class="cast-grid">' + related.map(leonidaPeopleTile).join('') + '</div></section>' : '') + '</article>';

@@ -95,7 +95,7 @@ async function removeFieldModel(){
     const directory=await modelDirectory();
     try{await directory.removeEntry(fieldModelFile);}catch(err){if(err.name!=='NotFoundError')throw err;}
     fieldModelInstalled=false;
-    if(dispatchEngine==='field')chooseDispatchEngine('pocket');
+    if(dispatchEngine==='field')chooseDispatchEngine('reference');
     if(pocketModelId==='field')await releasePocketRunner();
     showModelStatus('Qwen removed from this device.');
   }catch{showModelStatus('Could not remove the model. Try again.');}
@@ -116,7 +116,7 @@ async function refreshModelAvailability(){
     const exists=await hasFieldModel();
     if(fieldModelDownload || exists===fieldModelInstalled)return;
     fieldModelInstalled=exists;
-    if(!exists && dispatchEngine==='field')chooseDispatchEngine('pocket');
+    if(!exists && dispatchEngine==='field')chooseDispatchEngine('reference');
     if(exists && savedDispatchEngine()==='field' && !dispatchRun)dispatchEngine='field';
     dispatchRefresh();
   }catch{ /* Guide lookup remains available without persistent storage. */ }

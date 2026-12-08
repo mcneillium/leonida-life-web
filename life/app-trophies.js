@@ -123,8 +123,8 @@ hubScreens.trophies = (app, parts, keep) => {
     '<a class="hub-link" href="#app/progress"><span><strong>100%</strong><small>A Long Road needs 100%. See what is left, line by line</small></span>'+phoneGlyph('chevron')+'</a>' +
     '<a class="hub-link" href="#app/collectibles"><span><strong>Collectibles</strong><small>Tick off each set and see it on the map</small></span>'+phoneGlyph('chevron')+'</a>' +
     '</div>' +
-    '<p class="hub-note">The list is the one published by GTA Base. Names, descriptions and grades agree with GTA Wiki and PowerPyx as read on 6 December 2026; ' +
-    'Gamerscore is the figure five of six guides give. None of it has been checked against PlayStation or Xbox themselves. Icons are Rockstar Games’ award artwork, credited in About. ' +
+    '<p class="hub-note">Names, descriptions and grades agree in three community lists, as read on 6 December 2026; ' +
+    'Gamerscore is the figure five of six guides give. None of it has been checked against PlayStation or Xbox themselves. Icons are the game’s own award artwork. ' +
     'Ticks are saved with this playthrough on your device; nothing is read from a console account. ' +
     'Leonida Life is unofficial and not connected with Rockstar Games, Take-Two Interactive, Sony or Microsoft.</p></article>';
 

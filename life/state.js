@@ -37,6 +37,7 @@ const freshState = () => ({
   lastGuide: '',
   chapter: 1,
   spoilers: true,
+  story: { level: '', at: null, ticks: [] },
   reveals: [],
   records: {},
   repeats: {},
@@ -51,6 +52,32 @@ const freshState = () => ({
   map: freshMap(),
   audio: { station: stations[0].id, radio: 0.62, cues: 0.24, effects: false, mute: false },
 });
+// The spoiler level and the player's place in the story. `story` is an addition of 2.4: `chapter` and `spoilers` keep
+// the meaning they have always had, so every screen that only reads those two is right at every level.
+//   level  '' until the player chooses. 'strict' Hide the story, 'where' Up to where I am, 'gameplay' Gameplay only,
+//          'all' Show everything. Strict and gameplay store chapter 0 with spoilers hidden.
+//   at     how far the player really is: 0 not started, 1 to 5 the chapter, 6 finished. null until chosen.
+//   ticks  ids ticked in the Chapters app (rows of storyFacts in story-data.js).
+// An older version of the app can change `chapter` or `spoilers` without knowing about `story`. Those two win: the level
+// is worked out from them, and the stored level only tells strict and gameplay apart from a player in the Prologue.
+const storyLevels = ['strict', 'where', 'gameplay', 'all'];
+const validStory = (value) =>
+  plain(value) &&
+  (value.level === '' || storyLevels.includes(value.level)) &&
+  (value.at === null || (Number.isInteger(value.at) && value.at >= 0 && value.at <= 6)) &&
+  Array.isArray(value.ticks) && value.ticks.length <= 400 &&
+  value.ticks.every((id) => typeof id === 'string' && /^[a-z0-9-]{1,60}$/.test(id));
+const storyLevel = () =>
+  !state.spoilers ? 'all' : ['strict', 'gameplay'].includes(state.story.level) && state.chapter === 0 ? state.story.level : 'where';
+// Chapter 1 with spoilers hidden is how every playthrough starts, so on its own it is not a choice.
+const storyChosen = () => state.story.level !== '' || state.chapter !== 1 || !state.spoilers;
+const storyChapter = () =>
+  ['strict', 'gameplay'].includes(storyLevel()) ? state.story.at ?? 0 : state.story.at === 6 && state.chapter === 5 ? 6 : state.chapter;
+function setStory(level, at = storyChapter(), target = state) {
+  target.story = { ...target.story, level, at };
+  target.spoilers = level !== 'all';
+  target.chapter = level === 'strict' || level === 'gameplay' ? 0 : Math.min(at, 5);
+}
 function readLegacy(target, raw, oldSound) {
   const original = JSON.parse(raw || '{}');
   if (!plain(original)) throw Error('Legacy save must contain an object.');
@@ -109,6 +136,7 @@ function loadState() {
         ) : {},
         vehicleScans: Array.isArray(saved.vehicleScans) ? [...new Set(saved.vehicleScans.filter(id=>vehicleModels.has(id)))] : [],
         earnedTrophies: Array.isArray(saved.earnedTrophies) ? [...new Set(saved.earnedTrophies.filter(id=>trophyArchive.some(t=>t.id===id)))] : [],
+        story: validStory(saved.story) ? { level: saved.story.level, at: saved.story.at, ticks: [...new Set(saved.story.ticks)] } : defaults.story,
         missionObjectives: validMissionObjectives(saved.missionObjectives) ? saved.missionObjectives : {},
         discoveryFound: Array.isArray(saved.discoveryFound) ? [...new Set(saved.discoveryFound.filter(id => typeof id === 'string'))] : [],
         audio: { ...defaults.audio, ...saved.audio },
@@ -158,7 +186,8 @@ const sessionStop = (item) => state.queue.find((stop) => stop.key === itemKey(it
 
 function sessionExport() {
   const { records, repeats, queue, notes, active, archive, discoveryFound, missionObjectives, vehicleScans } = state;
-  return { format: 'leonida-life-session', version: 2, records, repeats, queue, notes, active, archive, discoveryFound, missionObjectives, vehicleScans, earnedTrophies:state.earnedTrophies };
+  return { format: 'leonida-life-session', version: 2, records, repeats, queue, notes, active, archive, discoveryFound, missionObjectives, vehicleScans, earnedTrophies:state.earnedTrophies,
+    story: { level: storyChosen() ? storyLevel() : '', at: storyChosen() ? storyChapter() : null, ticks: state.story.ticks } };
 }
 
 function validateImport(data) {
@@ -210,6 +239,8 @@ function validateImport(data) {
   if (!validVehicleScans(vehicleScans)) throw Error('This file contains an invalid vehicle checklist.');
   const missionObjectives = data.missionObjectives === undefined ? {} : data.missionObjectives;
   if (!validMissionObjectives(missionObjectives)) throw Error("Unknown mission objective in this session.");
+  const story = data.story === undefined ? { level: '', at: null, ticks: [] } : data.story;
+  if (!validStory(story)) throw Error('This file contains an invalid story position.');
   const discoveries = data.discoveryFound === undefined ? [] : data.discoveryFound;
   if (!validDiscoveryFound(discoveries)) throw Error('This file contains an invalid discovery checklist.');
   const seen = new Set();
@@ -233,7 +264,7 @@ function validateImport(data) {
     !(key.startsWith('pin/') ? discoveryRecords().byId.has(key.slice(4)) : byKey(key))))
     throw Error('This file contains an invalid note.');
   if (data.active && !seen.has(data.active)) throw Error('The active stop is missing from this file.');
-  return { ...data, records, repeats, queue, vehicleScans, earnedTrophies:[...new Set(earnedTrophies)], missionObjectives, discoveryFound:discoveries, notes: Object.fromEntries(notes) };
+  return { ...data, records, repeats, queue, vehicleScans, story: { level: story.level, at: story.at, ticks: [...new Set(story.ticks)] }, earnedTrophies:[...new Set(earnedTrophies)], missionObjectives, discoveryFound:discoveries, notes: Object.fromEntries(notes) };
 }
 function mergeImport(data) {
   const current = structuredClone(state);
@@ -263,6 +294,9 @@ function mergeImport(data) {
   current.earnedTrophies = [...new Set([...current.earnedTrophies, ...data.earnedTrophies])];
   current.discoveryFound = [...new Set([...current.discoveryFound, ...data.discoveryFound])];
   current.archive = { ...data.archive, ...current.archive };
+  // A file never overrules a story setting already chosen here; it only fills one in. Ticks are added together.
+  if (data.story.level && !storyChosen()) setStory(data.story.level, data.story.at ?? 1, current);
+  current.story = { ...current.story, ticks: [...new Set([...current.story.ticks, ...data.story.ticks])] };
   current.active =
     [current.active, data.active].find((key) =>
       current.queue.some((stop) => stop.key === key && !stop.done),

@@ -6,7 +6,7 @@ function dispatchGuideStepPath(guide, stepId) {
 function dispatchGuideLink(guide, stepId) {
   return '<a class="button quiet" data-dispatch-guide-step="' + esc(stepId) +
     '" href="#assistant/objective/' + encodeURIComponent(guide.id) + '/' + encodeURIComponent(stepId) +
-    '">Ask Dispatch about this step</a>';
+    '">Ask Intel about this step</a>';
 }
 
 document.addEventListener('click', event => {
@@ -56,7 +56,7 @@ function dispatchGuideNotes(context) {
   const step = guide.steps[index];
   const done = recordFor(guide).steps.includes(step.id);
   const proof = { guideId: guide.id, stepId: step.id };
-  const label = guide.sourceLabel || (guide.source?.startsWith('research-gta-6-') ? 'Walkthrough research · PowerPyx' : 'Guide reference');
+  const label = guide.source?.startsWith('research-gta-6-') ? 'Walkthrough, from a community guide' : 'Guide reference';
   const objective = {
     ...proof, title: current.title, text: step.body, scope: 'step', score: 100,
     status: done ? 'Checked in this playthrough' : 'Unchecked in this playthrough',
@@ -65,7 +65,7 @@ function dispatchGuideNotes(context) {
   const scene = guide.id === 'gone-fishing' && fishingPhotos[step.id];
   if (scene) {
     objective.image = gtaBasePhoto(scene[0]);
-    objective.imageCaption = 'Objective photo · ' + scene[1] + ' · GTA Base';
+    objective.imageCaption = 'Objective photo · ' + scene[1];
   }
   const notes = [objective];
 
@@ -76,13 +76,14 @@ function dispatchGuideNotes(context) {
   if (stepPin) ids.add(stepPin[1]);
   for (const id of ids) {
     const pin = discoveryRecords().byId.get(id);
-    if (!pin) continue;
-    const name = guide.encounter?.discoveryStops?.find(stop => stop.id === id)?.label || pin.name;
+    if (!pin || discoveryLater(pin) || discoveryHeld(pin)) continue;
+    const shown = discoveryShown(pin);
+    const name = guide.encounter?.discoveryStops?.find(stop => stop.id === id)?.label || shown.name;
     const note = { ...dispatchPinNote(pin), ...proof, title: name, scope: 'pin',
       sourceName: 'Mapped stop for this step', score: 95 };
-    if (pin.shot) {
-      note.image = discoveryCaptureBase + encodeURIComponent(pin.shot);
-      note.imageCaption = 'Location photo · ' + pin.name;
+    if (shown.shot) {
+      note.image = discoveryCaptureBase + encodeURIComponent(shown.shot);
+      note.imageCaption = 'Location photo · ' + shown.name;
     }
     notes.push(note);
   }

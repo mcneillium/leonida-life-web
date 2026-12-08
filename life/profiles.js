@@ -104,6 +104,7 @@ function validatePlaythrough(input) {
   if (!validDiscoveryTrailBook(s.discoveryTrails)) throw Error('Invalid discovery itineraries.');
   const core = validateImport({ ...s, format: 'leonida-life-session', version: 2 });
   s.earnedTrophies = core.earnedTrophies;
+  s.story = core.story;
   for (const key of ['records', 'repeats', 'queue', 'notes']) s[key] = core[key];
   if (
     s.mode !== 'story' ||

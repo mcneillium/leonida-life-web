@@ -40,8 +40,8 @@ function dispatchItinerary(question,context){
   const matchArea=p=>!area || [p.district,...p.area.split(',')].some(s=>normalise(s)===normalise(area));
   const pins=(kinds.length?source.rows:source.landmarks).filter(p=>
     (!kinds.length || kinds.includes(p.kind)) && p.id!==focus?.id && !found.has(p.id) &&
-    (!subtypesAsked.length || subtypesAsked.some(([,pattern])=>pattern.test(normalise([p.name,p.type,p.description,p.service].join(' '))))) &&
-    p.confidence!=='unverified' && matchArea(p) && catalogVisible({data:{pin:p}}));
+    (!subtypesAsked.length || subtypesAsked.some(([,pattern])=>pattern.test(normalise((shown=>[shown.name,shown.type,shown.description,shown.service])(discoveryShown(p)).join(' '))))) &&
+    p.confidence!=='unverified' && matchArea(p) && !discoveryLater(p) && catalogVisible({data:{pin:p}}));
   if(!pins.length)return info('No unmarked '+topic.toLowerCase()+' pins matched '+where+' with your current visibility settings.');
   const center=discoveryData.districts.find(([name])=>area && normalise(name)===normalise(area));
   let cursor=focus || (center?{x:center[1],y:center[2]}:

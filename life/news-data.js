@@ -1,13 +1,16 @@
 // News for the News app (#app/news). Every Rockstar row was opened and read on the `checked` date on Rockstar
-// Newswire and is summarised in our own words; nothing comes from rumours, leaks or forums.
+// Newswire, or on Rockstar Support for patch notes, and is summarised in our own words; nothing comes from rumours, leaks or forums.
 // kind: 'game' (the game itself), 'music', 'store' (Rockstar Store), or 'app' (Leonida Life's own updates, from
 // CHANGELOG.md; these have no url). `due` is the date something announced is expected, for the Coming up list.
 // To add a row: open the source, write the summary in your own words, put the row in date order (newest first),
 // move `checked` on, and record the source in DATA_SOURCES.md.
 const newsFacts = {
-  checked: '2026-12-06',
+  checked: '2026-12-07',
   more: 'https://www.rockstargames.com/newswire',
   rows: [
+    {id:'app-240', date:'2026-12-08', kind:'app', title:'Leonida Life 2.4 beta: Lens, Showroom, Intel and a 3D map',
+      summary:'Lens (beta) suggests which vehicle is on your TV or in a picture. Showroom puts vehicles on a stage with their figures. Intel (beta), which was Dispatch, answers questions about GTA VI in your own words. The map tilts, turns and flies along a run you plan. Briefing has short spoken guides, and Chapters hides later names until you get there.',
+      source:'Leonida Life', url:null},
     {id:'app-230', date:'2026-12-06', kind:'app', title:'Leonida Life 2.3 beta: bigger icons and a new app icon',
       summary:'App icons on the home screen are bigger and have no names under them; hold an icon to see its name, or turn names back on in Settings, where you can also choose the icon shape. The app has a new icon of its own. In the Android app a large phone font no longer breaks the home screen, and haptic feedback works.',
       source:'Leonida Life', url:null},
@@ -24,14 +27,20 @@ const newsFacts = {
       summary:'The app was rebuilt around the map and an in-game phone, with a new opening. Saved playthroughs, found pins and every older link carry over.',
       source:'Leonida Life', url:null},
     {id:'vice-city-dreamin', date:'2026-12-04', kind:'music', due:'2027-03-01', dueText:'March 2027', title:'CircoLoco Records: Vice City Dreamin’',
-      summary:'An album of the music played on the in-game CircoLoco Records Radio station is due in March 2027. Its first single, “Addicted” by Larry Latenight, is out now.',
+      summary:'An album of the music played on the in-game CircoLoco Records Radio station is due in March 2027. It includes a new single, “Addicted” by Larry Latenight.',
       source:'Rockstar Newswire', url:'https://www.rockstargames.com/newswire/article/o3953831k8932o'},
     {id:'store-december', date:'2026-12-03', kind:'store', title:'New Leonida gear at the Rockstar Store',
       summary:'New items include a Golden Bear varsity jacket, a Winmau dartboard set, Vice City Manatees fan gear, a Vice Beach tennis set and an I Heart VC range.',
       source:'Rockstar Newswire', url:'https://www.rockstargames.com/newswire/article/759127o57o8148'},
+    {id:'patch-930', date:'2026-11-30', kind:'game', title:'Title Update 930.087.001',
+      summary:'A large update of fixes only, for PS5 and Xbox Series X|S. Rockstar says it fixes a significant number of problems that blocked progress, in every chapter, along with crashes, black screens, GPS, weather, Wanted level and CCTV faults, clothes that vanished from the wardrobe, Stunt Jumps that did not count, and Progress Menu entries that did not update.',
+      source:'Rockstar Support', url:'https://support.rockstargames.com/articles/2Xfk96a8GyQSMKFrogTzNL/gtavi-title-update-930-087-001-notes-ps5-xbox-series-x-or-s'},
     {id:'album-deluxe', date:'2026-11-23', kind:'music', title:'The Album: Deluxe Edition',
-      summary:'A deluxe version of the official soundtrack adds 23 bonus tracks, from artists including The Dare, Slayyyter, Denzel Curry and HEALTH.',
+      summary:'A deluxe version of the official soundtrack adds 27 bonus tracks (23 when it was announced), from artists including The Dare, Slayyyter, Denzel Curry and HEALTH.',
       source:'Rockstar Newswire', url:'https://www.rockstargames.com/newswire/article/178ok8411a55o5'},
+    {id:'patch-launch', date:'2026-11-23', kind:'game', title:'First update after launch',
+      summary:'Fixes crashes, weather that did not change for long periods, autosaves that failed, phone calls that did not arrive (including ones that move the story on), a Wanted level that could not be lost, the gym’s deadlift bar, and partners not handing over bags to sell to fences.',
+      source:'Rockstar Support', url:'https://support.rockstargames.com/articles/sN5pEdFYZdlvijKXd6xpJ/grand-theft-auto-vi-launch-updates-ps5-xbox-series-x-or-s'},
     {id:'album-out', date:'2026-11-20', kind:'music', title:'GTA VI: The Album is out',
       summary:'The official soundtrack, made with Atlantic Records, has 34 original songs from artists including Playboi Carti, Lana Del Rey, Dua Lipa and JENNIE. It is on streaming services, with limited vinyl and CD.',
       source:'Rockstar Newswire', url:'https://www.rockstargames.com/newswire/article/k4a8955a93o747'},

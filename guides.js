@@ -174,7 +174,7 @@ const guides = [
     "steps": [
       "During the errands after Feng Shui, visit The Siren’s Chest beside the Key Lento barber.",
       "Talk to the clerk as Jason and purchase the chain engraved with Tommy’s name.",
-      "Carry on to Coming Home. The necklace gives Lucia a collateral option at the Starlet Motel in Chapter 2."
+      "Carry on to Coming Home. The necklace is useful later in the story."
     ]
   },
   {

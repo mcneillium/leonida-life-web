@@ -133,7 +133,7 @@ async function matchCatalogueFrame(file){
   }
   const matches=[];
   for(const {kind,entry,variants,offset} of preparedFrameIndex){
-    if(kind==='pin' && !catalogVisible({data:{pin:entry}}))continue;
+    if(kind==='pin'?!catalogVisible({data:{pin:entry}}):!storyPhotoShown(entry))continue;
     const score=Math.min(...variants.map(signature=>frameDistance(sample,signature)));
     if(score<.068)matches.push({kind,entry,score,offset});
   }
@@ -243,7 +243,7 @@ function mountFrameSearch(){
         const sheet=Math.floor(offset/96),column=offset%8,row=Math.floor(offset%96/8);
         const preview='<div class="frame-reference-image" role="img" aria-label="'+esc(title)+'" style="background-image:url('+ASSETS+'frame-previews/'+sheet+'.webp);background-position:'+(column/7*100)+'% '+(row/11*100)+'%">'+
           (navigator.onLine?'<img src="'+esc(image)+'" alt="">':'')+'</div>';
-        return '<article class="frame-result">'+preview+'<div><small>'+esc(pin?'Map capture · '+discoveryArea(entry):entry.author)+'</small><h2>'+esc(title)+'</h2>'+
+        return '<article class="frame-result">'+preview+'<div><small>'+esc(pin?'Map capture · '+discoveryArea(entry):pictureKind(entry.author))+'</small><h2>'+esc(title)+'</h2>'+
           '<p>'+esc(pin?entry.type:entry.caption)+'</p>'+catalogAnchor(path,pin?'Open recorded map pin':'Inspect original','class="button"')+
           (pin?' '+pinPreviewButton(path,title):'')+'</div></article>';
       }).join('');

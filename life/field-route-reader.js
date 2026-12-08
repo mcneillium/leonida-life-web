@@ -25,8 +25,8 @@ function currentFieldStop(){
   return {trail,pins,pin,found};
 }
 function fieldStopScript(stop){
-  const {pin,pins,trail}=stop;
-  return [trail.name,'Stop '+(pins.indexOf(pin)+1)+' of '+pins.length,pin.name,discoveryArea(pin),pin.description].filter(Boolean).join('. ').slice(0,1800);
+  const {pins,trail}=stop,pin=discoveryShown(stop.pin);
+  return [trail.name,'Stop '+(pins.indexOf(stop.pin)+1)+' of '+pins.length,pin.name,discoveryArea(pin),pin.description].filter(Boolean).join('. ').slice(0,1800);
 }
 function renderFieldRoute(){
   const stop=currentFieldStop();
@@ -35,9 +35,9 @@ function renderFieldRoute(){
     main.innerHTML='<section class="page-shell"><h1>Itinerary unavailable</h1><p>Choose a saved route with stops visible in this playthrough.</p>'+back+'</section>';
     return;
   }
-  const {trail,pins,pin,found}=stop;
+  const {trail,pins,found}=stop,pin=discoveryShown(stop.pin);
   if(location.hash===fieldRoutePath(trail))history.replaceState(history.state,'',fieldRoutePath(trail,pin));
-  const index=pins.indexOf(pin),visited=found.has(pin.id),complete=pins.filter(p=>found.has(p.id)).length;
+  const index=pins.indexOf(stop.pin),visited=found.has(pin.id),complete=pins.filter(p=>found.has(p.id)).length;
   const adjacent=(p,label)=>p?'<a class="button quiet" href="'+fieldRoutePath(trail,p)+'">'+label+'</a>':'';
   main.innerHTML='<section class="field-stop-page"><nav aria-label="Itinerary">'+back+'</nav><header>'+
     '<p>'+esc(trail.name)+'</p><h1>'+esc(pin.name)+'</h1><span>Stop '+(index+1)+' of '+pins.length+' · '+esc(discoveryArea(pin) || pin.category)+'</span></header>'+

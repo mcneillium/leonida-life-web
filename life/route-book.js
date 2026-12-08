@@ -315,6 +315,19 @@ function tripPlot(trip, w = 300, h = 228) {
     '</svg>'
   );
 }
+// The directory says what the map says: no home from later in the story, and a neutral name where the map has one. A place
+// that was merged into another pin follows that pin, which is the one its link opens.
+function communityShown() {
+  const {byId} = discoveryRecords();
+  return communityPlaces.flatMap(([id, name, area, real]) => {
+    const pin = byId.get(openMapData.aliases[id] || id);
+    if (!pin) return storyTextOk([name, real], storyPinReach()) ? [[id, name, area, real]] : [];
+    if (discoveryHeld(pin)) return [];
+    return [[id, discoveryLater(pin) ? discoveryName(pin) : name, area, discoveryTextLater(pin) ? '' : real]];
+  });
+}
+// One line where a name is hidden. It looks only at the rows on the screen, so a search says nothing about what was left out.
+const communityNote = (items) => discoveryHiddenNote(items.map(([id]) => discoveryRecords().byId.get(openMapData.aliases[id] || id)).filter(Boolean), () => false);
 function communityRows(items) {
   return items
     .map(
@@ -333,14 +346,16 @@ function searchCommunity(limit = 20) {
   const input = main.querySelector('#community-search'),
     results = main.querySelector('#community-results');
   const words = normalise(input.value).split(' ').filter(Boolean);
-  const rows = communityPlaces.filter(([, name, area, real]) => {
+  const rows = communityShown().filter(([, name, area, real]) => {
     const text = normalise([name, area, real].join(' '));
     return words.every((word) => text.includes(word));
   });
   results.innerHTML =
     '<p class="fine" role="status">' +
     rows.length +
-    ' matches</p><ul>' +
+    ' matches</p>' +
+    communityNote(rows.slice(0, limit)) +
+    '<ul>' +
     communityRows(rows.slice(0, limit)) +
     '</ul>' +
     (rows.length > limit ? action('community-more', 'Show more places', '', String(limit + 20)) : '');
@@ -348,7 +363,7 @@ function searchCommunity(limit = 20) {
 function localArea(place) {
   if (!place) return '';
   const title = place.id === shop.id ? 'ocean beach' : normalise(place.title);
-  const nearby = communityPlaces.filter(
+  const nearby = communityShown().filter(
     ([, name, area]) => area.split(',').some((s) => normalise(s) === title) || normalise(name) === title,
   );
   if (!nearby.length) return '';
@@ -357,17 +372,11 @@ function localArea(place) {
     esc(place.title) +
     ' <small>' +
     nearby.length +
-    '</small></summary><ul>' +
+    '</small></summary>' +
+    communityNote(nearby) +
+    '<ul>' +
     communityRows(nearby) +
     '</ul></details>'
-  );
-}
-function communityCredit(credit) {
-  return (
-    credit('https://github.com/fbritoferreira/gta6', 'Open GTA 6 Map · fbritoferreira') +
-    ' · ' +
-    credit('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0') +
-    ' · Selected fields grouped by area.'
   );
 }
 function tripRow(trip, id, i) {
@@ -497,7 +506,7 @@ function renderRouteBook() {
         action('trip-sample', 'Save this route', 'primary')) +
     (active ? localArea(placeOf(next)) : localArea(first)) +
     '<details class="area-directory" id="community-directory"><summary>Community place directory <small>' +
-    communityPlaces.length.toLocaleString('en-GB') +
+    communityShown().length.toLocaleString('en-GB') +
     '</small></summary><label>Search places or real-world counterparts<input id="community-search" type="search"></label><div id="community-results"></div><p class="fine">' +
     '</p></details>' +
     '</section><aside class="trip-tools">' +

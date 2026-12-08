@@ -364,7 +364,7 @@ const companionGuides = guides.map((guide) => {
       ? missions.find((row) => row.chapter === 0)
       : missions.find((row) => row.source === guide.source);
   const region = regionByGuide[id] || null;
-  const chapter = mission?.chapter ?? { 'manual-save': 1, 'switch-characters': 3 }[id] ?? null;
+  const chapter = mission?.chapter ?? { 'manual-save': 1, 'switch-characters': 2 }[id] ?? null;
   return {
     ...guide,
     id,

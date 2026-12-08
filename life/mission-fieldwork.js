@@ -216,7 +216,7 @@ function localLocationPanel(item,mission) {
   for (const [id,label] of guidePinStops[guide?.id] || []) if (!stops.has(id)) stops.set(id,label);
   const venue = missionEvidence[mission?.source]?.start?.split('>').pop().trim().replaceAll('’',"'");
   if (venuePins[venue] && !stops.has(venuePins[venue])) stops.set(venuePins[venue],venue);
-  const rows = [...stops].map(([id,label])=>({row:discoveryRecords().byId.get(id),label})).filter(stop=>stop.row);
+  const rows = [...stops].map(([id,label])=>({row:discoveryRecords().byId.get(id),label})).filter(stop=>stop.row && !discoveryHeld(stop.row)).map(stop=>({...stop,row:discoveryShown(stop.row)}));
   if (!rows.length) {
     const area = findItem('place',guide?.encounter?.placeId || mission?.startArea);
     return area?.point ? '<details class="mission-locations"><summary>Starting area on the print map</summary>'+posterLocator(area)+'<a href="'+pathFor('atlas',area,area.region)+'">'+esc(area.title)+'</a></details>' : '';
@@ -282,23 +282,24 @@ function discoveryNotebook() {
   const groups = new Map();
   for (const id of saved) {
     const row = catalog.byId.get(id);
-    if (!row) continue;
+    if (!row || discoveryHeld(row)) continue; // as on the map; the tick itself is kept
     const name = discoveryLayer(row);
     groups.set(name,(groups.get(name)||0)+1);
   }
-  return notes + '<details class="edition-panel found-notebook"><summary>My map discoveries · ' + saved.length + '</summary>' +
+  if (!groups.size) return notes;
+  return notes + '<details class="edition-panel found-notebook"><summary>My map discoveries · ' + [...groups.values()].reduce((sum,count)=>sum+count) + '</summary>' +
     [...groups].sort(([a],[b])=>a.localeCompare(b)).map(([name,count])=>
       '<details data-found-layer="' + esc(name) + '"><summary>' + esc(name) + ' · ' + count + ' of ' +
-      catalog.rows.filter(row=>discoveryLayer(row)===name).length + ' mapped</summary><ul></ul></details>').join('') + '</details>';
+      discoveryRows().filter(row=>discoveryLayer(row)===name).length + ' mapped</summary><ul></ul></details>').join('') + '</details>';
 }
 
 document.addEventListener('toggle', event => {
   const details = event.target;
   if (!details.matches?.('details[data-found-layer][open]')) return;
   const catalog = discoveryRecords();
-  const visits = state.discoveryFound.map(id=>catalog.byId.get(id)).filter(row=>row && discoveryLayer(row)===details.dataset.foundLayer);
+  const visits = state.discoveryFound.map(id=>catalog.byId.get(id)).filter(row=>row && !discoveryHeld(row) && discoveryLayer(row)===details.dataset.foundLayer);
   details.querySelector('ul').innerHTML = visits.reverse().map(row=>'<li><a href="' + discoveryPinHref(row.id) + '">' +
-    esc(row.name) + '</a> <small>' + esc(discoveryArea(row)) + '</small></li>').join('');
+    esc(discoveryName(row)) + '</a> <small>' + esc(discoveryArea(row)) + '</small></li>').join('');
 }, true);
 
 function menuLink(view, label) {

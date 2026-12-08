@@ -21,8 +21,8 @@ function catalogueForFriends() {
       groups.objectives.set(m.id+'/'+i,{label:m.title+' · '+obj.label,guard:m});
   }
   for(const g of companionGuides)for(const s of g.steps)
-    groups.steps.set(g.id+'/'+s.id,{label:g.title+' · '+(s.title || s.body),guard:g});
-  for(const p of discoveryRecords().rows)groups.finds.set(p.id,{label:p.name,mapKind:p.kind});
+    groups.steps.set(g.id+'/'+s.id,{get label(){return g.title+' · '+(s.title || s.body);},guard:g}); // a trading card's title follows the story
+  for(const p of discoveryRecords().rows)groups.finds.set(p.id,{label:p.name,pin:p});
   for(const [id,name] of communityReference.vehicles)groups.scans.set(String(id),{label:typeof name==='string'?name:String(id)});
   friendCatalogue=groups;return groups;
 }
@@ -189,7 +189,7 @@ function renderFriendComparison(target,other) {
     let hidden=0;const labels=[];
     for(const id of chosen){
       const row=catalog[group.value].get(id);if(!row)continue;
-      if((row.guard && !allowed(row.guard,state)) || (row.mapKind && state.spoilers && !publicDiscoveryKinds.has(row.mapKind))){hidden++;continue;}
+      if((row.guard && !allowed(row.guard,state)) || (row.pin && state.spoilers && (!publicDiscoveryKinds.has(row.pin.kind) || discoveryLater(row.pin)))){hidden++;continue;}
       labels.push(String(row.label));
     }
     labels.sort((a,b)=>a.localeCompare(b));
@@ -197,5 +197,6 @@ function renderFriendComparison(target,other) {
       (hidden?'<p>'+hidden+' hidden by your spoiler settings.</p>':'')+(labels.length>limit?'<button type="button">Show more</button>':'');
     if(labels.length>limit)items.querySelector('button').onclick=()=>{limit+=40;paint();};
   }
+  target.closest('.crew-page').addEventListener('storychange',paint);
   group.onchange=which.onchange=()=>{limit=40;paint();};paint();
 }

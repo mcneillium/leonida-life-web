@@ -270,7 +270,7 @@ dialog[data-utility='hd'] {
   font-variant-numeric: tabular-nums;
 }
 .hd-scale-tools [aria-pressed='true'] { border-color: var(--ll-tide); }
-.hd-pan-tools summary, .hd-attribution > summary {
+.hd-pan-tools summary {
   min-height:44px; padding-block:10px; cursor:pointer;
 }
 .hd-pan-tools [role='group'] { display:flex; flex-wrap:wrap; gap:6px; }
@@ -289,8 +289,6 @@ dialog[data-utility='hd'] {
 .hd-compare-tools :focus-visible, .hd-pan-tools :focus-visible, .hd-counterpart-frame:focus-visible {
   outline:2px solid var(--ll-tide); outline-offset:2px;
 }
-.hd-attribution { margin-top: 8px; font-size: .88rem; }
-.hd-attribution summary { cursor: pointer; }
 .hd-address { overflow-wrap: anywhere; }
 .hd-field-view .hd-caption { margin-bottom: 0; }
 .hd-image-status:empty { margin: 0; }

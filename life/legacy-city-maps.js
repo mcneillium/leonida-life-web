@@ -32,7 +32,7 @@ function legacyCityMapCredits(add) {
 }
 
 function legacyCityMapCatalog(register) {
-  register('Classic city maps', 'Maps', 'Rockstar’s original printed city maps', '#legacy/map', {}, 'GTA trilogy Stories classic posters cartography');
+  register('Classic city maps', 'Maps', 'The original printed city maps', '#legacy/map', {}, 'GTA trilogy Stories classic posters cartography');
   for (const poster of classicCityPosters) {
     const game = classicMapGame(poster);
     register(poster.city + ' map · ' + game.short, 'Maps', game.year + ' release · ' + poster.setting + ' setting', classicMapHash(poster),
@@ -85,11 +85,8 @@ function renderLegacyCityMaps(id) {
     castLink('#legacy/map','All classic maps') + '</nav><header class="cast-room-header"><div>' + kicker(game.short + ' · ' + game.year + ' release') +
     '<h1 tabindex="-1">' + esc(poster.city) + ', ' + poster.setting + '</h1></div></header><p class="classic-map-description">' + esc(poster.detail) +
     '</p>' + classicPosterViewer(game.short + ' original printed map of ' + poster.city,poster.width,poster.height,classicMapAsset(poster),classicMapAsset(poster,true)) +
-    '<details class="classic-map-credit"><summary>Poster credits and edition</summary><p>Original map artwork © Rockstar Games. The publisher offered this poster for download and printing in its ' +
-    (poster.stories ? '2013 Stories' : '2012 trilogy') + ' Newswire announcement. ' + (poster.stories ? 'This JPEG comes from Rockstar’s media server.' :
-    'This JPEG was preserved by GTAVision and Grand Theft Wiki. Both copies match byte for byte.') + ' Image dimensions: ' + poster.width + ' × ' + poster.height + ' pixels.</p>' +
-    '<a href="#credits" class="cast-text-link" data-action="museum-map-credits" data-id="' + poster.id + '">View this poster’s sources →</a>' +
-    '</details><nav class="cast-turn" aria-label="Explore this edition">' +
+    '<p class="fine">The original printed map, offered for download by its publisher in ' + (poster.stories ? '2013' : '2012') + '. ' + poster.width + ' × ' + poster.height + ' pixels.</p>' +
+    '<nav class="cast-turn" aria-label="Explore this edition">' +
     castLink('#legacy/cast/game/' + game.id,'Explore the ' + game.short + ' cast →') +
     (related ? castLink(classicMapHash(related), 'View ' + related.city + ' in ' + related.setting + ' →') : '') + '</nav></article>';
 }

@@ -30,11 +30,6 @@ function sourceLink(url, label, purpose = '') {
     const movie = broadcastCredits.find(row => row.watch === url && row.art);
     if (photo) id = 'photo:' + photo.id;
     else if (movie) id = 'film:' + movie.art.split('/').pop();
-  } else if (purpose === 'credits') {
-    try {
-      const target = new URL(url);
-      if (target.protocol === 'https:' && !target.username && !target.password) id = target.href;
-    } catch { /* A source entry can omit its publisher address. */ }
   } else if (purpose === 'inbox' && isHosted && url === 'http://127.0.0.1:48763') {
     return '<a href="http://127.0.0.1:48763/" target="_blank" rel="noopener noreferrer">' + esc(label) + '</a>';
   }
@@ -49,16 +44,10 @@ function openSourceRecord(button) {
   if (film) {
     body = '<img class="source-image" src="'+esc(film.art)+'" alt=""><p>Leonida Life does not store trailers. Watch this one on Rockstar Games’ site.</p><p>'+outLink(film.source||VIDEO_SOURCE,'Open Rockstar Games videos','button primary')+'</p>';
   } else if (photo) {
-    body = '<img class="source-image" src="'+esc('https://mcneillium.github.io/leonida-life-media/life/assets/hd/'+photo.id+'-original.jpg')+'" alt="'+esc(photo.title)+'"><p>'+esc(photo.author)+'</p>';
-  } else if (button.closest('.credits-page,.online-page,.heat') && id.startsWith('https://')) {
-    body = '<p class="source-address">'+esc(id)+'</p>';
-    if ([discoverySource,'https://github.com/fbritoferreira/gta6','https://creativecommons.org/licenses/by/4.0/'].includes(id)) {
-      body += '<details><summary>Map licence and attribution</summary><pre>'+esc(openMapData.license)+'</pre></details>'+
-        '<details><summary>Icon licence</summary><pre>'+esc(openMapData.iconLicense)+'</pre></details>';
-    }
+    body = '<img class="source-image" src="'+esc('https://mcneillium.github.io/leonida-life-media/life/assets/hd/'+photo.id+'-original.jpg')+'" alt="'+esc(photo.title)+'"><p>'+esc(pictureKind(photo.author))+'</p>';
   } else return;
   sourceDialog.innerHTML='<div class="source-reader"><form method="dialog"><button class="button" autofocus>Close</button></form>'+
-    kicker(film?'Film':photo?'Full resolution':'Source credit')+'<h2 id="source-title">'+esc(button.textContent)+'</h2>'+body+'<p role="status"></p></div>';
+    kicker(film?'Film':'Full resolution')+'<h2 id="source-title">'+esc(button.textContent)+'</h2>'+body+'<p role="status"></p></div>';
   const medium=photo&&sourceDialog.querySelector('img');
   if(medium) medium.addEventListener('error',()=>{const status=sourceDialog.querySelector('[role=status]');
     if(!status || !medium.isConnected) return;
@@ -314,7 +303,7 @@ function renderStudioAbout() {
   main.innerHTML='<article class="studio-about"><header><img class="about-signature" src="life/assets/studio-signature.svg" alt="ELPABLO Studios">'+
     '<h1>Behind the studio</h1><p>I built Leonida Life for the way I play GTA. My console runs the game. My phone keeps the map open, remembers the next stop and lets me tick things off as I go.</p>'+
     '<p class="unofficial-notice">Leonida Life is an unofficial fan companion by ELPABLO Studios. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive.</p>'+
-    '<a class="button ghost" href="#welcome" data-action="studio-open">Replay character opening</a></header>'+
+    '<a class="button ghost" href="#welcome" data-action="studio-open">Replay character opening</a> <a class="button ghost" href="#credits">Credits and licences</a></header>'+
     '<div class="studio-portraits" role="group" aria-label="Personal illustration from ELPABLO Studios">'+
     illustration('shore','A surfer in a wetsuit beside a stone wall at the shoreline',960)+'</div></article>';
 }
@@ -338,7 +327,7 @@ function renderIntro() {
     action('nav', 'Browse catalog', 'ghost', 'catalog') + installAction('ghost') +
     '</div></div>' +
     '</div></section><nav class="field-doors" aria-label="Explore the companion">' +
-    menuLink('about','About ELPABLO Studios') + menuLink('routes','Plan a route') + menuLink('guides','Mission library') + menuLink('legacy','Explore the GTA legacy') + menuLink('assistant','Ask Dispatch') + menuLink('online','GTA Online preview') +
+    menuLink('about','About ELPABLO Studios') + menuLink('routes','Plan a route') + menuLink('guides','Mission library') + menuLink('legacy','Explore the GTA legacy') + menuLink('assistant','Ask Intel') + menuLink('online','GTA Online preview') +
     '</nav><section class="postcard-section" aria-labelledby="postcards-title"><div class="section-line"><div>' +
     '<h2 id="postcards-title">Pick a postcard</h2></div><span class="kicker">SIX REGIONS</span></div>' +
     '<div class="postcard-grid">' +
@@ -572,7 +561,7 @@ function renderAtlasSheet() {
     '<h2>' +
     esc(place.title) +
     '</h2></div>' +
-    '<span class="place-seal" title="'+(place.precision?'Source-aligned storefront block':'Labelled on the official map')+'">' +
+    '<span class="place-seal" title="'+(place.precision?'Surveyed storefront block':'Labelled on the official map')+'">' +
     icon('place') +
     '</span></div>' +
     '<p class="place-summary">' +
@@ -612,7 +601,6 @@ function renderAtlasSheet() {
     ' · ' +
     place.revision +
     '</p>' +
-    sourceLink(place.source, place.precision ? 'Storefront reference' : 'Official map source') +
     '</div></div>';
 }
 function regionResources(region) {
@@ -631,8 +619,7 @@ function regionResources(region) {
     '" placeholder="Add a note for this region…">' +
     esc(state.notes[itemKey(region)] || '') +
     '</textarea></label>' +
-    (photo >= 0 ? action('hd-open', 'View region in HD', '', photo) : '') +
-    sourceLink(region.source, 'Postcard source')
+    (photo >= 0 ? action('hd-open', 'View region in HD', '', photo) : '')
   );
 }
 function setMapFilter() {
@@ -776,7 +763,6 @@ function renderDetail(item, resume = false) {
       action('add', sessionStop(item) ? 'In My Session' : 'Add to session', '', itemKey(item), 'session') +
       '</div>' +
       (item.type === 'mission' ? missionReferencePanel(item) : '') +
-      sourceLink(item.source, item.type === 'mission' ? 'Walkthrough source · PowerPyx' : 'View source') +
       '</div>';
   }
   if (restoreToast) detailDialog.append(toast);

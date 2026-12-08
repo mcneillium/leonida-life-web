@@ -18,7 +18,7 @@ const legendGroups=[
     ['Meditate Around Leonida','meditation',pinTypes('Meditation spot')],['Find Cars for Wyman','vehicle-request',pinTypes('Wyman Car')],
     ['Search the Dive Sites','treasure',diveSite],
     ['Stunt Spots'],['Stunt Jumps','stunt-jump',pinTypes('Stunt jump')],['Base Jumps','base-jump',pinTypes('BASE jump')],
-    ['Collectors'],['Kenton','fence',placeName(/^Kenton$/i)],['Pawn Shops','fence',row=>['Fence','Ammu-Nation'].includes(row.type)&&/pawn/i.test(row.name)],
+    ['Collectors'],['Kenton','fence',placeName(/^Kenton$/i)],['Pawn Shops','fence',row=>['Pawn shop','Ammu-Nation'].includes(row.type)&&/pawn/i.test(row.name)],
     ['Points of Interest'],['Basketball Hoops','basketball',pinTypes('Basketball hoop')],['WAiNK Locations','waink-landmark',row=>/^waink /i.test(row.type)],
     ['Underwater Discoveries','treasure',row=>/underwater|submerged|sunken wreck/i.test(row.name+' '+row.description)]]],
   ['Vehicles','standout-vehicle',[
@@ -56,6 +56,11 @@ function legendMatch(key,row){
   const test=legendRows.get(key)?.[2];
   return typeof test==='function' && test(row);
 }
+// Is this row in the menu? Not while its label names somebody from later, nor, for a row that is one home, while that home is held.
+function legendOpen([label,,test]){
+  if(!storyTextOk(label,storyPinReach()))return false;
+  return typeof test!=='function' || !discoveryLaterPins().held.size || discoveryRecords().rows.some(row=>!discoveryHeld(row) && test(row)) || !discoveryRecords().rows.some(test);
+}
 function mountAtlasLegend(view){
   const stage=view.canvas.parentElement, anchor=document.createComment('Map viewport');
   stage.before(anchor);
@@ -77,7 +82,7 @@ function mountAtlasLegend(view){
     const [name,,rows]=current();heading.textContent=sub?legendRows.get(sub)[0]:name;
     dialog.dataset.category=name;
     if(!sub){
-      list.innerHTML=rows.map(([label,icon])=>icon?'<button type="button" data-row="'+esc(label)+'" aria-pressed="'+(view.legend===keyFor(label))+'">'+legendIcon(icon)+'<span>'+esc(label)+'</span><b aria-hidden="true">›</b></button>':'<h3>'+esc(label)+'</h3>').join('');
+      list.innerHTML=rows.filter(legendOpen).map(([label,icon])=>icon?'<button type="button" data-row="'+esc(label)+'" aria-pressed="'+(view.legend===keyFor(label))+'">'+legendIcon(icon)+'<span>'+esc(label)+'</span><b aria-hidden="true">›</b></button>':'<h3>'+esc(label)+'</h3>').join('');
     }else{
       const row=legendRows.get(sub);
       let content=actionable('back','‹ '+name);
@@ -87,7 +92,7 @@ function mountAtlasLegend(view){
         if(mark)content+=actionable('locate','Go to saved position')+actionable('forget','Remove saved position');
       }else{
         content+='<p role="status">'+(view.matches.length?view.matches.length.toLocaleString()+' mapped locations':'No exact pin in this atlas edition.')+'</p>';
-        content+=view.matches.slice(0,limit).map(r=>'<button type="button" data-pin-id="'+esc(r.id)+'">'+legendIcon(row[1])+'<span>'+esc(r.name)+'<small>'+esc(discoveryArea(r))+'</small></span><b aria-hidden="true">›</b></button>').join('');
+        content+=view.matches.slice(0,limit).map(r=>'<button type="button" data-pin-id="'+esc(r.id)+'">'+legendIcon(row[1])+'<span>'+esc(discoveryName(r))+'<small>'+esc(discoveryArea(r))+'</small></span><b aria-hidden="true">›</b></button>').join('');
         if(limit<view.matches.length)content+=actionable('more','More locations');
       }
       list.innerHTML=content;

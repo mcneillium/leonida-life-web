@@ -5,7 +5,6 @@
 /* 100% */
 .prog .hub-progress strong small{font-size:.5em}
 .prog-how{margin:14px 2px 0;max-width:80ch;font:400 .84rem/1.55 var(--ll-body);color:var(--sh-dim)}
-.prog-how .prog-source{color:var(--sh-text);text-decoration:underline;text-underline-offset:2px}
 .prog-groups{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
 .prog-group{display:grid;gap:6px;min-width:0;padding:14px 16px;border-radius:var(--sh-radius);background:#ffffff0f;border:1px solid var(--sh-line)}
 .prog-group strong{font:700 .95rem/1.2 var(--ll-body)}

@@ -1,7 +1,7 @@
 /* A single local index serves the header search, guide search and browsable collections. */
 let companionIndex;
 const catalogPlates=[...betaPlates,{
-  id:'gtadb-leonida-v15',title:'Leonida coastline revisions · Yanis V15',group:'Maps',variant:'Community map comparison',
+  id:'gtadb-leonida-v15',title:'Leonida coastline revisions, community map version 15',group:'Maps',variant:'Community map comparison',
   edition:'August 2026',author:'GTADB.ORG and contributors',size:[4000,4000],
   source:'https://github.com/rolux/gtadb.org/blob/ab8ea601dbdd5ff508eabf9d54e5f336aa244d00/files/LeonidaV15GainsAndLosses.png',
   note:'This August 2026 study highlights changes to the community’s outline of Leonida. For a present-day game location, open the interactive map.',
@@ -84,6 +84,9 @@ function catalogPrior(doc) {
   if(base) return 3+(base[2]==='en'?0:-12)+(base[3]==='GTA VI'?0:-4);
   return doc.data.table?-2:3;   // raw data-table rows sit below reference pages
 }
+// Makers and models only: "1st generation", "sports car" or "front end" in a description are not names to find it by.
+const catalogRealSkip=new Set('and or the of a an with from based on in for to gen generation first second third fourth fifth sixth model series class style design front rear end body car cars vehicle truck van bus boat bike motorcycle pickup sedan coupe suv sports sport muscle custom variant version modified mix elements some similar inspired classic new old rifle pistol shotgun revolver gun carbine'.split(' '));
+const catalogRealWords=real=>real?catalogFold(real).split(' ').filter(word=>!catalogRealSkip.has(word) && !/^\d(?:st|nd|rd|th)$/.test(word)).join(' '):'';
 function withinTwoEdits(a,b) {
   if(Math.abs(a.length-b.length)>2) return false;
   let previous=Array.from({length:b.length+1},(_,i)=>i);
@@ -125,7 +128,7 @@ function catalogIndex() {
       [set[1],set[1].replace(/[^a-z0-9]+/gi,''),catalogListWords[set[1]] || ''].join(' '));
   });
   register('Cheat codes','App destinations','Controller inputs','#cheats',{},'cheats PS5 Xbox D-pad directions story codes');
-  register('GTA Base library','App destinations','Game guides and photographs','#catalog/gtabase',{},'gtabase database archive');
+  register('Reference library','App destinations','Game guides and photographs','#catalog/gtabase',{},'gtabase database archive');
   register('The classic cast','App destinations','Characters across the GTA series','#legacy/cast',{},'portraits people protagonist archive');
   register('Only in Leonida','App destinations','Rockstar scene archive','#hd/scenes',{},'regional film poster motion artwork official videos');
   for(const trophy of trophyArchive)register(trophy.title,'Trophies',trophy.tier,'#app/trophies/'+trophy.id,{trophy},trophy.requirement);
@@ -134,7 +137,7 @@ function catalogIndex() {
   leonidaPeopleCatalog(register);
   register('Match a screenshot','App destinations','On-device image search','#hd/match',{},'find by photo image reverse search screenshot map capture');
   for(const [id,pair] of Object.entries(landmarkCounterparts)){
-    register(pair.title,'Florida counterparts',pair.city+' · '+pair.author,'#hd/landmarks/'+id+'/counterpart',
+    register(pair.title,'Florida counterparts',pair.city,'#hd/landmarks/'+id+'/counterpart',
       {media:['https://mcneillium.github.io/leonida-life-media/life/assets/counterparts/'+id+'-screen.webp',pair.caption]},[pair.title,pair.city,pair.caption,pair.comparison,pair.licenseName,'real world photograph Florida inspiration'].join(' '));
   }
   for(const person of classicCast){
@@ -143,23 +146,26 @@ function catalogIndex() {
   }
   for(const image of [...fieldMapEditions,...hdPhotos.filter(p=>p.collection)]){
     register(image.title,image.collection==='maps'?'Map editions':'Photo collections',image.region,dispatchImagePath(image),
-      {media:[hdImageFile(image,'thumb'),image.caption]},[image.series,image.surveyName,image.caption,...image.dimensions,'photograph image'].filter(Boolean).join(' '));
+      {photo:image,media:[hdImageFile(image,'thumb'),image.caption]},[image.series,image.surveyName,image.caption,...image.dimensions,'photograph image'].filter(Boolean).join(' '));
   }
   const baseTitles=new Set();
+  // The real car or gun behind a design, as GTA Base reads it (intel-data.js), so "lamborghini" finds the Infernus.
+  const realNames=new Map([...intelData.vehicles,...intelData.weapons].filter(row=>row.real).map(row=>[row.id,row.real]));
   for(const row of gtaBaseRows){
     const key=JSON.stringify([row[1],row[3],row[4]]);
     if(row[2]!=='en' && baseTitles.has(key))continue;
     baseTitles.add(key);
     const label=[row[3],row[4],row[2]!=='en'?gtaBaseNames[row[2]]:''].filter(Boolean).join(' · ');
-    register(row[1],'GTA Base',label,'#catalog/gtabase/'+row[0],{base:row},row[7]);
+    register(row[1],'Reference library',label,'#catalog/gtabase/'+row[0],{base:row,real:realNames.get(row[0])},row[7],catalogRealWords(realNames.get(row[0])));
   }
   register('GTA Online','App destinations','What is confirmed','#online',{},
     'GTA 6 online multiplayer roadmap online map crew progress planned features');
   const views={guide:'guides',mission:'guides',entry:'field',region:'atlas',place:'atlas',station:'radio'};
+  const cardNames=new Map(cardSets.map(([set,,cards])=>[cardGuideId(set),cards.map(card=>card[0])])); // the guide's own steps follow the story setting
   for(const item of library) {
     const path=item.type==='region'?'#atlas/'+item.id:pathFor(views[item.type],item,item.region || '');
     register(item.title,'Guides & places',item.category || item.type,path,{item},
-      [item.summary,item.sequence?'cheat cheats code codes '+cheatSearchText(item):'',...item.aliases || [],...item.searchMetadata || [],...(item.steps || []).map(s=>s.title+' '+s.body)].join(' '));
+      [item.summary,item.sequence?'cheat cheats code codes '+cheatSearchText(item):'',...item.aliases || [],...item.searchMetadata || [],...(item.steps || []).map(s=>s.title+' '+s.body),...cardNames.get(item.id) || []].join(' '));
   }
   for(const pin of discoveryRecords().rows)
     register(pin.name,'Map locations',[pin.type,discoveryArea(pin)].filter(Boolean).join(' · '),discoveryPinHref(pin.id),{pin},pin.description);
@@ -198,13 +204,40 @@ function catalogIndex() {
   companionIndex={docs,terms,byPath,vocab:[...terms.keys()].sort(),cache:new Map()};
   return companionIndex;
 }
+// Tools, apps and services that the story hands out, by the chapter they come in (GTA Base's guides). Their names say what is
+// coming, as a mission's title does. Intel keeps them back; storyLaterPattern() is the place for the rest of the app.
+const storyLaterThings = {2:['Scooter Bros', 'Slim Jim', 'Real Estate app'], 3:['Cut-Off Tool', 'cutoff tool', 'cutter tool', 'cutting tool', 'Snap Gun', 'Key Cloner', 'Dye Pack Jammer']};
 function catalogVisible(doc) {
+  if(doc.data.base && baseTitleNamed(doc.title)) return false; // sources are named on Credits only
   if(!state.spoilers) return true;
+  if(doc.data.florida) return storyFloridaShown(doc.data.florida);
+  if(doc.data.set) return storyCardShown(doc.title);
   if(doc.data.trophy)return !doc.data.trophy.hidden;
   if(doc.data.base)return gtaBaseVisible(doc.data.base);
   if(doc.data.item) return Boolean(doc.data.item.sequence) || allowed(doc.data.item,state); // cheat codes are always findable
-  if(doc.data.pin) return publicDiscoveryKinds.has(doc.data.pin.kind);
-  return !detailGroups.has(doc.group);
+  if(doc.data.pin) return storyPinShown(doc.data.pin);
+  if(doc.data.photo) return storyPhotoShown(doc.data.photo);
+  if(doc.group==='Vehicles') return storyCardShown(doc.title);
+  if(doc.data.table) return !detailGroups.has(doc.group) && catalogLabelOk(doc);
+  return true;
+}
+// Names read from the game's files (detailTables) are written every way: "the_cartel_heist", "CARTEL HEIST". They go
+// through storyTextOk() and then the same names again whatever the capitals. The answer is kept for each chapter reached.
+let catalogLabelReach=null,catalogLabelPattern=null;
+function catalogLabelOk(doc) {
+  const reach=Math.max(0,storyReach());
+  if(reach!==catalogLabelReach) {
+    const later=storyLaterPattern(reach);
+    if(!later) return false;
+    catalogLabelReach=reach;catalogLabelPattern=RegExp(later.source,'iu');
+  }
+  if(doc.reach!==reach) {
+    // A song on a station is by a real artist, who may share a name with someone in the story ("Billy Idol"): only the station is read.
+    const row=doc.data.row,song=doc.group==='Radio tracks' && row[3]!=='ADDITIONAL MUSIC';
+    const text=row.slice(song?3:1).join(' · ').replaceAll('_',' ');
+    doc.reach=reach;doc.open=storyTextOk(text) && !catalogLabelPattern.test(storyPlain(text));
+  }
+  return doc.open;
 }
 // Adjacent transpositions, a missing letter, an extra letter, or a substitution.
 function oneEdit(a,b) {
@@ -254,7 +287,8 @@ function catalogWords(term,index,loose=false) {
 }
 function catalogSearch(query,group='') {
   const index=catalogIndex();
-  const accepts=d=>catalogVisible(d) && (!group || d.group===group);
+  // Raw tables are searched inside their own collection, or everywhere once the player has chosen "Show everything".
+  const accepts=d=>group?d.group===group && catalogVisible(d):!(state.spoilers && d.data.table) && catalogVisible(d);
   const queryText=catalogFold(query).replace(/\b(?:grand theft auto|gta)\s*(?:vi|6)\b/g,'').trim();
   catalogSetAside=[];
   if(!queryText) {
@@ -313,6 +347,14 @@ function catalogSearch(query,group='') {
       }
     }
   }
+  // A pin whose note is kept back by the story setting is not found by the words of that note, nor a set of trading cards
+  // by the name on a card that is.
+  if(state.spoilers) for(const id of [...scores.keys()]) {
+    const doc=index.docs[id],pin=doc.data.pin,cards=doc.data.item?.category==='Trading cards' && doc.data.item;
+    if(pin?!discoveryTextLater(pin):!cards) continue;
+    const open=' '+(pin?discoveryWords(pin):normalise([doc.title,doc.group,cards.category,cards.summary,...cards.steps.map(step=>step.title+' '+step.body)].join(' ')))+' ';
+    if(words.some(term=>!catalogSetAside.includes(term) && !catalogWords(term,index,true).some(([word])=>open.includes(' '+word+' ')))) scores.delete(id);
+  }
   const phrase=typed.join(' '), corePhrase=words===typed?'':words.join(' ');
   return [...scores].map(([id,score])=>{
     const doc=index.docs[id];
@@ -324,6 +366,7 @@ function catalogSearch(query,group='') {
 }
 const catalogAnchor=(path,title,attrs='')=>'<a href="'+esc(path)+'" '+attrs+'>'+esc(title)+'</a>';
 const catalogPlateFile=(plate,thumb=false)=>ASSETS+'plates/'+plate.id+(thumb?'-thumb':'')+'.webp';
+let catalogAsked=[]; // the words of the search on screen
 function catalogRow(doc) {
   let preview=doc.data.pin?pinPreviewButton(doc.path,doc.title):'';
   if(doc.data.style) {
@@ -335,16 +378,47 @@ function catalogRow(doc) {
   }
   // Every row that has a picture shows it, not only clothes. A pin keeps the map's rule for spoiler-sensitive layers.
   const image=doc.data.style || (doc.data.pin && !discoveryThumbOk(doc.data.pin)) ? null : catalogImage(doc);
-  return '<li>'+(doc.data.style?picture(styleFile(doc.data.style),'','shop-match-thumb'):image?'<img class="shop-match-thumb" data-thumb src="'+esc(image[0])+'" alt="" loading="lazy" decoding="async">':'')+catalogAnchor(doc.path,doc.title,'data-action="discovery-search"')+' <small>'+esc([doc.group,doc.meta].filter(Boolean).join(' · '))+'</small>'+preview+'</li>';
+  return '<li>'+(doc.data.style?picture(styleFile(doc.data.style),'','shop-match-thumb'):image?'<img class="shop-match-thumb" data-thumb src="'+esc(image[0])+'" alt="" loading="lazy" decoding="async">':'')+catalogAnchor(doc.path,doc.title,'data-action="discovery-search"')+' <small>'+esc([doc.group,doc.meta].filter(Boolean).join(' · '))+'</small>'+catalogRealNote(doc,catalogAsked)+preview+'</li>';
+}
+// Why a vehicle or gun is in the list when its own name does not say so.
+const catalogRealNote=(doc,terms)=>{
+  if(!doc.data.real)return '';
+  const name=' '+doc.name,real=' '+catalogFold(doc.data.real);
+  return terms.some(term=>term.length>2 && real.includes(' '+term) && !name.includes(' '+term))?'<small class="search-real">Based on '+esc(doc.data.real)+', a guide says</small>':'';
+};
+// One answer above the results when the words are plainly a question the records answer (intelQuick, intel-engine.js).
+function catalogAnswer(query) {
+  const answer=typeof intelQuick==='function'?intelQuick(query):null;
+  return answer?'<section class="intel-card" aria-label="Answer">'+intelAnswerMarkup(answer,{compact:true}).replaceAll('<a href=','<a data-action="discovery-search" href=')+
+    '<a class="button intel-card-open" data-action="discovery-search" href="#assistant/ask/'+encodeURIComponent(query.trim())+'">Open in Intel</a></section>':'';
+}
+// Half-typed words give half answers ("under 5" on the way to "under 50k"), so the card waits for a pause in the typing.
+// Enter does not wait.
+let catalogAnswerWait=0;
+function catalogAnswerSoon(query) {
+  clearTimeout(catalogAnswerWait);
+  catalogAnswerWait=setTimeout(catalogAnswerShow,450);
+  return '<div class="intel-slot" data-query="'+esc(query)+'"></div>';
+}
+function catalogAnswerShow() {
+  clearTimeout(catalogAnswerWait);
+  const slot=document.querySelector('#global-results .intel-slot[data-query]');
+  if(!slot || slot.parentElement.contains(document.activeElement))return; // the player is already among the results
+  const query=slot.dataset.query;
+  delete slot.dataset.query;
+  const fill=()=>{if(slot.isConnected && !slot.parentElement.contains(document.activeElement))slot.innerHTML=catalogAnswer(query);};
+  const show=()=>intelUnsure(query)?intelPassages().then(fill):fill();
+  if(lateMissing('intel'))latePart('intel').then(show).catch(()=>{});else show(); // no card if the engine cannot be fetched; the results stand
 }
 function catalogGlobal(query,save) {
   const matches=catalogSearch(query);
+  catalogAsked=finderTerms(query);
   const items=matches.filter(d=>d.data.item).slice(0,8).map(d=>d.data.item);
   const pins=matches.filter(d=>d.data.pin).slice(0,4);
   const detail=matches.filter(d=>!d.data.item && !d.data.pin).slice(0,6);
   const section=(title,docs)=>docs.length?'<section class="map-search-matches"><h3>'+title+'</h3><ul>'+docs.map(catalogRow).join('')+'</ul></section>':'';
   const aside=catalogSetAside.length?'<p class="search-aside">Nothing matches '+catalogSetAside.map(word=>'“'+esc(word)+'”').join(', ')+'. Showing results for the other words.</p>':'';
-  return finderLinks(finderTerms(query))+aside+section('Catalog matches',detail)+section('Matching map locations',pins)+
+  return (save?'':catalogAnswerSoon(query))+finderLinks(finderTerms(query))+aside+section('Catalog matches',detail)+section('Matching map locations',pins)+
     (items.length?items.map(item=>resultRow(item,save)).join(''):'')+
     (matches.length?catalogAnchor('#catalog/search/'+encodeURIComponent(query),(matches.length===1?'See 1 result':'See all '+matches.length.toLocaleString()+' results'),'class="button" data-action="discovery-search"'):'<p>No catalog matches. Try a name, district or shorter spelling.</p>')+
     discoverySearchLink(finderTerms(query).join(' ')||query);
@@ -374,11 +448,11 @@ function catalogArticle(doc) {
     const gameImage=place.frame?KIT+'screenshots/'+place.frame+'.webp':
       pin?.shot?discoveryCaptureBase+encodeURIComponent(pin.shot):'';
     const frame=gameImage?'<figure class="catalog-figure">'+picture(gameImage,place.name+' in GTA VI')+
-      '<figcaption>'+esc(place.name)+(place.frame?' · GTA VI regional still, Rockstar Games':' · Gameplay photograph at the recorded pin')+'</figcaption></figure>':'';
+      '<figcaption>'+esc(place.name)+(place.frame?' · GTA VI regional still':' · Gameplay photograph at the recorded pin')+'</figcaption></figure>':'';
     const coordinates=Number.isFinite(place.latitude) && Number.isFinite(place.longitude)?
       '<dt>Real-world coordinates</dt><dd>'+esc(place.latitude.toFixed(5)+'°, '+place.longitude.toFixed(5)+'°')+'</dd>':'';
-    const confidence={press:'Press reporting',community:'Community identification',official:'Official material cited by Mapheist',unverified:'Unverified identification'};
-    return '<h2>'+(place.sighting?'Leonida sighting':'Florida counterpart')+'</h2><p>'+esc(place.place || 'A Florida counterpart has yet to be identified.')+'</p><dl>'+coordinates+'<dt>Source classification</dt><dd>'+
+    const confidence={press:'Press reporting',community:'Community identification',official:'Official material',unverified:'Unverified identification'};
+    return '<h2>'+(place.sighting?'Leonida sighting':'Florida counterpart')+'</h2><p>'+esc(place.place || 'A Florida counterpart has yet to be identified.')+'</p><dl>'+coordinates+'<dt>How it was identified</dt><dd>'+
       esc(confidence[place.confidence] || place.confidence)+'</dd></dl>'+gameMap+
       (frame || photo?'<div class="landmark-images">'+frame+photo+'</div>':'')+
       (coordinates?'<p class="fine">Game pins use the Leonida atlas. The coordinates above locate the Florida site.</p>':'');
@@ -387,7 +461,7 @@ function catalogArticle(doc) {
     const address=catalogPlateFile(plate);
     const master=wallpaperByPlate.get(plate.id);
     const shopPin = [['stock-305','clothing-001'],['sara-s','haircut-001'],['electric-fang','tattoo-001']].find(([prefix])=>plate.id.startsWith(prefix));
-    return '<figure class="catalog-figure">'+(plate.panorama?'<div tabindex="0" aria-label="Scrollable terrain profile" class="relief-scroll">'+picture(address,plate.title)+'</div>':picture(address,plate.title))+'<figcaption>'+esc(plate.author || 'Rockstar Games')+' · '+esc(plate.edition.replaceAll('-',' '))+' · '+plate.size.join(' × ')+'</figcaption></figure>'+
+    return '<figure class="catalog-figure">'+(plate.panorama?'<div tabindex="0" aria-label="Scrollable terrain profile" class="relief-scroll">'+picture(address,plate.title)+'</div>':picture(address,plate.title))+'<figcaption>'+esc(pictureKind(plate.author || 'none'))+' · '+esc(plate.edition.replaceAll('-',' '))+' · '+plate.size.join(' × ')+'</figcaption></figure>'+
       (plate.note?'<p>'+esc(plate.note)+'</p>':'')+
       (doc.group==='Maps'?catalogAnchor('#discover','Explore the interactive map','class="button primary"'):
        shopPin?catalogAnchor(discoveryPinHref(shopPin[1]),'Show shop on map','class="button primary"')+
@@ -405,10 +479,10 @@ function catalogArticle(doc) {
   }
   return '<p>Community reference · '+esc(table.path.replaceAll('/',' / '))+'</p><dl>'+
     Object.entries(facts).filter(([,v])=>v).map(([k,v])=>'<dt>'+esc(k.replaceAll('_',' '))+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'+related+
-    '<p class="fine">Some names are inferred from save data. Confidence is shown where the source supplies it.</p>';
+    '<p class="fine">Some names are inferred from save data. Confidence is shown where it is recorded.</p>';
 }
 function catalogImage(doc,who) {
-  if(doc.data.base?.[5])return [gtaBasePhoto(doc.data.base[5]),'GTA Base · '+doc.data.base[4]];
+  if(doc.data.base?.[5])return [gtaBasePhoto(doc.data.base[5]),doc.data.base[4]];
   const {pin,study,plate,media,style,florida}=doc.data;
   if(media) return media;
   if(pin?.shot) return [discoveryCaptureBase+encodeURIComponent(pin.shot),'Gameplay location'];
@@ -459,10 +533,10 @@ async function renderMediaIndex() {
     const found=files.filter(([path,type,,,name,record])=>{
       if(kind.value && type!==kind.value)return false;
       if(!words.length)return true;
-      const terms=normalise(record?'GTA Base '+record[1]+' '+name:path);
+      const terms=normalise(record?record[1]+' '+name:path);
       return words.every(word=>terms.includes(word));
     });
-    count.textContent=found.length.toLocaleString()+' of '+files.length.toLocaleString()+' files'+(referenceUnavailable?' · GTA Base media index unavailable':'');
+    count.textContent=found.length.toLocaleString()+' of '+files.length.toLocaleString()+' files'+(referenceUnavailable?' · the library’s pictures are unavailable':'');
     list.innerHTML=found.slice(0,limit).map(([path,type,size,,name,record])=>'<details class="media-file"><summary><strong>'+esc(name||path.split('/').pop())+
       '</strong><small>'+esc(type)+' · '+Math.max(1,Math.round(size/1024)).toLocaleString()+' KB</small></summary><div>'+
       (record?baseRecordLink(record):'<small>'+esc(path)+'</small>')+'</div></details>').join('');
@@ -509,12 +583,12 @@ function renderCatalog() {
     return;
   }
   const photos=parts[1]==='photos';
-  const group=['owned','group','photos'].includes(parts[1])?decode(parts[2]):'';
+  const group=(['owned','group','photos'].includes(parts[1])?decode(parts[2]):'').replace(/^GTA Base$/,'Reference library'); // its name in links made before 2.4
   const query=parts[1]==='search'?decode(parts[2]):decode(parts[3]);
   const groups=[...new Set(catalogIndex().docs.filter(catalogVisible).map(d=>d.group))];
   main.innerHTML='<section class="page-shell catalog-page">'+'<header class="page-heading"><div><h1>Browse</h1><p></p></div></header>'+
     '<nav class="catalog-shelves browse-covers" aria-label="Visual collections">'+browseCovers()+'</nav>'+
-    '<nav class="shop-browse" aria-label="Catalog collections"><a id="catalog-picture-link" href="#catalog/photos">'+(photos?'All records':'Picture index')+'</a><a href="#catalog/gtabase">GTA Base library</a><a href="#catalog/assets">Media archive</a></nav><div class="research-filters"><label>Search the catalog<input id="catalog-query" type="search" maxlength="120" value="'+esc(query)+'"></label><label>Collection<select id="catalog-group" aria-label="Collection">'+choices([['','All collections'],...groups.map(g=>[g,g])],group)+'</select></label></div><div id="shop-filters" class="research-filters"><label>Character<select id="shop-who"><option>Both characters</option><option>Jason</option><option>Lucia</option></select></label><label>Shopping checklist<select id="shop-status"><option>All items</option><option>Still to get</option><option>In collection</option></select></label><label class="shop-ready"><input id="shop-exact-photo" type="checkbox"> Exact gameplay photos</label><label class="shop-ready"><input id="shop-ready" type="checkbox"> With price and exact shop pin</label></div><div id="catalog-list"></div></section>';
+    '<nav class="shop-browse" aria-label="Catalog collections"><a id="catalog-picture-link" href="#catalog/photos">'+(photos?'All records':'Picture index')+'</a><a href="#catalog/gtabase">Reference library</a><a href="#catalog/assets">Media archive</a></nav><div class="research-filters"><label>Search the catalog<input id="catalog-query" type="search" maxlength="120" value="'+esc(query)+'"></label><label>Collection<select id="catalog-group" aria-label="Collection">'+choices([['','All collections'],...groups.map(g=>[g,g])],group)+'</select></label></div><div id="shop-filters" class="research-filters"><label>Character<select id="shop-who"><option>Both characters</option><option>Jason</option><option>Lucia</option></select></label><label>Shopping checklist<select id="shop-status"><option>All items</option><option>Still to get</option><option>In collection</option></select></label><label class="shop-ready"><input id="shop-exact-photo" type="checkbox"> Exact gameplay photos</label><label class="shop-ready"><input id="shop-ready" type="checkbox"> With price and exact shop pin</label></div><div id="catalog-list"></div></section>';
   const search=main.querySelector('#catalog-query'),filter=main.querySelector('#catalog-group'),output=main.querySelector('#catalog-list');
   const shelves=main.querySelector('.catalog-shelves');
   shelves.before(search.closest('.research-filters'));
@@ -578,3 +652,35 @@ function renderCatalog() {
   };
   search.oninput=change;filter.onchange=change;who.onchange=change;status.onchange=change;ready.onchange=change;exactPhoto.onchange=change;draw();
 }
+// The search box by keyboard: Down goes into the results, Up and Down move through them, Up from the first (or any letter)
+// goes back to the field, and Enter in the field opens the answer in Intel or, without one, the first result.
+document.addEventListener('keydown',event=>{
+  const box=document.getElementById('global-results'),field=document.getElementById('global-search');
+  if(!box || !field || event.ctrlKey || event.metaKey || event.altKey || event.isComposing)return;
+  const inField=event.target===field;
+  if(!inField && !box.contains(event.target))return;
+  const stops=[...box.querySelectorAll('a[href],button.result-main')].filter(node=>node.offsetParent && node.tabIndex>=0);
+  if(event.key==='Enter' && inField){
+    const asked=field.value;
+    if(!normalise(asked))return;
+    event.preventDefault();
+    const open=()=>{
+      if(!field.isConnected || field.value!==asked || document.activeElement!==field)return; // the player has gone on
+      catalogAnswerShow();
+      (box.querySelector('.intel-card-open') || [...box.querySelectorAll('a[href],button.result-main')].find(node=>node.offsetParent && node.tabIndex>=0))?.click();
+    };
+    // In the first seconds of a visit the engine may still be on its way: give it a moment, then open the first result.
+    if(lateMissing('intel'))Promise.race([latePart('intel'),new Promise(done=>setTimeout(done,1500))]).then(open,open);else open();
+    return;
+  }
+  if(event.key==='ArrowDown' || event.key==='ArrowUp' || (!inField && (event.key==='Home' || event.key==='End'))){
+    if(!stops.length || !normalise(field.value))return;
+    const down=event.key==='ArrowDown',at=inField?-1:stops.findIndex(node=>node===event.target || node.parentElement?.contains(event.target));
+    if(inField && !down)return;
+    event.preventDefault();
+    const to=event.key==='Home'?0:event.key==='End'?stops.length-1:at+(down?1:-1);
+    if(to<0){field.focus();return;}
+    const next=stops[Math.min(to,stops.length-1)];
+    next.focus({preventScroll:true});next.scrollIntoView({block:'nearest'});
+  }else if(!inField && (event.key==='Backspace' || event.key.length===1 && event.key!==' '))field.focus(); // keep typing
+});

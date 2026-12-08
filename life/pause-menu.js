@@ -9,9 +9,9 @@ const pauseSections = [
     ['Regional atlas','atlas'],['Tonight in Leonida','tonight']]],
   ['Shops','store',[
     ['Browse','catalog'],['Clothes','catalog/group/Clothes'],['Hairstyles','catalog/group/Hairstyles'],
-    ['Cars','garage'],['Character wardrobe','wardrobe'],['GTA Base library','catalog/gtabase']]],
+    ['Cars','garage'],['Character wardrobe','wardrobe'],['Reference library','catalog/gtabase']]],
   ['Help','help',[
-    ['Ask Dispatch','assistant'],['Field encyclopedia','field'],['Leonida database','database'],
+    ['Ask Intel','assistant'],['Field encyclopedia','field'],['Leonida database','database'],
     ['The GTA legacy','legacy'],['Classic cheat book','classic-codes']]],
   ['Photo Studio','photo',[
     ['Rockstar photographs','hd/release'],['Map editions','hd/maps'],['Landmark photographs','hd/landmarks'],
@@ -23,8 +23,8 @@ const pauseSections = [
     ['Sound settings','@sound'],['Voice studio','@narration'],['Install app','@install'],['Privacy','!privacy']]],
 ];
 const pauseCaptures={
-  pause:{src:'life/assets/gtabase/images/d08df24303b1cc565cee.webp',alt:'GTA VI pause menu · GTA Base',naturalWidth:832,naturalHeight:468},
-  game:{src:'life/assets/gtabase/images/a4ab9aa62792cd60d80a.webp',alt:'GTA VI Game submenu · GTA Base',naturalWidth:832,naturalHeight:468},
+  pause:{src:'life/assets/gtabase/images/d08df24303b1cc565cee.webp',alt:'GTA VI pause menu',naturalWidth:832,naturalHeight:468},
+  game:{src:'life/assets/gtabase/images/a4ab9aa62792cd60d80a.webp',alt:'GTA VI Game submenu',naturalWidth:832,naturalHeight:468},
 };
 const pausePaths={
   intro:'<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>',

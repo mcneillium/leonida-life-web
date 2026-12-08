@@ -2,7 +2,7 @@ const studyAngles = [
   ['three-quarter','Three-quarter'],['front','Front'],['rear','Rear'],['side-left','Left side'],['side-right','Right side'],
 ];
 const carStudies = [
-  {id:'zorrusso',name:'Granforma Zorrusso',pins:['vehicle-request-013','vehicle-spawn-055'],aliases:'Randy car wish list'},
+  {id:'zorrusso',name:'Granforma Zorrusso',pins:['vehicle-request-013','vehicle-spawn-055'],aliases:'car wish list'},
   {id:'tsunami-zorrusso',name:'Granforma Tsunami Zorrusso',pins:['standout-vehicle-068']},
   {id:'toros',name:'Pegassi Toros',pins:['vehicle-spawn-027','vehicle-spawn-072','vehicle-spawn-114']},
   {id:'twinstripe-vigero',name:'Declasse Twinstripe Vigero',pins:['standout-vehicle-088']},
@@ -16,12 +16,12 @@ function carStudyArticle(study) {
     '<figcaption>'+esc(label)+'</figcaption></figure>').join('');
   const tabs=studyAngles.map(([angle,label],i)=>'<button type="button" aria-pressed="'+(i===0)+'" data-angle="'+i+'">'+label+'</button>').join('');
   const pins=study.pins.map(id=>discoveryRecords().byId.get(id)).filter(Boolean);
-  const spots=pins.map(pin=>'<li><div><strong>'+esc(pin.name)+'</strong><small>'+esc(discoveryArea(pin) || 'Recorded vehicle location')+'</small></div>'+
-    pinPreviewButton(discoveryPinHref(pin.id),pin.name)+'</li>').join('');
+  const spots=pins.map(pin=>'<li><div><strong>'+esc(discoveryName(pin))+'</strong><small>'+esc(discoveryArea(pin) || 'Recorded vehicle location')+'</small></div>'+
+    pinPreviewButton(discoveryPinHref(pin.id),discoveryName(pin))+'</li>').join('');
   return '<section class="vehicle-study"><div class="study-film" tabindex="0" aria-label="Five illustrated views of '+esc(study.name)+'">'+frames+
-    '</div><div class="study-angles" aria-label="Choose an angle">'+tabs+'</div><p class="fine">Fan illustrations by Grind Coast. Bodywork and trim are interpreted.</p></section>'+
+    '</div><div class="study-angles" aria-label="Choose an angle">'+tabs+'</div><p class="fine">Fan illustrations. Bodywork and trim are interpreted.</p></section>'+
     (spots?'<h2>Find it in Leonida</h2><ul class="study-pins">'+spots+'</ul>':'<p>This catalog has no matched location for the Cabrio.</p>')+
-    (study.id==='zorrusso'?catalogAnchor('#guides/guide/randys-wish-list','Open Randy’s car checklist','class="button primary"'):'');
+    (study.id==='zorrusso' && allowed(findItem('guide','randys-wish-list'),state)?catalogAnchor('#guides/guide/randys-wish-list','Open Randy’s car checklist','class="button primary"'):'');
 }
 
 function mountCarStudy() {
