@@ -6534,6 +6534,10 @@ body[data-phone=open] #toast{z-index:31}
 .show-cut[data-kind="2"]{margin-bottom:calc(var(--h)*.22)}.show-cut[data-kind="2"] .is-mirror{display:none}
 /* No cut-out: the photograph as it is, in a frame. */
 .show-plain{position:absolute;left:var(--x,0);top:var(--y,0);width:var(--w,100%);height:var(--h,100%);display:grid;place-items:center;pointer-events:none}
+.show-plain[hidden]{display:none}
+.show-lack{display:grid;justify-items:center;gap:14px;padding:18px 24px;border-radius:18px;background:#0a0711c2}
+.show-tip button{margin:2px 0}
+:is(.show-lack,.show-tip) button{min-height:44px;padding:0 20px;border:1px solid #ffffff4d;border-radius:22px;background:#ffffff14;color:var(--sh-text);font:650 .95rem/1 var(--ll-body);cursor:pointer;pointer-events:auto}
 .show-plain figure{margin:0;max-width:min(86%,760px);max-height:88%;padding:8px;background:#f6efe6;box-shadow:0 30px 70px #000c,0 0 0 1px #0006;line-height:0}
 .show-plain img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(var(--h,400px)*.82);object-fit:contain}
 .show-plain p{display:grid;justify-items:center;gap:12px;max-width:26ch;text-align:center;font:600 1rem/1.4 var(--ll-body);color:var(--sh-text)}
@@ -7070,10 +7074,10 @@ body[data-phone=open] #toast{z-index:31}
 .brief-wave canvas{width:100%;height:100%;display:block}
 .brief-seek{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .brief-wave:focus-within{outline:3px solid var(--a);outline-offset:4px;border-radius:8px}
-.brief-controls{display:flex;align-items:center;gap:10px;margin-top:14px}
-.brief-main{display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 24px 0 18px;border:0;border-radius:27px;background:var(--sh-text);color:#1b1620;font:750 1rem/1 var(--ll-body);cursor:pointer}
+.brief-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+.brief-main{display:inline-flex;align-items:center;min-width:9.2rem;gap:10px;min-height:54px;padding:0 24px 0 18px;border:0;border-radius:27px;background:var(--sh-text);color:#1b1620;font:750 1rem/1 var(--ll-body);cursor:pointer}
 .brief-main .glyph{width:24px;height:24px}
-.brief-rate{min-width:54px;height:54px;border-radius:27px;border:1px solid var(--sh-line);background:#ffffff14;color:var(--sh-text);font:700 .9rem/1 var(--ll-body);cursor:pointer}
+.brief-rate{flex:none;min-width:54px;height:54px;border-radius:27px;border:1px solid var(--sh-line);background:#ffffff14;color:var(--sh-text);font:700 .9rem/1 var(--ll-body);cursor:pointer}
 .brief-next{padding:0 18px}
 .brief-next[hidden]{display:none}
 .brief-time{margin-left:auto;font:600 .86rem/1 var(--ll-mono);font-variant-numeric:tabular-nums;color:var(--sh-text);white-space:nowrap}
@@ -7100,6 +7104,7 @@ body[data-phone=open] #toast{z-index:31}
 .brief-item details .brief-src{font-size:.86rem;line-height:2.1;color:var(--sh-dim)}
 .brief-src a{color:var(--sh-text);padding:5px 0;text-decoration:underline;text-underline-offset:3px}
 @media (min-width:900px){.brief-air{padding:34px 38px 28px}.brief-wave{height:104px}}
+@media (max-width:374px){.brief-controls{gap:8px}.brief-main{min-width:8.4rem;padding:0 18px 0 14px;gap:8px}.brief-next{padding:0 14px}}
 @media (max-height:480px){.brief .brief-now{min-height:0;font-size:1.9rem}.brief-wave{height:48px}}
 @media (forced-colors:active){.brief-main,.brief-play,.brief-rate{border:1px solid ButtonText}}
 /* The small player on a wide screen: the same place as "Update ready" (interface.css), under it. On a phone it is

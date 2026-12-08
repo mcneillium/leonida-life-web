@@ -9072,7 +9072,7 @@ function setSheet(sheet) {
 //   page     launcher page (1, 2 or 3)
 //   screen   the app draws its own screen at #app/<id> through hubScreens[id] (set `hub:true` as well)
 // Shown in Settings. Keep in step with versionName in android/build.gradle and the CHANGELOG entry.
-const leonidaVersion = '2.4.0 beta';
+const leonidaVersion = '2.4.1 beta';
 const phoneGlyphs = {
   map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14"/>',
   vehicles:'<path d="M5.200 17H4a1.500 1.500 0 0 1-1.500-1.500V13a1.500 1.500 0 0 1 1.100-1.450l2.900-.850 2.200-4A1.500 1.500 0 0 1 10 6h4.600a1.500 1.500 0 0 1 1.200.600l2.900 4 1.700.450a1.500 1.500 0 0 1 1.100 1.450v3A1.500 1.500 0 0 1 20 17h-1.200m-9 0h4.400M6.500 10.700h12.200"/><circle cx="7.500" cy="17" r="2.300"/><circle cx="16.500" cy="17" r="2.300"/>',
@@ -22198,8 +22198,8 @@ document.addEventListener('keydown',event=>{
 // portfolio/build.py reads this list: it publishes each file under a name made from its contents and changes the path here.
 // offline.js keeps all of them for offline use.
 const lateParts = {
-  intel:'life/late-50fafe8386b73d9f.js',
-  showroom:'life/late-4517051f2b81244d.js',
+  intel:'life/late-271011cb70974ffe.js',
+  showroom:'life/late-8cc7048255d124a7.js',
   lens:'life/late-9fc264011d03e2ef.js',
 };
 // A file that arrived damaged still counts as loaded for the browser, but defines nothing.
@@ -22784,7 +22784,17 @@ function map3dMount(view) {
   on(reduced, 'change', map3dButtons);
   view.abort.signal.addEventListener('abort', () => { map3d.settle = null; map3dStopTour(); map3dFree(); map3d.want = map3d.on = map3d.busy = false; map3d.hover = map3d.pace = map3d.needle = map3d.slider = null; });
   map3dButtons();
-  if (saved.on === true && map3dSupported()) map3dEnter(false, map3dTell);
+  // The opening is a moving picture of its own, and starting 3D behind it would hold it up. The map stays flat until the
+  // opening has gone; `want` is set at once, so the choice is still the player's if the app is closed before that.
+  const opening = document.querySelector('dialog.cast-arrival[open]');
+  if (saved.on === true && opening && map3dLikely()) {
+    map3d.want = true;
+    map3dButtons();
+    on(opening, 'close', () => {
+      if (map3dSupported()) map3dEnter(false, map3dTell);
+      else { map3d.want = false; map3dButtons(); }
+    });
+  } else if (saved.on === true && map3dSupported()) map3dEnter(false, map3dTell);
   // Asking for a context takes a moment, so it waits until the map is up. A device that refuses loses the button.
   else if (map3d.supported === null) (window.requestIdleCallback || setTimeout)(() => { if (discoveryView === view) { map3dSupported(); map3dButtons(); } }, {timeout:3000});
 }
@@ -26885,7 +26895,13 @@ function briefingStory() {
   else briefingShow.queue = briefingShow.queue.filter(open);
 }
 function briefingFailed() {
+  // A file that cannot be played is not kept: the next press asks for it again.
+  const audio = briefingShow.audio;
   briefingShow.queue = [];
+  briefingShow.loaded = '';
+  briefingShow.files.delete(briefingShow.id);
+  audio?.pause();
+  audio?.removeAttribute('src');
   briefingStatus(navigator.onLine ? 'This recording could not be played. The words are below.' : 'This recording needs a connection the first time. The words are below.');
   briefingPaint();
 }
@@ -26932,6 +26948,7 @@ async function briefingPlay(id) {
   }
   audio.playbackRate = briefingRate();
   briefingStatus('');
+  if (briefingLeft()) { briefingPaint(); return; } // left while it was loading: it waits for Play
   audio.play().catch(error => { if (error.name === 'NotAllowedError') briefingStatus('Press play again to start the sound.'); });
   if ('mediaSession' in navigator && typeof MediaMetadata === 'function') {
     navigator.mediaSession.metadata = new MediaMetadata({title:item.title, artist:'Leonida Life briefing', album:'Unofficial fan companion',
@@ -27026,7 +27043,7 @@ function briefingPaint() {
   const seek = root.querySelector('.brief-seek');
   if (item && !briefingShow.drag) { seek.max = item.seconds; seek.value = passed; }
   seek.setAttribute('aria-valuetext', briefingClock(passed)+' of '+briefingClock(item?.seconds || 0));
-  root.querySelector('[data-brief=all] span').textContent = playing ? 'Pause' : briefingShow.id && passed ? 'Carry on' : briefingShow.pick ? 'Play' : 'Play the briefing';
+  root.querySelector('[data-brief=all] span').textContent = playing ? 'Pause' : briefingShow.id && passed ? 'Carry on' : briefingShow.pick || briefingWaits() ? 'Play' : 'Play the briefing';
   const skip = root.querySelector('[data-brief=next]');
   if (!next && skip === document.activeElement) root.querySelector('[data-brief=all]').focus();
   skip.hidden = !next;
@@ -27093,7 +27110,7 @@ hubScreens.briefing = (app, parts) => {
       setShellPref('briefingRate', next); audio.playbackRate = next; button.textContent = next+'×';
       button.setAttribute('aria-label', 'Speed '+next+' times');
     } else if (!audio.paused) audio.pause();
-    else if (briefingShow.id && briefingShow.at[briefingShow.id]) briefingPlay(briefingShow.id);
+    else if (briefingShow.id && briefingShow.at[briefingShow.id] || briefingWaits()) briefingPlay(briefingShow.id);
     else if (briefingShow.pick) briefingPlay(briefingShow.pick);
     else { briefingShow.queue = order.map(item => item.id); if (order[0]) briefingPlay(order[0].id); }
   });
@@ -27111,7 +27128,12 @@ hubScreens.briefing = (app, parts) => {
   document.fonts?.ready.then(briefingWave);
 };
 addEventListener('resize', () => { if (main.querySelector('.brief')) briefingWave(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) briefingPaint(); });
+// A piece that is loaded but did not start, because the app was left or the browser wanted another press.
+const briefingWaits = () => Boolean(briefingShow.id) && briefingShow.loaded === briefingShow.id;
+// In the Android app a piece stops when the app is left: nothing on the lock screen there could stop it. A browser shows
+// its own controls for a tab that plays, so there it carries on.
+const briefingLeft = () => packagedAndroid && document.hidden;
+document.addEventListener('visibilitychange', () => { if (briefingLeft()) briefingShow.audio?.pause(); else if (!document.hidden) briefingPaint(); });
 
 ;
 // Credits (#credits): the one page that names where things came from. The owner's rule of 8 December 2026 is that no

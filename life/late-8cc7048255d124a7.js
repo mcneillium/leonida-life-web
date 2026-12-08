@@ -810,7 +810,7 @@ function showroomStage(host, hooks) {
     // A new vehicle faces the front. Said now and not once its pictures are here, so a turn made while they load is kept.
     if (how !== 'still') { pose.aim = 0; pose.speed = 0; }
     const pictures = await Promise.all(views.map(view => view ? load(view).catch(() => null) : null));
-    if (closed || lost || ticket !== show.ticket) return false;
+    if (closed || lost || ticket !== show.ticket) return null;
     const now = performance.now(), walk = how === 'walk';
     for (const actor of actors) leaving.push({...actor, left:now, exit:walk ? 240 : 170, toTurn:walk ? direction * .24 : 0, toSlide:walk ? 0 : direction * -60});
     if (walk) pose.turn = 0;
@@ -818,7 +818,8 @@ function showroomStage(host, hooks) {
       fromTurn:walk ? -direction * .26 : direction * .24, fromSlide:walk ? 0 : direction * 70, shine:!walk, alpha:0, extraTurn:0, slide:0, sweep:-9, x:0, y:0, scale:1}));
     setDirty = true;
     wake();
-    return actors.length === views.filter(Boolean).length;
+    // How many pictures did not come; null above means something else was asked for meanwhile.
+    return views.filter(Boolean).length - actors.length;
   }
   const onLost = event => { event.preventDefault(); lost = true; cancelAnimationFrame(queued); queued = 0; };
   const onRestored = () => {
@@ -826,9 +827,8 @@ function showroomStage(host, hooks) {
     lost = false;
     textures.clear();
     try { build(); } catch { hooks.broken?.(); return; }
-    const views = actors.map(actor => actor.view);
     actors = []; leaving = [];
-    show(views, 'still');
+    hooks.restored();
   };
   const onVisible = () => { if (!document.hidden) wake(); };
   canvas.addEventListener('webglcontextlost', onLost);
@@ -988,7 +988,7 @@ hubScreens.showroom = (app, parts) => {
   tab.observe(document.querySelector('title'), {childList:true, characterData:true, subtree:true});
   over.signal.addEventListener('abort', () => tab.disconnect());
 
-  let index = null, rounds = [], round = 0, offline = false;
+  let index = null, rounds = [], round = 0, offline = false, lacking = 0, due = 1, again, lent = null;
   const current = () => showroomById.get(ids[0]);
   const calm = () => reduced.matches || showroomQuality() === 'still';
 
@@ -1039,10 +1039,11 @@ hubScreens.showroom = (app, parts) => {
   }
   // Beside the vehicle, at every size: what it is, and until it has been turned once, that it turns.
   function paintTip() {
-    const shown = comparing ? ids.some(id => showroomViews(index, id).length) : rounds[round], turns = live.stage && shown, drawn = !comparing && rounds[round]?.view > 2;
+    const shown = comparing ? ids.some(id => showroomViews(index, id).length) : rounds[round], turns = live.stage && shown && !lacking, drawn = !comparing && rounds[round]?.view > 2;
     const what = comparing ? 'Photos' : drawn ? 'Fan drawing' : 'Photo';
     part('tip').innerHTML = !shown ? '' : (turns && shellPrefs().showroomTurned !== true ? '<b>'+showroomIcons.turn+'Drag to turn</b>' : '')+'<span>'+what+(turns ? ' with estimated depth' : '')+', not the game’s '+(comparing ? 'models' : 'model')+'</span>';
-    part('tip').hidden = !shown;
+    if (lacking && comparing) part('tip').innerHTML = '<b role="status">'+showroomLack()+'</b>'+showroomAgain;
+    part('tip').hidden = lacking ? !comparing : !shown;
     const credit = data.querySelector('.show-credit');
     if (credit) credit.innerHTML = showroomCredit();
   }
@@ -1057,7 +1058,25 @@ hubScreens.showroom = (app, parts) => {
     // No cut-out: the plain photograph in a frame, or a plain statement that there is none.
     const cover = gtaBaseById.get(row.id)?.[5];
     plain.hidden = Boolean(view) || comparing;
-    plain.innerHTML = plain.hidden ? '' : cover ? '<figure>'+picture(gtaBasePhoto(cover), row.name, '', false)+'</figure>' : '<p>'+phoneGlyph('vehicles')+'No photograph of this vehicle is recorded yet.</p>';
+    plain.innerHTML = plain.hidden ? '' : cover ? '<figure>'+picture(gtaBasePhoto(cover), row.name, '', false)+'</figure>' : offline ? '' : '<p>'+phoneGlyph('vehicles')+'No photograph of this vehicle is recorded yet.</p>';
+    if (offline && !plain.hidden && !cover) paintLack(1);
+  }
+  // The pictures of what is on the stage did not come, whether it is the moving stage, the still one or a photograph in
+  // its frame. One vehicle: said in its place. A comparison: said under it, as the others may be there. They are asked for
+  // again when the connection returns, or with the button.
+  const showroomAgain = '<button type="button" data-show="again">Try again</button>';
+  const showroomLack = () => lacking < due ? 'Not every picture could be loaded.' : (comparing ? 'The pictures' : 'The picture')+(navigator.onLine ? ' could not be loaded.' : comparing ? ' need a connection.' : ' needs a connection.');
+  function paintLack(count) {
+    lacking = count;
+    const held = document.activeElement === grip || lent && document.activeElement === lent;
+    grip.hidden = !live.stage || lacking >= due;
+    if (!comparing) {
+      still.innerHTML = '';
+      plain.hidden = false;
+      plain.innerHTML = '<div class="show-lack"><p role="status">'+phoneGlyph('vehicles')+showroomLack()+'</p>'+showroomAgain+'</div>';
+    }
+    paintTip();
+    if (held) page.querySelector('[data-show=again]').focus({preventScroll:true});
   }
   // The still picture and the framed photograph use the same free part of the stage.
   function placeStill() {
@@ -1073,7 +1092,7 @@ hubScreens.showroom = (app, parts) => {
   }
   function makeStage() {
     live.stage?.close();
-    live.stage = calm() ? null : showroomStage(part('stage'), {region, turned:paintTurn, level:paintLevel, broken:() => { live.stage?.close(); live.stage = null; present('still'); }});
+    live.stage = calm() ? null : showroomStage(part('stage'), {region, turned:paintTurn, level:paintLevel, restored:() => present('still'), broken:() => { live.stage?.close(); live.stage = null; present('still'); }});
     grip.hidden = !live.stage;
     page.dataset.stage = live.stage ? 'live' : 'still';
     paintLevel();
@@ -1093,11 +1112,18 @@ hubScreens.showroom = (app, parts) => {
   }
   function present(how = 'arrive', direction = 1) {
     const views = comparing ? ids.map(id => showroomViews(index, id).find(view => view.first) || null) : [rounds[round] || null];
-    if (!comparing) paintPlain(current(), index || offline ? rounds[round] : true);
+    // Try again goes away with the message: the focus moves on, and comes back if the pictures fail again (paintLack).
+    const pressed = document.activeElement?.dataset.show === 'again';
+    lacking = 0;
+    due = views.filter(Boolean).length || ids.length;
+    grip.hidden = !live.stage;
+    lent = pressed ? live.stage ? grip : data : null; // neither does anything on Enter, so a second press is harmless
+    lent?.focus({preventScroll:true});
     paintTip();
+    if (comparing) { plain.hidden = true; if (offline && ids.length) paintLack(ids.length); } else paintPlain(current(), index || offline ? rounds[round] : true);
     placeStill();
     paintStill(views);
-    live.stage?.show(views, how, direction);
+    live.stage?.show(views, how, direction).then(count => { if (count && showroomLive.page === live) paintLack(count); });
   }
   function open(id, direction = 1, moveStrip = true) {
     ids = [id]; missing = 0; named = true;
@@ -1215,6 +1241,7 @@ hubScreens.showroom = (app, parts) => {
     if (!button) return;
     const act = button.dataset.show;
     if (act === 'prev' || act === 'next') { if (comparing) strip.scrollBy({left:(act === 'next' ? .8 : -.8) * strip.clientWidth, behavior:reduced.matches ? 'instant' : 'smooth'}); else move(act === 'next' ? 1 : -1); }
+    else if (act === 'again') again();
     else if (act === 'view') walk(Number(button.dataset.view), Number(button.dataset.view) > round ? -1 : 1);
     else if (act === 'browse') { button.setAttribute('aria-expanded', String(part('dock').classList.toggle('is-open'))); paintStrip('jump'); }
     else if (act === 'drop') { toggleCompared(button.dataset.id); title.querySelector('button')?.focus(); }
@@ -1373,7 +1400,7 @@ hubScreens.showroom = (app, parts) => {
   paintStrip('jump');
   live.stage?.wake();
   if (shellPrefs().showroomTilt === true) tilting(true, false);
-  live.ready = showroomIndex().then(found => { index = found; }, () => { offline = true; }).then(() => {
+  const fill = () => showroomIndex().then(found => { index = found; offline = false; }, () => { offline = true; }).then(() => {
     if (showroomLive.page !== live) return;
     if (comparing) { paintData(); present('arrive'); paintStrip('jump'); }
     else {
@@ -1382,5 +1409,9 @@ hubScreens.showroom = (app, parts) => {
       paintViews(); paintData(); present('arrive'); paintStrip('jump');
     }
   });
+  live.ready = fill();
+  again = () => { if (!index) fill(); else if (lacking) present('still'); };
+  on(window, 'online', () => again());
+  for (const box of [still, plain]) on(box, 'error', event => { if (!event.target.matches('.is-mirror')) paintLack(lacking + 1); }, {capture:true});
   live.open = open;
 };

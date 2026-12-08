@@ -35,6 +35,10 @@
 .show-cut[data-kind="2"]{margin-bottom:calc(var(--h)*.22)}.show-cut[data-kind="2"] .is-mirror{display:none}
 /* No cut-out: the photograph as it is, in a frame. */
 .show-plain{position:absolute;left:var(--x,0);top:var(--y,0);width:var(--w,100%);height:var(--h,100%);display:grid;place-items:center;pointer-events:none}
+.show-plain[hidden]{display:none}
+.show-lack{display:grid;justify-items:center;gap:14px;padding:18px 24px;border-radius:18px;background:#0a0711c2}
+.show-tip button{margin:2px 0}
+:is(.show-lack,.show-tip) button{min-height:44px;padding:0 20px;border:1px solid #ffffff4d;border-radius:22px;background:#ffffff14;color:var(--sh-text);font:650 .95rem/1 var(--ll-body);cursor:pointer;pointer-events:auto}
 .show-plain figure{margin:0;max-width:min(86%,760px);max-height:88%;padding:8px;background:#f6efe6;box-shadow:0 30px 70px #000c,0 0 0 1px #0006;line-height:0}
 .show-plain img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(var(--h,400px)*.82);object-fit:contain}
 .show-plain p{display:grid;justify-items:center;gap:12px;max-width:26ch;text-align:center;font:600 1rem/1.4 var(--ll-body);color:var(--sh-text)}

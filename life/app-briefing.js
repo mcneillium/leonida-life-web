@@ -69,7 +69,13 @@ function briefingStory() {
   else briefingShow.queue = briefingShow.queue.filter(open);
 }
 function briefingFailed() {
+  // A file that cannot be played is not kept: the next press asks for it again.
+  const audio = briefingShow.audio;
   briefingShow.queue = [];
+  briefingShow.loaded = '';
+  briefingShow.files.delete(briefingShow.id);
+  audio?.pause();
+  audio?.removeAttribute('src');
   briefingStatus(navigator.onLine ? 'This recording could not be played. The words are below.' : 'This recording needs a connection the first time. The words are below.');
   briefingPaint();
 }
@@ -116,6 +122,7 @@ async function briefingPlay(id) {
   }
   audio.playbackRate = briefingRate();
   briefingStatus('');
+  if (briefingLeft()) { briefingPaint(); return; } // left while it was loading: it waits for Play
   audio.play().catch(error => { if (error.name === 'NotAllowedError') briefingStatus('Press play again to start the sound.'); });
   if ('mediaSession' in navigator && typeof MediaMetadata === 'function') {
     navigator.mediaSession.metadata = new MediaMetadata({title:item.title, artist:'Leonida Life briefing', album:'Unofficial fan companion',
@@ -210,7 +217,7 @@ function briefingPaint() {
   const seek = root.querySelector('.brief-seek');
   if (item && !briefingShow.drag) { seek.max = item.seconds; seek.value = passed; }
   seek.setAttribute('aria-valuetext', briefingClock(passed)+' of '+briefingClock(item?.seconds || 0));
-  root.querySelector('[data-brief=all] span').textContent = playing ? 'Pause' : briefingShow.id && passed ? 'Carry on' : briefingShow.pick ? 'Play' : 'Play the briefing';
+  root.querySelector('[data-brief=all] span').textContent = playing ? 'Pause' : briefingShow.id && passed ? 'Carry on' : briefingShow.pick || briefingWaits() ? 'Play' : 'Play the briefing';
   const skip = root.querySelector('[data-brief=next]');
   if (!next && skip === document.activeElement) root.querySelector('[data-brief=all]').focus();
   skip.hidden = !next;
@@ -277,7 +284,7 @@ hubScreens.briefing = (app, parts) => {
       setShellPref('briefingRate', next); audio.playbackRate = next; button.textContent = next+'×';
       button.setAttribute('aria-label', 'Speed '+next+' times');
     } else if (!audio.paused) audio.pause();
-    else if (briefingShow.id && briefingShow.at[briefingShow.id]) briefingPlay(briefingShow.id);
+    else if (briefingShow.id && briefingShow.at[briefingShow.id] || briefingWaits()) briefingPlay(briefingShow.id);
     else if (briefingShow.pick) briefingPlay(briefingShow.pick);
     else { briefingShow.queue = order.map(item => item.id); if (order[0]) briefingPlay(order[0].id); }
   });
@@ -295,4 +302,9 @@ hubScreens.briefing = (app, parts) => {
   document.fonts?.ready.then(briefingWave);
 };
 addEventListener('resize', () => { if (main.querySelector('.brief')) briefingWave(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) briefingPaint(); });
+// A piece that is loaded but did not start, because the app was left or the browser wanted another press.
+const briefingWaits = () => Boolean(briefingShow.id) && briefingShow.loaded === briefingShow.id;
+// In the Android app a piece stops when the app is left: nothing on the lock screen there could stop it. A browser shows
+// its own controls for a tab that plays, so there it carries on.
+const briefingLeft = () => packagedAndroid && document.hidden;
+document.addEventListener('visibilitychange', () => { if (briefingLeft()) briefingShow.audio?.pause(); else if (!document.hidden) briefingPaint(); });

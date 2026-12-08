@@ -409,7 +409,7 @@ function intelRead(question) {
   const strange = read.left.filter(word => !intelQuestionWords.has(word) && vocabulary.has(word) && !intelCues.includes(word) || /^\d+$/.test(word));
   if (!read.real && strange.length < 5 && strange.some(word => !intelWeak.has(word))) { // "will" is in a boat's name, and in half of all questions
     const about = [...strange, ...normalise(read.make || '').split(' ').filter(Boolean), ...read.entities.flatMap(entity => entity.phrase.split(' '))], hits = [];
-    const lone = new Set(about).size === 1 && about[0].length > 3 && !intelRealWeak.has(about[0]) && !read.kinds.length && !read.best && !read.pins && !read.place && !/^(how (do|can|to)|can|who|why)\b/.test(read.clean); // "rhino": one word that only one model has
+    const lone = new Set(about).size === 1 && about[0].length > 3 && !intelRealWeak.has(about[0]) && !read.kinds.length && !read.best && !read.pins && !read.place && !/^(how (do|can|to)|can|who|why)\b|^where (do|can|could|should) (i|you|we|u) \w+$|^where to \w+$/.test(read.clean) && about[0] !== 'save'; // "rhino": one word that only one model has; not "where can i save"
     if ((new Set(about).size > 1 || lone) && about.some(word => !/^\d+$/.test(word))) for (const table of ['vehicles', 'weapons']) for (const row of intelData[table]) {
       const words = normalise(row.name).split(' '); if (about.every(word => words.includes(word))) hits.push({table, row, weight:20 - words.length + (row.base ? 0 : 3)});
     }

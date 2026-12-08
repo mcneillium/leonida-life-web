@@ -523,7 +523,17 @@ function map3dMount(view) {
   on(reduced, 'change', map3dButtons);
   view.abort.signal.addEventListener('abort', () => { map3d.settle = null; map3dStopTour(); map3dFree(); map3d.want = map3d.on = map3d.busy = false; map3d.hover = map3d.pace = map3d.needle = map3d.slider = null; });
   map3dButtons();
-  if (saved.on === true && map3dSupported()) map3dEnter(false, map3dTell);
+  // The opening is a moving picture of its own, and starting 3D behind it would hold it up. The map stays flat until the
+  // opening has gone; `want` is set at once, so the choice is still the player's if the app is closed before that.
+  const opening = document.querySelector('dialog.cast-arrival[open]');
+  if (saved.on === true && opening && map3dLikely()) {
+    map3d.want = true;
+    map3dButtons();
+    on(opening, 'close', () => {
+      if (map3dSupported()) map3dEnter(false, map3dTell);
+      else { map3d.want = false; map3dButtons(); }
+    });
+  } else if (saved.on === true && map3dSupported()) map3dEnter(false, map3dTell);
   // Asking for a context takes a moment, so it waits until the map is up. A device that refuses loses the button.
   else if (map3d.supported === null) (window.requestIdleCallback || setTimeout)(() => { if (discoveryView === view) { map3dSupported(); map3dButtons(); } }, {timeout:3000});
 }
