@@ -1033,10 +1033,12 @@ document.addEventListener('change', (e) => {
         '<p>' +
         esc(profileImport.name) +
         ' · ' +
-        p.save.queue.length +
-        ' stops · ' +
-        (p.save.looks || []).length +
-        ' looks</p>' +
+        profileImport.save.queue.length +
+        (profileImport.save.queue.length === 1 ? ' stop · ' : ' stops · ') +
+        (profileImport.save.looks || []).length +
+        ((profileImport.save.looks || []).length === 1 ? ' look</p>' : ' looks</p>') +
+        (lastPruned ? '<p>' + lastPruned.toLocaleString('en-GB') + (lastPruned === 1 ? ' thing' : ' things') +
+          ' this version no longer lists will be left out.</p>' : '') +
         action('apply-profile', 'Import as a new playthrough');
     });
 });

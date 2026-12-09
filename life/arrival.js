@@ -39,22 +39,24 @@ function applyPhoneTextZoom(){
   else document.documentElement.style.removeProperty('--sh-unzoom');
 }
 
-// "Leonida Nights": an original score generated in the browser with Web Audio, written in the manner of a crime-game
-// menu theme: a slow half-time hip-hop beat, an 808 bass, wide analogue pads and a lead melody over F minor
-// (Fm9, Dbmaj9, Abmaj7, Eb add9). Melody, chords and arrangement are our own. No recording, sample or third-party
-// composition is shipped or streamed, so there is nothing to license.
+// "Leonida Nights": an original score generated in the browser with Web Audio, written in the manner of a 1980s Miami
+// synth record, the sound Vice City is known for: a drum machine with a big gated-reverb snare, an octave-bouncing
+// synth bass, bright detuned pads, a sixteenth-note arpeggio, brass stabs, tom fills and a gliding lead, over a sunset
+// progression in F minor (Dbmaj9, Eb6/9, Cm7, Fm9). It opens on waves breaking on a beach. Melody, chords and
+// arrangement are our own. No recording, sample or third-party composition is shipped or streamed, so there is
+// nothing to license.
 // One engine per page: the instant shell and the full app each include this file and must share the same score.
 const leonidaScore=window.leonidaScoreEngine||(window.leonidaScoreEngine=(()=>{
-  const tempo=86,beat=60/tempo,barLength=beat*4,sixteenth=beat/4;
-  // [808 root, pad voicing] as MIDI notes.
-  const chords=[[41,[53,56,60,63,67]],[37,[49,53,56,60,63]],[44,[51,56,60,63,67]],[39,[51,55,58,63,65]]];
+  const tempo=108,beat=60/tempo,barLength=beat*4,sixteenth=beat/4;
+  // [bass root, pad voicing] as MIDI notes.
+  const chords=[[37,[53,56,60,63,65]],[39,[55,58,63,65,70]],[36,[51,55,58,60,67]],[41,[56,60,63,67,68]]];
   // The theme: four bars of [note, start beat, length in beats]. The second time round its last bar climbs instead of resolving.
   const theme=[
-    [[72,1,1],[75,2,.5],[72,2.5,.5],[70,3,1]],
-    [[68,0,2.5],[65,3,.5],[68,3.5,.5]],
-    [[72,0,1.5],[70,1.5,.5],[67,2,2]],
-    [[70,0,1],[67,1,.5],[63,1.5,.5],[65,2,2]]];
-  const answer=[[70,0,1],[72,1,.5],[75,1.5,.5],[77,2,2]];
+    [[77,0,1],[75,1,.5],[72,1.5,1],[70,2.5,.5],[72,3,1]],
+    [[70,0,1.5],[67,1.5,.5],[70,2,1],[75,3,1]],
+    [[72,0,1],[70,1,.5],[67,1.5,1.5],[63,3,1]],
+    [[65,0,2],[67,2,.5],[68,2.5,.5],[72,3,1]]];
+  const answer=[[68,0,1],[72,1,1],[75,2,.5],[77,2.5,1.5]];
   const hz=note=>440*2**((note-69)/12);
 
   // Builds the instruments on an audio context and returns the bar scheduler. The live engine below uses it; so does
@@ -64,32 +66,38 @@ const leonidaScore=window.leonidaScoreEngine||(window.leonidaScoreEngine=(()=>{
       if(!ctx.createStereoPanner)return ctx.createGain();
       const node=ctx.createStereoPanner();node.pan.value=value;return node;
     };
-    // A low-pass over the whole mix: open while the beat plays, closed for the breakdown.
+    // A low-pass over the whole mix: open while the band plays, closed for the breakdown.
     const tone=ctx.createBiquadFilter();tone.type='lowpass';tone.frequency.value=18000;tone.Q.value=.6;
-    const mix=ctx.createGain();mix.gain.value=1.9;tone.connect(mix);mix.connect(out);
-    const length=Math.floor(ctx.sampleRate*3.2),impulse=ctx.createBuffer(2,length,ctx.sampleRate);
-    for(let channel=0;channel<2;channel++){
-      const data=impulse.getChannelData(channel);
-      for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length)**3.2;
-    }
-    const reverb=ctx.createConvolver();reverb.buffer=impulse;
+    const mix=ctx.createGain();mix.gain.value=1.7;tone.connect(mix);mix.connect(out);
+    const space=(seconds,shape)=>{
+      const length=Math.floor(ctx.sampleRate*seconds),impulse=ctx.createBuffer(2,length,ctx.sampleRate);
+      for(let channel=0;channel<2;channel++){
+        const data=impulse.getChannelData(channel);
+        for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*shape(i/length);
+      }
+      const node=ctx.createConvolver();node.buffer=impulse;return node;
+    };
+    // A long hall for the pads and the lead, and the gated reverb of the decade: a dense burst cut off short.
+    const reverb=space(3.4,x=>(1-x)**3);
     const wet=ctx.createGain();wet.gain.value=.3;reverb.connect(wet);wet.connect(tone);
+    const gate=space(.3,x=>x<.86?1-x*.35:0);
+    const gated=ctx.createGain();gated.gain.value=.34;gate.connect(gated);
     // Ping-pong echo on a dotted eighth, darkened on every repeat.
     const echo=ctx.createGain(),left=ctx.createDelay(2),right=ctx.createDelay(2),feedback=ctx.createGain(),damp=ctx.createBiquadFilter();
-    left.delayTime.value=right.delayTime.value=beat*.75;feedback.gain.value=.4;damp.type='lowpass';damp.frequency.value=2600;
-    const echoLeft=panner(-.7),echoRight=panner(.7),echoOut=ctx.createGain();echoOut.gain.value=.3;
+    left.delayTime.value=right.delayTime.value=beat*.75;feedback.gain.value=.38;damp.type='lowpass';damp.frequency.value=3000;
+    const echoLeft=panner(-.7),echoRight=panner(.7),echoOut=ctx.createGain();echoOut.gain.value=.28;
     echo.connect(left);left.connect(right);right.connect(damp);damp.connect(feedback);feedback.connect(left);
     left.connect(echoLeft);right.connect(echoRight);echoLeft.connect(echoOut);echoRight.connect(echoOut);
     echoOut.connect(tone);echoOut.connect(reverb);
-    // Everything but the drums ducks under the kick.
+    // The band ducks a little under the kick.
     const pump=ctx.createGain();pump.connect(tone);
-    // The 808 is driven through a soft clipper so its overtones carry on small phone speakers.
+    // The bass is driven through a soft clipper so its overtones carry on small phone speakers.
     const drive=ctx.createWaveShaper(),curve=new Float32Array(1024);
-    for(let i=0;i<curve.length;i++){const x=i/(curve.length-1)*2-1;curve[i]=Math.tanh(x*2.6)/Math.tanh(2.6);}
-    drive.curve=curve;const bassTone=ctx.createBiquadFilter();bassTone.type='lowpass';bassTone.frequency.value=1100;
-    const bassLevel=ctx.createGain();bassLevel.gain.value=.24;
+    for(let i=0;i<curve.length;i++){const x=i/(curve.length-1)*2-1;curve[i]=Math.tanh(x*2.2)/Math.tanh(2.2);}
+    drive.curve=curve;const bassTone=ctx.createBiquadFilter();bassTone.type='lowpass';bassTone.frequency.value=2400;
+    const bassLevel=ctx.createGain();bassLevel.gain.value=.26;
     drive.connect(bassTone);bassTone.connect(bassLevel);bassLevel.connect(pump);
-    const drums=ctx.createGain();drums.gain.value=.9;drums.connect(tone);
+    const drums=ctx.createGain();drums.gain.value=.85;drums.connect(tone);gated.connect(drums);
     const noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),grain=noise.getChannelData(0);
     for(let i=0;i<grain.length;i++)grain[i]=Math.random()*2-1;
 
@@ -104,95 +112,135 @@ const leonidaScore=window.leonidaScoreEngine||(window.leonidaScoreEngine=(()=>{
       source.connect(filter);filter.connect(level);level.connect(target);source.start(t,Math.random()*.5);source.stop(t+decay+.05);
       return level;
     }
-    function pad(notes,t,brightness,gain=.08){
+    function pad(notes,t,brightness,gain=.07){
       const level=ctx.createGain();
-      level.gain.setValueAtTime(0,t);level.gain.linearRampToValueAtTime(gain,t+.9);
-      level.gain.setValueAtTime(gain,t+barLength-.3);level.gain.linearRampToValueAtTime(0,t+barLength+1.2);
+      level.gain.setValueAtTime(0,t);level.gain.linearRampToValueAtTime(gain,t+.6);
+      level.gain.setValueAtTime(gain,t+barLength-.3);level.gain.linearRampToValueAtTime(0,t+barLength+1);
       level.connect(pump);
-      const send=ctx.createGain();send.gain.value=.6;level.connect(send);send.connect(reverb);
-      for(const [cents,side] of [[-11,-.55],[9,.55]]){
-        const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.Q.value=.9;
-        filter.frequency.setValueAtTime(380,t);filter.frequency.linearRampToValueAtTime(380+1100*brightness,t+barLength*.5);
-        filter.frequency.linearRampToValueAtTime(520,t+barLength+1);
+      const send=ctx.createGain();send.gain.value=.55;level.connect(send);send.connect(reverb);
+      for(const [cents,side] of [[-13,-.6],[0,0],[13,.6]]){
+        const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.Q.value=.8;
+        filter.frequency.setValueAtTime(700,t);filter.frequency.linearRampToValueAtTime(700+2600*brightness,t+barLength*.4);
+        filter.frequency.linearRampToValueAtTime(900,t+barLength+.8);
         const pan=panner(side);filter.connect(pan);pan.connect(level);
-        for(const note of notes)voice('sawtooth',hz(note),t,t+barLength+1.3,cents).connect(filter);
+        for(const note of notes)voice('sawtooth',hz(note),t,t+barLength+1.1,cents).connect(filter);
       }
-      voice('triangle',hz(notes[0]-12),t,t+barLength+1.3).connect(level);
     }
-    const plucks=[[0,null,2,null,4,3,null,2,0,null,2,4,null,3,1,null],[4,null,3,2,null,0,2,null,3,null,4,null,2,1,null,0]];
-    function pluck(notes,t,variation){
-      plucks[variation].forEach((index,step)=>{
+    // Sixteenth-note arpeggios over the chord, an octave up, into the echo.
+    const arps=[[0,2,4,2,1,3,4,3,0,2,4,2,1,3,4,3],[4,3,2,1,3,2,1,0,4,3,2,1,2,3,4,null]];
+    function arp(notes,t,variation,gain=.045){
+      arps[variation].forEach((index,step)=>{
         if(index===null)return;
-        const at=t+step*sixteenth,level=ctx.createGain(),filter=ctx.createBiquadFilter(),pan=panner(step%2?.3:-.3);
-        filter.type='lowpass';filter.frequency.setValueAtTime(4200,at);filter.frequency.exponentialRampToValueAtTime(900,at+.25);
-        level.gain.setValueAtTime(0,at);level.gain.linearRampToValueAtTime(.075,at+.004);level.gain.exponentialRampToValueAtTime(.001,at+.38);
-        voice('triangle',hz(notes[index]+12),at,at+.42).connect(filter);
-        voice('sine',hz(notes[index]+24),at,at+.42,4).connect(filter);
+        const at=t+step*sixteenth,level=ctx.createGain(),filter=ctx.createBiquadFilter(),pan=panner(step%2?.35:-.35);
+        filter.type='lowpass';filter.frequency.setValueAtTime(5200,at);filter.frequency.exponentialRampToValueAtTime(1300,at+.16);
+        level.gain.setValueAtTime(0,at);level.gain.linearRampToValueAtTime(gain,at+.003);level.gain.exponentialRampToValueAtTime(.001,at+.24);
+        voice('square',hz(notes[index]+12),at,at+.26).connect(filter);
+        voice('triangle',hz(notes[index]+24),at,at+.26,5).connect(filter);
         filter.connect(level);level.connect(pan);pan.connect(pump);level.connect(echo);
       });
     }
-    function eight08(root,t,variation){
-      const hits=variation?[[0,6],[7,3],[10,4],[14,2,12]]:[[0,7],[7,3],[10,6]];
-      for(const [step,steps,slide=0] of hits){
-        const at=t+step*sixteenth,end=at+steps*sixteenth,level=ctx.createGain(),osc=ctx.createOscillator();
-        osc.type='sine';osc.frequency.setValueAtTime(hz(root)*1.6,at);osc.frequency.exponentialRampToValueAtTime(hz(root),at+.05);
-        if(slide)osc.frequency.exponentialRampToValueAtTime(hz(root+slide),end);
-        level.gain.setValueAtTime(0,at);level.gain.linearRampToValueAtTime(.5,at+.008);
-        level.gain.setValueAtTime(.5,end-.04);level.gain.exponentialRampToValueAtTime(.001,end+.12);
-        osc.connect(level);level.connect(drive);osc.start(at);osc.stop(end+.15);
+    // The bass: eighth notes bouncing between the root and its octave, the last pair walking to the next chord.
+    function bass(root,t,variation){
+      for(let step=0;step<16;step+=2){
+        const lift=step%4?12:0,walk=variation && step===14?10:0,note=root+(walk||lift);
+        const at=t+step*sixteenth,end=at+sixteenth*1.7,level=ctx.createGain(),filter=ctx.createBiquadFilter();
+        filter.type='lowpass';filter.Q.value=4;filter.frequency.setValueAtTime(1900,at);filter.frequency.exponentialRampToValueAtTime(320,at+.16);
+        level.gain.setValueAtTime(0,at);level.gain.linearRampToValueAtTime(.55,at+.005);
+        level.gain.setValueAtTime(.42,end-.03);level.gain.exponentialRampToValueAtTime(.001,end+.05);
+        for(const cents of [-7,7])voice('sawtooth',hz(note),at,end+.08,cents).connect(filter);
+        filter.connect(level);level.connect(drive);
+        if(!lift){const sub=ctx.createGain();sub.gain.setValueAtTime(.32,at);sub.gain.exponentialRampToValueAtTime(.001,end+.05);
+          voice('sine',hz(note),at,end+.08).connect(sub);sub.connect(pump);}
+      }
+    }
+    // Short brass-like chord stabs: on the one and on the and of two.
+    function stabs(notes,t){
+      for(const step of [0,6]){
+        const at=t+step*sixteenth,end=at+sixteenth*1.4,level=ctx.createGain(),filter=ctx.createBiquadFilter();
+        filter.type='lowpass';filter.frequency.setValueAtTime(900,at);filter.frequency.linearRampToValueAtTime(4200,at+.04);
+        filter.frequency.exponentialRampToValueAtTime(1100,end);
+        level.gain.setValueAtTime(0,at);level.gain.linearRampToValueAtTime(.05,at+.02);level.gain.exponentialRampToValueAtTime(.001,end+.12);
+        for(const cents of [-9,9])for(const note of notes.slice(1))voice('sawtooth',hz(note+12),at,end+.15,cents).connect(filter);
+        filter.connect(level);level.connect(pump);const send=ctx.createGain();send.gain.value=.4;level.connect(send);send.connect(reverb);
       }
     }
     // The duck recovers before the bar line, so no bar ever has to cancel the previous bar's automation.
     function kick(at,barEnd){
       const osc=ctx.createOscillator(),level=ctx.createGain();
-      osc.frequency.setValueAtTime(165,at);osc.frequency.exponentialRampToValueAtTime(46,at+.11);
-      level.gain.setValueAtTime(.55,at);level.gain.exponentialRampToValueAtTime(.001,at+.38);
-      osc.connect(level);level.connect(drums);osc.start(at);osc.stop(at+.45);
-      burst(at,'highpass',3200,.18,.012,drums);
-      pump.gain.setValueAtTime(.38,at);pump.gain.linearRampToValueAtTime(1,Math.min(at+beat*.7,barEnd-.005));
+      osc.frequency.setValueAtTime(130,at);osc.frequency.exponentialRampToValueAtTime(48,at+.09);
+      level.gain.setValueAtTime(.6,at);level.gain.exponentialRampToValueAtTime(.001,at+.34);
+      osc.connect(level);level.connect(drums);osc.start(at);osc.stop(at+.4);
+      burst(at,'highpass',2600,.14,.01,drums);
+      pump.gain.setValueAtTime(.62,at);pump.gain.linearRampToValueAtTime(1,Math.min(at+beat*.5,barEnd-.005));
     }
+    // The snare and a hand clap, both through the gated reverb.
     function snare(at,gain=1){
       const body=ctx.createOscillator(),level=ctx.createGain();
-      body.type='triangle';body.frequency.setValueAtTime(205,at);body.frequency.exponentialRampToValueAtTime(150,at+.1);
-      level.gain.setValueAtTime(.28*gain,at);level.gain.exponentialRampToValueAtTime(.001,at+.14);
-      body.connect(level);level.connect(drums);body.start(at);body.stop(at+.16);
-      const crack=burst(at,'bandpass',2100,.42*gain,.24,drums,.7);
-      const room=ctx.createGain();room.gain.value=.55;crack.connect(room);room.connect(reverb);
-      for(const offset of [0,.011,.023])burst(at+offset,'bandpass',1250,.2*gain,.09,drums,1.4);
+      body.type='triangle';body.frequency.setValueAtTime(190,at);body.frequency.exponentialRampToValueAtTime(160,at+.08);
+      level.gain.setValueAtTime(.24*gain,at);level.gain.exponentialRampToValueAtTime(.001,at+.12);
+      body.connect(level);level.connect(drums);level.connect(gate);body.start(at);body.stop(at+.14);
+      const crack=burst(at,'bandpass',1900,.36*gain,.16,drums,.8);crack.connect(gate);
+      for(const offset of [0,.009,.019])burst(at+offset,'bandpass',1150,.16*gain,.07,drums,1.5).connect(gate);
+    }
+    function tom(at,note){
+      const osc=ctx.createOscillator(),level=ctx.createGain();
+      osc.frequency.setValueAtTime(hz(note)*1.5,at);osc.frequency.exponentialRampToValueAtTime(hz(note),at+.12);
+      level.gain.setValueAtTime(.42,at);level.gain.exponentialRampToValueAtTime(.001,at+.42);
+      osc.connect(level);level.connect(drums);level.connect(gate);osc.start(at);osc.stop(at+.45);
     }
     function hat(at,open,gain){
       const pan=panner(.25);pan.connect(drums);
-      burst(at,'highpass',open?7000:8200,gain,open?.26:.045,pan);
+      burst(at,'highpass',open?7000:8600,gain,open?.22:.035,pan);
     }
-    function beatBar(t,index,fill){
-      const kicks=index%2?[0,3,10,14]:[0,7,10];
-      for(const step of kicks)kick(t+step*sixteenth,t+barLength);
-      snare(t+4*sixteenth);snare(t+12*sixteenth);
-      const roll=index%4===3 && !fill;
-      for(let step=0;step<16;step+=2){
-        if(roll && step>=12)continue;
-        hat(t+step*sixteenth,index%2===1 && step===6,step%4?.18:.28);
+    function crash(at){
+      const pan=panner(-.3);pan.connect(drums);
+      burst(at,'highpass',4800,.16,1.8,pan,.5);
+    }
+    function beatBar(t,index,fill,first){
+      if(first)crash(t);
+      for(const step of index%2?[0,8,10]:[0,8])kick(t+step*sixteenth,t+barLength);
+      snare(t+4*sixteenth);
+      if(fill){[50,47,43,40].forEach((note,i)=>tom(t+(12+i)*sixteenth,note));}
+      else snare(t+12*sixteenth);
+      for(let step=0;step<16;step++){
+        if(fill && step>=12)break;
+        const open=index%2===1 && step===14;
+        hat(t+step*sixteenth,open,open?.12:step%2?.06:.13);
       }
-      if(roll)for(let hit=0;hit<6;hit++)hat(t+(3+hit/6)*beat,false,.1+hit*.025);
-      if(fill)for(let step=12;step<16;step++)snare(t+step*sixteenth,.35+(step-12)*.15);
     }
     function lead(bar,t,second){
       const notes=second && bar===3?answer:theme[bar];
       const level=ctx.createGain(),filter=ctx.createBiquadFilter(),wobble=ctx.createOscillator(),depth=ctx.createGain();
-      filter.type='lowpass';filter.frequency.value=2400;filter.Q.value=2;
-      wobble.frequency.value=5.2;depth.gain.value=14;wobble.connect(depth);
+      filter.type='lowpass';filter.frequency.value=3000;filter.Q.value=1.6;
+      // The vibrato comes in late on each held note, as a player would add it.
+      wobble.frequency.value=5.6;depth.gain.setValueAtTime(0,t);wobble.connect(depth);
       level.gain.setValueAtTime(0,t);
-      const oscs=[voice('sawtooth',hz(notes[0][0]),t,t+barLength+.6,-6),voice('square',hz(notes[0][0]),t,t+barLength+.6,6)];
+      const oscs=[voice('sawtooth',hz(notes[0][0]),t,t+barLength+.6,-7),voice('sawtooth',hz(notes[0][0]),t,t+barLength+.6,7),
+        voice('square',hz(notes[0][0]-12),t,t+barLength+.6)];
       wobble.start(t);wobble.stop(t+barLength+.6);
       for(const osc of oscs){depth.connect(osc.detune);osc.connect(filter);}
       for(const [note,start,length] of notes){
         const at=t+start*beat,end=at+length*beat;
-        for(const osc of oscs)osc.frequency.setTargetAtTime(hz(note),at,.025);
-        level.gain.setTargetAtTime(.095,at,.02);level.gain.setTargetAtTime(0,end-.05,.07);
-        filter.frequency.setTargetAtTime(3400,at,.02);filter.frequency.setTargetAtTime(1500,at+.08,.25);
+        for(const [i,osc] of oscs.entries())osc.frequency.setTargetAtTime(hz(i===2?note-12:note),at,.03);
+        level.gain.setTargetAtTime(.075,at,.015);level.gain.setTargetAtTime(0,end-.05,.06);
+        filter.frequency.setTargetAtTime(4800,at,.015);filter.frequency.setTargetAtTime(2200,at+.1,.3);
+        depth.gain.setTargetAtTime(0,at,.01);if(length>=1)depth.gain.setTargetAtTime(16,at+beat*.45,.12);
       }
       filter.connect(level);level.connect(tone);
       const send=ctx.createGain();send.gain.value=.5;level.connect(send);send.connect(echo);send.connect(reverb);
+    }
+    // Waves on a beach: filtered noise that swells and falls back twice a bar.
+    function surf(t,peak){
+      const source=ctx.createBufferSource();source.buffer=noise;source.loop=true;
+      const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=900;filter.Q.value=.3;
+      const level=ctx.createGain(),pan=panner(-.2);level.gain.setValueAtTime(0,t);
+      for(let wave=0;wave<2;wave++){
+        const at=t+wave*barLength/2;
+        level.gain.linearRampToValueAtTime(peak,at+barLength*.22);level.gain.linearRampToValueAtTime(peak*.18,at+barLength*.5);
+      }
+      level.gain.linearRampToValueAtTime(0,t+barLength+.3);
+      source.connect(filter);filter.connect(level);level.connect(pan);pan.connect(tone);level.connect(reverb);
+      source.start(t);source.stop(t+barLength+.35);
     }
     function wash(t,seconds,peak){
       const source=ctx.createBufferSource();source.buffer=noise;source.loop=true;
@@ -202,26 +250,30 @@ const leonidaScore=window.leonidaScoreEngine||(window.leonidaScoreEngine=(()=>{
       level.gain.linearRampToValueAtTime(0,t+seconds);
       source.connect(filter);filter.connect(level);level.connect(tone);level.connect(reverb);source.start(t);source.stop(t+seconds+.05);
     }
-    // Bars 0-3 are the opening (pads, then plucks, then a rise). After that a 32-bar cycle: beat, beat with the theme,
-    // beat with the second pluck pattern, the theme again with its climbing ending, and a filtered breakdown.
+    // Bars 0-3 are the opening (the sea and the pads, then the arpeggio, then a rise and a tom fill). After that a
+    // 32-bar cycle: the band, the band with the theme, stabs with the second arpeggio, the theme again with its
+    // climbing ending, and a filtered breakdown back on the beach.
     function bar(index,t){
       const [root,notes]=chords[index%4];
       if(index<4){
         tone.frequency.setTargetAtTime(18000,t,.1);
-        pad(notes,t,.8,.11);
-        if(index>=2)pluck(notes,t,0);
-        if(index===3)wash(t+beat*2,beat*2,.08);
+        pad(notes,t,.6,.085);
+        surf(t,.07);
+        if(index>=2)arp(notes,t,0,.035);
+        if(index===3){wash(t+beat*2,beat*2,.08);[50,47,43,40].forEach((note,i)=>tom(t+(12+i)*sixteenth,note));}
         return;
       }
       const cycle=(index-4)%32,breakdown=cycle>=28;
-      tone.frequency.setTargetAtTime(breakdown?900:18000,t,breakdown?.5:.08);
-      pad(notes,t,breakdown?.5:1);
-      pluck(notes,t,cycle>=16 && cycle<24?1:0);
-      if(!breakdown || cycle===31)eight08(root,t,index%2);
+      tone.frequency.setTargetAtTime(breakdown?1000:18000,t,breakdown?.5:.08);
+      pad(notes,t,breakdown?.4:.8);
+      arp(notes,t,cycle>=16 && cycle<24?1:0);
+      if(!breakdown || cycle===31)bass(root,t,index%2);
+      if(cycle>=16 && cycle<20)stabs(notes,t);
       if(cycle>=8 && cycle<16 || cycle>=20 && cycle<28)lead(index%4,t,cycle>=24);
-      if(!breakdown)beatBar(t,index,cycle%8===7);
+      if(!breakdown)beatBar(t,index,cycle%8===7,cycle%8===0);
       else{
         pump.gain.setValueAtTime(1,t);
+        surf(t,.05);
         if(cycle===31)wash(t,barLength,.12);
       }
     }

@@ -138,7 +138,7 @@ function validDiscoveryTrailBook(book) {
 function discoveryShareURL(hash) {
   const hosted=location.protocol==='https:' && location.hostname!=='appassets.androidplatform.net' &&
     !['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-  const url=new URL(hosted?location.href:'https://paulmartinmcneill.com/projects/leonida-life/play.html');
+  const url=new URL(hosted?location.href:'https://leonidalife.app/play.html');
   url.search='';url.hash=hash;
   return url.href;
 }
@@ -907,6 +907,10 @@ async function discoveryClick(event) {
       if(saved) notifyUser((found?'Found. ':'No longer marked as found. ')+discoveryFoundCount(view,layer)+'.',()=>{
         if(discoverySetFound(id,!found) && discoveryView) discoveryRefresh();
       });
+      // On a phone the notice would lie over the folded panel, the place's name and its Found button: it sits just above
+      // the panel instead, near the thumb that tapped, and clear of the map's search and filters.
+      const sheet=view.page.querySelector('.mw-sheet'),toast=document.querySelector('#toast');
+      if(saved && toast && sheet && !phoneDesktop()) toast.style.bottom=Math.round(innerHeight-sheet.getBoundingClientRect().top+10)+'px';
       break;
     }
     case 'photo': discoveryShowCapture(view.active, target, false); break;
@@ -1423,18 +1427,43 @@ function paintDiscovery() {
     c.strokeStyle='#111b20';c.lineWidth=4;c.stroke();
     c.setLineDash([7,5]);c.lineWidth=2;c.strokeStyle='#ffb477';c.stroke();c.setLineDash([]);
   }
-  const bins=new Map(),res=v.zoom>=80?12:36;
+  // Pins close together are drawn as one disc with a count. The squares that decide which pins go together are fixed to
+  // the map, not to the screen: squares fixed to the screen made every pin cross from one to the next as the map was
+  // dragged, so the discs split, merged and changed their numbers on every frame. A square's size changes only in
+  // half-zoom steps (band), so it is 36px to 51px across on screen (12px to 17px close in) and the groups also hold still
+  // while a pinch or the wheel stays within a step. Pins a little way off the screen are counted too, so a disc at the
+  // edge has its full number before it comes into view; a disc is drawn where its own pins are, on the map.
+  const bins=new Map(),res=v.zoom>=80?12:36,band=2**(Math.floor(Math.log2(g.scale)*2)/2),cell=res/band,edge=res*2;
   const rows=v.matches;
   for(const row of rows) {
     if(row===v.active || trailSet.has(row))continue;
-    const x=px(row.x),y=py(row.y);if(x< -12||x>g.w+12||y< -12||y>g.h+12)continue;
-    const id=Math.floor(x/res)+'/'+Math.floor(y/res);
+    const x=px(row.x),y=py(row.y);if(x< -edge||x>g.w+edge||y< -edge||y>g.h+edge)continue;
+    const id=Math.floor(row.x/cell)+'/'+Math.floor(row.y/cell);
     let bin=bins.get(id);if(!bin){bin={px:0,py:0,rows:[]};bins.set(id,bin);}
-    bin.px+=x;bin.py+=y;bin.rows.push(row);
+    bin.px+=row.x;bin.py+=row.y;bin.rows.push(row);
+  }
+  // Two squares side by side can each hold a few pins at their shared edge: their discs would then touch. A disc closer than
+  // 26px to one kept in a neighbouring square is put into it, unless the joined disc would then stand more than 36px from
+  // one of its own pins. Distances are taken at the step's own scale (band), and only the eight neighbouring squares are
+  // looked at, so this too holds still while the map moves or a pinch stays within a step, and it stays quick with every
+  // location shown.
+  const kept=new Map();
+  for(const [id,bin] of bins){
+    const [cx,cy]=id.split('/').map(Number),n=bin.rows.length,x=bin.px/n,y=bin.py/n;
+    let into=null;
+    for(let dx=-1;dx<=1 && !into;dx++)for(let dy=-1;dy<=1 && !into;dy++){
+      const k=kept.get((cx+dx)+'/'+(cy+dy));if(!k)continue;
+      const m=k.rows.length;if(Math.hypot(k.px/m-x,k.py/m-y)*band>=26)continue;
+      const tx=(k.px+bin.px)/(m+n),ty=(k.py+bin.py)/(m+n);
+      if(k.rows.every(r=>Math.hypot(r.x-tx,r.y-ty)*band<=36) && bin.rows.every(r=>Math.hypot(r.x-tx,r.y-ty)*band<=36))into=k;
+    }
+    if(into){into.px+=bin.px;into.py+=bin.py;into.rows.push(...bin.rows);}
+    kept.set(id,into||bin);
   }
   const hits=[];
-  for(const bin of bins.values()){
-    const n=bin.rows.length;bin.px/=n;bin.py/=n;
+  for(const bin of new Set(kept.values())){
+    const n=bin.rows.length;bin.px=px(bin.px/n);bin.py=py(bin.py/n);
+    if(bin.px< -12||bin.px>g.w+12||bin.py< -12||bin.py>g.h+12)continue;
     hits.push(bin);
     const x=bin.px,y=bin.py,done=n===1&&v.found.has(bin.rows[0].id);
     c.beginPath();c.arc(x,y,n>1?12:5.5,0,2*Math.PI);c.fillStyle=n>1?'#1b303a':done?'#a4d6c6':'#f5c69f';

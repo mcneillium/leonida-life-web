@@ -2,6 +2,17 @@ const mobileNavigation = matchMedia('(max-width: 820px), (pointer: coarse) and (
 // Give Android Back one history entry for the open panel. Following a destination
 // consumes that entry in navigate(), so Back then returns to the original page.
 let drawerOrigin='';
+// A page chosen inside a pause menu group waits until Back has left the group's own entry, so that it
+// takes the place of the menu's entry as before (navigate() in interface.js).
+let drawerPending=null;
+// A group of the pause menu opened by a tap gets an entry of its own above the menu's, so that Back
+// returns to the menu's first list. It is added only on a tap: a browser's Back button skips pages that
+// add history entries without one.
+function rememberPauseGroup(group) {
+  if (!mobileNavigation.matches || !history.state?.studioDrawer || history.state.drawerKind!=='menu' || history.state.pauseGroup) return;
+  if (navigator.userActivation && !navigator.userActivation.isActive) return;
+  history.pushState({...history.state,pauseGroup:group},'',location.href);
+}
 // The menu drawer and Search each get a history entry, so the system Back button closes them
 // instead of changing the page underneath.
 function rememberDrawer(kind='menu') {
@@ -9,9 +20,16 @@ function rememberDrawer(kind='menu') {
   const open=history.state?.studioDrawer;
   // Search's entry has the number under which its list is kept when a result is opened (catalog-search.js).
   if (!open || history.state.drawerKind!==kind)
-    history[open?'replaceState':'pushState']({...history.state,studioDrawer:true,drawerKind:kind,searchList:kind==='search'?Date.now():0},'',location.href);
+    history[open?'replaceState':'pushState']({...history.state,studioDrawer:true,drawerKind:kind,pauseGroup:undefined,searchList:kind==='search'?Date.now():0},'',location.href);
 }
 window.addEventListener('popstate',event=>{
+  if (drawerPending) {
+    const [hash,meta]=drawerPending;
+    drawerPending=null;
+    event.stopImmediatePropagation();
+    navigate(hash,false,meta);
+    return;
+  }
   if (drawerUnwind) {
     // Leaving the entries a reloaded Search left behind: its own, and the map preview's above it.
     const same=drawerUnwind===location.href;
@@ -32,24 +50,32 @@ window.addEventListener('popstate',event=>{
   if (event.state?.studioDrawer && mobileNavigation.matches) {
     event.stopImmediatePropagation();
     if (event.state.drawerKind==='search') searchReturn();
-    else openUtility('menu');
+    else showPauseEntry(event.state.pauseGroup);
   } else if (drawerOrigin && drawerOrigin===location.href) {
     event.stopImmediatePropagation();
-    if (utilityDialog.open && utilityKind==='menu' && utilityDialog.dataset.pauseGroup) {
-      rememberDrawer();
-      utilityDialog.querySelector('[data-pause-back]').click();
-      return;
-    }
     drawerOrigin='';
     if (utilityDialog.open) utilityDialog.close();
   } else {
     drawerOrigin='';
-    if (utilityDialog.open && utilityKind==='search' && mobileNavigation.matches) utilityDialog.close(); // Forward from a list, or the device was turned
+    // Forward from a list, Back from a menu group left behind a page chosen in it, or the device was turned.
+    if (utilityDialog.open && (utilityKind==='search' || utilityKind==='menu') && mobileNavigation.matches) utilityDialog.close();
   }
 },true);
+// Show the menu as its history entry has it: the first list, or one group.
+function showPauseEntry(group) {
+  drawerOrigin=location.href;
+  const open=utilityDialog.open && utilityKind==='menu';
+  if (!group) {
+    if (open && utilityDialog.dataset.pauseGroup) utilityDialog.querySelector('[data-pause-back]').click();
+    else if (!open) openUtility('menu');
+    return;
+  }
+  if (!open) openUtility('menu');
+  if (utilityDialog.dataset.pauseGroup!==group) utilityDialog.querySelector('[data-pause-group="'+CSS.escape(group)+'"]')?.click();
+}
 utilityDialog.addEventListener('close',()=>{
   if (utilityDialog.open) return;
-  if (history.state?.studioDrawer && drawerOrigin===location.href) history.back();
+  if (history.state?.studioDrawer && drawerOrigin===location.href) history.go(history.state.pauseGroup ? -2 : -1);
   else drawerOrigin='';
 });
 // A reload keeps history.state, so the page can start on a panel's own entry. The menu comes back as
@@ -63,8 +89,7 @@ function restoreMobileDrawer() {
     history.back();
     return;
   }
-  drawerOrigin=location.href;
-  openUtility('menu');
+  showPauseEntry(history.state.pauseGroup);
 }
 mobileNavigation.addEventListener('change',()=>{
   if (utilityDialog.open && utilityKind==='menu') openUtility('menu');

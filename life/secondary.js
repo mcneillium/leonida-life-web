@@ -697,6 +697,21 @@ function renderStyleGuide() {
       .join('') +
     '</tbody></table></section></div></div>';
 }
+// The "?" sheet. It lists only keys the app really answers to: the shell's (phone.js and the handler below), Search's
+// (catalog-search.js) and the map's (discoveryKey() in discovery-map.js, map3dKey() in map-3d.js). A key added or taken
+// away there changes this list too.
+function keysPanel() {
+  const mac = /mac|iphone|ipad/i.test(navigator.platform || ''), key = name => '<kbd>'+name+'</kbd>';
+  const solid = typeof map3dSupported === 'function' && map3dSupported(); // no 3D keys where there is no 3D map
+  const group = (title, rows) => '<h3>'+title+'</h3><dl class="keys-list">'+rows.filter(Boolean).map(([keys, what]) => '<div><dt>'+keys+'</dt><dd>'+what+'</dd></div>').join('')+'</dl>';
+  return group('Anywhere', [[key(mac ? '⌘' : 'Ctrl')+' '+key('K'), 'Search everything'], [key('M'), 'Open the map'], [key('H'), 'Open the home screen'],
+      phoneDesktop() ? [key('P'), 'Show or hide the phone'] : null, [key('Esc'), 'Close what is open'], [key('?'), 'Show or close this list']]) +
+    group('Search', [[key('↓')+' '+key('↑'), 'Move through the results'], [key('Enter'), 'From the search box: open the answer, or the first result. On a result: open it'],
+      [key('Home')+' '+key('End'), 'On a result: go to the first or the last']]) +
+    group('Map', [[key('/'), 'Search the map'], ...(solid ? [[key('3'), 'Switch between the flat and 3D map'], [key('Q')+' '+key('E'), '3D: turn left or right'], [key('N'), '3D: face north']] : [])]) +
+    group('Map, with the map itself in focus', [[key('←')+' '+key('↑')+' '+key('↓')+' '+key('→'), 'Move the map. Hold Shift to move further'], [key('+')+' '+key('−'), 'Zoom in or out'],
+      [key('Home'), 'Fit every matching place'], [key('Enter'), 'Open what is at the centre'], solid ? [key('Page Up')+' '+key('Page Down'), '3D: tilt'] : null]);
+}
 function openUtility(kind, data = null) {
   if (!utilityDialog.open) utilityInvoker = document.activeElement;
   utilityKind = kind;
@@ -715,10 +730,17 @@ function openUtility(kind, data = null) {
     sample: 'Style preview',
     flag: 'Flag this answer',
     install: 'Install Leonida Life',
+    keys: 'Keyboard shortcuts',
+    qr: 'Scan to open Leonida Life',
   };
   const content = {
     flag: ()=>flagPanel(data),
     install: installationHelp,
+    keys: keysPanel,
+    // The same code as on the marketing pictures (release/marketing/make-qr.py): it opens https://leonidalife.app.
+    qr: () => '<div class="qr-sheet"><img src="'+ASSETS+'qr-app.svg" width="260" height="260" alt="QR code that opens leonidalife.app">' +
+      '<p><strong>leonidalife.app</strong></p><p>Point a phone camera at the code. Free, no account, no adverts.</p>' +
+      '<p class="qr-note">Unofficial fan-made app by ELPABLO Studios. Not affiliated with Rockstar Games or Take-Two.</p></div>',
     palette:()=>appearancePanel('palette'),typeface:()=>appearancePanel('typeface'),narration:voicePanel,
     menu: pauseMenuShell,
     regions: () =>
@@ -1163,6 +1185,15 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !event.defaultPrevented && utilityDialog.open) {
     event.preventDefault();
     closeUtility();
+    return;
+  }
+  // "?" lists the shortcuts, and pressed again closes the list, unless something is being typed or another dialog is open.
+  if (event.key === '?' && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.altKey &&
+    !event.target.matches?.('input:not([type=checkbox],[type=radio],[type=range]),select,textarea,[contenteditable=true]')) {
+    const listed = utilityDialog.open && utilityKind === 'keys';
+    if (!listed && document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    if (listed) closeUtility(); else openUtility('keys');
     return;
   }
   if (event.key === 'Escape' && route.detail?.type === 'place') closeDetail();

@@ -141,12 +141,21 @@ function mapWorkspaceSync(pane) {
   const inLayer = view.widened ? '' : view.layer, asked = view.query ? '“'+view.query+'”' : '';
   const run = view.run && !view.stack && mapRunCurrent(view) ? mapRunRows(view) : [];
   const layerName = view.legend ? legendRows.get(view.legend)?.[0] : asked ? asked+(inLayer ? ' in '+inLayer : '') : inLayer || 'All locations';
-  peek.innerHTML = row ? '<strong>'+esc(discoveryName(row))+'</strong><small>'+esc([discoveryType(row), discoveryArea(row)].filter(Boolean).join(' · '))+'</small>' :
+  // A place's set count stays in sight under its name ("1 of 547 found"), not only in the notice after a tap.
+  const setRows = row && view.found && !discoveryHeld(row) ? discoveryRows().filter(other => discoveryLayer(other) === discoveryLayer(row)) : [];
+  const setCount = setRows.length ? setRows.filter(other => view.found.has(other.id)).length.toLocaleString('en-GB')+' of '+setRows.length.toLocaleString('en-GB')+' found' : '';
+  peek.innerHTML = row ? '<strong>'+esc(discoveryName(row))+'</strong><small>'+esc([discoveryType(row), discoveryArea(row), setCount].filter(Boolean).join(' · '))+'</small>' :
     view.previewTrail ? '<strong>'+esc(view.previewTrail.name)+'</strong><small>Shared itinerary</small>' :
     view.point ? '<strong>Map point</strong><small>'+esc(view.point.x)+' / '+esc(view.point.y)+'</small>' :
     run.length ? '<strong>Your run: '+run.length+' '+(run.length === 1 ? 'stop' : 'stops')+'</strong><small>About '+discoveryLength(mapRunLength(view.run.from, run))+' in straight lines</small>' :
     '<strong>'+count.toLocaleString('en-GB')+' '+(count === 1 ? 'location' : 'locations')+'</strong><small>'+esc(layerName || 'All locations')+(view.district ? ' · '+esc(view.district) : '')+'</small>';
   ws.sheet.querySelector('.mw-clear').hidden = !(row || view.point);
+  // Marking a place found is the main thing to do with it, so the folded panel offers it too, next to its name: folded,
+  // the panel is too short to show the record's own button. It ticks that button, so the count and Undo are the same.
+  const foundButton = ws.sheet.querySelector('.mw-found'), foundNow = Boolean(row && view.found?.has(row.id));
+  foundButton.hidden = !row || discoveryHeld(row);
+  foundButton.setAttribute('aria-pressed', String(foundNow));
+  foundButton.innerHTML = foundNow ? phoneGlyph('check')+'<span>Found</span>' : '<span>Mark found</span>';
   // A newly selected place opens at the top of its record, not wherever the last one was scrolled to.
   const fresh = row !== ws.row;
   if (fresh) { ws.row = row; if (row) ws.sheet.querySelector('.mw-body').scrollTop = 0; }
@@ -220,7 +229,7 @@ function mountMapWorkspace(view) {
   sheet.setAttribute('aria-label', 'Map panel');
   const tabs = [['info','Info','info'],['results','Results','list'],['filters','Filters','filter'],['more','More','more']];
   sheet.innerHTML = '<div class="mw-head"><button type="button" class="mw-grip" data-mw="peek" aria-label="Resize the map panel" aria-expanded="false"><i aria-hidden="true"></i></button>' +
-    '<div class="mw-peek"><button type="button" class="mw-peek-text" data-mw="peek"></button><button type="button" class="mw-icon mw-clear" data-mw="clear" aria-label="Clear selection" hidden>'+phoneGlyph('close')+'</button></div>' +
+    '<div class="mw-peek"><button type="button" class="mw-peek-text" data-mw="peek"></button><button type="button" class="mw-found" data-mw="found" aria-label="Found" aria-pressed="false" hidden></button><button type="button" class="mw-icon mw-clear" data-mw="clear" aria-label="Clear selection" hidden>'+phoneGlyph('close')+'</button></div>' +
     '<div class="mw-tabs" role="tablist" aria-label="Map panel sections">'+tabs.map(([id, label, glyph]) =>
       '<button type="button" role="tab" id="mw-tab-'+id+'" data-mw-tab="'+id+'" aria-controls="mw-panel-'+id+'" aria-selected="false" tabindex="-1">'+phoneGlyph(glyph)+'<span>'+label+'</span>'+(id === 'results' ? '<b></b>' : '')+'</button>').join('')+'</div></div>' +
     '<div class="mw-body">'+tabs.map(([id]) => '<div role="tabpanel" id="mw-panel-'+id+'" data-mw-panel="'+id+'" aria-labelledby="mw-tab-'+id+'" tabindex="-1" hidden></div>').join('')+'</div>';
@@ -293,6 +302,12 @@ function mountMapWorkspace(view) {
     else if (command === 'panel') mapSheet(page.dataset.sheet === 'closed' ? 'half' : 'closed');
     else if (command === 'peek') mapSheet(page.dataset.sheet === 'peek' ? 'half' : page.dataset.sheet === 'half' && !phoneDesktop() && !mapLowLandscape.matches ? 'full' : 'peek');
     else if (command === 'clear') { discoveryFilterChanged(); if (!phoneDesktop()) mapSheet('peek', 'results'); }
+    else if (command === 'found') {
+      // A quick second tap is taken as a double tap, not as "undo what I just did".
+      if (performance.now() - (ws.foundTapped || 0) < 600) return;
+      ws.foundTapped = performance.now();
+      q('[data-discovery=found]')?.click(); sheet.querySelector('.mw-found')?.focus({preventScroll:true});
+    }
   });
   on(chips.querySelector('select'), 'change', event => { const select = q('#discovery-district'); select.value = event.target.value; select.dispatchEvent(new Event('change', {bubbles:true})); });
   on(page, 'change', event => {

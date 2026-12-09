@@ -152,7 +152,10 @@ function renderSettings() {
     '<section class="set-group" aria-labelledby="set-app"><h2 id="set-app">App</h2>' +
     // The Android app is already installed: the row is left out there, as the legacy Install button is (route-book.js).
     (packagedAndroid ? '' : row('Install Leonida Life', 'Add it to your home screen and use saved content offline.', open('Install', 'data-preferences="install"'))) +
+    // Only where there is likely to be a keyboard: a mouse or trackpad, not a touch screen alone.
+    (matchMedia('(hover: hover) and (pointer: fine)').matches ? row('Keyboard shortcuts', 'Press ? anywhere to see them.', open('Show', 'data-preferences="keys"')) : '') +
     row('Share Leonida Life', '', open('Share', 'data-shell-share')) +
+    row('Show a QR code', 'A friend can scan it to open Leonida Life.', open('Show', 'data-preferences="qr"')) +
     row('Privacy', '', '<a class="button ghost" href="life/privacy.html">Read</a>') +
     row('Credits', 'Sources and licences.', '<a class="button ghost" href="#credits" aria-label="Open Credits">Open</a>') +
     row('About', '', '<a class="button ghost" href="#about" aria-label="Open About">Open</a>') +

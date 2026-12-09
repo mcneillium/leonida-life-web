@@ -242,6 +242,39 @@ button,
   color: var(--peach);
   margin: 0 0.35em;
 }
+/* The QR code (release/marketing/make-qr.py): for someone at a computer who wants the app on their phone. A phone
+   cannot scan its own screen, so it is left out on small screens. */
+.scan {
+  position: absolute;
+  right: var(--pad);
+  bottom: 3.6rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  max-width: 11.5rem;
+  padding: 0.9rem;
+  border-radius: 0.9rem;
+  background: #1b1422e6;
+  border: 1px solid #ffefdc55;
+  color: var(--paper);
+  text-align: center;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.scan img {
+  display: block;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+.scan strong {
+  display: block;
+}
+@media (max-width: 900px) {
+  .scan {
+    display: none;
+  }
+}
 .inside {
   padding: clamp(2rem, 4vw, 4.5rem) var(--pad);
 }
@@ -414,6 +447,10 @@ dialog h2 {
             <a class="secondary" href="./play.html#online">GTA Online preview</a>
           </div>
         </div>
+        <a class="scan" href="https://leonidalife.app/">
+          <img src="life/assets/qr-app.svg" width="132" height="132" alt="QR code that opens leonidalife.app" />
+          <span><strong>Scan to open it on your phone</strong>leonidalife.app</span>
+        </a>
         <p class="location">Vice City <span>/</span> Dusk</p>
       </section>
       <section id="inside" class="inside" aria-labelledby="inside-title">

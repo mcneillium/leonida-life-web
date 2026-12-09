@@ -88,10 +88,90 @@ function deviceBundle() {
     ),
   };
 }
+// An older copy can hold ids today's data no longer has: a guide or step, a vehicle, a found place, a map mark, a piece of
+// clothing. loadState() drops those quietly when a save is opened, so an import does the same instead of refusing the
+// whole playthrough (SEC-B: copies carried from the portfolio's moved page are exactly as they were stored). Only ids are
+// dropped: anything of the wrong shape is left as it is, for validatePlaythrough() to refuse. lastPruned counts what was
+// left out, for the import preview to say so.
+let lastPruned = 0;
+function prunePlaythrough(input) {
+  // The copy below would take seconds on a crafted file of millions of empty rows, so the lists are measured first.
+  const lists = [...Object.values(input), input.discoveryTrails?.routes].filter(Array.isArray);
+  if (lists.some(list => list.length > 50000)) throw Error('This file is too large to be a Leonida Life playthrough.');
+  const s = structuredClone(input), fresh = freshState();
+  let dropped = 0;
+  // Lists are cleaned only where they are present: a field an older copy does not have stays absent, for the defaults.
+  // Only unknown text ids are dropped and counted. Anything else in a list, a repeated id included, is left for the strict
+  // checks to refuse. A list far longer than any playthrough could make is refused first, so a crafted file cannot hold
+  // the page up while it is cleaned, and so is a file with more to clean in all than any playthrough holds (many routes).
+  let looked = 0;
+  const tooLong = list => {
+    looked += list.length;
+    if (list.length > 50000 || looked > 200000) throw Error('This file is too large to be a Leonida Life playthrough.');
+  };
+  const keep = (list, ok) => {
+    if (!Array.isArray(list)) return list;
+    tooLong(list);
+    return list.filter(id => { const kept = typeof id !== 'string' || ok(id); if (!kept) dropped++; return kept; });
+  };
+  const keepKeys = (book, ok) => {
+    if (!plain(book)) return;
+    const keys = Object.keys(book);
+    tooLong(keys);
+    for (const key of keys) if (!ok(key, book[key])) { delete book[key]; dropped++; }
+  };
+  const keepRows = (list, ok) => Array.isArray(list) ? (tooLong(list), list).filter(row => { const kept = !plain(row) || ok(row); if (!kept) dropped++; return kept; }) : list;
+  for (const [group, repeatable] of [['records', false], ['repeats', true]])
+    keepKeys(s[group], (id, record) => {
+      const guide = findItem('guide', id);
+      if (!guide || Boolean(guide.repeatable) !== repeatable) return false;
+      if (plain(record) && Object.hasOwn(record, 'steps')) record.steps = keep(record.steps, step => guide.steps.some(row => row.id === step));
+      return true;
+    });
+  const stops = new Set();
+  if (Object.hasOwn(s, 'queue')) s.queue = keepRows(s.queue, stop => { if (typeof stop.key !== 'string' || byKey(stop.key)) { stops.add(stop.key); return true; } return false; });
+  if (typeof s.active === 'string' && s.active && !stops.has(s.active)) s.active = '';
+  keepKeys(s.notes, key => key.startsWith('pin/') ? discoveryRecords().byId.has(key.slice(4)) : Boolean(byKey(key)));
+  if (Object.hasOwn(s, 'earnedTrophies')) s.earnedTrophies = keep(s.earnedTrophies, id => trophyArchive.some(t => t.id === id));
+  if (Object.hasOwn(s, 'vehicleScans')) s.vehicleScans = keep(s.vehicleScans, id => vehicleModels.has(id));
+  keepKeys(s.missionObjectives, (id, keys) => {
+    const mission = findItem('mission', id);
+    if (!mission) return false;
+    const known = new Set(objectiveRows(mission).map(row => row.key));
+    if (Array.isArray(keys)) s.missionObjectives[id] = keep(keys, key => known.has(key));
+    return true;
+  });
+  const pin = id => discoveryRecords().byId.has(id);
+  if (Object.hasOwn(s, 'discoveryFound')) s.discoveryFound = keep(s.discoveryFound, pin);
+  if (plain(s.discoveryTrails) && Array.isArray(s.discoveryTrails.routes))
+    for (const trail of s.discoveryTrails.routes) if (plain(trail) && Object.hasOwn(trail, 'stops')) trail.stops = keep(trail.stops, pin);
+  keepKeys(s.atlasMarks, key => legendRows.get(key)?.[2] === 'mark');
+  keepKeys(s.styleChecklist, (key, tick) => validStyleChecklist({ [key]: tick }));
+  if (Array.isArray(s.trips))
+    for (const trip of s.trips) if (plain(trip)) {
+      if (Object.hasOwn(trip, 'stops')) trip.stops = keep(trip.stops, id => typeof id === 'string' && Boolean(placeOf(id)));
+      const onRoute = Array.isArray(trip.stops) && new Set(trip.stops);
+      if (onRoute && Object.hasOwn(trip, 'visited')) trip.visited = keep(trip.visited, id => onRoute.has(id));
+    }
+  if (plain(s.legacy)) {
+    if (Object.hasOwn(s.legacy, 'stamps')) s.legacy.stamps = keep(s.legacy.stamps, id => legacyGames.some(g => g.id === id));
+    if (typeof s.legacy.current === 'string' && !legacyGames.some(g => g.id === s.legacy.current)) { s.legacy.current = fresh.legacy.current; dropped++; }
+  }
+  if (Object.hasOwn(s, 'owned')) s.owned = keep(s.owned, id => Boolean(wardrobeItem(id)));
+  if (Object.hasOwn(s, 'journal')) s.journal = keepRows(s.journal, entry => typeof entry.key !== 'string' || Boolean(byKey(entry.key)));
+  if (Array.isArray(s.looks))
+    for (const look of s.looks) if (plain(look) && Object.hasOwn(look, 'pieces')) look.pieces = keep(look.pieces, id => wardrobeItem(id)?.character === look.character);
+  keepKeys(s.mysteries, id => Boolean(findItem('entry', id)?.mystery));
+  keepKeys(s.milestones, key => milestones.some(([label]) => slug(label) === key));
+  if (plain(s.identity) && typeof s.identity.region === 'string' && !findItem('region', s.identity.region)) { s.identity.region = fresh.identity.region; dropped++; }
+  if (typeof s.lastView === 'string' && !entryViews.has(s.lastView)) s.lastView = fresh.lastView;
+  lastPruned = dropped;
+  return s;
+}
 function validatePlaythrough(input) {
   if (!plain(input) || input.version !== 2 || !plain(input.records) || !Array.isArray(input.queue))
     throw Error('Choose a Leonida Life playthrough export.');
-  const s = { ...freshState(), ...input };
+  const s = { ...freshState(), ...prunePlaythrough(input) };
   if (plain(s.map)) {
     const camera = freshMap();
     s.map = s.map.revision === camera.revision ? { ...camera, ...s.map } : camera;

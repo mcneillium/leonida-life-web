@@ -309,6 +309,21 @@
 .cheat-sequence li[aria-current]{background:#3c2d23;outline:2px solid #ff964b;outline-offset:-2px}.cheat-sequence small{justify-self:start;font:11px monospace;color:#d6dfda}
 .cheat-sequence img{width:40px;height:40px;object-fit:contain}.cheat-sequence .pad-down{transform:rotate(180deg)}.cheat-sequence strong{font-size:.85rem}
 .cheat-actions{display:flex;gap:.5rem}.cheat-actions button{min-height:44px}.cheat-actions button:disabled{opacity:.55}
+/* The codes as a grouped, tappable list (cheat-book.js). The instant preview of the hosted site takes these rules too. */
+.cheat-layout{display:grid;gap:1.2rem;margin-bottom:1.2rem}.cheat-list{display:grid;gap:.5rem;align-content:start;min-width:0}
+.cheat-group h2{margin:0;font-size:1rem}
+.cheat-group h2 button{display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:100%;min-height:48px;padding:.4rem .9rem;background:#18252a;color:#f6f0e4;border:1px solid #4b5f66;border-radius:8px;font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.cheat-group h2 button::after{content:"";flex:none;width:.5rem;height:.5rem;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);transition:transform .15s}
+.cheat-group h2 button[aria-expanded=true]::after{transform:rotate(-135deg)}
+.cheat-group h2 span{flex:1}.cheat-group h2 small{font:600 .8rem/1 monospace;color:#d6dfda}
+.cheat-chips{display:flex;flex-wrap:wrap;gap:.5rem;padding:.6rem 0 .3rem}.cheat-chips[hidden]{display:none}
+.cheat-chips button{min-height:44px;padding:.35rem .9rem;background:#203038;color:#f6f0e4;border:1px solid #4b5f66;border-radius:22px;font:inherit;font-size:.95rem;text-align:left;cursor:pointer}
+.cheat-chips button[aria-pressed=true]{background:#3c2d23;border-color:#ff964b;box-shadow:inset 0 0 0 1px #ff964b;font-weight:700}
+.cheat-list button:focus-visible{outline:3px solid var(--ll-focus,#ffd166);outline-offset:2px}
+.cheat-count{margin:0;color:#d6dfda}.cheat-reader{scroll-margin-top:calc(var(--sh-bar,56px) + var(--sh-safe-top,0px) + 12px);min-width:0}
+.cheat-back{margin:0 0 .8rem}.cheat-back button{min-height:44px}.cheat-back button::before{content:"\2191\00a0"}
+@media (min-width:900px){.cheat-back{display:none}.cheat-layout{grid-template-columns:minmax(0,22rem) minmax(0,1fr);gap:1.5rem;align-items:start}.cheat-reader{position:sticky;top:calc(var(--sh-bar,56px) + 16px)}}
+@media (prefers-reduced-motion:reduce){.cheat-group h2 button::after{transition:none}}
 .garage-menu.vehicle-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 26px}
 .vehicle-links.garage-menu a{display:grid;grid-template-columns:24px 1fr auto;gap:12px;align-items:center;text-decoration:none;background:#232429;border:1px solid #49484d;border-radius:9px;padding:12px;color:var(--ll-bone);min-height:52px;font-weight:650;line-height:1.2}
 .garage-menu a>.icon{color:var(--ll-tide);width:22px;height:22px}.garage-menu a>span:last-child{color:var(--ll-muted);font-size:1.5rem}

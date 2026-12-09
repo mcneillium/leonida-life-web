@@ -112,6 +112,13 @@ function readRoute() {
 let searchTaken = 0;
 function navigate(hash, replace = false, meta = {}) {
   if (location.hash === hash && !replace) return;
+  if (history.state?.pauseGroup && !replace) {
+    // Leave the pause menu group's entry first; the page then takes the place of the menu's entry (mobile-navigation.js).
+    drawerOrigin = '';
+    drawerPending = [hash, meta];
+    history.back();
+    return;
+  }
   // A page chosen in the menu takes the place of the menu's history entry. A search result goes on top of Search's, which Back
   // then opens again. Nothing may be added to the history on the way back: a browser's Back button skips pages that do that.
   const method = replace || (history.state?.studioDrawer && !searchTaken) ? 'replaceState' : 'pushState';
@@ -821,12 +828,16 @@ function tickStep(input) {
       if (route.detail === guide) renderDetail(guide);
     });
 }
-function notifyUser(message, undo) {
+// undo, if given, puts a button on the notice that calls it ("Undo", or label when one is given). ms: how long it stays.
+function notifyUser(message, undo, label, ms) {
   const inside = detailDialog.open ? detailDialog : utilityDialog.open ? utilityDialog : document.body;
   if (toast.parentElement !== inside) inside.append(toast);
   toast.querySelector('span').textContent = message;
+  toast.classList.remove('is-top');
+  toast.style.bottom = '';
   const button = toast.querySelector('button');
   button.hidden = !undo;
+  button.textContent = label || 'Undo';
   button.onclick = undo
     ? () => {
         toast.hidden = true;
@@ -835,7 +846,7 @@ function notifyUser(message, undo) {
     : null;
   toast.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (toast.hidden = true), undo ? 8000 : 3200);
+  toastTimer = setTimeout(() => (toast.hidden = true), ms || (undo ? 8000 : 3200));
 }
 function focusAtlasInvoker(item) {
   const invoker = detailInvokers.get(itemKey(item));

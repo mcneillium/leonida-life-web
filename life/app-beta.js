@@ -59,6 +59,9 @@ hubScreens.beta = app => {
       '<li><strong>Help decide what comes next</strong><span>Tell us what breaks and what is missing; tester reports are fixed first.</span></li>' +
     '</ul>' +
     betaRemoveView() +
+    // Shown by app-beta.css only where there is a mouse: someone at a computer who wants this page on their Android phone.
+    '<div class="beta-scan"><img src="'+ASSETS+'qr-beta.svg" width="132" height="132" alt="QR code that opens this page">' +
+      '<p><strong>On a computer?</strong> Scan this with your Android phone to open this page there and join from the phone.</p></div>' +
     '<p class="beta-other">Not on Android? Leonida Life works right here in your browser on any phone, tablet or computer. ' +
       'On iPhone, tap Share, then “Add to Home Screen” to keep it one tap away.</p>') +
     '<p class="hub-note">The Android app is free and has no adverts. Leonida Life is an unofficial fan-made app by ELPABLO Studios and is not connected with Rockstar Games or Take-Two Interactive.</p></article>';

@@ -23,6 +23,11 @@ const storyMustAsk = at => at === 6 && storyLevel() === 'where' && !(storyChosen
 const storySure = () => '<div class="story-sure" role="group" aria-label="Finished the story?"><p><strong>Finished the story?</strong> <span>This shows everything, endings included.</span></p>' +
   '<div><button type="button" data-story-end>Yes, show it all</button><button type="button" data-story-stay>Go back</button></div></div>';
 const storyOpen = chapter => storyPeek.has(chapter) || storyAllows(chapter);
+// "Show everything" on the home screen's question has been pressed and not yet confirmed. It sits beside "Not now", so a
+// slip of the finger must not show the story: it is asked twice, like "Finished".
+let storyRevealing = false;
+const storyRevealSure = () => '<div class="story-sure" role="group" aria-label="Show everything?"><p><strong>Show everything?</strong> <span>Every chapter, endings included.</span></p>' +
+  '<div><button type="button" data-story-reveal>Yes, show it all</button><button type="button" data-story-keep>Go back</button></div></div>';
 
 // Changing the place or the level. Both can be undone from the message.
 function storyChange(change, message) {
@@ -224,6 +229,13 @@ document.addEventListener('click', event => {
     storyPeek.delete(chapter);
     renderStory(phoneAppById.get('story'));
     main.querySelector('[data-story-peek="'+chapter+'"]')?.focus();
+  } else if (event.target.closest('[data-story-all], [data-story-reveal], [data-story-keep]')) {
+    const all = event.target.closest('[data-story-all]'), reveal = event.target.closest('[data-story-reveal]');
+    phoneTap();
+    storyRevealing = Boolean(all);
+    if (reveal) storySetLevel('all'); else refreshPhoneHome();
+    const home = document.querySelector('.phone-home');
+    home?.querySelector(all ? '[data-story-keep]' : reveal ? '.phone-searchbar' : '[data-story-all]')?.focus({preventScroll:true});
   } else if (event.target.closest('[data-story-skip]')) {
     setShellPref('storyAsked', true);
     refreshPhoneHome();
@@ -272,9 +284,10 @@ document.addEventListener('change', event => {
 // (app-story.css), so the app grid keeps its size. Where seven answers of 44px and a close button clear of them do not
 // fit, it is one link to Chapters. Anybody who has already chosen a chapter or a level is not asked.
 const storyAsking = () => !storyChosen() && shellPrefs().storyAsked !== true;
-const storyAskCard = () => '<section class="phone-story'+(storyEnding ? ' is-ending' : '')+'" aria-labelledby="phone-story-title"><h2 id="phone-story-title">How far are you? <small>Opens guides up to that chapter</small></h2>' +
+const storyAskCard = () => '<section class="phone-story'+(storyEnding || storyRevealing ? ' is-ending' : '')+'" aria-labelledby="phone-story-title"><h2 id="phone-story-title">How far are you? <small>Spoilers stay hidden</small></h2>' +
+  '<button type="button" class="phone-story-all" data-story-all><span>Show everything</span></button>' +
   '<a class="phone-story-go" href="#app/story" data-action="phone-launch" data-id="story" draggable="false"><strong>How far are you?</strong><small>Opens guides up to that chapter</small></a>' +
-  '<button type="button" class="phone-story-skip" data-story-skip aria-label="Not now">'+phoneGlyph('close')+'</button>'+(storyEnding ? storySure() : '') +
+  '<button type="button" class="phone-story-skip" data-story-skip aria-label="Not now">'+phoneGlyph('close')+'</button>'+(storyEnding ? storySure() : storyRevealing ? storyRevealSure() : '') +
   '<div class="phone-story-row">'+storyPlaceText.map((name, at) => '<button type="button" data-story-at="'+at+'" aria-label="'+name+'">'+(at === 0 ? 'Not started' : at === 6 ? 'Finished' : at)+'</button>').join('')+'</div></section>';
 // For the reminder list and the home strip (app-progress.js): the next gate, while its list is not finished.
 function storyReminder() {

@@ -75,13 +75,14 @@ function mountPauseMenu(){
     list.innerHTML=(section?'<h3>'+esc(section[0])+'</h3>':'')+'<nav aria-label="'+(section?esc(section[0]):'Pause menu')+'">'+(section?sub():primary())+'</nav>';
     select(rows()[section?0:rootIndex],true);
   }
-  function back(){if(branch)show();else closeUtility();}
+  // A group opened by a tap has a history entry of its own: leave it with Back, which then shows the first list.
+  function back(){if(branch && history.state?.pauseGroup)history.back();else if(branch)show();else closeUtility();}
   const backButton=utilityDialog.querySelector('[data-pause-back]');
   backButton.onclick=back;
   utilityDialog.querySelector('[data-pause-select]').onclick=()=>selected?.click();
   list.onclick=event=>{
     const row=event.target.closest('.pause-row');if(!row)return;
-    if(row.dataset.pauseGroup){rootIndex=rows().indexOf(row);cue('open');show(row.dataset.pauseGroup);}
+    if(row.dataset.pauseGroup){rootIndex=rows().indexOf(row);cue('open');rememberPauseGroup(row.dataset.pauseGroup);show(row.dataset.pauseGroup);}
     else if(row.dataset.pauseCapture)openUtility('capture',pauseCaptures[row.dataset.pauseCapture]);
     else if(row.dataset.pauseUtility)openUtility(row.dataset.pauseUtility);
   };

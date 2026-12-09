@@ -107,6 +107,26 @@ function phoneHomeMarkup() {
 // finger then ends in pointerup and nothing more (seen in the Android app on an emulator). So with names on, a touch
 // that got a contextmenu on an icon opens that icon when it lifts while still on it. The browser's own click is given
 // 80ms to arrive first: where one does come it opens the app as usual and nothing is added, so the app opens once.
+// A hold also offers every name at once: the "Show app names" switch in Settings, from where the player is. Undo puts it
+// back. It is offered on the first three holds on this device only (namesOffered in leonida.shell.v1), for four seconds,
+// and it goes as soon as the player moves to another screen, where it would make no sense. Both notices sit at the top
+// of the screen (.toast.is-top), over the clock: at the bottom they would lie over the dock and take its taps.
+function offerAllNames() {
+  const offered = Number(shellPrefs().namesOffered) || 0;
+  if (offered >= 3) return;
+  setShellPref('namesOffered', offered + 1);
+  const ask = 'Show names under every icon?';
+  notifyUser(ask, () => {
+    setShellPref('appNames', true);
+    notifyUser('App names are on. Turn them off in Settings.', () => setShellPref('appNames', false));
+    document.querySelector('#toast')?.classList.add('is-top');
+  }, 'Show names', 4000);
+  document.querySelector('#toast')?.classList.add('is-top');
+  addEventListener('hashchange', () => {
+    const toast = document.querySelector('#toast');
+    if (toast?.querySelector('span').textContent === ask) toast.hidden = true;
+  }, {once: true});
+}
 function wirePhoneNames(home) {
   const line = home.querySelector('.phone-name');
   let held = null, timer = 0, fade = 0, touch = false, pressed = null, waiting = null, down = null, downId = -1;
@@ -141,6 +161,7 @@ function wirePhoneNames(home) {
     if (app && !home.hasAttribute('data-names')) timer = setTimeout(() => {
       held = app; light(app); phoneTap(12);
       if (line.hasAttribute('data-hint')) { line.removeAttribute('data-hint'); setShellPref('iconHold', true); }
+      offerAllNames();
     }, 450);
   });
   // After a hold the click that follows is swallowed (below). Where no click follows, the hold must not swallow a

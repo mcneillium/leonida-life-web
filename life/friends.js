@@ -142,7 +142,7 @@ function renderFriends() {
     perform(btn,async()=>{
       const action=btn.dataset.crew;
       if(action==='share'){
-        const url='https://paulmartinmcneill.com/projects/leonida-life/play.html#friends/'+sharing.code;
+        const url='https://leonidalife.app/play.html#friends/'+sharing.code;
         if(navigator.share){try{await navigator.share({title:'Leonida Life friend invite',url});}catch(e){if(e.name!=='AbortError')throw e;}}
         else {try{await navigator.clipboard.writeText(url);message('Invite link copied.');}catch{panel.querySelector('.crew-code').select();message('Copy the selected code and send it to your friend.');}}
       }

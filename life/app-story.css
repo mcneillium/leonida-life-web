@@ -149,11 +149,13 @@
    With room (over 690px): a heading row with the close button, a clear gap, then seven answers of 44px. The room comes
    from the date and clock and, on a tall screen, from a smaller map card as well.
    Without (and on a phone held sideways): one link to Chapters and the close button, in the map card's place. */
-.phone-story{position:relative;display:grid;grid-template:44px 44px/minmax(0,1fr) 44px;align-content:center;row-gap:8px;flex:none;box-sizing:border-box;height:97px;padding:0;border-radius:18px;background:#120e1bd9;border:1px solid #ffffff2b;color:#fff}
+.phone-story{position:relative;display:grid;grid-template:44px 44px/minmax(0,1fr) auto 44px;align-content:center;row-gap:8px;flex:none;box-sizing:border-box;height:97px;padding:0;border-radius:18px;background:#120e1bd9;border:1px solid #ffffff2b;color:#fff}
 .phone-story h2{margin:0;padding:0 0 0 14px;align-self:center;font:700 calc(1rem*var(--sh-unzoom))/1.2 var(--ll-body);letter-spacing:0;text-transform:none;color:#fff}
 .phone-story small{display:block;margin-top:2px;font:500 calc(.8rem*var(--sh-unzoom))/1.2 var(--ll-body);color:#ffffffd1}
 .phone-story button{display:grid;place-items:center;min-width:44px;height:44px;padding:0 4px;border:0;border-radius:14px;background:none;color:#fff;font:700 calc(1.15rem*var(--sh-unzoom))/1 var(--ll-display);cursor:pointer}
 .phone-story-skip .glyph{width:18px;height:18px}
+.phone-story button.phone-story-all{padding:0 2px;font:650 calc(.8rem*var(--sh-unzoom))/1 var(--ll-body);white-space:nowrap}
+.phone-story-all span{padding:10px 12px;border:1px solid #ffffff52;border-radius:18px}
 .phone-story-row{grid-column:1/-1;display:flex;padding:0 1px}
 .phone-story-row button{flex:1 0 44px;border:1px solid transparent;background:#ffffff1f padding-box}
 .phone-story-row button:is(:first-child,:last-child){flex-basis:44px;padding:0;font:650 calc(.72rem*var(--sh-unzoom))/1.1 var(--ll-body);letter-spacing:-.02em}
@@ -167,7 +169,7 @@
 .phone-story .story-sure strong{display:block;margin-bottom:2px;font-size:calc(1rem*var(--sh-unzoom))}
 .phone-story .story-sure>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .phone-story .story-sure button{border:1px solid transparent;background:#ffffff1f padding-box;font:650 calc(.86rem*var(--sh-unzoom))/1.1 var(--ll-body)}
-@media (hover:hover){.phone-story :is(.phone-story-row,.story-sure) button:hover{background-color:#ffffff3d}}
+@media (hover:hover){.phone-story :is(.phone-story-row,.story-sure) button:hover,.phone-story-all:hover span{background-color:#ffffff3d}}
 .phone-home:has(.phone-story) .phone-greet{display:none}
 @container phone (min-height:770.1px){
   .phone-home:has(.phone-story) .phone-map-widget{min-height:0;height:61.84px;padding-block:5px;box-sizing:border-box}
@@ -180,7 +182,7 @@
 }
 @container phone (max-height:690px){
   .phone-story{height:80px;grid-template:minmax(44px,1fr)/minmax(0,1fr) 48px;align-items:center}
-  .phone-story>:is(h2,.phone-story-row,.story-sure){display:none}
+  .phone-story>:is(h2,.phone-story-row,.story-sure,.phone-story-all){display:none}
   .phone-story .phone-story-go{display:grid}
 }
 @container phone (max-height:600px){.phone-story{height:58px}}
