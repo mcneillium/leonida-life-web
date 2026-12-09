@@ -108,12 +108,18 @@ function readRoute() {
   const detail = byKey(type + '/' + id) || (view === 'guides' && type ? findItem('guide', type) : null);
   return { view, region, detail };
 }
+// Set by a tap on a search result (catalog-search.js): the number of the list the page is opened from.
+let searchTaken = 0;
 function navigate(hash, replace = false, meta = {}) {
   if (location.hash === hash && !replace) return;
-  const method = replace || history.state?.studioDrawer ? 'replaceState' : 'pushState';
+  // A page chosen in the menu takes the place of the menu's history entry. A search result goes on top of Search's, which Back
+  // then opens again. Nothing may be added to the history on the way back: a browser's Back button skips pages that do that.
+  const method = replace || (history.state?.studioDrawer && !searchTaken) ? 'replaceState' : 'pushState';
   if (history.state?.studioDrawer) drawerOrigin='';
   const depth = (history.state?.depth || 0) + (method === 'pushState' ? 1 : 0);
-  history[method]({ life: true, depth, ...meta }, '', hash);
+  const fromSearch = searchTaken || (replace && history.state?.fromSearch) || 0;
+  searchTaken = 0;
+  history[method]({ life: true, depth, ...meta, ...(fromSearch ? { fromSearch } : {}) }, '', hash);
   applyRoute();
 }
 function nav(view, replace = false) {
@@ -132,7 +138,7 @@ function showDetail(item, invoker = document.activeElement, options = {}) {
 function closeDetail() {
   if (!route.detail) return;
   cue('back');
-  if (history.state?.detail) history.back();
+  if (history.state?.detail || searchLists.has(history.state?.fromSearch)) history.back();
   else navigate(pathFor(route.view), true);
 }
 function leaveWelcome(id, invoker) {
@@ -243,6 +249,7 @@ function applyRoute() {
   }
   if (previous && previous.view !== next.view && !next.detail) main.focus({ preventScroll: true });
   renderedRouteHash=location.hash;
+  youNote();
   save();
 }
 function renderHeader() {
@@ -974,7 +981,7 @@ function initialise() {
   }
   mountPhoneShell();
   const entry = readRoute();
-  if (entry.detail && !history.state?.detail) {
+  if (entry.detail && !history.state?.detail && !(history.state?.depth > 0)) {
     const deepLink = location.hash;
     history.replaceState({ life: true }, '', pathFor(entry.view, null, entry.region));
     history.pushState({ life: true, detail: true }, '', deepLink);

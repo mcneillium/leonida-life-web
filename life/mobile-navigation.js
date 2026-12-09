@@ -6,7 +6,10 @@ let drawerOrigin='';
 // instead of changing the page underneath.
 function rememberDrawer(kind='menu') {
   drawerOrigin=location.href;
-  if (!history.state?.studioDrawer) history.pushState({...history.state,studioDrawer:true,drawerKind:kind},'',location.href);
+  const open=history.state?.studioDrawer;
+  // Search's entry has the number under which its list is kept when a result is opened (catalog-search.js).
+  if (!open || history.state.drawerKind!==kind)
+    history[open?'replaceState':'pushState']({...history.state,studioDrawer:true,drawerKind:kind,searchList:kind==='search'?Date.now():0},'',location.href);
 }
 window.addEventListener('popstate',event=>{
   if (drawerUnwind) {
@@ -28,7 +31,8 @@ window.addEventListener('popstate',event=>{
   }
   if (event.state?.studioDrawer && mobileNavigation.matches) {
     event.stopImmediatePropagation();
-    openUtility(event.state.drawerKind==='search'?'search':'menu');
+    if (event.state.drawerKind==='search') searchReturn();
+    else openUtility('menu');
   } else if (drawerOrigin && drawerOrigin===location.href) {
     event.stopImmediatePropagation();
     if (utilityDialog.open && utilityKind==='menu' && utilityDialog.dataset.pauseGroup) {
@@ -38,7 +42,10 @@ window.addEventListener('popstate',event=>{
     }
     drawerOrigin='';
     if (utilityDialog.open) utilityDialog.close();
-  } else drawerOrigin='';
+  } else {
+    drawerOrigin='';
+    if (utilityDialog.open && utilityKind==='search' && mobileNavigation.matches) utilityDialog.close(); // Forward from a list, or the device was turned
+  }
 },true);
 utilityDialog.addEventListener('close',()=>{
   if (utilityDialog.open) return;

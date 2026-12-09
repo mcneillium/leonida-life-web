@@ -73,5 +73,8 @@ function drawCheatBook(main,all,visible) {
     const target=reader.querySelector('[data-cheat="'+action+'"]:not(:disabled)')||reader.querySelector('.primary');
     target?.focus({preventScroll:true});
   });
-  search.oninput=choose; list.onchange=()=>{step=0;paint();}; controller.onchange=paint; page.addEventListener('storychange',paint); choose();
+  // Not youConsole(): the instant preview of the hosted site has this file without app-you.js.
+  controller.value=shellPrefs().platform==='xbox'?'xbox':'ps5';
+  controller.onchange=()=>{setShellPref('platform',controller.value);setShellPref('consoleSet',true);paint();};
+  search.oninput=choose; list.onchange=()=>{step=0;paint();}; page.addEventListener('storychange',paint); choose();
 }

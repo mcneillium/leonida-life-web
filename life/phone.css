@@ -30,11 +30,14 @@ body[data-shell=phone]{--bar:var(--sh-bar);background:#0d0a14}
 .shell-crumb strong{font:700 1.02rem/1.1 var(--ll-body);letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shell-chip{display:grid;place-items:center;width:30px;height:30px;border-radius:var(--disc-radius);box-shadow:inset 0 0 0 1.5px #ffffff3d,0 2px 5px #0000004d;flex:none}
 .shell-chip .glyph{width:18px;height:18px;stroke-width:2}
+/* Where the buttons at the right end of the wide top bar begin: the player of Briefing and "Update ready" stop there. */
+body{--sh-bar-end:calc(14px + 19.5rem + 84px)}
+@media(max-width:1000px){body{--sh-bar-end:calc(14px + 19.5rem + 40px)}.shell-search kbd{display:none}}
 .shell-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
 .shell-round{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--sh-text);background:#ffffff14;border:1px solid transparent;cursor:pointer;flex:none;transition:background .15s,transform .12s}
 .shell-round:hover{background:#ffffff26}.shell-round:active{transform:scale(.92)}
 .shell-round[aria-current=page],.shell-round[aria-pressed=true]{background:linear-gradient(140deg,var(--sh-accent),var(--sh-accent-2));color:#1d0f1c}
-.shell-search{display:flex;align-items:center;gap:8px;height:38px;padding:0 10px 0 12px;border-radius:19px;background:#ffffff12;border:1px solid var(--sh-line);color:var(--sh-dim);font:500 .88rem/1 var(--ll-body);cursor:pointer;min-width:190px}
+.shell-search{display:flex;align-items:center;gap:8px;height:44px;padding:0 10px 0 14px;border-radius:22px;background:#ffffff12;border:1px solid var(--sh-line);color:var(--sh-dim);font:500 .88rem/1 var(--ll-body);cursor:pointer;min-width:190px}
 .shell-search:hover{background:#ffffff1f;color:var(--sh-text)}
 .shell-search .glyph{width:18px;height:18px}.shell-search span{flex:1;text-align:left}
 kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;background:#ffffff1a;border:1px solid #ffffff22;color:var(--sh-dim)}
@@ -205,7 +208,11 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
    the clock steps down a size early to pay for it (the status bar still shows the time). */
 @container phone (max-height:840px){.phone-home:has(.phone-remind) .phone-greet{display:flex;align-items:baseline;gap:10px;flex-direction:row-reverse;justify-content:flex-end}.phone-home:has(.phone-remind) .phone-greet .phone-clock{font-size:calc(2rem*var(--sh-unzoom))}}
 @container phone (max-height:760px){.phone-home:has(.phone-remind) .phone-greet{display:none}}
-@container phone (max-height:690px){.phone-remind{display:none}}
+/* The phone beside the map has no search bar of its own, so the date and the time still fit on one line. */
+@container phone (min-height:745px){#phone-device .phone-home:has(.phone-remind) .phone-greet{display:flex}}
+@container phone (max-height:690px){.phone-remind{display:none}
+  /* On a computer the map is open beside the phone, so on a short screen its card makes room for the strip. */
+  #phone-device .phone-home:has(.phone-remind) .phone-map-widget{display:none}#phone-device .phone-remind{display:flex}}
 @media (pointer:coarse) and (max-height:540px) and (orientation:landscape){
   .phone-greet,.phone-map-widget,.phone-remind{display:none}
   .phone-grid{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}

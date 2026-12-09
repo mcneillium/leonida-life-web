@@ -249,7 +249,7 @@ function secondCheatPicker(app) {
     if (query) count.textContent = rows.length ? rows.length+' matching codes' : '';
   };
   input.addEventListener('input', draw);
-  main.querySelector('.second-menu').addEventListener('change', event => { if (event.target.name === 'second-pad') setShellPref('platform', event.target.value); });
+  main.querySelector('.second-menu').addEventListener('change', event => { if (event.target.name === 'second-pad') { setShellPref('platform', event.target.value); setShellPref('consoleSet', true); } });
   draw();
 }
 
@@ -422,7 +422,7 @@ function secondCheat(app, id) {
     },
     act:action => {
       if (action !== 'pad') return null;
-      setShellPref('platform', secondPad() === 'xbox' ? 'ps5' : 'xbox');
+      setShellPref('platform', secondPad() === 'xbox' ? 'ps5' : 'xbox'); setShellPref('consoleSet', true);
       return {step:0, note:secondPadName(secondPad())+' buttons'};
     }});
 }

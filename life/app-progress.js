@@ -32,7 +32,7 @@ const completionNear = .8; // a line or set this far along, and not finished, is
 const reminderLimit = 5;
 const reminderSpoilerLayers = ['Random events','Gang operations']; // never a daily lead while spoilers are hidden
 const reminderRadius = 45; // "near", in map units, around the last map position
-const phoneNewApps = ['showroom','story','lens','briefing']; // the apps added with this update; marked until first opened
+const phoneNewApps = ['you','showroom','story','lens','briefing']; // the apps added with this update; marked until first opened
 
 const completionNumber = value => value.toLocaleString('en-GB');
 // One decimal, rounded down, so the figure never reads 100 before every line is done.

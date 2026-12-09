@@ -26,8 +26,9 @@ function phoneWallpaper() {
   return phoneWallpapers.some(([id]) => id === choice) ? choice : 'vice-city';
 }
 function phoneDock() {
-  const dock = shellPrefs().dock;
-  const valid = (Array.isArray(dock) ? dock : []).filter(id => phoneAppById.has(id)).slice(0, 4);
+  // Search was an app until 2.5 and is in many saved docks. Intel, which answers questions, takes its place.
+  const dock = shellPrefs().dock, saved = (Array.isArray(dock) ? dock : []).map(id => id === 'search' ? 'dispatch' : id);
+  const valid = [...new Set(saved)].filter(id => phoneAppById.has(id)).slice(0, 4);
   return valid.length ? valid : shellDefaults.dock;
 }
 // "Show app names" in Settings: smaller discs with each app's name under it, in place of the one name line.
@@ -76,7 +77,8 @@ function phoneHomeMarkup() {
   return '<div class="phone-home" data-wallpaper="'+phoneWallpaper()+'"'+(phoneNamesOn() ? ' data-names' : '')+'>' +
     '<div class="phone-wall" aria-hidden="true"></div>' +
     '<header class="phone-greet"><p data-phone-date>'+esc(date)+'</p><p class="phone-clock" data-phone-clock>'+clock+'</p></header>' +
-    '<button type="button" class="phone-searchbar" data-action="search">'+phoneGlyph('search')+'<span>Search Leonida</span><kbd>Ctrl K</kbd></button>' +
+    // One search on each screen: this bar on a phone's home screen, the button in the top bar everywhere else.
+    (phoneDesktop() ? '' : '<button type="button" class="phone-searchbar" data-action="search">'+phoneGlyph('search')+'<span>Search or ask a question</span></button>') +
     '<a class="phone-map-widget" href="#discover" data-action="phone-map" draggable="false" aria-label="Open the map. '+progress.found+' of '+progress.total.toLocaleString('en-GB')+' locations found.">' +
     '<span class="phone-map-art" aria-hidden="true" style="background-position:'+(x * 100).toFixed(1)+'% '+(y * 100).toFixed(1)+'%"><i></i></span>' +
     '<span class="phone-map-copy"><small>Map</small><strong>'+(memory ? 'Pick up where you left off' : 'Explore Leonida')+'</strong>' +
@@ -84,7 +86,7 @@ function phoneHomeMarkup() {
     '<em>'+progress.found.toLocaleString('en-GB')+' of '+progress.total.toLocaleString('en-GB')+' locations found</em></span>' +
     '<span class="phone-map-go" aria-hidden="true">'+phoneGlyph('expand')+'</span></a>' +
     // The one-time "How far are you?" card (app-story.js) stands where the reminder would until it is answered or put away.
-    (typeof storyAsking === 'function' && storyAsking() ? storyAskCard() : typeof phoneReminderStrip === 'function' ? phoneReminderStrip() : '') +
+    (typeof storyAsking === 'function' && storyAsking() ? storyAskCard() : phoneReminderStrip() || youStrip()) +
     '<div class="phone-pages" tabindex="-1">' + pages.map((apps, index) =>
       '<section class="phone-grid" aria-label="'+(index ? 'More apps' : 'Apps')+'">'+apps.map(app => phoneAppIcon(app)).join('')+'</section>').join('') + '</div>' +
     '<div class="phone-dots" role="tablist" aria-label="App pages">'+pages.map((_, index) =>
@@ -225,12 +227,18 @@ function shellNotice() {
 }
 let shellNoticeWatch = null; // started on the first header draw: #main is declared in a later file
 
+const shellTitle = () => ({phone:'Home', credits:'Credits'}[route.view] || phoneAppForRoute()?.name || {welcome:'Welcome'}[route.view] || 'Leonida Life');
+function shellTabTitle() {
+  const title = shellTitle(), view = route.view;
+  // The browser tab, history and bookmarks name the screen (the map and the opening keep the plain title).
+  const record = gtaBaseById.get(location.hash.match(/^#catalog\/gtabase\/([0-9a-f]{20})/)?.[1]), named = record && gtaBaseVisible(record) ? record[1]+' · ' : '';
+  document.title = named ? named+'Leonida Life' : view === 'welcome' || view === 'discover' && !mobileNavigation.matches || title === 'Leonida Life' ? shellBaseTitle : title+' · Leonida Life';
+}
 function renderShellHeader() {
   const bar = document.querySelector('#topbar'), view = route.view, app = phoneAppForRoute();
   const chip = app ? '<span class="shell-chip" style="'+appPaint(app)+'">'+phoneGlyph(app.icon)+'</span>' : '';
-  const title = {phone:'Home', credits:'Credits'}[view] || app?.name || {welcome:'Welcome'}[view] || 'Leonida Life';
-  // The browser tab, history and bookmarks name the screen (the map and the opening keep the plain title).
-  document.title = view === 'welcome' || view === 'discover' && !mobileNavigation.matches || title === 'Leonida Life' ? shellBaseTitle : title+' · Leonida Life';
+  const title = shellTitle();
+  shellTabTitle();
   bar.className = 'topbar shell-bar';
   shellNoticeWatch ||= (watch => (watch.observe(main, {childList:true}), watch))(new MutationObserver(shellNotice));
   shellNotice();
@@ -238,8 +246,9 @@ function renderShellHeader() {
     bar.innerHTML = '<a class="shell-brand" href="#discover" data-action="phone-home" title="Home (H)"><img src="life/assets/leonida-life.svg" alt="Leonida Life home"></a>' +
       '<div class="shell-crumb">'+(view === 'discover' ? '' : '<button type="button" class="shell-round" data-action="phone-back" aria-label="Back">'+phoneGlyph('back')+'</button>') +
       chip+'<strong>'+esc(title)+'</strong></div>' +
-      '<div class="shell-actions"><button type="button" class="shell-search" data-action="search">'+phoneGlyph('search')+'<span>Search</span><kbd>Ctrl K</kbd></button>' +
+      '<div class="shell-actions"><button type="button" class="shell-search" data-action="search">'+phoneGlyph('search')+'<span>Search everything</span><kbd>Ctrl K</kbd></button>' +
       '<button type="button" class="shell-round" data-action="phone-map" aria-label="Map (M)" title="Map (M)"'+(view === 'discover' ? ' aria-current="page"' : '')+'>'+phoneGlyph('map')+'</button>' +
+      '<button type="button" class="shell-round shell-you" data-action="phone-you" aria-label="For you" title="For you"'+(phoneAppForRoute()?.id === 'you' ? ' aria-current="page"' : '')+'>'+phoneGlyph('you')+'</button>' +
       '<button type="button" class="shell-round shell-phone-toggle" data-action="phone-toggle" aria-label="Phone (P)" title="Phone (P)" aria-pressed="'+phoneOpen()+'">'+phoneGlyph('phone')+'</button></div>';
   } else if (view === 'phone') {
     bar.innerHTML = phoneStatusMarkup();
@@ -260,7 +269,7 @@ function syncPhoneShell() {
   for (const button of phoneShell.nav.querySelectorAll('[data-nav]')) {
     // There is nowhere to go back to from the home screen.
     if (button.dataset.nav === 'back') button.hidden = view === 'phone';
-    const current = button.dataset.nav === (view === 'phone' ? 'home' : view === 'discover' ? 'map' : '');
+    const current = button.dataset.nav === (view === 'phone' ? 'home' : view === 'discover' ? 'map' : phoneAppForRoute()?.id === 'you' ? 'you' : '');
     if (current) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
   }
   const device = phoneShell.device;
@@ -309,7 +318,7 @@ function phoneGoHome() {
 }
 function phoneBack() {
   if (utilityDialog.open) return closeUtility();
-  if (history.state?.depth > 0 || (history.state === null && history.length > 1)) history.back();
+  if (history.state?.depth > 0 || ((history.state === null || history.state.linked) && history.length > 1)) history.back();
   else if (phoneDesktop()) phoneGoMap();
   else navigate('#phone', true);
 }
@@ -354,7 +363,7 @@ function mountPhoneShell() {
   const nav = phoneShell.nav = document.createElement('nav');
   nav.id = 'phone-nav';
   nav.setAttribute('aria-label', 'Phone navigation');
-  nav.innerHTML = [['back','Back','back','phone-back'],['home','Home','home','phone-home'],['map','Map','map','phone-map'],['search','Search','search','search']]
+  nav.innerHTML = [['back','Back','back','phone-back'],['home','Home','home','phone-home'],['map','Map','map','phone-map'],['you','For you','you','phone-you']]
     .map(([key, label, glyph, act]) => '<button type="button" data-nav="'+key+'" data-action="'+act+'">'+phoneGlyph(glyph)+'<span>'+label+'</span></button>').join('');
   const device = phoneShell.device = document.createElement('aside');
   device.id = 'phone-device';
@@ -417,6 +426,7 @@ function mountPhoneShell() {
 
 const phoneActions = {
   'phone-launch': phoneLaunch,
+  'phone-you': () => navigate('#app/you'),
   'phone-home': () => { phoneTap(); phoneGoHome(); },
   'phone-map': () => { phoneTap(); if (phoneDesktop() && route?.view === 'discover') setPhoneOpen(false); else phoneGoMap(); },
   'phone-back': () => { phoneTap(); phoneBack(); },

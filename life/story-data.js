@@ -124,13 +124,13 @@ const storyFacts = (() => {
         source: [mission('sunset'), S.gamesgg, S.conquest, S.gameriv, S.xboxplay, S.meowdb, S.finalboss], agreement: agree},
       {id: 'gate-5', chapter: 5, missionId: '03c1c0190bcb9a201a09', mission: 'Unfinished Business', title: 'Proceed, at the door of Abe’s office',
         summary: 'The game asks first: Postpone keeps you in free roam. Proceed runs straight through to the credits. Guides name this moment differently: one files it under Unfinished Business, others under Protective Custody.',
-        loses: ['The chance to change what decides your ending: savings, relationship and Criminal Profiles'],
+        loses: ['The chance to change your savings, the relationship and both Criminal Profiles'],
         keeps: ['Everything else. After the credits you are put back just before this door'],
         before: [
           {id: 'g5-save', text: 'Make a manual save in its own slot', link: rec('1664b80adf113d79289b')},
           {id: 'g5-fee', text: 'Have $150,000 in BuckMe for Abe’s fee', link: rec('03c1c0190bcb9a201a09')},
-          {id: 'g5-savings', text: 'Put $2,000,000 in Family Savings if you want the best ending', link: rec('f465ff4b59f56f137763')},
-          {id: 'g5-couple', text: 'Raise the relationship to Hot Together', link: rec('0a36b871a9af6d82b64e'), row: 'ending-relationship'},
+          {id: 'g5-savings', text: 'Put as much as you can into Family Savings', link: rec('13be4fdc829089904d95')},
+          {id: 'g5-couple', text: 'Raise the relationship as far as you can', link: rec('0a36b871a9af6d82b64e'), row: 'ending-relationship'},
           {id: 'g5-profile', text: 'Bring both Criminal Profiles back towards Professional', link: rec('b6946d8b223d58314fe3')},
         ],
         source: [mission('unfinished-business'), mission('protective-custody'), S.endings, S.gameriv, S.xboxplay, S.gurugamer], agreement: agree},
@@ -269,3 +269,10 @@ const storyPinNotes = {1: 'random-event-534', 4: 'random-event-611', 5: 'magazin
 const pinFullPrices = {"garage-009": "$21,000", "garage-002": "$5,000", "garage-003": "$15,000", "garage-004": "$30,000", "garage-005": "$9,500", "garage-006": "$27,000", "garage-007": "$42,500", "garage-008": "$50,000"};
 // Garages that only the map lists.
 const pinUnverified = 'garage-015 garage-020 garage-021';
+// The chapter from which each guide of the library opens (guide-chapters.json).
+const storyGuides = {
+  0: '01abd9903a25d87baeb8 02e5db08b3f003b9fee6 069da3254a9f5f7e8f8f 0c6ab19fe73979456be2 107cbe91ad4279c3fbf6 149003a7cd9fc0435581 1664b80adf113d79289b 25cbd6decf0c801bf6b4 2a8fe67deccf93d51ca4 30e4d688a0f241c82d43 31e3ea96bbf08474c000 336dbebb3cdd4f921f53 35738346c29fc74eb6c5 3c544b3da77ff49daa75 3e5274324560c28d6bb6 41e5e5df07f9cef43bb6 446434075593a93e9bf5 4f2031b3098854fed7c2 518551e234a2aff2832e 580523d98b1ed3c021fd 5a7b9b47e5ca434445e4 5ae21f596efeeb35c7e7 657d9d59eb09e0f4d80d 67e7dcedbab553e88b57 7492dbc311e66c49a484 760a5a11498676838f8e 769b056e05098111c221 786223e040f8d1c39859 7bd21e78c1f6a8e30717 7e3196de49be8a300d77 84805731990ca9832e73 8a1c72aef382211dfbcc 8f079a634855592e800d 8fc945e17890fb4536c9 92572c7e517cb7528716 9640e927b0777f77d4d8 9cd0e5907717d0597870 9ff8e7ebcb83017c7f1a a170120b363c3717a9f8 a19e10e02e8ebb409b0f a1a5466df0a63ec90218 a1c5b6edb8a449bfe82b a26a9305e96976391812 a2c157d3b42a7093142a a5294be3c05e11a340f0 a5db885389115f38cb84 b0a7a3b2669d31d840eb b6207df5b625bb4a9c1d c2209fdb6c33a5a3003f c2988487e3876052b540 c5ab1f6697488f3a7bfb c6277b41de2af9967f78 c9cbcb5e115d368092c4 cf7be4c7b5ea79203309 d06d9b968546381a6d2f d5813e861903952826a9 d6991b353caac897985a e7769ac7d5749553ddc1 eae45f540965a0c3831e f512c18cfdd1a0212ce0 f73583361bc9130722c4 f80008a5e88ae8f98f1d fb0425fd0a5cf32c35f1 fdb9958b71ffd7c56aed ff789deedf04e2240641 ff955be4aa0cf4b99780',
+  1: '03d49617f6cb194073fb 0a36b871a9af6d82b64e 13be4fdc829089904d95 352d05fc3bf906dbaccd 448369b56b9e2ced3916 477deae4d80e21cc33e5 57afb62a8de6fcd9743d 595363ec0799ab577b6c 5c7092cb7c30cabd60bf 6129f23bc7ea994208c5 6243a1c6f898346e5565 6f6eb6c54fd4c8bd7a3a 891ae29accdce3da8330 b3762aeb4542839e0393 b6946d8b223d58314fe3 b8ee0f345e01c04efac0 ba158d1093212f1f6fb6 c94d09f0d68d88c5d027 d58ccb2e0b36828abad3 dbae508a8965e0b225a9 dd271b5c367fb476485a e463f229e182830ee327 eeec3106ce939fc0f082 fd44b5719979fe02d5af fdf756c652b81caf5563',
+  2: '0aa4d292f0987ea10681 0c1b8709cf0863b7c050 427759a34596d48c69b7 4c862762f98d5147ae6d 7975316c5fc1fc930999 94d137bd214372d11a20 bec491fe62830530bd07',
+  3: '0e4a94eb76b8cc5644f2 f8501df4d336e059ad3f',
+};

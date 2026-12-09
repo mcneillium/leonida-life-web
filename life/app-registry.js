@@ -11,7 +11,7 @@
 //   page     launcher page (1, 2 or 3)
 //   screen   the app draws its own screen at #app/<id> through hubScreens[id] (set `hub:true` as well)
 // Shown in Settings. Keep in step with versionName in android/build.gradle and the CHANGELOG entry.
-const leonidaVersion = '2.4.1 beta';
+const leonidaVersion = '2.5.0 beta';
 const phoneGlyphs = {
   map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14"/>',
   vehicles:'<path d="M5.200 17H4a1.500 1.500 0 0 1-1.500-1.500V13a1.500 1.500 0 0 1 1.100-1.450l2.900-.850 2.200-4A1.500 1.500 0 0 1 10 6h4.600a1.500 1.500 0 0 1 1.200.600l2.900 4 1.700.450a1.500 1.500 0 0 1 1.100 1.450v3A1.500 1.500 0 0 1 20 17h-1.200m-9 0h4.400M6.500 10.700h12.200"/><circle cx="7.500" cy="17" r="2.300"/><circle cx="16.500" cy="17" r="2.300"/>',
@@ -27,6 +27,7 @@ const phoneGlyphs = {
   activities:'<path d="M3.870 11.650l.710-.710a1.500 1.500 0 0 1 2.120 0l6.360 6.360a1.500 1.500 0 0 1 0 2.120l-.710.710a1.500 1.500 0 0 1-2.120 0l-6.360-6.360a1.500 1.500 0 0 1 0-2.120zM10.940 4.580l.710-.710a1.500 1.500 0 0 1 2.120 0l6.360 6.360a1.500 1.500 0 0 1 0 2.120l-.710.710a1.500 1.500 0 0 1-2.120 0l-6.360-6.360a1.500 1.500 0 0 1 0-2.120zM9.880 14.120l4.240-4.240M3.660 17.520l2.820 2.820M17.520 3.660l2.820 2.820"/>',
   radio:'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="m7 8 9-5"/><circle cx="8.500" cy="14" r="2.500"/><path d="M14 12h4m-4 4h4"/>',
   guides:'<path d="M4 4.500A2.500 2.500 0 0 1 6.500 2H20v15H6.500A2.500 2.500 0 0 0 4 19.500zm0 15A2.500 2.500 0 0 0 6.500 22H20v-5M8 6.500h8m-8 4h5"/>',
+  you:'<path d="M12 20.500S3.500 15.600 3.500 9.400A4.700 4.700 0 0 1 12 6.700a4.700 4.700 0 0 1 8.500 2.700c0 6.200-8.500 11.100-8.500 11.100z"/>',
   search:'<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5.500 5.500"/>',
   settings:'<path d="M4 7h4m5 0h7M4 12h9m5 0h2M4 17h2m5 0h9"/><circle cx="10.500" cy="7" r="2.500"/><circle cx="15.500" cy="12" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/>',
   scores:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 10v4m12-4v4"/>',
@@ -149,11 +150,11 @@ const phoneApps = [
   {id:'businesses',name:'Businesses',icon:'businesses',route:'#app/businesses',hub:true,category:'Explore',palette:['#f5c542','#b8791a'],page:2,
     description:'Shops, services, food, bars and clubs across the state.',keywords:'shops stores clothes hair tattoo electronics food bars clubs nightclub atm gas',
     links:[['Shop catalogue','Clothes, hairstyles and items with prices where recorded','#catalog']],
-    sets:[['type','Clothes shop','Clothes shops'],['type','Shoe shop','Shoe shops'],['type','Hair salon','Hair salons'],['type','Tattoo parlour','Tattoo parlours'],['type','Electronics','Electronics stores'],['type','Nightclub','Nightclubs'],['type','Bar','Bars'],['type','Food and drink','Restaurants'],['type','Café and takeout','Cafés and takeout'],['type','Street food','Street food'],['type','Convenience store','Convenience stores'],['type','Liquor store','Liquor stores'],['type','ATM','ATMs'],['type','Phone Store','Phone stores']]},
+    sets:[['type','Clothes shop','Clothes shops'],['type','Shoe shop','Shoe shops'],['type','Hair salon','Hair salons'],['type','Tattoo parlour','Tattoo parlours'],['type','Electronics','Electronics stores'],['type','Nightclub','Nightclubs'],['type','Bar','Bars'],['type','Food and drink','Restaurants'],['type','Café and takeout','Cafés and takeout'],['type','Street food','Street food'],['type','Convenience store','Convenience stores'],['type','Liquor store','Liquor stores'],['type','ATM','ATMs'],['type','Phone Store','Phone stores'],['type','Hospital','Hospitals']]},
   {id:'guides',name:'Guides',icon:'guides',route:'#guides',category:'Story',palette:['#ffe08a','#c98a1e'],page:2,
     description:'Walkthroughs and how-to guides with progress tracking.',keywords:'walkthrough help how to completion checklist tips'},
-  {id:'search',name:'Search',icon:'search',route:'#phone',action:'search',category:'System',palette:['#4a505c','#15171d'],page:2,
-    description:'Search every guide, place, vehicle, item and station.',keywords:'find look up'},
+  {id:'you',name:'For you',icon:'you',route:'#app/you',hub:true,screen:true,category:'Personal',palette:['#ff8fc7','#8b3fd6'],page:2,
+    description:'Your console, your interests, what you opened last and guides picked for you.',keywords:'personal recommended suggestions recent history memory interests console preferences remember'},
   {id:'scores',name:'Scores',icon:'scores',route:'#app/scores',hub:true,category:'Explore',palette:['#7be08a','#187a4a'],page:2,
     description:'Stores, safes, banks and other places to make money.',keywords:'robbery heist stick up bank vault safe atm smash grab fence payday crime money',
     sets:[['layer','Stores to stick up'],['layer','Safes'],['layer','Towable ATMs'],["layer","Smash 'n' Grabs"],['layer','Banks and vaults'],['layer','Payday loans'],['type','Fence','Fences']]},

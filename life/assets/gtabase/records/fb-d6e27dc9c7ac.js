@@ -1,1 +1,0 @@
-window.leonidaGtaBaseParts["fb"]=fetch(new URL("fb-d6e27dc9c7ac.dat",document.currentScript.src)).then(r=>{if(!r.ok)throw Error("Unavailable");return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json()}).catch(e=>{gtaBasePartLoads.delete("records/fb");throw e});

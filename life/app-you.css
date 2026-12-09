@@ -1,0 +1,72 @@
+/* Leonida Life: app-you.css. For you (#app/you) and the search box before anything is typed.
+   Sits on the .hub rules in phone.css and uses its tokens; only what these two add is here. */
+
+.you-block{margin-top:28px}
+.you-block>h2{margin:0 2px 12px;font:700 1.35rem/1.1 var(--ll-display)}
+.you-line{display:grid;gap:8px;margin-top:16px}
+.you-line:first-of-type{margin-top:0}
+.you-line>span{margin:0 2px;font:600 .84rem/1.3 var(--ll-body);color:var(--sh-dim)}
+.you-chips{display:flex;flex-wrap:wrap;gap:8px}
+.you-chips button{display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;padding:8px 16px;border-radius:22px;background:#ffffff0f;border:1px solid var(--sh-line);color:var(--sh-text);font:600 .9rem/1.2 var(--ll-body);text-align:left;cursor:pointer}
+.you-chips button:hover{background:#ffffff1c}
+.you-chips button[aria-pressed=true]{background:color-mix(in srgb,var(--a) 30%,#ffffff0f);border-color:var(--a);box-shadow:inset 0 0 0 1px var(--a)}
+.you-chips .glyph{width:18px;height:18px;flex:none}
+
+.you-list,.you-start ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr))}
+.you-list li,.you-start li{display:flex;min-width:0;border-radius:var(--sh-radius);background:#ffffff0f;border:1px solid var(--sh-line);overflow:hidden}
+.you-row{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 12px 8px 8px;color:var(--sh-text);text-decoration:none}
+.you-row:hover{background:#ffffff12}
+.you-row>span:last-child{display:grid;gap:4px;min-width:0}
+.you-row strong{font:650 .95rem/1.25 var(--ll-body);overflow-wrap:anywhere}
+.you-row small{font:500 .78rem/1.3 var(--ll-body);color:var(--sh-dim)}
+.you-photo{flex:none;display:grid;place-items:center;width:72px;height:48px;border-radius:10px;object-fit:cover;background:#ffffff14}
+.you-photo .glyph{width:22px;height:22px}
+.you-put{flex:none;display:grid;place-items:center;width:44px;padding:0;border:0;border-left:1px solid var(--sh-line);background:none;color:var(--sh-dim);cursor:pointer}
+.you-put:hover{color:var(--sh-text);background:#ffffff12}
+.you-put .glyph{width:16px;height:16px}
+.you-kept,.you-empty{margin:12px 2px;max-width:70ch;font:400 .86rem/1.5 var(--ll-body);color:var(--sh-dim)}
+.you button:focus-visible,.you-row:focus-visible,.you-start button:focus-visible{outline:2px solid var(--a,var(--sh-accent));outline-offset:-2px}
+
+.you-start{margin-top:16px}
+.you-start~.fine{margin:16px 0 0}
+.you .set-row{flex-wrap:nowrap}
+.discovery-everywhere{width:100%;min-height:44px;margin-top:10px;text-align:left;overflow-wrap:anywhere}
+.you-start h3{margin:0 0 8px;font:650 .84rem/1.3 var(--ll-body);color:var(--sh-dim)}
+.you-start header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.you-start header h3{margin:0}
+.you-text{min-height:44px;padding:0 6px;border:0;background:none;color:var(--sh-text);font:600 .84rem/1 var(--ll-body);text-decoration:underline;cursor:pointer}
+.you-words{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.you-words button{display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;padding:8px 14px;border-radius:22px;background:#ffffff0f;border:1px solid var(--sh-line);color:var(--sh-text);font:500 .9rem/1.2 var(--ll-body);text-align:left;cursor:pointer}
+.you-words span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.you-words .glyph{width:14px;height:14px;flex:none;opacity:.7}
+.phone-remind.is-you .phone-remind-icon{--a:#ff8fc7;--b:#8b3fd6}
+@media (forced-colors:active){.you-chips button[aria-pressed=true]{outline:3px solid Highlight;outline-offset:-3px}}
+
+/* Search results: the same cards as the start page. The whole card opens the result; the map button keeps its own place on top. */
+.search-ranked{border:0;padding:0 0 10px}
+.search-ranked h3{margin:4px 0 8px;font:650 .84rem/1.3 var(--ll-body);color:var(--sh-dim)}
+.search-ranked ul{margin:0;display:grid;gap:8px}
+.map-search-matches.search-ranked li.search-row{position:relative;display:flex;flex-wrap:nowrap;align-items:center;gap:12px;min-height:64px;padding:8px 12px 8px 8px;border-radius:var(--sh-radius);background:#ffffff0f;border:1px solid var(--sh-line)}
+.search-ranked li.search-row:hover{background:#ffffff1c}
+.search-ranked .shop-match-thumb{flex:none;float:none;display:block;width:72px;height:48px;margin:0;border-radius:10px;object-fit:cover;background:#ffffff14}
+.search-ranked .search-glyph{display:grid;place-items:center;color:var(--sh-text)}
+.search-ranked .search-glyph[style]{background:linear-gradient(140deg,var(--a),var(--b));color:var(--disc-ink,#fff)}
+.search-ranked .search-glyph .glyph{width:24px;height:24px}
+.search-words{flex:1;min-width:0;display:grid;gap:4px}
+.search-ranked .search-words a{color:var(--sh-text);font:650 .95rem/1.25 var(--ll-body);text-decoration:none;overflow-wrap:anywhere}
+.search-ranked .search-words a::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.search-ranked .search-row:has(a:focus-visible){outline:2px solid var(--ll-focus);outline-offset:2px}
+#global-results .search-ranked .search-words a:focus-visible{outline:0}
+.search-words small{font:500 .78rem/1.3 var(--ll-body);color:var(--sh-dim)}
+.search-opened{margin-left:8px;padding:1px 8px;border-radius:9px;background:#ffffff1c;color:var(--sh-text);white-space:nowrap}
+.search-ranked .pin-preview-trigger{position:relative;z-index:1;flex:none;justify-content:center;width:44px;height:44px;min-height:44px;margin:0;padding:0;border-radius:50%;font-size:0;gap:0}
+.search-ranked .pin-preview-trigger .icon{width:20px;height:20px}
+#global-results>.button,#global-results>.atlas-crosslink{display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 10px}
+.discovery-meant{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px}
+.discovery-meant .glyph{flex:none;width:20px;height:20px}
+#global-results .map-search-matches:not(.search-ranked){border:0}
+#global-results .map-search-matches:not(.search-ranked) li>a{display:inline-flex;align-items:center;min-height:44px}
+.search-help{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.search-help .button{margin:0}
+#discovery-results>.discovery-meant{margin:8px 1rem 0;padding:8px 12px;border-radius:var(--sh-radius,14px);background:#ffffff12;border:1px solid var(--sh-line);text-decoration:none}.discovery-meant small{margin-left:6px;opacity:.8}
+/* The answer's place while the player is still typing. */
+.intel-waiting>.intel-card>*{visibility:hidden}

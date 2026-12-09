@@ -256,6 +256,8 @@ function unmountDiscoveryMap() {
   cancelAnimationFrame(discoveryView.motion);
   clearTimeout(discoveryView.rememberTimer);
   clearTimeout(discoveryView.pressTimer);
+  clearTimeout(discoveryView.stillTimer);
+  dropGround(discoveryView);
   discoveryView = null;
 }
 
@@ -382,6 +384,7 @@ function renderDiscoveryMap() {
   on(window,'online',()=>{
     for (const [key,img] of view.rasters) if(img.complete && !img.naturalWidth) view.rasters.delete(key);
     for (const [name,image] of view.images) if (image.complete && !image.naturalWidth) view.images.delete(name);
+    if(retryFieldTiles())dropGround(view);
     discoveryPaintSoon();
   });
   view.resize = new ResizeObserver(discoveryPaintSoon);
@@ -470,7 +473,7 @@ function discoveryRefresh() {
   view.page.querySelector('#discovery-district').value=view.district;
   view.page.querySelector('#discovery-hide').checked=view.hide;
   view.page.querySelector('#discovery-photos').checked=view.photosOnly;
-  const query=discoveryQuery(view.query),exactType=view.source.types.get(query);
+  const query=discoveryQuery(view.query),exactType=discoveryExactType(view.source,query);
   let candidates=discoveryRows();
   view.fuzzy=false;
   if(query && !exactType) {
@@ -519,6 +522,21 @@ function discoveryPane(pane) {
   }
   mapWorkspaceSync(pane);
 }
+// "Hospital" and "hospitals" are a kind of place: the map shows all of that kind and nothing else.
+const discoveryExactType=(source,query)=>source.types.get(query) || source.types.get(query.replace(/s$/,''));
+// "haircut" on the map means the hair salons. The app's search knows such words (search-meaning.js); its lists are sets of pins.
+let discoveryMeaning=['',''];
+function discoveryMeant(text) {
+  if(normalise(text).length<3 || typeof meaningReady!=='function' || !meaningReady())return '';
+  const asked=[text,state.spoilers,state.story?.level,state.chapter].join('|');
+  if(discoveryMeaning[0]===asked)return discoveryMeaning[1];
+  const links=catalogSearch(text).slice(0,5).filter(doc=>doc.data.list && meaningTotals.get(doc)>=.65).slice(0,2).map(doc=>{
+    const [,id,index]=doc.path.match(/^#app\/([\w-]+)\/(\d+)$/) || [],set=phoneAppById.get(id)?.sets?.[index],count=set?hubSetRows(set).length:0;
+    return count && discoveryQuery(text)!==normalise(set[1])?'<a class="discovery-link discovery-meant" href="'+esc(hubSetMapHash(set))+'">'+phoneGlyph('pin')+'<span>'+esc(doc.title)+' <small>'+count.toLocaleString('en-GB')+' on the map</small></span></a>':'';
+  }).join('');
+  discoveryMeaning=[asked,links];
+  return links;
+}
 function discoveryResults() {
   const view=discoveryView, rows=view.stack || view.matches;
   const displayed=rows.slice(0,view.limit);
@@ -529,6 +547,8 @@ function discoveryResults() {
   const heading=view.stack ? 'Pins at this point' : view.fuzzy?'Closest spelling matches':'Results';
   list.innerHTML='<div class="discovery-list-title"><h2>'+heading+'</h2><span role="status">'+count+' '+(rows.length===1?'result':'results')+'</span></div>'+
     (view.stack?'<button class="discovery-link" data-discovery="all">Back to results</button>':mapResultsTools(view))+
+    (view.stack || view.previewTrail?'':discoveryMeant(view.query))+
+    (view.stack || !normalise(view.query)?'':'<button type="button" class="discovery-link discovery-everywhere" data-action="search" data-search="'+esc(view.query)+'">Search the whole app for “'+esc(view.query)+'”</button>')+
     discoveryHiddenNote(displayed,row=>!view.previewTrail && (!view.layer || discoveryInLayer(row,view.layer)) && (!view.district || row.district===view.district))+
     (rows.length?'<ol>'+displayed.map(row=>{
       const active=row.id===view.active?.id;
@@ -1109,17 +1129,127 @@ function discoveryImage(name) {
   const v=discoveryView;
   return loadDiscoveryImage(v.images,name,()=>{if(discoveryView===v) discoveryPaintSoon();});
 }
-function drawFieldAtlasTiles(ctx,g,imageFor,repaint=discoveryPaintSoon,gameColours=false) {
-  if(!gameColours && g.scale<=1.25) return;
-  const step=discoveryData.tile;
-  for(let x=Math.floor(-g.left/g.scale/step)*step;x<=(g.w-g.left)/g.scale;x+=step){
-    for(let y=Math.floor(-g.top/g.scale/step)*step;y<=(g.h-g.top)/g.scale;y+=step){
-      const name=x+'-'+y;if(!discoveryTileSet.has(name))continue;
-      if(paintFieldTile(ctx,name,x,y,step,g,repaint,gameColours))continue;
-      const tile=imageFor(name+'.svg');
-      if(tile.complete && tile.naturalWidth)ctx.drawImage(tile,g.left+x*g.scale,g.top+y*g.scale,step*g.scale+.2,step*g.scale+.2);
-    }
+// Vector ground (the Field atlas, the lines of Streets) is drawn once into pictures, "boards", and a drag moves those.
+// Stroking every road again for each frame took over a second where graphics are drawn in software (B28-06). The boards
+// are software canvases on purpose: those draw the same paths some twenty times faster there, and the time can be measured.
+// `view.ground` keeps them between frames: `set` is the one in use, `old` the last whole one, stretched until `set` is
+// ready, and `island` a coarse picture of everything, for ground that neither covers (the Field atlas has the overview).
+const groundBoardMost=512;
+function emptyBoards(set) {
+  for(const board of set?.boards.values() || [])board.width=0;
+}
+// Gives the memory back at once; a canvas that is only let go of can keep it for a long time.
+function dropGround(view) {
+  const ground=view.ground;if(!ground)return;
+  emptyBoards(ground.set);emptyBoards(ground.old);
+  if(ground.island)ground.island.width=0;
+  view.ground=null;
+}
+function drawGroundBoards(ctx,g,view,look,{has,ready,paint,island,strips=0,strip},repaint,time=6) {
+  const dpr=ctx.getTransform().a,tile=discoveryData.tile,now=performance.now(),kind=look+' '+dpr;
+  if(view.ground?.kind!==kind)dropGround(view);
+  const ground=view.ground ||= {kind};
+  if(ground.scale!==g.scale){ground.scale=g.scale;ground.since=now;}
+  // While the zoom is changing, what is there is stretched and nothing is drawn. Once it rests, draw at the new scale.
+  const fresh=ground.set?.scale!==g.scale,zooming=fresh && (ground.old || ground.set?.boards.size) && now-ground.since<80;
+  if(fresh && !zooming) {
+    if(ground.set?.whole){emptyBoards(ground.old);ground.old=ground.set;}else emptyBoards(ground.set);
+    ground.set={scale:g.scale,boards:new Map(),whole:false,size:tile/2**Math.max(0,Math.ceil(Math.log2(tile*g.scale*dpr/groundBoardMost)))};
   }
+  // Edges fall on whole pixels, so boards meet without a seam and are not resampled at their own scale.
+  const unit=g.scale*dpr,ox=Math.round(g.left*dpr),oy=Math.round(g.top*dpr),edge=n=>Math.round(n*unit);
+  const box=(x,y,s)=>[ox+edge(x),oy+edge(y),edge(x+s)-edge(x),edge(y+s)-edge(y)];
+  const inView=(x,y,s)=>ox+edge(x+s)>0 && oy+edge(y+s)>0 && ox+edge(x)<g.w*dpr && oy+edge(y)<g.h*dpr;
+  const cells=(size,each)=>{
+    for(let x=Math.floor(-g.left/g.scale/size)*size;x<=(g.w-g.left)/g.scale;x+=size)
+      for(let y=Math.floor(-g.top/g.scale/size)*size;y<=(g.h-g.top)/g.scale;y+=size) {
+        const tx=Math.floor(x/tile)*tile,ty=Math.floor(y/tile)*tile;
+        if(inView(x,y,size) && has(tx,ty))each(x,y,tx,ty);
+      }
+  };
+  // Draws kept pictures and closes off what they cover: the lines of Streets are see-through and must not lie twice.
+  const placeAll=kept=>{
+    if(!kept)return;
+    ctx.beginPath();ctx.rect(0,0,ctx.canvas.width,ctx.canvas.height);
+    for(const [key,board] of kept.boards) {
+      const [x,y]=key.split(',').map(Number);
+      if(inView(x,y,kept.size)){ctx.drawImage(board,...box(x,y,kept.size));ctx.rect(...box(x,y,kept.size));}
+    }
+    ctx.clip('evenodd');
+  };
+  const placeBehind=()=>{
+    placeAll(ground.old);
+    const {x,y,w,h}=discoveryWorld;
+    if(island && !strips)ground.island ||= island();
+    // Close in, the coarse roads of Streets would be thick blurred bands; the map beneath shows the roads faintly instead.
+    if(ground.island && !(strips && w*g.scale>8*ground.island.width))ctx.drawImage(ground.island,ox+x*unit,oy+y*unit,w*unit,h*unit);
+  };
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingQuality='medium';
+  if(zooming) {
+    cells(tile,(x,y)=>ready(x,y)); // asks for the tiles, so that they are here when the zoom rests
+    placeAll(ground.set);placeBehind();ctx.restore();repaint();return;
+  }
+  const {set}=ground,{size,boards}=set,seen=new Set(),missing=[];
+  cells(size,(x,y,tx,ty)=>{
+    const key=x+','+y,board=boards.get(key);seen.add(key);
+    if(!board){missing.push([x,y,tx,ty,key]);return;}
+    ctx.drawImage(board,...box(x,y,size));boards.delete(key);boards.set(key,board); // the last used go last
+  });
+  const far=([x,y])=>Math.hypot(g.left+(x+size/2)*g.scale-g.w/2,g.top+(y+size/2)*g.scale-g.h/2);
+  const gaps=[];let whole=true,more=false,drawn=0;
+  for(const cell of missing.sort((a,b)=>far(a)-far(b))) {
+    const [x,y,tx,ty,key]=cell,state=ready(tx,ty);
+    if(state!=='ready'){gaps.push(cell);if(state==='waiting')whole=false;continue;}
+    if(drawn && performance.now()-now>time){gaps.push(cell);whole=false;more=true;continue;}
+    const board=document.createElement('canvas'),place=box(x,y,size),w=size*g.scale;
+    board.width=place[2];board.height=place[3];
+    const c=board.getContext('2d',{willReadFrequently:true});
+    if(!c){gaps.push(cell);continue;} // out of memory: what lies behind stays in view
+    c.setTransform(board.width/w,0,0,board.height/w,0,0);
+    paint(c,{scale:g.scale,left:-x*g.scale,top:-y*g.scale,w,h:w},tx,ty);
+    // Placed at once: the browser does the drawing when the picture is first used, so this keeps it inside the time.
+    boards.set(key,board);ctx.drawImage(board,...place);drawn++;
+  }
+  if(gaps.length) {
+    ctx.beginPath();
+    for(const [x,y] of gaps)ctx.rect(...box(x,y,size));
+    ctx.clip();placeBehind();
+  }
+  ctx.restore();
+  if(whole){set.whole=true;emptyBoards(ground.old);ground.old=null;}
+  // A coarse picture that takes long to draw is made a strip at a time, once the map rests and all in view is drawn.
+  const at=ox+','+oy,resting=ground.at===at;ground.at=at;
+  if(whole && (ground.strips || 0)<strips && (ground.island ||= island())) {
+    if(resting && !drawn)strip(ground.island,ground.strips=(ground.strips || 0)+1);
+    more=true;
+  }
+  if(more)repaint();
+  // Boards just out of view are kept for the way back, up to half as many as are in view.
+  for(const [key,board] of boards) {
+    if(boards.size<=seen.size*1.5+2)break;
+    if(!seen.has(key)){board.width=0;boards.delete(key);}
+  }
+}
+function drawFieldAtlasTiles(ctx,g,imageFor,repaint,gameColours,view,time) {
+  if(!gameColours && g.scale<=1.25) {dropGround(view);return;}
+  const step=discoveryData.tile;
+  drawGroundBoards(ctx,g,view,gameColours?'game':'field',{
+    has:(x,y)=>discoveryTileSet.has(x+'-'+y),
+    ready:(x,y)=>{
+      const name=x+'-'+y;
+      if(fieldGeometryCache.get(name)?.layers)return 'ready';
+      // Asks for the tile. It draws nothing until the tile is here, and says no if it cannot be had.
+      if(paintFieldTile(null,name,x,y,step,g,repaint,gameColours))return 'waiting';
+      const image=imageFor(name+'.svg');
+      return !image.complete?'waiting':image.naturalWidth?'ready':'failed';
+    },
+    paint:(c,at,x,y)=>{
+      // Without its lines, the tile's own picture goes on the board.
+      if(!paintFieldTile(c,x+'-'+y,x,y,step,at,repaint,gameColours))
+        c.drawImage(imageFor(x+'-'+y+'.svg'),at.left+x*at.scale,at.top+y*at.scale,step*at.scale,step*at.scale);
+    },
+    island:gameColours && (()=>{const overview=imageFor('overview.webp');return overview.naturalWidth?fieldGamePicture(overview):null;})
+  },repaint,time);
 }
 
 function drawDiscoveryLabels(c,g,active,showRoutes,showPlaces,preview=false,boxes=[]) {
@@ -1168,7 +1298,7 @@ function drawDiscoveryLabels(c,g,active,showRoutes,showPlaces,preview=false,boxe
 function mapPixelRatio(width,height) {
   return Math.min(window.devicePixelRatio || 1,Math.sqrt(8_000_000/Math.max(1,width*height)));
 }
-function drawDiscoveryRaster(view,ctx,g,dpr,requestPaint) {
+function drawDiscoveryRaster(view,ctx,g,dpr,requestPaint,sharp) {
   const visible=new Set();
   const imageFor=url=>{
     visible.add(url);
@@ -1179,15 +1309,18 @@ function drawDiscoveryRaster(view,ctx,g,dpr,requestPaint) {
   const edition=view.theme==='gtadb-day' && fieldMapEditions.find(item=>item.id==='gtadb-day');
   const level=edition ? edition.sourceLevel : clamp(Math.ceil(Math.log2(g.scale*dpr/4)),-2,5);
   const step=256/2**level;
+  // The overview fills gaps while a zoomed-in tile is decoding.
+  const levels=edition?(g.scale*dpr*step>edition.sizes.screen[0]*256/edition.dimensions[0]?[level]:[]):[...new Set([-2,level])];
   if(edition){
     const [ox,oy]=edition.tileOrigin;
+    ctx.imageSmoothingQuality=levels.length?'medium':sharp;
     const preview=imageFor(mapEditionFile(edition,'screen.webp'));
     if(preview.complete && preview.naturalWidth)
       ctx.drawImage(preview,g.left+ox*step*g.scale,g.top+oy*step*g.scale,edition.dimensions[0]/2**level*g.scale,edition.dimensions[1]/2**level*g.scale);
   }
-  // The overview fills gaps while a zoomed-in tile is decoding.
-  const levels=edition?(g.scale*dpr*step>edition.sizes.screen[0]*256/edition.dimensions[0]?[level]:[]):new Set([-2,level]);
+  const finest=edition?.native && g.scale*dpr>2**edition.sourceLevel;
   for(const z of levels) {
+    ctx.imageSmoothingQuality=z===level && !finest?sharp:'medium';
     const size=256/2**z;
     const base=view.theme==='street'?'day':view.theme;
     const bounds=edition?[...edition.tileOrigin,edition.tileOrigin[0]+edition.dimensions[0]/256-1,edition.tileOrigin[1]+edition.dimensions[1]/256-1]:openMapData.bounds[base][z];
@@ -1206,7 +1339,8 @@ function drawDiscoveryRaster(view,ctx,g,dpr,requestPaint) {
       }
     }
   }
-  if(edition?.native && g.scale*dpr>2**edition.sourceLevel) {
+  if(finest) {
+    ctx.imageSmoothingQuality=sharp;
     const fine=edition.native, pixelsPerUnit=2**fine.sourceLevel;
     const step=fine.tileSize/pixelsPerUnit, originX=fine.tileOrigin[0]*256/pixelsPerUnit, originY=fine.tileOrigin[1]*256/pixelsPerUnit;
     const x0=Math.max(0,Math.floor((-g.left/g.scale-originX)/step)), y0=Math.max(0,Math.floor((-g.top/g.scale-originY)/step));
@@ -1256,20 +1390,30 @@ function discoveryNotes(scale,visible) {
 }
 
 function paintDiscovery() {
-  if(map3dPaint()) return;
+  // The first flat picture after 3D takes the place of a finished one, so it gets longer to draw the ground.
+  if(map3dPaint()) {dropGround(discoveryView);discoveryView.after3d=true;return;}
   const v=discoveryView,c=v.ctx,g=discoveryGeometry();if(!g.scale||!c)return;
-  const dpr=mapPixelRatio(g.w,g.h);
+  const dpr=mapPixelRatio(g.w,g.h),time=v.after3d?50:undefined;v.after3d=false;
   if(v.canvas.width!==Math.round(g.w*dpr)||v.canvas.height!==Math.round(g.h*dpr)) {
     v.canvas.width=Math.round(g.w*dpr);v.canvas.height=Math.round(g.h*dpr);
   }
-  c.setTransform(dpr,0,0,dpr,0,0);c.imageSmoothingQuality='high';const gameColours=v.legendDialog?.open && v.theme==='field';c.fillStyle=gameColours?'#45bfd0':'#10222c';c.fillRect(0,0,g.w,g.h);
+  // The finest smoothing is slow for a stretched picture, so it waits until the map is still and no finger is on it, and
+  // a picture that only fills gaps behind others never has it.
+  const camera=[g.left,g.top,g.scale].join();
+  if(v.camera!==camera || v.still && v.pointers.size) {
+    const wait=()=>{v.stillTimer=setTimeout(()=>{if(v.pointers.size)return wait();v.still=true;discoveryPaintSoon();},150);};
+    v.camera=camera;v.still=false;clearTimeout(v.stillTimer);wait();
+  }
+  const sharp=v.still?'high':'medium',behind=v.theme!=='field' || g.scale>1.25;
+  c.setTransform(dpr,0,0,dpr,0,0);c.imageSmoothingQuality=behind?'medium':sharp;const gameColours=v.legendDialog?.open && v.theme==='field';c.fillStyle=gameColours?'#45bfd0':'#10222c';c.fillRect(0,0,g.w,g.h);
   const px=x=>g.left+x*g.scale,py=y=>g.top+y*g.scale;
   const overview=discoveryImage('overview.webp');
   const baseImage=overview.naturalWidth ? overview : window.leonidaAtlasOverview;
   if(!gameColours && baseImage?.naturalWidth) c.drawImage(baseImage,px(discoveryWorld.x),py(discoveryWorld.y),discoveryWorld.w*g.scale,discoveryWorld.h*g.scale);
-  if(v.theme==='field') drawFieldAtlasTiles(c,g,discoveryImage,discoveryPaintSoon,gameColours);
-  else drawDiscoveryRaster(v,c,g,dpr,()=>{if(discoveryView===v) discoveryPaintSoon();});
-  if(v.theme==='street')streetDetail(c,g);
+  if(v.theme==='field') drawFieldAtlasTiles(c,g,discoveryImage,discoveryPaintSoon,gameColours,v,time);
+  else drawDiscoveryRaster(v,c,g,dpr,()=>{if(discoveryView===v) discoveryPaintSoon();},sharp);
+  c.imageSmoothingQuality=sharp;
+  if(v.theme==='street')drawStreetBoards(c,g,v,time);else if(v.theme!=='field')dropGround(v);
   if(v.shade)mapShadePaint(c,g);
   c.lineJoin='round';c.textAlign='center';c.textBaseline='middle';
   const {rows:trailRows,set:trailSet,line:trailLine,start:trailStart}=discoveryTrailRows(v);

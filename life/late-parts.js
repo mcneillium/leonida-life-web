@@ -7,8 +7,9 @@ const lateParts = {
   showroom:'life/app-showroom.js',
   lens:'life/app-lens.js',
 };
-// A file that arrived damaged still counts as loaded for the browser, but defines nothing.
-const lateWhole = {intel:() => typeof intelGuard === 'function', showroom:() => 'showroom' in hubScreens, lens:() => 'lens' in hubScreens};
+// A file that arrived cut short still counts as loaded for the browser, so each is asked for the last thing it defines. The three
+// files use var, not const or let, at the top level: a second, whole copy could not be read over the first otherwise.
+const lateWhole = {intel:() => typeof intelQuick === 'function', showroom:() => 'showroom' in hubScreens, lens:() => 'lens' in hubScreens};
 const lateHere = new Set(), lateLoads = {};
 const lateMissing = name => Object.hasOwn(lateParts, name) && !lateHere.has(name);
 const lateFetch = (name, past) => new Promise((done, fail) => {
@@ -37,10 +38,11 @@ function lateScreen(name, app) {
     reload.onclick = () => location.reload();
   });
 }
-// One at a time, when the phone has nothing better to do. A failure is left for the screen that needs the part.
+// One at a time, when the phone has nothing better to do. A failure is left for the screen that needs the part. Last comes the table
+// search matches meaning with (search-meaning.js), unless the player's browser asks sites to save data.
 function lateFetchAll() {
   const idle = window.requestIdleCallback || (run => setTimeout(run, 300)), names = Object.keys(lateParts);
-  const next = () => { const name = names.shift(); if (name) idle(() => latePart(name).catch(() => {}).then(next), {timeout:10000}); };
+  const next = () => { const name = names.shift(); if (name) idle(() => latePart(name).catch(() => {}).then(next), {timeout:10000}); else if (!navigator.connection?.saveData) idle(() => meaningLoad(), {timeout:10000}); };
   next();
 }
 

@@ -50,9 +50,10 @@ function finderTerms(query) {
   return normalise(query).split(' ').filter(t=>!skip.has(t)).map(t=>Object.prototype.hasOwnProperty.call(synonyms,t)?synonyms[t]:t);
 }
 
-function finderLinks(terms) {
+// `shown`: addresses that are in the list above already.
+function finderLinks(terms,shown=new Set()) {
   let links=[];
-  function add(title,path,note) {links.push('<li><a data-action="discovery-search" href="'+esc(path)+'">'+esc(title)+'</a><small>'+esc(note)+'</small></li>');}
+  function add(title,path,note) {if(!shown.has(path) && !shown.has(catalogFold(title)))links.push('<li><a data-action="discovery-search" href="'+esc(path)+'">'+esc(title)+'</a><small>'+esc(note)+'</small></li>');}
   const wish=findItem('guide','randys-wish-list');
   const carTerms=terms.filter(term=>!['randy','car','request','requests','wish','list'].includes(term));
   const related=carTerms.length && wish.steps.find(step=>carTerms.every(t=>normalise(step.title).includes(t)));

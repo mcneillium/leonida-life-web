@@ -27,6 +27,53 @@ const fieldEdges={
   '#515553':['#737970','#a49d99'], // mapped pavement and runways
   '#324a3e':['#556e59','#79a06c']  // park boundaries
 };
+// The roads of a layer that touch the picture. A tile holds hundreds of roads, and stroking them all costs the same for a
+// corner of the tile as for the whole of it. Whole lines are kept, so joins and dashes fall where they did.
+function fieldLines(layer,g) {
+  if(!g.w)return layer.path;
+  layer.lines ||= layer.d.split('M').filter(Boolean).map(text=>{
+    const line={d:'M'+text,x0:Infinity,y0:Infinity,x1:-Infinity,y1:-Infinity};
+    for(const point of text.trim().split(/\s+/)){
+      const [x,y]=point.split(',').map(Number);
+      line.x0=Math.min(line.x0,x);line.x1=Math.max(line.x1,x);line.y0=Math.min(line.y0,y);line.y1=Math.max(line.y1,y);
+    }
+    return line;
+  });
+  const reach=layer.width+3/g.scale,x0=-g.left/g.scale-reach,y0=-g.top/g.scale-reach,x1=(g.w-g.left)/g.scale+reach,y1=(g.h-g.top)/g.scale+reach;
+  const near=layer.lines.filter(line=>!(line.x1<x0 || line.x0>x1 || line.y1<y0 || line.y0>y1));
+  if(near.length===layer.lines.length)return layer.path;
+  const path=new Path2D();
+  for(const line of near)path.addPath(line.path ||= new Path2D(line.d));
+  return path;
+}
+// A tile that could not be had is not asked for again until the connection comes back. Says whether there was one.
+function retryFieldTiles() {
+  let failed=false;
+  for(const [name,tile] of fieldGeometryCache)if(tile.failed){fieldGeometryCache.delete(name);failed=true;}
+  return failed;
+}
+// The overview in the colours of the legend, at half its size: each pixel takes the nearest colour of the atlas.
+function fieldGamePicture(overview) {
+  const picture=document.createElement('canvas'),w=picture.width=overview.naturalWidth/2,h=picture.height=overview.naturalHeight/2;
+  const c=picture.getContext('2d',{willReadFrequently:true});if(!c)return null;
+  c.drawImage(overview,0,0,w,h);
+  const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),inks=Object.entries(fieldGameColours).map(pair=>pair.map(rgb)),near=new Map();
+  try {
+    const pixels=c.getImageData(0,0,w,h),d=pixels.data;
+    for(let i=0;i<d.length;i+=4) {
+      const key=d[i]>>2<<12|d[i+1]>>2<<6|d[i+2]>>2;
+      let ink=near.get(key);
+      if(!ink) {
+        let least=Infinity;
+        for(const [from,to] of inks){const off=(from[0]-d[i])**2+(from[1]-d[i+1])**2+(from[2]-d[i+2])**2;if(off<least){least=off;ink=to;}}
+        near.set(key,ink);
+      }
+      d[i]=ink[0];d[i+1]=ink[1];d[i+2]=ink[2];
+    }
+    c.putImageData(pixels,0,0);
+  } catch {c.clearRect(0,0,w,h);} // opened from a file, the browser does not let a picture be read
+  return picture;
+}
 function paintFieldTile(ctx,name,x,y,size,g,repaint,gameColours=false) {
   if(typeof Path2D!=='function')return false;
   let tile=fieldGeometryCache.get(name);
@@ -36,7 +83,7 @@ function paintFieldTile(ctx,name,x,y,size,g,repaint,gameColours=false) {
       const doc=new DOMParser().parseFromString(text,'image/svg+xml');
       if(doc.documentElement.localName!=='svg')throw Error('Invalid tile');
       tile.layers=Array.from(doc.querySelectorAll('path'),p=>({
-        path:new Path2D(p.getAttribute('d')),fill:p.getAttribute('fill')||p.parentNode.getAttribute('fill'),
+        d:p.getAttribute('stroke') && p.getAttribute('d'),path:new Path2D(p.getAttribute('d')),fill:p.getAttribute('fill')||p.parentNode.getAttribute('fill'),
         rule:p.parentNode.getAttribute('fill-rule')||'nonzero',stroke:p.getAttribute('stroke'),
         width:Number(p.getAttribute('stroke-width'))||1,kind:p.getAttribute('data-kind')
       }));
@@ -66,16 +113,17 @@ function paintFieldTile(ctx,name,x,y,size,g,repaint,gameColours=false) {
       }
       continue;
     }
+    const lines=fieldLines(layer,g);
     if(detail){
-      ctx.strokeStyle=gameColours?'#887f75':'#293030';ctx.lineWidth=layer.width+1.6*pixel;ctx.stroke(layer.path);
+      ctx.strokeStyle=gameColours?'#887f75':'#293030';ctx.lineWidth=layer.width+1.6*pixel;ctx.stroke(lines);
     }
     ctx.strokeStyle=(gameColours && fieldGameColours[layer.stroke]) || layer.stroke;
-    ctx.lineWidth=layer.width;ctx.stroke(layer.path);
+    ctx.lineWidth=layer.width;ctx.stroke(lines);
     if(detail && layer.stroke==='#bcaa9b'){
       const tie=Math.max(.07,1.3*pixel);
       ctx.setLineDash([tie,Math.max(.17,3.5*pixel)]);ctx.lineCap='butt';
       ctx.lineWidth=layer.width+2*pixel;ctx.strokeStyle=gameColours?'#796f81':'#716760';
-      ctx.stroke(layer.path);ctx.setLineDash([]);ctx.lineCap='round';
+      ctx.stroke(lines);ctx.setLineDash([]);ctx.lineCap='round';
     }
   }
   ctx.restore();return true;

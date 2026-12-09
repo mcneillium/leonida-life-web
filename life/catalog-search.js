@@ -1,5 +1,5 @@
 /* A single local index serves the header search, guide search and browsable collections. */
-let companionIndex;
+let companionIndex,catalogTexts=null; // life/build-meaning.py sets a Map here to be given the words of each record
 const catalogPlates=[...betaPlates,{
   id:'gtadb-leonida-v15',title:'Leonida coastline revisions, community map version 15',group:'Maps',variant:'Community map comparison',
   edition:'August 2026',author:'GTADB.ORG and contributors',size:[4000,4000],
@@ -112,6 +112,7 @@ function catalogIndex() {
     };
     tokenize(searchText,1); tokenize(group+' '+meta,3); tokenize(aliases,5); tokenize(title,8);
     const id = docs.push(doc)-1;
+    catalogTexts?.set(doc,[searchText,aliases]);
     byPath.set(path,doc);
     for(const [word,weight] of weights) {
       if(!terms.has(word)) terms.set(word,[]);
@@ -155,7 +156,7 @@ function catalogIndex() {
     const key=JSON.stringify([row[1],row[3],row[4]]);
     if(row[2]!=='en' && baseTitles.has(key))continue;
     baseTitles.add(key);
-    const label=[row[3],row[4],row[2]!=='en'?gtaBaseNames[row[2]]:''].filter(Boolean).join(' · ');
+    const label=[row[3],baseGuide(row)?'Guide':row[4],row[2]!=='en'?gtaBaseNames[row[2]]:''].filter(Boolean).join(' · ');
     register(row[1],'Reference library',label,'#catalog/gtabase/'+row[0],{base:row,real:realNames.get(row[0])},row[7],catalogRealWords(realNames.get(row[0])));
   }
   register('GTA Online','App destinations','What is confirmed','#online',{},
@@ -253,6 +254,8 @@ function oneEdit(a,b) {
 const catalogSoftWords=new Set(['what','who','when','there','this','that','should','near','nearest','closest','any','some','show','list']);
 // Words of the last search that matched nothing and were set aside; the search box says so.
 let catalogSetAside=[];
+// True when the best of the last search was found by its meaning and not by its words; the search box says so too.
+let catalogClose=false;
 // The index words a typed word stands for, each with a quality: 8 the word itself, 4 a word that starts with it, 6 its
 // singular, 1 one changed letter, .5 two (words of seven letters or more). Near misses are looked for when the word as
 // typed finds nothing, or when `loose` asks for them because the whole query found nothing.
@@ -264,6 +267,8 @@ function catalogWords(term,index,loose=false) {
     if(word===term) matches.push([word,8]);
     else if(term.length>=2 && word.startsWith(term)) matches.push([word,4]);
   }
+  const other={car:'vehicle',vehicle:'car'}[term]; // catalogFold writes "cars" as "vehicle", so "car" has to find that too
+  if(other && index.terms.has(other))matches.push([other,6]);
   const typed=matches.length;
   const seen=new Set(matches.map(match=>match[0]));
   // A plural also finds its singular ("bars" a Bar pin, "collectibles" a collectible). "es" comes off only after
@@ -285,7 +290,9 @@ function catalogWords(term,index,loose=false) {
   index.cache.set(key,matches);
   return matches;
 }
-function catalogSearch(query,group='') {
+// The word search. Returns [record, score] pairs, the best first; `words`, how many words were looked for; and `strict`, the records
+// that hold every one of them as typed.
+function catalogWordSearch(query,group='') {
   const index=catalogIndex();
   // Raw tables are searched inside their own collection, or everywhere once the player has chosen "Show everything".
   const accepts=d=>group?d.group===group && catalogVisible(d):!(state.spoilers && d.data.table) && catalogVisible(d);
@@ -297,10 +304,10 @@ function catalogSearch(query,group='') {
       Number(Boolean(meowStylePhotos[b.data.style.id]))-Number(Boolean(meowStylePhotos[a.data.style.id])) ||
       Number(Boolean(garmentReference(b.data.style)))-Number(Boolean(garmentReference(a.data.style))) ||
       a.title.localeCompare(b.title));
-    return matches;
+    return {pairs:matches.map(doc=>[doc,0]),words:0,strict:new Set()};
   }
   const typed=[...new Set(finderTerms(queryText))].filter(Boolean).slice(0,14);
-  if(!typed.length) return [];
+  if(!typed.length) return {pairs:[],words:0,strict:new Set()};
   // The words that carry the question: the typed words without the question words, unless that leaves none.
   const core=typed.filter(term=>!catalogSoftWords.has(term));
   const words=core.length && core.length<typed.length ? core : typed;
@@ -326,6 +333,7 @@ function catalogSearch(query,group='') {
   // 1. Every word as typed; then the same without the question words. A document found both ways keeps the first score.
   let scores=every(typed.map(term=>mapFor(term)));
   if(words!==typed) for(const [id,score] of every(words.map(term=>mapFor(term)))) if(!scores.has(id)) scores.set(id,score);
+  const strict=new Set([...scores.keys()].map(id=>index.docs[id]));
   // 2. Nothing holds every word: allow near misses for all of them ("vice beech", where "beech" starts a real word).
   if(!scores.size) scores=every(words.map(term=>mapFor(term,true)));
   // 3. Still nothing: set aside the words that match nothing at all, but only when real words outnumber them (a real
@@ -356,17 +364,77 @@ function catalogSearch(query,group='') {
     if(words.some(term=>!catalogSetAside.includes(term) && !catalogWords(term,index,true).some(([word])=>open.includes(' '+word+' ')))) scores.delete(id);
   }
   const phrase=typed.join(' '), corePhrase=words===typed?'':words.join(' ');
-  return [...scores].map(([id,score])=>{
+  const pairs=[...scores].map(([id,score])=>{
     const doc=index.docs[id];
     const style=doc.data.style;
     const shoppingDetail=style ? Number(Number.isFinite(style.price))+Number(Boolean(meowStylePhotos[style.id])) : 0;
     const named=doc.name===phrase?180:doc.name.startsWith(phrase)?28:corePhrase && doc.name===corePhrase?40:corePhrase && doc.name.startsWith(corePhrase)?14:0;
     return [doc,score+named+catalogPrior(doc)+shoppingDetail];
-  }).sort((a,b)=>b[1]-a[1] || a[0].title.localeCompare(b[0].title)).map(pair=>pair[0]);
+  }).sort((a,b)=>b[1]-a[1] || a[0].title.localeCompare(b[0].title));
+  return {pairs,words:words.length,strict,phrase:catalogFold(query)};
+}
+// The records for a query, the best first: by their words and, over the whole app and once its table has arrived, by what the query
+// means (life/search-meaning.js).
+function catalogSearch(query,group='') {
+  const hits=catalogWordSearch(query,group);
+  catalogClose=false;
+  if(group || !hits.words && !normalise(query))return hits.pairs.map(pair=>pair[0]);
+  const wanted=doc=>!(state.spoilers && doc.data.table) && catalogVisible(doc);
+  return catalogGather(meaningRank(query,hits,wanted),wanted);
+}
+// The same search over the library alone, for its own search box: the ids of the records the player may open, the best first.
+function searchLibrary(text) {
+  const group='Reference library',wanted=doc=>doc.group===group && gtaBaseVisible(doc.data.base) && catalogVisible(doc);
+  return normalise(text)?meaningRank(text,catalogWordSearch(text,group),wanted,group).map(doc=>doc.data.base[0]):[];
+}
+// One result for one thing. A vehicle or an animal has a page in the library and up to four older ones (the database, the side profile, the
+// study, the compendium). The library page stands for them, where the best of them came. A mission's two walkthroughs are one result, after its
+// library page, and map pins of that name follow the page too. Names are compared whatever the order of their words: "Pegassi '96 Infernus", "Pegassi Infernus '96".
+const catalogOlder=new Set(['Vehicles','Wildlife','Vehicle silhouettes','Vehicle studies','Vehicle compendium']);
+const catalogKey=doc=>doc.key||=doc.name.split(' ').sort().join(' ');
+function catalogGather(list,wanted) {
+  const index=catalogIndex();
+  if(!index.pages) {
+    index.pages=new Map();
+    for(const doc of index.docs)if(doc.data.base && doc.data.base[2]==='en' && doc.data.base[3]==='GTA VI' && !index.pages.has(catalogKey(doc)))index.pages.set(catalogKey(doc),doc);
+  }
+  const out=new Set(),first=new Map();
+  for(const doc of list) {
+    const key=catalogKey(doc),older=catalogOlder.has(doc.group),task=['guide','mission'].includes(doc.data.item?.type),page=index.pages.get(key);
+    const stands=page && wanted(page)?page:null;
+    if(stands && stands!==doc && (older || task || doc.data.pin))out.add(stands);
+    if(older || task) {
+      if(older && stands || first.has(key))continue;
+      first.set(key,doc);
+    }
+    out.add(doc);
+  }
+  return [...out];
 }
 const catalogAnchor=(path,title,attrs='')=>'<a href="'+esc(path)+'" '+attrs+'>'+esc(title)+'</a>';
 const catalogPlateFile=(plate,thumb=false)=>ASSETS+'plates/'+plate.id+(thumb?'-thumb':'')+'.webp';
 let catalogAsked=[]; // the words of the search on screen
+// One short line that helps to choose: what it is, then the one thing that tells it from the next. The game comes first if it is an older one.
+const catalogKinds={Apps:'App',Lists:'List','App destinations':'Screen',Vehicles:'Vehicle',Wildlife:'Animal',Trophies:'Trophy',Clothes:'Clothes',Hairstyles:'Hairstyle','Trading cards':'Trading card','Console controls':'Control','GTA VI cast':'Character',
+  'GTA VI regions':'Region','Radio tracks':'Song',Wallpapers:'Wallpaper','Vehicle silhouettes':'Vehicle','Vehicle studies':'Vehicle','Map editions':'Map','Classic cast':'Older games','Leonida sightings':'Seen in the trailers','Florida counterparts':'Real place'};
+const catalogItemKinds={region:'Region',place:'Place',guide:'Walkthrough',mission:'Mission',station:'Radio station'};
+function catalogLine(doc) {
+  const {base,pin,item}=doc.data;
+  if(base)return libraryCardLine(base)+(base[2]==='en'?'':' · '+(doc.meta.split(' · ')[2] || 'Other language'));
+  if(pin)return doc.meta;
+  if(doc.data.set)return ['Trading card',...doc.meta.split(' · ').filter(part=>part.trim())].join(' · ');
+  if(doc.group==='Lists')return 'List · '+doc.meta.split(' · ')[0];
+  const meta=['region','mission'].includes(item?.type) || doc.group==='Apps' || doc.meta===doc.group?'':doc.meta.split(' · ').filter(part=>part.trim()).join(' · ');
+  return [item?catalogItemKinds[item.type]:catalogKinds[doc.group] || doc.group,meta].filter(Boolean).join(' · ');
+}
+// A row without a picture has the symbol of its app or its kind.
+const catalogGlyphs={Trophies:'trophies',Clothes:'wardrobe',Hairstyles:'wardrobe',Wardrobe:'wardrobe',Vehicles:'vehicles',Wildlife:'wildlife','GTA VI cast':'characters','Radio tracks':'radio','Radio stations':'radio','Trading cards':'collectibles','Console controls':'guides',Maps:'map','Map editions':'map',Inventory:'weapons'};
+const catalogBaseGlyphs={Vehicles:'vehicles',Weapons:'weapons',Animals:'wildlife',Characters:'characters',Properties:'properties','Radio Stations':'radio',Missions:'missions',Strangers:'missions'};
+function catalogGlyph(doc) {
+  const app=['Apps','Lists','App destinations'].includes(doc.group) && phoneApps.find(one=>doc.path===one.route || doc.path.startsWith('#app/'+one.id+'/')),{item,base,pin}=doc.data;
+  const glyph=app?app.glyph || app.id:pin?'pin':doc.meta==='Radio station'?'radio':item?{guide:'guides',mission:'missions',station:'radio',place:'map',region:'map'}[item.type] || 'field':base?catalogBaseGlyphs[base[4]] || 'guides':catalogGlyphs[doc.group] || 'field';
+  return '<span class="shop-match-thumb search-glyph" aria-hidden="true"'+(app?' style="'+appPaint(app)+'"':'')+'>'+phoneGlyph(glyph)+'</span>';
+}
 function catalogRow(doc) {
   let preview=doc.data.pin?pinPreviewButton(doc.path,doc.title):'';
   if(doc.data.style) {
@@ -378,7 +446,9 @@ function catalogRow(doc) {
   }
   // Every row that has a picture shows it, not only clothes. A pin keeps the map's rule for spoiler-sensitive layers.
   const image=doc.data.style || (doc.data.pin && !discoveryThumbOk(doc.data.pin)) ? null : catalogImage(doc);
-  return '<li>'+(doc.data.style?picture(styleFile(doc.data.style),'','shop-match-thumb'):image?'<img class="shop-match-thumb" data-thumb src="'+esc(image[0])+'" alt="" loading="lazy" decoding="async">':'')+catalogAnchor(doc.path,doc.title,'data-action="discovery-search"')+' <small>'+esc([doc.group,doc.meta].filter(Boolean).join(' · '))+'</small>'+catalogRealNote(doc,catalogAsked)+preview+'</li>';
+  const opened=typeof youOpened==='function' && youOpened(doc);
+  return '<li class="search-row">'+(doc.data.style?picture(styleFile(doc.data.style),'','shop-match-thumb'):image?'<img class="shop-match-thumb" data-thumb src="'+esc(image[0])+'" alt="" loading="lazy" decoding="async">':catalogGlyph(doc))+
+    '<span class="search-words">'+catalogAnchor(doc.path,doc.title,'data-action="discovery-search"')+' <small>'+esc(catalogLine(doc))+(opened?'<span class="search-opened">Opened before</span>':'')+'</small>'+catalogRealNote(doc,catalogAsked)+'</span>'+preview+'</li>';
 }
 // Why a vehicle or gun is in the list when its own name does not say so.
 const catalogRealNote=(doc,terms)=>{
@@ -386,10 +456,52 @@ const catalogRealNote=(doc,terms)=>{
   const name=' '+doc.name,real=' '+catalogFold(doc.data.real);
   return terms.some(term=>term.length>2 && real.includes(' '+term) && !name.includes(' '+term))?'<small class="search-real">Based on '+esc(doc.data.real)+', a guide says</small>':'';
 };
+// Back from a result returns to the list it came from, with the same words, order and place, so that results can be compared. The lists
+// are kept for this visit only. The history entry Search was open on has the number of its list: on a phone that is Search's own entry
+// (mobile-navigation.js), on a wide screen the page under it. Going back adds no entry.
+const searchLists=new Map();
+const searchScroller=()=>[utilityDialog,...utilityDialog.querySelectorAll('*')].find(node=>node.scrollHeight>node.clientHeight+1 && /auto|scroll/.test(getComputedStyle(node).overflowY));
+function searchKeep() {
+  const field=document.getElementById('global-search'),id=history.state?.searchList;
+  if(!id || !utilityDialog.open || !field || !normalise(field.value))return;
+  searchLists.set(id,{query:field.value,top:searchScroller()?.scrollTop || 0,order:[...document.querySelectorAll('#global-results .search-row .search-words a')].map(link=>link.hash)});
+  searchTaken=id;
+  setTimeout(()=>{if(searchTaken===id){searchTaken=0;searchLists.delete(id);}}); // it led nowhere
+}
+document.addEventListener('click',event=>{if(event.target.closest?.('#global-results a[href], #global-results .result-main'))searchKeep();},true);
+function searchShow(left) {
+  openUtility('search');
+  const field=document.getElementById('global-search');
+  if(!left || !field)return;
+  field.value=left.query;field.dispatchEvent(new InputEvent('input',{bubbles:true}));
+  const rows=document.querySelector('#global-results .search-ranked ul'),at=row=>{const place=left.order.indexOf(row.querySelector('.search-words a')?.hash);return place<0?99:place;};
+  if(rows)rows.append(...[...rows.children].sort((a,b)=>at(a)-at(b))); // what was just opened counts for more from the next search on
+  if(mobileNavigation.matches)field.blur(); // the list, not the keyboard
+  const box=searchScroller();
+  if(box)box.scrollTop=left.top;
+}
+// Phone: the player has come to Search's own entry, from a result or with Forward.
+function searchReturn() {
+  const left=searchLists.get(history.state?.searchList),drawn=renderedRouteHash===location.hash;
+  if(!left && !drawn){history.back();return;} // the list is gone (a reload, or the memory was cleared): on to the page it was opened from
+  if(!drawn)applyRoute();
+  searchShow(left);
+}
+// Wide screen: the player has come to the page Search was open on.
+addEventListener('popstate',()=>{
+  if(mobileNavigation.matches)return;
+  if(utilityDialog.open && utilityKind==='search' && renderedRouteHash!==location.hash)closeUtility();
+  const id=history.state?.searchList,left=searchLists.get(id);
+  if(left)setTimeout(()=>{
+    if(utilityDialog.open || history.state?.searchList!==id)return;
+    searchLists.delete(id); // once: the same page reached again later has nothing over it
+    searchShow(left);
+  },60);
+},true);
 // One answer above the results when the words are plainly a question the records answer (intelQuick, intel-engine.js).
 function catalogAnswer(query) {
   const answer=typeof intelQuick==='function'?intelQuick(query):null;
-  return answer?'<section class="intel-card" aria-label="Answer">'+intelAnswerMarkup(answer,{compact:true}).replaceAll('<a href=','<a data-action="discovery-search" href=')+
+  return answer?'<section class="intel-card" aria-label="Answer">'+intelAnswerMarkup(answer,{compact:mobileNavigation.matches?1:3}).replaceAll('<a href=','<a data-action="discovery-search" href=')+
     '<a class="button intel-card-open" data-action="discovery-search" href="#assistant/ask/'+encodeURIComponent(query.trim())+'">Open in Intel</a></section>':'';
 }
 // Half-typed words give half answers ("under 5" on the way to "under 50k"), so the card waits for a pause in the typing.
@@ -397,11 +509,16 @@ function catalogAnswer(query) {
 let catalogAnswerWait=0;
 function catalogAnswerSoon(query) {
   clearTimeout(catalogAnswerWait);
+  // With the engine here the card takes its place at once, still blank, so that the results do not move under a finger when it is shown.
+  const card=lateMissing('intel') || intelUnsure(query)?null:catalogAnswer(query);
+  if(card==='')return '<div class="intel-slot"></div>';
   catalogAnswerWait=setTimeout(catalogAnswerShow,450);
+  if(card)return '<div class="intel-slot intel-waiting">'+card+'</div>';
   return '<div class="intel-slot" data-query="'+esc(query)+'"></div>';
 }
 function catalogAnswerShow() {
   clearTimeout(catalogAnswerWait);
+  document.querySelector('#global-results .intel-waiting')?.classList.remove('intel-waiting');
   const slot=document.querySelector('#global-results .intel-slot[data-query]');
   if(!slot || slot.parentElement.contains(document.activeElement))return; // the player is already among the results
   const query=slot.dataset.query;
@@ -410,18 +527,49 @@ function catalogAnswerShow() {
   const show=()=>intelUnsure(query)?intelPassages().then(fill):fill();
   if(lateMissing('intel'))latePart('intel').then(show).catch(()=>{});else show(); // no card if the engine cannot be fetched; the results stand
 }
+// The rows of the search box: the best of the list, whatever kind they are. A name comes once, and a street with eight shops does not fill
+// it: after four map pins, two of them in the first five rows, the next ones wait until everything else has had a turn.
+function catalogPick(matches,most) {
+  const picked=[],later=[],names=new Map(),paths=new Set();let pins=0;
+  for(const doc of matches.slice(0,200)) {
+    if(picked.length===most)break;
+    if(paths.has(doc.path))continue; // "Cheats" and "Cheat codes" are one screen
+    paths.add(doc.path);
+    const same=names.get(doc.name) || 0;
+    if(doc.data.pin && pins>=(picked.length<5?2:4) || same){later.push(doc);continue;}
+    if(doc.data.pin)pins++;
+    names.set(doc.name,same+1);picked.push(doc);
+  }
+  return [...picked,...later.slice(0,most-picked.length)];
+}
 function catalogGlobal(query,save) {
-  const matches=catalogSearch(query);
-  catalogAsked=finderTerms(query);
-  const items=matches.filter(d=>d.data.item).slice(0,8).map(d=>d.data.item);
-  const pins=matches.filter(d=>d.data.pin).slice(0,4);
-  const detail=matches.filter(d=>!d.data.item && !d.data.pin).slice(0,6);
-  const section=(title,docs)=>docs.length?'<section class="map-search-matches"><h3>'+title+'</h3><ul>'+docs.map(catalogRow).join('')+'</ul></section>':'';
-  const aside=catalogSetAside.length?'<p class="search-aside">Nothing matches '+catalogSetAside.map(word=>'“'+esc(word)+'”').join(', ')+'. Showing results for the other words.</p>':'';
-  return (save?'':catalogAnswerSoon(query))+finderLinks(finderTerms(query))+aside+section('Catalog matches',detail)+section('Matching map locations',pins)+
-    (items.length?items.map(item=>resultRow(item,save)).join(''):'')+
-    (matches.length?catalogAnchor('#catalog/search/'+encodeURIComponent(query),(matches.length===1?'See 1 result':'See all '+matches.length.toLocaleString()+' results'),'class="button" data-action="discovery-search"'):'<p>No catalog matches. Try a name, district or shorter spelling.</p>')+
-    discoverySearchLink(finderTerms(query).join(' ')||query);
+  const matches=catalogSearch(query),aside=catalogClose?[]:catalogSetAside,terms=finderTerms(query);
+  catalogAsked=terms;
+  const rows=catalogPick(matches,12);
+  const note=catalogClose?'<p class="search-aside">Found by meaning. Your exact words may not be in them.</p>':
+    aside.length?'<p class="search-aside">Nothing matches '+aside.map(word=>'“'+esc(word)+'”').join(', ')+'. Showing results for the other words.</p>':'';
+  const list=rows.length?'<section class="map-search-matches search-ranked"><h3>'+(catalogClose?'Closest matches':'Best matches')+'</h3>'+note+'<ul>'+
+    rows.map(doc=>save && doc.data.item?'<li class="search-saved">'+resultRow(doc.data.item,save)+'</li>':catalogRow(doc)).join('')+'</ul></section>':'';
+  const help='<p class="search-none">No catalog matches. Try a name, district or shorter spelling'+(meaningReady()?', or say what you want to do in a few plain words':'')+'.</p>'+
+    '<nav class="search-help" aria-label="Other ways to look">'+[['#assistant/ask/'+encodeURIComponent(query.trim()),'Ask Intel'],['#catalog','Browse everything'],['#guides','Guides and missions']]
+      .map(([path,label])=>catalogAnchor(path,label,'class="button" data-action="discovery-search"')).join(' ')+'</nav>';
+  return (save?'':catalogAnswerSoon(query))+list+finderLinks(terms,new Set(rows.flatMap(doc=>[doc.path,doc.name])))+
+    (matches.length?catalogAnchor('#catalog/search/'+encodeURIComponent(query),(matches.length===1?'See 1 result':'See all '+matches.length.toLocaleString()+' results'),'class="button" data-action="discovery-search"'):help)+
+    catalogMapLink(terms.join(' ')||query);
+}
+// Where the map goes on: how many places it has for these words. Before a chapter is chosen the map names more of them than the list does.
+// Words that match no place are compared with every name for their spelling, so the count waits for a pause in the typing.
+let catalogMapWait=0;
+function catalogMapLink(words) {
+  clearTimeout(catalogMapWait);
+  catalogMapWait=setTimeout(()=>{
+    const link=document.querySelector('#global-results .atlas-crosslink[data-words]');
+    if(!link || link.dataset.words!==words)return;
+    const source=discoveryRecords(),query=discoveryQuery(words),type=discoveryExactType(source,query);
+    const found=type?{items:discoveryRows().filter(row=>type.has(discoveryType(row)))}:searchOpenMap(discoverySearchIndex(source),query,[],[],9999),places=found.fuzzy?0:found.items.length;
+    if(places)link.textContent=places.toLocaleString('en-GB')+(places===1?' place':' places')+' on the map for “'+words+'”';
+  },400);
+  return '<a class="atlas-crosslink" data-action="discovery-search" data-words="'+esc(words)+'" href="#discover/search/'+encodeURIComponent(words)+'">Search the map for “'+esc(words)+'”</a>';
 }
 function catalogLocationLinks(doc) {
   if(!doc.data.set) return '';
@@ -482,7 +630,7 @@ function catalogArticle(doc) {
     '<p class="fine">Some names are inferred from save data. Confidence is shown where it is recorded.</p>';
 }
 function catalogImage(doc,who) {
-  if(doc.data.base?.[5])return [gtaBasePhoto(doc.data.base[5]),doc.data.base[4]];
+  if(doc.data.base?.[5])return [gtaBasePhoto(doc.data.base[5],'thumb'),doc.data.base[4]];
   const {pin,study,plate,media,style,florida}=doc.data;
   if(media) return media;
   if(pin?.shot) return [discoveryCaptureBase+encodeURIComponent(pin.shot),'Gameplay location'];
@@ -675,7 +823,8 @@ document.addEventListener('keydown',event=>{
   }
   if(event.key==='ArrowDown' || event.key==='ArrowUp' || (!inField && (event.key==='Home' || event.key==='End'))){
     if(!stops.length || !normalise(field.value))return;
-    const down=event.key==='ArrowDown',at=inField?-1:stops.findIndex(node=>node===event.target || node.parentElement?.contains(event.target));
+    if(inField)box.querySelector('.intel-waiting')?.classList.remove('intel-waiting');
+    const down=event.key==='ArrowDown',at=inField?-1:stops.includes(event.target)?stops.indexOf(event.target):stops.findIndex(node=>node.closest('li')?.contains(event.target));
     if(inField && !down)return;
     event.preventDefault();
     const to=event.key==='Home'?0:event.key==='End'?stops.length-1:at+(down?1:-1);

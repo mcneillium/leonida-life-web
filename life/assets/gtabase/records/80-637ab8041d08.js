@@ -1,1 +1,0 @@
-window.leonidaGtaBaseParts["80"]=fetch(new URL("80-637ab8041d08.dat",document.currentScript.src)).then(r=>{if(!r.ok)throw Error("Unavailable");return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json()}).catch(e=>{gtaBasePartLoads.delete("records/80");throw e});

@@ -15,43 +15,43 @@
 // shellPrefs(): showroomScene, showroomQuality, showroomTilt, and showroomTurned once the player has turned a vehicle. The
 // playthrough's scan ticks are state.vehicleScans; places marked found on the map are state.discoveryFound.
 
-const showroomRatings = [['speed', 'Speed'], ['accel', 'Acceleration'], ['road', 'Asphalt'], ['dirt', 'Off-road'], ['strength', 'Strength']];
-const showroomScenes = [['night', 'Vice night'], ['sunset', 'Keys sunset'], ['studio', 'Studio']];
-const showroomQualities = [['auto', 'Automatic'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['still', 'Still (saves battery)']];
-const showroomOrders = [['speed', 'Speed'], ['accel', 'Acceleration'], ['road', 'Asphalt handling'], ['dirt', 'Off-road handling'], ['strength', 'Strength'],
+var showroomRatings = [['speed', 'Speed'], ['accel', 'Acceleration'], ['road', 'Asphalt'], ['dirt', 'Off-road'], ['strength', 'Strength']];
+var showroomScenes = [['night', 'Vice night'], ['sunset', 'Keys sunset'], ['studio', 'Studio']];
+var showroomQualities = [['auto', 'Automatic'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['still', 'Still (saves battery)']];
+var showroomOrders = [['speed', 'Speed'], ['accel', 'Acceleration'], ['road', 'Asphalt handling'], ['dirt', 'Off-road handling'], ['strength', 'Strength'],
   ['average', 'Average of the five'], ['cheap', 'Cost to register, lowest first'], ['dear', 'Cost to register, highest first'], ['name', 'Name']];
-const showroomCeilings = [2500, 5000, 10000, 15000, 20000, 30000, 50000];
+var showroomCeilings = [2500, 5000, 10000, 15000, 20000, 30000, 50000];
 // The order the pictures go round the vehicle, and what each is called. Numbers are the "view" of build-showroom.py.
-const showroomRound = [6, 0, 3, 1, 4, 5, 2];
-const showroomViewNames = ['Passenger side', 'Driver side', 'Rear', 'Front', 'Left side', 'Back', 'Right side'];
-const showroomFolder = ASSETS+'showroom/';
+var showroomRound = [6, 0, 3, 1, 4, 5, 2];
+var showroomViewNames = ['Passenger side', 'Driver side', 'Rear', 'Front', 'Left side', 'Back', 'Right side'];
+var showroomFolder = ASSETS+'showroom/';
 // What the checks read: how many frames were drawn and how many graphics contexts are held.
-const showroomLive = {frames:0, contexts:0, stage:null, page:null};
-const showroomChoice = {query:'', cls:'', make:'', ceiling:0, rated:false, order:'speed'};
-let showroomPicks = [], showroomIndexLoad = null;
+var showroomLive = {frames:0, contexts:0, stage:null, page:null};
+var showroomChoice = {query:'', cls:'', make:'', ceiling:0, rated:false, order:'speed'};
+var showroomPicks = [], showroomIndexLoad = null;
 
-const showroomScene = () => showroomScenes.some(([id]) => id === shellPrefs().showroomScene) ? shellPrefs().showroomScene : 'night';
-const showroomQuality = () => showroomQualities.some(([id]) => id === shellPrefs().showroomQuality) ? shellPrefs().showroomQuality : 'auto';
-const showroomMoney = value => '$'+value.toLocaleString('en-GB');
+var showroomScene = () => showroomScenes.some(([id]) => id === shellPrefs().showroomScene) ? shellPrefs().showroomScene : 'night';
+var showroomQuality = () => showroomQualities.some(([id]) => id === shellPrefs().showroomQuality) ? shellPrefs().showroomQuality : 'auto';
+var showroomMoney = value => '$'+value.toLocaleString('en-GB');
 
 // ---- Facts ----------------------------------------------------------------------------------------------------------
 
-const showroomAverage = row => showroomRatings.every(([key]) => row[key] !== null) ? showroomRatings.reduce((sum, [key]) => sum + row[key], 0) / showroomRatings.length : null;
+var showroomAverage = row => showroomRatings.every(([key]) => row[key] !== null) ? showroomRatings.reduce((sum, [key]) => sum + row[key], 0) / showroomRatings.length : null;
 // "price" is GTA Base's "Story Mode Price", which is what the game asks to register the vehicle and not a shop price. Every
 // record that has one also says "Can Be Registered: Yes" (review/check-showroom.py), so the label follows the figure.
-const showroomCost = known => known ? 'Cost to register' : 'Price';
-const showroomAll = () => intelData.vehicles.filter(row => showroomHas(row.id));
-const showroomKinds = row => (row.cls || '').split(', ').filter(Boolean);
+var showroomCost = known => known ? 'Cost to register' : 'Price';
+var showroomAll = () => intelData.vehicles.filter(row => showroomHas(row.id));
+var showroomKinds = row => (row.cls || '').split(', ').filter(Boolean);
 // "Albany V-STR" is the V-STR by Albany; a standout such as "Big Cat Furia" keeps its whole name.
 function showroomName(row) {
   const own = row.make && row.name.startsWith(row.make+' ');
   return {model:own ? row.name.slice(row.make.length + 1) : row.name, make:row.make || ''};
 }
-const showroomMeasure = (row, order) => order === 'average' ? showroomAverage(row) : order === 'cheap' || order === 'dear' ? row.price : row[order];
-const showroomText = row => normalise([row.name, row.make, row.cls, row.real, row.base, row.set].filter(Boolean).join(' '));
+var showroomMeasure = (row, order) => order === 'average' ? showroomAverage(row) : order === 'cheap' || order === 'dear' ? row.price : row[order];
+var showroomText = row => normalise([row.name, row.make, row.cls, row.real, row.base, row.set].filter(Boolean).join(' '));
 // What each typed word stands for. A word found in no vehicle at all is taken as a slip of one letter ("bugati") and stands
 // for the names within one letter of it; from six letters on, also for names that are still being typed.
-const showroomTerms = (() => {
+var showroomTerms = (() => {
   let texts = null, names = null;
   return query => {
     const words = normalise(query).split(' ').filter(Boolean);
@@ -81,11 +81,11 @@ function showroomList(choice = showroomChoice) {
 // not their order; every word has to be there, so a "(wreck)" or a special paint never passes for the plain vehicle. The
 // name is already on this screen, so a pin gives away only a place; intelPinOk (life/intel-engine.js) applies the
 // player's spoiler level to it.
-const showroomNameKey = text => [...new Set(normalise(text.replace(/\([^()]*request\)\s*$/i, '')).split(' ').map(word => word.replace(/^(?:19|20)(?=\d\d$)/, '')))].sort().join(' ');
+var showroomNameKey = text => [...new Set(normalise(text.replace(/\([^()]*request\)\s*$/i, '')).split(' ').map(word => word.replace(/^(?:19|20)(?=\d\d$)/, '')))].sort().join(' ');
 // Pins that mean a vehicle but do not carry its exact name, each read by hand: pin id, what the map calls it, the vehicle. A
 // pin whose name has changed since is no longer trusted. Wrecks, special paints and altered cars are left out on purpose, and
 // so is anything that could be a second vehicle ("MTL Dumper": the Dump or the Pumper).
-const showroomSpellings = {
+var showroomSpellings = {
   // Misspelt, or split in two, on the map.
   'standout-vehicle-050':['Benefactor Nightlight Schafer', 'Benefactor Nightlight Schafter'],
   'standout-vehicle-031':['Nagasaki Hung Carbos RS', 'Nagasaki Hung Carbon RS'],
@@ -150,7 +150,7 @@ const showroomSpellings = {
   'vehicle-spawn-237':['Progen Emerus (parking lot)', 'Progen Emerus'],
 };
 // Every pin of a vehicle, and those of them the player's spoiler setting lets us link to.
-const showroomEveryPin = (() => {
+var showroomEveryPin = (() => {
   let byName = null;
   return row => {
     if (!byName) {
@@ -162,7 +162,7 @@ const showroomEveryPin = (() => {
     return [...new Set([...new Set([row.name, (row.make || '')+' '+row.name].map(showroomNameKey)), '='+row.name].flatMap(key => byName.get(key) || []))];
   };
 })();
-const showroomPins = row => showroomEveryPin(row).filter(intelPinOk);
+var showroomPins = row => showroomEveryPin(row).filter(intelPinOk);
 
 // The comparison, worked out once so the bars, the marks and the words cannot disagree.
 function showroomCompare(rows) {
@@ -178,7 +178,7 @@ function showroomCompare(rows) {
   }
   return lines;
 }
-const showroomJoin = words => words.length < 2 ? words.join('') : words.slice(0, -1).join(', ')+' and '+words.at(-1);
+var showroomJoin = words => words.length < 2 ? words.join('') : words.slice(0, -1).join(', ')+' and '+words.at(-1);
 function showroomWords(rows, lines) {
   const names = rows.map(row => showroomName(row).model), out = [];
   const label = line => ({speed:'speed', accel:'acceleration', road:'asphalt handling', dirt:'off-road handling', strength:'strength'})[line.key];
@@ -231,7 +231,7 @@ async function showroomBitmap(url) {
 
 // World: one unit is the width of the vehicle's picture. The floor is flat and seen from slightly above: a point further
 // back by z stands K * z higher on the screen. EYE is how far away the camera is.
-const showroomShared = `#version 300 es
+var showroomShared = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 const float EYE = 4.2, K = .092;
 const float PI = 3.14159265;
@@ -241,11 +241,11 @@ float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
 float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= .5; } return v; }
 vec3 film(vec3 c){ c = max(c, 0.); return pow((c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14), vec3(1. / 2.2)); }
 `;
-const showroomPlainVertex = `#version 300 es
+var showroomPlainVertex = `#version 300 es
 in vec2 at; out vec2 uv; void main(){ uv = at; gl_Position = vec4(at * 2. - 1., 0., 1.); }`;
 
 // Three sets, drawn from scratch in this shader: nothing in them is copied from the game.
-const showroomSetShader = showroomShared+`
+var showroomSetShader = showroomShared+`
 in vec2 uv; out vec4 colour;
 uniform vec2 size, origin; uniform float unit, turn; uniform int scene; uniform float detail, reach;
 
@@ -417,11 +417,11 @@ void main(){
   c *= 1. - dot(v, v) * .55;
   colour = vec4(film(c) + (hash(gl_FragCoord.xy + .5) - .5) / 160., 1.);
 }`;
-const showroomCopyShader = `#version 300 es
+var showroomCopyShader = `#version 300 es
 precision mediump float; in vec2 uv; out vec4 colour; uniform sampler2D picture; void main(){ colour = texture(picture, uv); }`;
 
 // One vertex shader for the vehicle (part 0), its reflection (1) and its shadow (2).
-const showroomCarVertex = showroomShared+`
+var showroomCarVertex = showroomShared+`
 in vec2 at; out vec2 uv; out float high; out vec2 spot;
 uniform sampler2D relief; uniform vec4 shape; // height, ground, slope, depth: in picture widths
 uniform vec3 pose;                            // sine and cosine of the turn, tilt
@@ -451,7 +451,7 @@ void main(){
   spot = at_;
   gl_Position = vec4(at_ / size * 2. - 1., -z2 * .3, 1.);
 }`;
-const showroomCarShader = showroomShared+`
+var showroomCarShader = showroomShared+`
 in vec2 uv; in float high; in vec2 spot; out vec4 colour;
 uniform sampler2D picture, relief; uniform vec4 panels, shape; uniform vec3 pose; uniform vec2 texel;
 uniform int part, scene, water; uniform float fade, sweep, crisp, solid, time_, scale, shine;
@@ -525,12 +525,12 @@ void main(){
 }`;
 
 // Levels of work: pixels per CSS pixel, size of the set's own picture, whether it follows the turn, mesh, reflection.
-const showroomLevels = {
+var showroomLevels = {
   low:{ratio:1, set:.5, follow:false, mesh:[56, 36], mirror:false, detail:0, crisp:0},
   medium:{ratio:1.5, set:.6, follow:true, mesh:[96, 60], mirror:true, detail:1, crisp:.2},
   high:{ratio:2, set:1, follow:true, mesh:[160, 96], mirror:true, detail:1, crisp:.3},
 };
-const showroomTurnLimit = .27;
+var showroomTurnLimit = .27;
 
 function showroomStage(host, hooks) {
   const canvas = document.createElement('canvas');
@@ -871,13 +871,13 @@ function showroomStage(host, hooks) {
 
 // ---- The screen -----------------------------------------------------------------------------------------------------
 
-const showroomIcons = {
+var showroomIcons = {
   turn:'<svg viewBox="0 0 24 24" class="glyph" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8 3 12l4 4m10-8 4 4-4 4M3 12h18"/></svg>',
   tune:'<svg viewBox="0 0 24 24" class="glyph" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg>',
   versus:'<svg viewBox="0 0 24 24" class="glyph" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v16M4 8h5M2.500 12.500H9M5 17h4m6-13v16m0-12h6.500M15 12.500h4m-4 4.500h5"/></svg>',
   lamp:'<svg viewBox="0 0 24 24" class="glyph" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l2.500 8h-13zM12 11v6m-4 4h8M5.500 15 4 17m14.500-2 1.500 2"/></svg>',
 };
-const showroomUnknown = '<span class="show-unknown">Not recorded</span>';
+var showroomUnknown = '<span class="show-unknown">Not recorded</span>';
 
 function showroomBar(value, top, tone = '') {
   return '<span class="show-bar'+(value === null ? ' is-unknown' : '')+'"'+(tone ? ' data-tone="'+tone+'"' : '')+' aria-hidden="true"><i style="--v:'+(value === null ? 0 : Math.max(0, Math.min(1, value / top))).toFixed(4)+'"></i></span>';
@@ -1065,7 +1065,7 @@ hubScreens.showroom = (app, parts) => {
   // its frame. One vehicle: said in its place. A comparison: said under it, as the others may be there. They are asked for
   // again when the connection returns, or with the button.
   const showroomAgain = '<button type="button" data-show="again">Try again</button>';
-  const showroomLack = () => lacking < due ? 'Not every picture could be loaded.' : (comparing ? 'The pictures' : 'The picture')+(navigator.onLine ? ' could not be loaded.' : comparing ? ' need a connection.' : ' needs a connection.');
+  const showroomLack = () => lacking < due ? 'Not every picture could be loaded.' : (comparing ? 'The pictures' : 'The picture')+(navigator.onLine ? ' could not be loaded. Check your connection.' : comparing ? ' need a connection.' : ' needs a connection.');
   function paintLack(count) {
     lacking = count;
     const held = document.activeElement === grip || lent && document.activeElement === lent;

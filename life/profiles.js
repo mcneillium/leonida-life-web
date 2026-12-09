@@ -28,6 +28,7 @@ function saveKey(who, id) {
   return 'leonida-save-' + who + '-' + id;
 }
 function resetView(view) {
+  searchLists.clear(); // each playthrough has its own searches
   resetDispatch();
   cancelCamera();
   guideSearch = '';
@@ -389,6 +390,7 @@ async function clearAccountCache(who) {
   for (const p of rows) {
     localStorage.removeItem(p.key);
     localStorage.removeItem('leonida-dispatch-reports-' + p.key);
+    youDrop(p.key);
   }
   for (const k of ['profiles', 'selected']) localStorage.removeItem(accountKey(k, who));
   localStorage.removeItem('leonida-trusted-owner');

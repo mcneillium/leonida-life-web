@@ -244,7 +244,7 @@ const wildlifeResearch = [
    "file": "761328898.webp",
    "species": "Anas fulvigula",
    "license": "CC0",
-   "credit": "aidan42760",
+   "credit": "aidanbroome",
    "observation": 413634026
   }
  },
@@ -925,7 +925,7 @@ const wildlifeResearch = [
   "source": "research-gta-6-all-cats-dogs"
  },
  {
-  "name": "Balinse",
+  "name": "Balinese",
   "group": "Cats & Dogs",
   "source": "research-gta-6-all-cats-dogs"
  },
@@ -1015,7 +1015,7 @@ const wildlifeResearch = [
   "source": "research-gta-6-all-cats-dogs"
  },
  {
-  "name": "Australian SHepherd",
+  "name": "Australian Shepherd",
   "group": "Cats & Dogs",
   "source": "research-gta-6-all-cats-dogs"
  },
@@ -1145,7 +1145,7 @@ const wildlifeResearch = [
    "file": "767298878.webp",
    "species": "Lithobates sphenocephalus",
    "license": "CC0",
-   "credit": "aidan42760",
+   "credit": "aidanbroome",
    "observation": 416619382
   }
  },

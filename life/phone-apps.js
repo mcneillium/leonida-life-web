@@ -32,7 +32,7 @@ const hubLibraryCovers = hash => {
   const group = new URLSearchParams(hash.split('?')[1]).get('group');
   const rows = gtaBaseRows.filter(row => row[2] === 'en' && row[3] === 'GTA VI' && row[4] === group && row[5] && gtaBaseVisible(row)).slice(0, 5);
   return rows.length < 3 ? '' : '<span class="hub-covers" aria-hidden="true">'+rows.map(row =>
-    '<img data-thumb src="'+esc(gtaBasePhoto(row[5]))+'" alt="" loading="lazy" decoding="async">').join('')+'</span>';
+    '<img data-thumb src="'+esc(gtaBasePhoto(row[5],'thumb'))+'" alt="" loading="lazy" decoding="async">').join('')+'</span>';
 };
 // The first few location captures of a map set, under its row on the hub. Spoiler layers show none (discoveryThumbOk).
 const hubSetCovers = entry => {
@@ -142,6 +142,7 @@ function renderSettings() {
     row('Colour scheme', '', open('Choose', 'data-preferences="palette"')) + '</section>' +
     '<section class="set-group" aria-labelledby="set-game"><h2 id="set-game">Game</h2>' +
     row('Story spoilers', 'Now: '+storyLevelSummary()+'.', open('Spoiler settings', 'data-preferences="spoilers"')) +
+    row('For you', 'Your console, your interests and what the app remembers.', '<a class="button ghost" href="#app/you" aria-label="Open For you">Open</a>') +
     row('Voice studio', 'Optional narration for guides.', open('Open', 'data-preferences="narration"')) +
     row('Pause menu', 'The full menu of every section.', open('Open', 'data-action="menu"')) + '</section>' +
     '<section class="set-group" aria-labelledby="set-profile"><h2 id="set-profile">Profiles and sharing</h2>' +

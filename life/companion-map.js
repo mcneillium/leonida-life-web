@@ -30,11 +30,11 @@ function pinPreviewButton(path,title) {
       if(v.canvas.width!==Math.round(g.w*dpr) || v.canvas.height!==Math.round(g.h*dpr)) {
         v.canvas.width=Math.round(g.w*dpr);v.canvas.height=Math.round(g.h*dpr);
       }
-      c.setTransform(dpr,0,0,dpr,0,0);c.imageSmoothingQuality='high';
+      c.setTransform(dpr,0,0,dpr,0,0);c.imageSmoothingQuality=g.scale>1.25?'medium':'high';
       c.fillStyle='#19333e';c.fillRect(0,0,g.w,g.h);
       if(v.overview.naturalWidth) c.drawImage(v.overview,g.left+discoveryWorld.x*g.scale,g.top+discoveryWorld.y*g.scale,
         discoveryWorld.w*g.scale,discoveryWorld.h*g.scale);
-      drawFieldAtlasTiles(c,g,name=>loadDiscoveryImage(v.images,name,()=>{if(view===v)requestPaint();}),requestPaint);
+      drawFieldAtlasTiles(c,g,name=>loadDiscoveryImage(v.images,name,()=>{if(view===v)requestPaint();}),requestPaint,false,v);
       const scaleText=Math.round(64/g.scale*32)+' game units';
       const scaleKey=dialog.querySelector('.pin-map-scale');
       if(scaleKey.textContent!==scaleText)scaleKey.textContent=scaleText;
@@ -128,8 +128,12 @@ function pinPreviewButton(path,title) {
     const canvas=dialog.querySelector('canvas'),previous=positions.get(pin.id);
     const v=view={pin,path,button,url:location.href,canvas,ctx:canvas.getContext('2d'),abort:new AbortController(),
       x:previous?.x??pin.x,y:previous?.y??pin.y,scale:previous?.scale??20,images:new Map(),overview:new Image(),frame:0};
-    if(push) history.pushState({...history.state,companionPin:path},'',location.href);
+    if(push) history.pushState({...history.state,depth:(history.state?.depth || 0)+1,companionPin:path},'',location.href);
     dialog.showModal();wire(v);
+    window.addEventListener('online',()=>{
+      for(const [name,image] of v.images)if(image.complete && !image.naturalWidth)v.images.delete(name);
+      if(retryFieldTiles())dropGround(v);requestPaint();
+    },{signal:v.abort.signal});
     v.resize=new ResizeObserver(requestPaint);v.resize.observe(canvas);
     v.overview.onload=()=>{if(v===view)requestPaint();};
     v.overview.src=ASSETS+'discovery/overview.webp';
@@ -140,17 +144,18 @@ function pinPreviewButton(path,title) {
 
   function finish() {
     const v=view;if(!v)return;
-    v.resize.disconnect();v.abort.abort();cancelAnimationFrame(v.frame);
+    v.resize.disconnect();v.abort.abort();cancelAnimationFrame(v.frame);dropGround(v);
     positions.delete(v.pin.id);positions.set(v.pin.id,{x:v.x,y:v.y,scale:v.scale});
     if(positions.size>24) positions.delete(positions.keys().next().value);
     view=null;dialog.close();dialog.replaceChildren();
     if(v.button.isConnected)v.button.focus({preventScroll:true});
-    if(v.toAtlas){closeUtility();navigate(v.path);}
+    // The map takes the place of the preview's history entry.
+    if(v.toAtlas){searchKeep();closeUtility();navigate(v.path,history.state?.companionPin===v.path);}
   }
   function close(toAtlas=false) {
     if(!view || view.closing) return;
     view.toAtlas=toAtlas;view.closing=true;
-    if(history.state?.companionPin===view.path) history.back();
+    if(history.state?.companionPin===view.path && !toAtlas) history.back();
     else finish();
   }
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});

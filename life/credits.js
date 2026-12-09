@@ -50,6 +50,7 @@ const creditGroups = [
     ['ONNX Runtime, by Microsoft', 'https://github.com/microsoft/onnxruntime', 'Runs Lens on your device.', 'MIT', 'life/lens/LICENCES.txt'],
     ['BiRefNet, by Zheng Peng and others', 'https://huggingface.co/ZhengPeng7/BiRefNet', 'Used while making Showroom, to cut vehicles out of their photographs. It is not in the app.', 'MIT'],
     ['Depth Anything V2 Small', 'https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf', 'Used while making Showroom, to estimate depth. It is not in the app.', 'Apache 2.0'],
+    ['potion-base-8M, by the Minish Lab, made from bge-base-en-v1.5 by BAAI', 'https://huggingface.co/minishlab/potion-base-8M', 'The small language model that lets search match meaning on your device. Nothing you type is sent anywhere.', 'MIT', 'life/assets/search/LICENCES.txt'],
     ['Qwen2.5 0.5B Instruct', 'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF', 'Optional model that runs on your device, downloaded only if you ask for it.', 'Apache 2.0'],
     ['js-sha256, by Chen, Yi-Cyuan', 'https://github.com/emn178/js-sha256', 'Checks that download.', 'MIT', 'life/pocket/SHA256-LICENSE.txt'],
   ]],
@@ -123,6 +124,7 @@ function renderCredits() {
     '<h2>Pictures, one by one</h2>' +
     listed('Photographs of Florida', 'Smaller previews were made for the app.', florida) +
     listed('Wildlife photographs, from iNaturalist', 'Real animals, not the game’s. All are CC0.', wildlife) +
+    listed('Animal photographs in the library', 'Real animals, not the game’s. Reduced for the app, and some cropped. The reduced copies keep the licence of the original.', animalPhotos.credits) +
     listed('Vehicle pictures from the wiki', 'In-game images. The name is the person who added the picture.', [...wiki.values()]) +
     listed('Pictures and maps from the earlier games', 'The artwork belongs to Rockstar Games.', [...earlier.values()]) +
     '<h2>Licences and notices</h2>' +

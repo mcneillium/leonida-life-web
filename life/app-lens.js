@@ -21,30 +21,30 @@
 // There are no percentages on this screen, because none of the numbers behind it is a probability. People are not in the
 // index and never will be.
 
-const lensPack = {"cache": "leonida-lens-c566a276", "groups": ["Vehicles"], "files": {"worker": ["life/lens/worker.js", 4613, "87c902d087e8b8aa01c631a9a266a12d98426f2dc5fb1ea40d46ee9e530e6553"], "engine": ["life/lens/engine-9f26054b7e.js", 57460, "9f26054b7e08ff6e04a4320232c846c7900a93ecd50ada560281b00bfc4d730c"], "index": ["life/lens/index-236a0d888c.dat", 182317, "236a0d888c15800dec58e665ddc8d50d800a5fb4e5e68d01ba0fbeea8ef9a3d7"], "runtime": ["life/lens/runtime-34a8b52534.dat", 2790686, "34a8b52534a72c7ec7d815cdfc7adb46b78a3c49cda027f91bae11e1bf156a67"], "model": ["life/lens/model-f1bcb687d1.dat", 19988176, "f1bcb687d1f4275d311e8265614272e06af9070e063c330ee5e073d995009a60"]}}; // written by life/build-lens.py
-const lensMegabytes = () => Math.round(Object.values(lensPack.files).reduce((sum, [, bytes]) => sum + bytes, 0) / 1e6);
-const lensLongestSide = 1600, lensMostPixels = 64e6;
+var lensPack = {"cache": "leonida-lens-c566a276", "groups": ["Vehicles"], "files": {"worker": ["life/lens/worker.js", 4613, "87c902d087e8b8aa01c631a9a266a12d98426f2dc5fb1ea40d46ee9e530e6553"], "engine": ["life/lens/engine-9f26054b7e.js", 57460, "9f26054b7e08ff6e04a4320232c846c7900a93ecd50ada560281b00bfc4d730c"], "index": ["life/lens/index-236a0d888c.dat", 182317, "236a0d888c15800dec58e665ddc8d50d800a5fb4e5e68d01ba0fbeea8ef9a3d7"], "runtime": ["life/lens/runtime-34a8b52534.dat", 2790686, "34a8b52534a72c7ec7d815cdfc7adb46b78a3c49cda027f91bae11e1bf156a67"], "model": ["life/lens/model-f1bcb687d1.dat", 19988176, "f1bcb687d1f4275d311e8265614272e06af9070e063c330ee5e073d995009a60"]}}; // written by life/build-lens.py
+var lensMegabytes = () => Math.round(Object.values(lensPack.files).reduce((sum, [, bytes]) => sum + bytes, 0) / 1e6);
+var lensLongestSide = 1600, lensMostPixels = 64e6;
 // The picture on the first screen. It was chosen because Lens gets it right at the first question, and it is kept out of the index
 // (DEMOS in life/build-lens.py), so that it is not compared with itself.
-const lensExample = discoveryCaptureBase+'standout-vehicle-097.webp', lensExampleRatio = 3 / 2;
+var lensExample = discoveryCaptureBase+'standout-vehicle-097.webp', lensExampleRatio = 3 / 2;
 // Inside the Android app the files are part of the installation, so nothing is downloaded and nothing is stored twice.
-const lensInstalled = () => !!window.LeonidaFiles;
-const lensTouch = matchMedia('(pointer:coarse)');
+var lensInstalled = () => !!window.LeonidaFiles;
+var lensTouch = matchMedia('(pointer:coarse)');
 
-const lensGlyphs = {
+var lensGlyphs = {
   next:'<path d="m9.500 5 7 7-7 7"/>',
   camera:'<path d="M4 8h3l1.800-2.500h6.400L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.300" r="3.600"/>',
   picture:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 17 5-5 3.500 3.500L15 13l5 4.500"/><circle cx="15.800" cy="9.200" r="1.300"/>',
   frame:'<path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/>',
   again:'<path d="M20 11a8 8 0 1 0-2.300 6M20 5v6h-6"/>'
 };
-const lensGlyph = key => '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">'+lensGlyphs[key]+'</svg>';
+var lensGlyph = key => '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">'+lensGlyphs[key]+'</svg>';
 
 // What is on the screen. Kept for the visit, so that opening a record and coming back finds the same result. `talk` is the
 // question being asked about the picture, see "The questions".
-const lensNow = {phase:'empty', source:null, box:null, moved:false, places:null, talk:null, message:'', seen:null, scanned:false, job:0};
+var lensNow = {phase:'empty', source:null, box:null, moved:false, places:null, talk:null, message:'', seen:null, scanned:false, job:0};
 // A canvas of no size holds no picture.
-const lensWipe = canvas => { if (canvas) canvas.width = canvas.height = 0; };
+var lensWipe = canvas => { if (canvas) canvas.width = canvas.height = 0; };
 function lensNewPicture(source, phase, box = null) {
   if (lensNow.source !== source) lensWipe(lensNow.source);
   Object.assign(lensNow, {phase, source, box, moved:false, places:null, talk:null, message:'', seen:null, scanned:false});
@@ -54,10 +54,10 @@ function lensNewPicture(source, phase, box = null) {
 
 // lensGetting is there while the files are fetched and the network starts: {stop, part}. It belongs to no screen, so a
 // download goes on when the player leaves, and stops only when the player says so.
-let lensLoad = null, lensGetting = null, lensWorker = null, lensIndex = null, lensCalls = 0;
-const lensWaiting = new Map();
-const lensAwake = () => !!lensWorker && !lensGetting;
-const lensSays = words => Object.assign(Error(words), {plain:true});   // an error the player may read
+var lensLoad = null, lensGetting = null, lensWorker = null, lensIndex = null, lensCalls = 0;
+var lensWaiting = new Map();
+var lensAwake = () => !!lensWorker && !lensGetting;
+var lensSays = words => Object.assign(Error(words), {plain:true});   // an error the player may read
 
 async function lensStored() {
   if (lensIndex || lensInstalled()) return true;
@@ -83,7 +83,7 @@ async function lensFetch(path, how, signal, progress) {
   return new Blob(parts).arrayBuffer();
 }
 // Git may change the line ends of the two scripts, so they are measured, and run, without carriage returns.
-const lensPlainEnds = (path, buffer) => path.endsWith('.js') ? new Uint8Array(buffer).filter(byte => byte !== 13).buffer : buffer;
+var lensPlainEnds = (path, buffer) => path.endsWith('.js') ? new Uint8Array(buffer).filter(byte => byte !== 13).buffer : buffer;
 // Whether a file is the one life/build-lens.py wrote. A page without HTTPS has no crypto.subtle; there only the length is checked.
 async function lensRight(buffer, bytes, hash) {
   if (buffer.byteLength !== bytes) return false;
@@ -110,7 +110,7 @@ async function lensFile([path, bytes, hash], cache, signal, progress) {
   }
   throw lensSays('Lens did not arrive in one piece. Try again later.');
 }
-const lensUnpack = buffer => new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+var lensUnpack = buffer => new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 
 function lensAsk(message, transfer = []) {
   return new Promise((resolve, reject) => {
@@ -159,8 +159,8 @@ function lensReady() {
   return lensLoad;
 }
 // "14 of 23 MB", in whichever places on the screen show it.
-const lensGot = () => Math.round((lensGetting?.part || 0) * lensMegabytes())+' of '+lensMegabytes()+' MB';
-const lensFetching = () => !!lensGetting && !lensNow.stored && !lensInstalled();
+var lensGot = () => Math.round((lensGetting?.part || 0) * lensMegabytes())+' of '+lensMegabytes()+' MB';
+var lensFetching = () => !!lensGetting && !lensNow.stored && !lensInstalled();
 function lensProgress() {
   lensPage()?.querySelectorAll('[data-lens-got]').forEach(line => { line.textContent = lensGot(); });
   lensPage()?.querySelectorAll('.lens-load progress').forEach(bar => { bar.value = lensGetting.part; });
@@ -172,7 +172,7 @@ function lensReadIndex(buffer) {
   return {...facts, rows:new Int8Array(buffer, 4 + length)};
 }
 // The player's setting decides which records may be named.
-const lensAllowed = id => { const row = gtaBaseById.get(id); return !!row && gtaBaseVisible(row); };
+var lensAllowed = id => { const row = gtaBaseById.get(id); return !!row && gtaBaseVisible(row); };
 
 // Every record's closeness to the picture (its best row), grouped by body: variants of one car share one.
 function lensRank(vector) {
@@ -196,7 +196,7 @@ function lensRank(vector) {
 // street are, comes first unless another is closer by more than lensOrdinary, and then second. The number was chosen on one half
 // of the test pictures. On the other half, in the 149 simulated scans of clear pictures that got an answer, the first picture shown
 // is the right record 103 times instead of 95 (review/lens-eval/scan.py).
-const lensOrdinary = .06;
+var lensOrdinary = .06;
 function lensArrange(list) {
   list.sort((a, b) => b.score - a.score);
   const at = list.findIndex(item => lensIndex.plain.includes(item.id));
@@ -222,12 +222,12 @@ function lensVerdict(order, limits) {
   if (rule && top.score >= rule[0] && lead >= rule[1]) return {say:open[0].body === top.body ? 'sure' : 'hidden', open};
   return {say:'maybe', open};
 }
-let lensMisses = 0;                                              // how many times running the answer was "I can't tell"
+var lensMisses = 0;                                              // how many times running the answer was "I can't tell"
 function lensBegin(order, limits) {
   lensMisses = lensVerdict(order, limits).say === 'none' ? lensMisses + 1 : 0;
   return lensFirstStep({order, limits});
 }
-const lensHiddenNow = () => [...lensIndex.records, ...lensIndex.also].filter(id => !lensAllowed(id)).join();
+var lensHiddenNow = () => [...lensIndex.records, ...lensIndex.also].filter(id => !lensAllowed(id)).join();
 function lensFirstStep(talk) {
   const {say, open} = lensVerdict(talk.order, talk.limits);
   const step = say === 'sure' ? open[0].list.length > 1 ? 'versions' : 'one' : say === 'maybe' ? 'three' : say === 'none' && lensMisses > 1 ? 'more' : say;
@@ -294,7 +294,7 @@ async function lensOpen(file) {
   } catch { throw Error('This picture could not be opened. Try saving it again as a JPEG or PNG.'); }
   finally { image?.close?.(); if (address) URL.revokeObjectURL(address); }
 }
-const lensLook = box => {
+var lensLook = box => {
   const {width, height} = lensNow.source, pixels = lensNow.source.getContext('2d').getImageData(0, 0, width, height).data.buffer;
   return lensAsk({look:{pixels, width, height, box, size:box ? lensIndex.size : lensIndex.find, ratio:lensIndex.ratio}}, [pixels]);
 };
@@ -314,7 +314,7 @@ function lensBoxAt(places, point) {
   }
   return {strength, box:weight ? sum.map(n => n / weight) : [...mine]};
 }
-const lensMiddle = () => [.2, .2, .8, .8];
+var lensMiddle = () => [.2, .2, .8, .8];
 function lensTidyBox([x0, y0, x1, y1]) {
   const keep = (low, high, least = .06) => { low = Math.max(0, Math.min(1 - least, low)); return [low, Math.max(low + least, Math.min(1, high))]; };
   const [a, c] = keep(x0, x1), [b, d] = keep(y0, y1);
@@ -323,12 +323,12 @@ function lensTidyBox([x0, y0, x1, y1]) {
 
 // ---- The screen ---------------------------------------------------------------------------------------------------------
 
-const lensPage = () => main.querySelector('.lens');
-const lensName = id => gtaBaseById.get(id)?.[1] || '';
-const lensCover = id => { const cover = gtaBaseById.get(id)?.[5]; return cover && !gtaBaseHiddenPhotos.has(cover) ? gtaBasePhoto(cover) : ''; };
-const lensThumb = id => lensCover(id) ? picture(lensCover(id), '', '', false) : '<span class="lens-blank">'+phoneGlyph('lens')+'</span>';
-const lensCorners = ['Top left', 'Top right', 'Bottom right', 'Bottom left'];
-const lensVehicle = id => intelData.vehicles.find(row => row.id === id);
+var lensPage = () => main.querySelector('.lens');
+var lensName = id => gtaBaseById.get(id)?.[1] || '';
+var lensCover = id => { const cover = gtaBaseById.get(id)?.[5]; return cover && !gtaBaseHiddenPhotos.has(cover) ? gtaBasePhoto(cover, 'thumb') : ''; };
+var lensThumb = id => lensCover(id) ? picture(lensCover(id), '', '', false) : '<span class="lens-blank">'+phoneGlyph('lens')+'</span>';
+var lensCorners = ['Top left', 'Top right', 'Bottom right', 'Bottom left'];
+var lensVehicle = id => intelData.vehicles.find(row => row.id === id);
 function lensPins(id) {
   const row = gtaBaseById.get(id), group = row?.[4] === 'Weapons' ? /weapon/i : row?.[4] === 'Animals' ? /hunt|animal|wildlife|fish/i : /vehicle/i, name = normalise(row?.[1] || '');
   return discoveryRecords().rows.filter(pin => normalise(pin.name) === name && group.test(pin.type+' '+pin.id) && intelPinOk(pin));
@@ -344,21 +344,21 @@ function lensShortName(id) {
   return maker && name.startsWith(maker+' ') ? name.slice(maker.length + 1) : name;
 }
 // "a Lowline", "an Emerus", "an FCR 1000", "a Uranus".
-const lensWithArticle = name => (/^([aio]|e(?!u)|u(?!ran|til|ni)|8|11\b|18)/i.test(name) || /^[FHLMNRSX][A-Z\d]/.test(name) ? 'an ' : 'a ')+name;
+var lensWithArticle = name => (/^([aio]|e(?!u)|u(?!ran|til|ni)|8|11\b|18)/i.test(name) || /^[FHLMNRSX][A-Z\d]/.test(name) ? 'an ' : 'a ')+name;
 
-const lensChoice = (id, note = '') => '<button type="button" class="lens-choice" data-lens-pick="'+esc(id)+'">'+lensThumb(id)+'<span>'+esc(lensName(id))+(note ? '<small>'+esc(note)+'</small>' : '')+'</span></button>';
+var lensChoice = (id, note = '') => '<button type="button" class="lens-choice" data-lens-pick="'+esc(id)+'">'+lensThumb(id)+'<span>'+esc(lensName(id))+(note ? '<small>'+esc(note)+'</small>' : '')+'</span></button>';
 // Three shapes are in the catalogue only as special versions. The ordinary one looks the same and is another vehicle, so for
 // these Lens says that it is the closest there is.
-const lensLacksPlain = ({body}) => !lensIndex.records.some((id, i) => lensIndex.body[i] === body && lensIndex.plain.includes(id));
+var lensLacksPlain = ({body}) => !lensIndex.records.some((id, i) => lensIndex.body[i] === body && lensIndex.plain.includes(id));
 // What stands under a shape's picture. Its other versions are one tap further, so it says how many there are.
-const lensUnder = (group, kind = '') => [lensLacksPlain(group) ? 'The closest we have' : kind, group.list.length > 1 ? group.list.length+' versions' : ''].filter(Boolean).join(', ');
-const lensBest = group => lensChoice(group.list[0].id, lensUnder(group));
-const lensCandidate = group => { const {id} = group.list[0], note = lensUnder(group, lensVehicle(id)?.cls); return '<button type="button" class="lens-choice" data-lens-pick="'+esc(id)+'">'+lensThumb(id)+'<span><b>'+esc(lensName(id))+'</b>'+(note ? '<small>'+esc(note)+'</small>' : '')+'</span></button>'; };
-const lensSearchMarkup = () => '<div class="lens-search"><div class="lens-find"><label><span>Search by name or real car</span><input type="search" autocomplete="off" spellcheck="false" maxlength="60" placeholder="For example, Dominator or Mustang"></label><button type="button" class="lens-shut" hidden>Cancel</button></div>' +
+var lensUnder = (group, kind = '') => [lensLacksPlain(group) ? 'The closest we have' : kind, group.list.length > 1 ? group.list.length+' versions' : ''].filter(Boolean).join(', ');
+var lensBest = group => lensChoice(group.list[0].id, lensUnder(group));
+var lensCandidate = group => { const {id} = group.list[0], note = lensUnder(group, lensVehicle(id)?.cls); return '<button type="button" class="lens-choice" data-lens-pick="'+esc(id)+'">'+lensThumb(id)+'<span><b>'+esc(lensName(id))+'</b>'+(note ? '<small>'+esc(note)+'</small>' : '')+'</span></button>'; };
+var lensSearchMarkup = () => '<div class="lens-search"><div class="lens-find"><label><span>Search by name or real car</span><input type="search" autocomplete="off" spellcheck="false" maxlength="60" placeholder="For example, Dominator or Mustang"></label><button type="button" class="lens-shut" hidden>Cancel</button></div>' +
   '<p class="lens-quiet lens-count" role="status"></p><div class="lens-row lens-found"></div></div>';
-const lensNoneButton = '<button type="button" class="lens-no" data-reply="none">None of these</button>';
-const lensMatchLink = '<a class="lens-link" href="#hd/match">Looking for a place? Find this exact screenshot</a>';
-const lensOnly = 'Lens only knows vehicles.';
+var lensNoneButton = '<button type="button" class="lens-no" data-reply="none">None of these</button>';
+var lensMatchLink = '<a class="lens-link" href="#hd/match">Looking for a place? Find this exact screenshot</a>';
+var lensOnly = 'Lens only knows vehicles.';
 // The question, or the card once the player has answered it. `live` is the scan's small panel; the picture route has more room.
 // The buttons that answer stand in a foot of their own, which stays in view while the pictures scroll.
 function lensTalkMarkup(talk, live) {
@@ -392,20 +392,20 @@ function lensTalkMarkup(talk, live) {
 // based on, its maker, its kind, what people call it, and with a slip of the finger. Only the catalogue and functions of files
 // that are there from the start are used (life/catalog-search.js): Showroom and Intel may come later.
 
-const lensCalled = {lambo:['lamborghini'], lambos:['lamborghini'], merc:['mercedes'], mercs:['mercedes'], beemer:['bmw'], beamer:['bmw'], bimmer:['bmw'], bwm:['bmw'], chevy:['chevy', 'chevrolet'], chevrolet:['chevy', 'chevrolet'],
+var lensCalled = {lambo:['lamborghini'], lambos:['lamborghini'], merc:['mercedes'], mercs:['mercedes'], beemer:['bmw'], beamer:['bmw'], bimmer:['bmw'], bwm:['bmw'], chevy:['chevy', 'chevrolet'], chevrolet:['chevy', 'chevrolet'],
   vette:['corvette'], stang:['mustang'], rari:['ferrari'], jag:['jaguar'], caddy:['caddy', 'cadillac'], lambretta:['scooter'], moped:['scooter'], vw:['vw', 'volkswagen'], volkswagen:['vw', 'volkswagen'], hog:['harley'], vic:['victoria'],
   cop:['police'], cops:['police'], cab:['cab', 'taxi'], chopper:['chopper', 'helicopter'], heli:['helicopter'], copter:['helicopter'], airplane:['plane'], aeroplane:['plane'], motorbike:['motorcycle'], motorbikes:['motorcycle'], atv:['quadbike'], jetski:['personalwatercraft'], gwagon:['gclass'],
   truck:['truck', 'pickup'], trucks:['truck', 'pickup'], lorry:['truck', 'hauler', 'phantom', 'packer', 'mule', 'biff'], firetruck:['pumper'], semi:['phantom', 'hauler', 'packer'], golfcart:['caddy'], privatejet:['planesjet'], rv:['motorhome'], rvs:['motorhome'], camper:['motorhome'], campervan:['motorhome'],
   bicycle:['cycles'], bicycles:['cycles'], pushbike:['cycles'], beetle:['bajabugs']};
 // What people write as two words.
-const lensPairs = [[/\bjet skis?\b/g, 'jetski'], [/\bg ?wag[oe]ns?\b/g, 'gwagon'], [/\bfire ?(truck|engine)s?\b/g, 'firetruck'], [/\b(semi ?trucks?|semis?|big rigs?|18 wheelers?)\b/g, 'semi'], [/\bgolf ?(cart|buggy|buggie|kart)s?\b/g, 'golfcart'], [/\bprivate (jet|plane)s?\b/g, 'privatejet'], [/\bpick ups?\b/g, 'pickup'], [/\bmini coopers?\b/g, 'minicooper']];
-const lensFiller = new Set(['a', 'an', 'the', 'car', 'cars', 'vehicle', 'vehicles', 'real']);
+var lensPairs = [[/\bjet skis?\b/g, 'jetski'], [/\bg ?wag[oe]ns?\b/g, 'gwagon'], [/\bfire ?(truck|engine)s?\b/g, 'firetruck'], [/\b(semi ?trucks?|semis?|big rigs?|18 wheelers?)\b/g, 'semi'], [/\bgolf ?(cart|buggy|buggie|kart)s?\b/g, 'golfcart'], [/\bprivate (jet|plane)s?\b/g, 'privatejet'], [/\bpick ups?\b/g, 'pickup'], [/\bmini coopers?\b/g, 'minicooper']];
+var lensFiller = new Set(['a', 'an', 'the', 'car', 'cars', 'vehicle', 'vehicles', 'real']);
 // Words that describe more often than they name. With "black suv" the one that has Black in its name comes first, then every other
 // SUV. With "gold mustang", which is no vehicle's name, it is every Mustang.
-const lensLoose = new Set('old new big small little fast classic vintage red white black blue green yellow orange pink purple grey gray silver gold golden brown my with of in on and or one that this some from gta'.split(' '));
+var lensLoose = new Set('old new big small little fast classic vintage red white black blue green yellow orange pink purple grey gray silver gold golden brown my with of in on and or one that this some from gta'.split(' '));
 // The beginnings a typed word may match: every word of the text with what follows it, so that "gtr" and "f150" find "GT-R" and "F-150".
-const lensStarts = text => { const words = normalise(text).split(' ').filter(Boolean); return '|'+words.map((word, i) => words.slice(i, i + 4).join('')).join('|'); };
-let lensBook = null;
+var lensStarts = text => { const words = normalise(text).split(' ').filter(Boolean); return '|'+words.map((word, i) => words.slice(i, i + 4).join('')).join('|'); };
+var lensBook = null;
 // "gt r" and "f 150" are tried as one word first. If no vehicle has every word, those that have most of them are found (`part`).
 function lensFind(query) {
   const typed = normalise(query), joined = typed.replace(/\b([a-z]) (?=\w)/g, '$1').replace(/ (?=[a-z]\b)/g, '');
@@ -456,7 +456,7 @@ function lensFindWords(query, every, kind = false) {
   const most = Math.max(...rows.map(row => row.hits)), found = rows.filter(row => row.hits === most).sort((a, b) => b.rare - a.rare || a.at - b.at || b.ordinary - a.ordinary || a.early - b.early);
   return Object.assign(found, {part:!every, read:asked.filter(one => one.near)});
 }
-const lensFew = 12;
+var lensFew = 12;
 // While there is text in the box, the box and what it finds take the place of the rest: on a small screen all of the part that
 // the keyboard leaves free.
 function lensSearch(input, all = false) {
@@ -500,7 +500,7 @@ function lensPages(f) {
   const rest = [...row('Type', f['Vehicle Class']), ...row('Era', f.Era), ...row('Seats', f.Seats), ...row('Storage', f.Storage), ...row('Specialist', f.Specialist !== 'None' && f.Specialist)];
   return [['Value', value, !!(sell || cost)], ['Performance', speed, true], ['Details', rest, false]].filter(([, rows]) => rows.length);
 }
-const lensCardRow = row => Array.isArray(row) ? '<div><dt>'+row[0]+'</dt><dd>'+row[1]+'</dd></div>'
+var lensCardRow = row => Array.isArray(row) ? '<div><dt>'+row[0]+'</dt><dd>'+row[1]+'</dd></div>'
   : '<div class="lens-meter"><dt>'+row.label+'</dt><dd>'+row.value.toFixed(1)+'</dd><i aria-hidden="true" style="--n:'+Math.max(0, Math.min(10, row.value))+'"></i></div>';
 function lensCardMarkup(id, live) {
   const fields = lensFields(id), pages = lensPages(fields), first = pages.findIndex(page => page[2]), pins = lensPins(id), entry = '#catalog/gtabase/'+esc(id);
@@ -527,7 +527,7 @@ function lensTurn(card, by) {
   if (told) told.textContent = leaves[at].getAttribute('aria-label')+', page '+(at + 1)+' of '+leaves.length;
 }
 // Which vehicles the game's scan list has, from Showroom's data: {record: model}. Until it is there the card says nothing about it.
-let lensScans = null;
+var lensScans = null;
 function lensScanList() {
   if (!lensScans) latePart('showroom').then(() => showroomIndex()).then(index => { lensScans = index.scans || null; lensTickText(); }, () => {});
 }
@@ -573,8 +573,8 @@ function lensWireSwipe(page) {
 // ---- The picture route --------------------------------------------------------------------------------------------------
 
 // While the files come in with nothing waiting for them: how far it is, and the way to stop it.
-const lensLoadMarkup = () => '<div class="lens-load"><p>Getting Lens ready, <span data-lens-got>'+lensGot()+'</span>. It carries on if you leave this screen.</p><progress max="1" value="'+lensGetting.part+'" aria-label="Download"></progress><button type="button" data-lens="stop">Stop</button></div>';
-const lensChoose = (also = '') => '<label class="lens-choose'+also+'">'+lensGlyph('picture')+'<span>Choose a picture</span><input type="file" accept="image/jpeg,image/png,image/webp" data-lens-file></label>';
+var lensLoadMarkup = () => '<div class="lens-load"><p>Getting Lens ready, <span data-lens-got>'+lensGot()+'</span>. It carries on if you leave this screen.</p><progress max="1" value="'+lensGetting.part+'" aria-label="Download"></progress><button type="button" data-lens="stop">Stop</button></div>';
+var lensChoose = (also = '') => '<label class="lens-choose'+also+'">'+lensGlyph('picture')+'<span>Choose a picture</span><input type="file" accept="image/jpeg,image/png,image/webp" data-lens-file></label>';
 function lensSideMarkup() {
   const {phase, message} = lensNow, first = !lensInstalled() && !lensNow.stored;
   const promise = lensFetching() ? lensLoadMarkup() : '<p class="lens-promise">'+(first ? 'The first look downloads Lens once, '+lensMegabytes()+' MB. What you show it never leaves this device.' : lensInstalled() && lensCanScan() ? 'The camera looks at your TV. Pictures stay on this phone.' : 'Works without a connection. What you show it never leaves this device.')+'</p>';
@@ -693,7 +693,7 @@ function lensShowResult() {
   if (side && getComputedStyle(side).overflowY === 'visible') side.querySelector('.lens-result').scrollIntoView({behavior:reduced.matches ? 'auto' : 'smooth'});
   else if (side) { side.scrollTop = 0; scrollTo(0, 0); }
 }
-const lensActs = {
+var lensActs = {
   live:() => { if (lensNow.scanned) lensActs.new(); lensOpenLive(); },
   example:async () => {
     const job = ++lensNow.job;
@@ -812,12 +812,12 @@ function lensStretch(corner, dx, dy, box) { // corners clockwise from the top le
 // The one switch for the live view. The Android app says itself whether it can answer a camera request and whether the phone
 // has a camera. Versions before 2.4 cannot, and do not have the method. Being installed (lensInstalled) is another matter: it
 // also means that the files are in the package.
-const lensCanScan = () => !lensInstalled() || typeof LeonidaFiles.canScan === 'function' && LeonidaFiles.canScan() === true;
-const lensHold = 900, lensFrames = 8, lensMost = 2;             // milliseconds of holding, frames taken meanwhile, most of them read
-const lensRest = [.2, .2, .8, .8];                               // where the brackets rest, as fractions of the part that is read
-let lensLive = null, lensReturn = false, lensOpening = false, lensLeft = false;
+var lensCanScan = () => !lensInstalled() || typeof LeonidaFiles.canScan === 'function' && LeonidaFiles.canScan() === true;
+var lensHold = 900, lensFrames = 8, lensMost = 2;             // milliseconds of holding, frames taken meanwhile, most of them read
+var lensRest = [.2, .2, .8, .8];                               // where the brackets rest, as fractions of the part that is read
+var lensLive = null, lensReturn = false, lensOpening = false, lensLeft = false;
 
-const lensLiveMarkup = () => '<dialog class="lens-live" data-step="open" aria-label="Scan your TV"><div class="lens-view"><video playsinline muted aria-hidden="true"></video><canvas class="lens-still" width="0" height="0" role="img" aria-label="The picture that was scanned" hidden></canvas>' +
+var lensLiveMarkup = () => '<dialog class="lens-live" data-step="open" aria-label="Scan your TV"><div class="lens-view"><video playsinline muted aria-hidden="true"></video><canvas class="lens-still" width="0" height="0" role="img" aria-label="The picture that was scanned" hidden></canvas>' +
   '<div class="lens-aim" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>' +
   '<p class="lens-note" role="status"></p><section class="lens-sheet" hidden></section>' +
   '<div class="lens-prompts"><button type="button" class="lens-shoot" data-live="scan" aria-disabled="true"><span class="lens-ring" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21"/><circle class="lens-fill" cx="24" cy="24" r="21" pathLength="1"/></svg></span><span class="lens-shoot-text"></span></button>' +
@@ -847,7 +847,7 @@ function lensCloseLive(back = false) {
   lensReturn = true;
   if (live.pushed) history.back(); else navigate('#app/lens', true);
 }
-const lensTell = text => { const note = lensLive?.page.querySelector('.lens-note'); if (note && note.textContent !== text) note.textContent = text; };
+var lensTell = text => { const note = lensLive?.page.querySelector('.lens-note'); if (note && note.textContent !== text) note.textContent = text; };
 function lensStep(step) {
   lensLive.step = step; lensLive.page.dataset.step = step;
   lensLive.page.querySelector('.lens-shoot').setAttribute('aria-disabled', String(step !== 'aim'));
@@ -942,7 +942,7 @@ async function lensStartCamera() {
   }
 }
 // No panel needs the camera, so opening one lets it go, and turns away one that the browser is still asking about.
-const lensSheet = (markup, step) => {
+var lensSheet = (markup, step) => {
   const sheet = lensLive.page.querySelector('.lens-sheet');
   lensLive.asked++; lensStopCamera();
   lensStep(step); sheet.innerHTML = markup; sheet.hidden = false; sheet.scrollTop = 0;
@@ -997,9 +997,9 @@ function lensBlack(canvas) {
   lensWipe(small);
   return data.every((value, i) => i % 4 === 3 || value < 9);
 }
-const lensBlackTip = () => 'The camera’s picture is black. Check that nothing covers it'+(lensTouch.matches ? ' and that camera access is on in the phone’s quick settings.' : ' and that it is switched on.');
-const lensAimTip = () => lensLive.black ? lensBlackTip() : 'Point at the front or side of a vehicle'+(lensTouch.matches && innerHeight > innerWidth ? '. Turn the phone sideways for a larger picture.' : '');
-const lensRead = (canvas, box) => {
+var lensBlackTip = () => 'The camera’s picture is black. Check that nothing covers it'+(lensTouch.matches ? ' and that camera access is on in the phone’s quick settings.' : ' and that it is switched on.');
+var lensAimTip = () => lensLive.black ? lensBlackTip() : 'Point at the front or side of a vehicle'+(lensTouch.matches && innerHeight > innerWidth ? '. Turn the phone sideways for a larger picture.' : '');
+var lensRead = (canvas, box) => {
   const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.buffer;
   return lensAsk({look:{pixels, width:canvas.width, height:canvas.height, box, size:box ? lensIndex.size : lensIndex.find, ratio:lensIndex.ratio}}, [pixels]);
 };
@@ -1107,8 +1107,8 @@ async function lensJudge(live, frames, place) {
     lensShowTalk();
   } catch (error) { if (current()) lensTrouble(error.message); }
 }
-const lensAgain = '<button type="button" data-live="again">'+lensGlyph('again')+'<span>Scan again</span></button>';
-const lensAdjust = '<button type="button" data-live="adjust">'+lensGlyph('frame')+'<span>Frame it by hand</span></button>';
+var lensAgain = '<button type="button" data-live="again">'+lensGlyph('again')+'<span>Scan again</span></button>';
+var lensAdjust = '<button type="button" data-live="adjust">'+lensGlyph('frame')+'<span>Frame it by hand</span></button>';
 function lensShowTalk() {
   const {talk, page} = lensLive, markup = lensTalkMarkup(talk, true), lost = ['none', 'hidden'].includes(talk.say);
   page.querySelector('.lens-aim').classList.toggle('is-found', !lost);
@@ -1117,7 +1117,7 @@ function lensShowTalk() {
   else lensSheet('<div class="lens-panel" data-ask="'+talk.step+'">'+markup+'</div>', 'ask');
   lensTurn(page.querySelector('.lens-card'), 0); lensTickText();
 }
-const lensLiveActs = {
+var lensLiveActs = {
   scan:() => lensScan(),
   back:event => { lensStepOut(); if (!lensLive) lensOneTap(event); },
   again:() => lensSetOut(),
@@ -1204,7 +1204,7 @@ function lensWireLive(live) {
 // The phone's own question lies over the app, and on some phones the app counts as hidden for a moment as it comes or goes.
 // That alone must not turn the camera away, so in the app a question that is open waits to see how long it lasts. No camera
 // runs meanwhile: one that is allowed while the page is hidden is let go, and started again if the player is back at once.
-const lensBlink = 1500;
+var lensBlink = 1500;
 document.addEventListener('visibilitychange', () => {
   if (!lensLive) return;
   if (!document.hidden) {
@@ -1233,7 +1233,7 @@ window.addEventListener('resize', () => {
 
 // The network holds a fair amount of memory, so it goes a minute after the player leaves and starts again from the cache.
 // navigate() makes no event, so the screen is watched.
-let lensLeave = 0;
+var lensLeave = 0;
 function lensLeaving() {
   clearTimeout(lensLeave);
   if (lensAwake() && !lensPage()) lensLeave = setTimeout(() => { if (!lensPage()) lensRelease(); }, 60000);

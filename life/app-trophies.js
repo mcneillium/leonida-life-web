@@ -151,7 +151,7 @@ hubScreens.trophies = (app, parts, keep) => {
     const here = items.indexOf(button.closest('.trophy-item'));
     const after = items.findIndex((item, index) => index > here && !item.hidden), before = items.slice(0, Math.max(here, 0)).map(item => !item.hidden).lastIndexOf(true);
     const neighbour = here < 0 ? null : rows[after] || rows[before];
-    if (data.trophyPlatform) setShellPref('platform', data.trophyPlatform === 'xbox' ? 'xbox' : 'ps5');
+    if (data.trophyPlatform) { setShellPref('platform', data.trophyPlatform === 'xbox' ? 'xbox' : 'ps5'); setShellPref('consoleSet', true); }
     else if (data.trophyAll) { setShellPref('trophyReveal', {...trophyRevealBook(), [STATE_KEY]:data.trophyAll === 'show'}); if (data.trophyAll === 'hide') trophyRevealed().clear(); }
     else if (data.trophyReveal && row) trophyRevealed().add(row.id);
     else if (data.trophyToggle && row && row !== trophyPlatinum) {

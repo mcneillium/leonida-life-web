@@ -1440,9 +1440,9 @@ summary {
   color: var(--ll-bone);
   font-size: 1.25rem;
 }
-/* Wide screens: the bar has the logo and the title on the left and Search, Map and Phone on the right. */
+/* Wide screens: the bar has the logo and the title on the left and Search, Map, For you and Phone on the right. */
 body[data-form='desktop'] .update-notice {
-  right: calc(14px + 19.5rem);
+  right: var(--sh-bar-end);
   min-width: 0;
 }
 body[data-form='desktop'][data-map-chrome='hidden'] .update-notice {

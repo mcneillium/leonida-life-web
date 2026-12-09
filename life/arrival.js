@@ -3,7 +3,7 @@
 
 // Device-level shell preferences. They belong to the device, not to a playthrough.
 const SHELL_KEY='leonida.shell.v1';
-const shellDefaults={music:true,musicVolume:.7,intro:true,haptics:true,wake:false,wallpaper:'vice-city',dock:['map','vehicles','cheats','search'],phone:'auto',platform:'ps5',appNames:false,iconShape:'circle'};
+const shellDefaults={music:true,musicVolume:.7,intro:true,haptics:true,wake:false,wallpaper:'vice-city',dock:['map','vehicles','cheats','dispatch'],phone:'auto',platform:'ps5',appNames:false,iconShape:'circle'};
 // Choices made this visit. When storage refuses a write (private browsing, a full disk) they still apply
 // until the page is closed.
 const shellVisit={};

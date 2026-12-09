@@ -2191,5 +2191,3131 @@
     "sha256": "1edfa86e0cadd3865dac5e8e7263b4fc1de1f9fcae5bfc30a5ada14a7456b7e6",
     "parent": "review/app-icon/build-app-icon.py",
     "bytes": 2877
+  },
+  {
+    "local": "life/assets/official/cal-art.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Cal_Hampton_portrait.179.1dxrk8_d5.jpg",
+    "usage": "Official character artwork in the reference library",
+    "dimensions": [
+      900,
+      1600
+    ],
+    "sha256": "7559927d301fc3aaa183866b6a82952893508b76678e4dc6ca0381971206c0d7",
+    "bytes": 140874
+  },
+  {
+    "local": "life/assets/official/boobie-art.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Boobie_Ike_portrait.0b-b3v7-sqc-7.jpg",
+    "usage": "Official character artwork in the reference library",
+    "dimensions": [
+      900,
+      1600
+    ],
+    "sha256": "993d9e4a7ac51af8559c5d301956bf265fe6d9e7eddbbc93b7aef438789bc105",
+    "bytes": 166808
+  },
+  {
+    "local": "life/assets/official/drequan-art.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/DreQuan_Priest_portrait.06zwxhaq3-ul3.jpg",
+    "usage": "Official character artwork in the reference library",
+    "dimensions": [
+      900,
+      1600
+    ],
+    "sha256": "c6e41cec6869c207a0a33836f05e535124f4acb20517d12671b43e9e45be123d",
+    "bytes": 114152
+  },
+  {
+    "local": "life/assets/official/raul-art.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Raul_Bautista_portrait.01w3r6er0z2t9.jpg",
+    "usage": "Official character artwork in the reference library",
+    "dimensions": [
+      900,
+      1600
+    ],
+    "sha256": "8ebd4fe0ae8270e34a94da5b673a75bf2503c5eaa98609fbd86ff4309c1b8d84",
+    "bytes": 114614
+  },
+  {
+    "local": "life/assets/official/brian-art.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Brian_Heder_portrait.0v7u682b~2ih1.jpg",
+    "usage": "Official character artwork in the reference library",
+    "dimensions": [
+      900,
+      1600
+    ],
+    "sha256": "07d37cd1d853870e33f6fbd3608315333337f6699b7dff0c64de39e5a2991ad4",
+    "bytes": 156012
+  },
+  {
+    "local": "life/assets/official/real-dimez-art.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/artwork-wallpapers",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/Real_Dimez_portrait.08x5fz2k.zqrd.jpg",
+    "usage": "Official character artwork in the reference library",
+    "dimensions": [
+      900,
+      1600
+    ],
+    "sha256": "573fce180c8545e6a7979080fa105e584dafb0ebc26e36b3f39a25bea4456d98",
+    "bytes": 153396
+  },
+  {
+    "local": "life/assets/official/cal-hampton.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "usage": "Main picture in the reference library, cropped from the official screenshot",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "5bf34f847efa078a2b801792c9ecc61fe3989b1927f950705bcbc8986de70cb3",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-cal-hampton-01-original.jpg",
+    "bytes": 62862
+  },
+  {
+    "local": "life/assets/official/drequan-priest.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "usage": "Main picture in the reference library, cropped from the official screenshot",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "c18df5c7b7ba8f453dc41471aa40aa8d9ec6f9681bb6a2eb4c945db3d7e25b32",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-drequan-priest-02-original.jpg",
+    "bytes": 35844
+  },
+  {
+    "local": "life/assets/official/valentina.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1173.48,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "3ad9a6b6632abd5843df70edd77d5dff29c655cfd5796875ec5d9e248e69540a",
+    "bytes": 35628
+  },
+  {
+    "local": "life/assets/official/valentina-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1173.48,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "9c59d3992cb42b14fc66b6829c5850b021d45bd65bd1bdefdf526cd56cc9f090",
+    "bytes": 9662
+  },
+  {
+    "local": "life/assets/official/petra-navarro.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1283.48,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "692b29b453d5dd19f0e7f80f087aa74338dd5d34969f2698506a7955b9159ecf",
+    "bytes": 57432
+  },
+  {
+    "local": "life/assets/official/petra-navarro-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1283.48,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "62cf37645677c1527cb7029cdbd0392c5c9c075098248d1e88dfe11c1ab347eb",
+    "bytes": 11060
+  },
+  {
+    "local": "life/assets/official/stefanie-gates.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Trailer_1/GTAVI_Trailer_1.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 9.28,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "11bb473e331e2302b254343f0154d6bad03ed0c6907daf28ec774f716df17750",
+    "bytes": 30602
+  },
+  {
+    "local": "life/assets/official/stefanie-gates-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Trailer_1/GTAVI_Trailer_1.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 9.28,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "4cf085a1d3c6727d8c9643a8a36b4f770e4ea0f2696cbd3f94e2f201d5f9aa2d",
+    "bytes": 6850
+  },
+  {
+    "local": "life/assets/official/hammer-lady.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 558.317,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "423c65826e45e8802112d700c38a0f6d7218c3a8a46f2220855bc7c6cfbcfa75",
+    "bytes": 33954
+  },
+  {
+    "local": "life/assets/official/hammer-lady-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 558.317,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "96eb69bf9b4dadfd8866d488525b0a1a88018e693141b7444d05a97e4836d1b1",
+    "bytes": 7596
+  },
+  {
+    "local": "life/assets/official/donnie.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1568.6,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "81f69ee2af5df379b92c5a3b8fa42388c935ef3a3cc75596e975973800a7853d",
+    "bytes": 29036
+  },
+  {
+    "local": "life/assets/official/donnie-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1568.6,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "13dc032f8c222f84da0309b5f3031720f2d8ac03bd9368f2b39b207504934494",
+    "bytes": 6732
+  },
+  {
+    "local": "life/assets/official/yago.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-jason-duval-19-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      1200
+    ],
+    "sha256": "ad783692777d20ec179d184e787982137093ff2c0f43423a26a1791af3a75cff",
+    "bytes": 52906
+  },
+  {
+    "local": "life/assets/official/yago-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-jason-duval-19-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      400
+    ],
+    "sha256": "9f91989c8b3f1c5c23ccae0e93364b3f84951b552bd12935c40c95e97e91656a",
+    "bytes": 11914
+  },
+  {
+    "local": "life/assets/official/tyrone.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-vice-city-20-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "f218eab75c6ea439047279033eb95f34c442773cdba3547ce740d5e688a47a73",
+    "bytes": 71910
+  },
+  {
+    "local": "life/assets/official/tyrone-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-vice-city-20-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "4ad26ea5144bef82dfcdb63b283f8633d5023e9c7e488fce6476aaef93517bb8",
+    "bytes": 14058
+  },
+  {
+    "local": "life/assets/official/bayside-safehouse.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 480.483,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "80fe705a4e768f28fdf165cdda7f45cf785ef07f04775b122ad0d5fe02f7ba0b",
+    "bytes": 90800
+  },
+  {
+    "local": "life/assets/official/bayside-safehouse-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 480.483,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "e19a8680d32afdd77e769b8507f5566b79984830ae21c79a4d712764c467399b",
+    "bytes": 14174
+  },
+  {
+    "local": "life/assets/official/key-lento-marina-club.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Launch_Trailer/GTAVI_Launch_Trailer.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 5.047,
+    "dimensions": [
+      1200,
+      599
+    ],
+    "sha256": "37c87e7b8a87478da0746326b1a520e4705a8e68dd313e7c4aee27605f11458a",
+    "bytes": 57656
+  },
+  {
+    "local": "life/assets/official/key-lento-marina-club-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Launch_Trailer/GTAVI_Launch_Trailer.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 5.047,
+    "dimensions": [
+      400,
+      200
+    ],
+    "sha256": "3dd735ba7a20fa6bc9c202770e991ce15d419cd21e76079cd9da8c0c60bdce0c",
+    "bytes": 11086
+  },
+  {
+    "local": "life/assets/official/pegassi-towers-residence.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-vice-city-10-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "91d78252f905a0333486b69a44872d3262551f3ce03a6b2bec0a0f5e2628dcd2",
+    "bytes": 107686
+  },
+  {
+    "local": "life/assets/official/pegassi-towers-residence-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-vice-city-10-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "f4c33f3e10af650ccc814f6dd99099a9fe56df5587d83d2a2058337952051b79",
+    "bytes": 16238
+  },
+  {
+    "local": "life/assets/official/sea-races.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1046.48,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "5875f269aa71ff1e2a9e4596ef6b58c86969664ff794daef04308a92137571f1",
+    "bytes": 54898
+  },
+  {
+    "local": "life/assets/official/sea-races-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1046.48,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "a2493edd18be3b4d28e8f62276b859d40ff0e2b7512098eb869a173158b84690",
+    "bytes": 11416
+  },
+  {
+    "local": "life/assets/official/basketball.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1034.48,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "accef01bf03a21baa48f84a7fff1603c46c03439252418d68e20e3756cc53c4a",
+    "bytes": 70200
+  },
+  {
+    "local": "life/assets/official/basketball-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1034.48,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "0b03f66353463819bacf733f0556bf21834a87acc741bdf8eafac90b21d0f129",
+    "bytes": 11772
+  },
+  {
+    "local": "life/assets/official/shooting-range.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1114.48,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "eff0873ff9ac4a452c860026b020fa1acfc945b247de25f1555210c123a124af",
+    "bytes": 52754
+  },
+  {
+    "local": "life/assets/official/shooting-range-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1114.48,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "f24ac793f8749f8b5953ad5644fe4e3d3489577f6ad66a739ebf7c40e23dee8d",
+    "bytes": 10206
+  },
+  {
+    "local": "life/assets/official/scuba-diving.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1036.48,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "871e66145b17975d89454460713f1d2b1cd6bf9862e0a3292e67d8dfa4e9a9c5",
+    "bytes": 16902
+  },
+  {
+    "local": "life/assets/official/scuba-diving-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1036.48,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "73a1cff159068265855d76d16bb560ade81275be6b850039369b7f891820d69e",
+    "bytes": 3768
+  },
+  {
+    "local": "life/assets/official/wrestling.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 567.48,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "a7c58f7ce8854bd8598d5fd46b4aa2164d6fcc659404179451191239f1602e71",
+    "bytes": 112394
+  },
+  {
+    "local": "life/assets/official/wrestling-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 567.48,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "42134bb6e933f480d5ae7e9b41dd6eed9581984fc0654aefef53ae0901cba01a",
+    "bytes": 17790
+  },
+  {
+    "local": "life/assets/official/street-races.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1063.48,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "851dad60823514d59187dd97fb849565123225b5389963ec81f52fbedeaf4373",
+    "bytes": 74622
+  },
+  {
+    "local": "life/assets/official/street-races-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1063.48,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "a8b0c3edb6ea3bfea7a8e559576cca97ea3d8e1881587c2d43b77241468de907",
+    "bytes": 13396
+  },
+  {
+    "local": "life/assets/official/off-road-races.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1116.48,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "5cd63f4ca17c54fd9f479a6286851acad3db543a1ffe05cb64505c057b4dba13",
+    "bytes": 89984
+  },
+  {
+    "local": "life/assets/official/off-road-races-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1116.48,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "f9bce9506c679dd172a26949e9854350862b7c5d56e777da81dd12d6f15210c2",
+    "bytes": 15290
+  },
+  {
+    "local": "life/assets/official/base-jumping-parachuting.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1135.48,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "2fa7260b9f7b7135d06b4c4eab796dc3172a2e635256813707c328a3b2a70219",
+    "bytes": 93626
+  },
+  {
+    "local": "life/assets/official/base-jumping-parachuting-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1135.48,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "2705110ba40f65c05fea0e482eae35fb79cf4ae1455ae49c95a4ba80cdc5cb85",
+    "bytes": 15960
+  },
+  {
+    "local": "life/assets/official/kayaking.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1050.48,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "6f1b2c6573b7d61a03feaf151c3579c204f54b2b7f2f863c991ddd8ad4cab180",
+    "bytes": 95498
+  },
+  {
+    "local": "life/assets/official/kayaking-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1050.48,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "5b234415b50750c571ef1ac3b832a907547441d14dda6700f29a2bf29d100edd",
+    "bytes": 15532
+  },
+  {
+    "local": "life/assets/official/boxing-fighting.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Trailer_2/GTAVI_Trailer_2.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 114.813,
+    "dimensions": [
+      1200,
+      539
+    ],
+    "sha256": "a734bbc48b4ae918cde2502c728292922bc19ad3b08f1ce128d76e9ec4ca4b8b",
+    "bytes": 26520
+  },
+  {
+    "local": "life/assets/official/boxing-fighting-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Trailer_2/GTAVI_Trailer_2.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 114.813,
+    "dimensions": [
+      400,
+      180
+    ],
+    "sha256": "068efdaacfc226b5895ad3d7594af33402c239ef8f25b8db374bf0b859231806",
+    "bytes": 6458
+  },
+  {
+    "local": "life/assets/official/gym-working-out.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-jason-duval-15-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "3cc3e1a2545114d158660d2d7b28b76c0ef9670232abcee5d7aa48cf98010b62",
+    "bytes": 56026
+  },
+  {
+    "local": "life/assets/official/gym-working-out-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-jason-duval-15-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "1f3f405b658239ea2a85eaa2130162d3933c30a3d75ab4fec0f6a49f1eb4781c",
+    "bytes": 9748
+  },
+  {
+    "local": "life/assets/official/final-chapter-mc.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-ambrosia-01-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      616
+    ],
+    "sha256": "b8f7023047ba4efe5f561b5e7a3f3f111df94f4cbced408cf4640bdab6b17f0a",
+    "bytes": 89810
+  },
+  {
+    "local": "life/assets/official/final-chapter-mc-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-ambrosia-01-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      205
+    ],
+    "sha256": "0586c0eb44a1e8bf683179d1d31ae6ff0965011811470c47c767fe3323d5338f",
+    "bytes": 15208
+  },
+  {
+    "local": "life/assets/official/green-iguana.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-leonida-keys-06-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "ccc57a991c67a095800c942a6122d8e1c062199031a8e293a5c79d3d860bcfa1",
+    "bytes": 97896
+  },
+  {
+    "local": "life/assets/official/green-iguana-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-leonida-keys-06-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "930ebd45f9d687b0592446071de32e50c2b2f7639ce633b0314c3510ba7101a5",
+    "bytes": 15264
+  },
+  {
+    "local": "life/assets/official/bravado-buffalo-pursuit-19.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 860.783,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "a906afb79cf6b6d10855382c5397f1dbb8bea23e8465349f883f3dd6efcee921",
+    "bytes": 37768
+  },
+  {
+    "local": "life/assets/official/bravado-buffalo-pursuit-19-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 860.783,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "855ef99518dfa7aad2edadbe663bf391bcf885548088450a362d902569d3cc9a",
+    "bytes": 8736
+  },
+  {
+    "local": "life/assets/official/buckingham-police-maverick.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Trailer_2/GTAVI_Trailer_2.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 147.45,
+    "dimensions": [
+      1200,
+      673
+    ],
+    "sha256": "2f5b85750b3f635c477b31f1e34fd6528e53f3a3f58cb9ddd1b52fa59b4af0f8",
+    "bytes": 73002
+  },
+  {
+    "local": "life/assets/official/buckingham-police-maverick-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Trailer_2/GTAVI_Trailer_2.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 147.45,
+    "dimensions": [
+      400,
+      224
+    ],
+    "sha256": "b890997ef3fd1d24aa3a680dcf9481bc4f7b49d71258df1d91ec38173a272912",
+    "bytes": 15352
+  },
+  {
+    "local": "life/assets/official/vapid-lowline-police.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Launch_Trailer/GTAVI_Launch_Trailer.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 48.85,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "ad7c1ed4983caf727ac33420f748bb23517fa87e40d19ae0f2545f6e0ad1c398",
+    "bytes": 35452
+  },
+  {
+    "local": "life/assets/official/vapid-lowline-police-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Launch_Trailer/GTAVI_Launch_Trailer.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 48.85,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "7894ebf9679aea99339ee8e4cd0bcb721a96ea4bfd9225010c07793bab5072f1",
+    "bytes": 8912
+  },
+  {
+    "local": "life/assets/official/vapid-tow-truck.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 949.217,
+    "dimensions": [
+      1200,
+      676
+    ],
+    "sha256": "613537fceba406db717e1c7e32b7d98ecbb67f7493486ce20944266a40389280",
+    "bytes": 23562
+  },
+  {
+    "local": "life/assets/official/vapid-tow-truck-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 949.217,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "dd1a6da93057a1f402369de502cfb3405e181b7025ea1c6eea7aadce2563d7e0",
+    "bytes": 6050
+  },
+  {
+    "local": "life/assets/official/declasse-granger-police.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Launch_Trailer/GTAVI_Launch_Trailer.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 70.883,
+    "dimensions": [
+      1195,
+      673
+    ],
+    "sha256": "b78e044ec5a17c6610422e2355ed14f23f284a3ef7d7614f72bad8876e50b8a2",
+    "bytes": 26316
+  },
+  {
+    "local": "life/assets/official/declasse-granger-police-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Launch_Trailer/GTAVI_Launch_Trailer.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 70.883,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "39507e5ad17622819917fa74e681a70aa989340d7dac224cb8785d1a72355679",
+    "bytes": 6000
+  },
+  {
+    "local": "life/assets/official/bravado-bison-1800-police.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 841.0,
+    "dimensions": [
+      1120,
+      630
+    ],
+    "sha256": "437c19bc9356835d8e1b1dbde93fc8dbcf23a2aa74b0789feb449e4bc8a02f22",
+    "bytes": 41906
+  },
+  {
+    "local": "life/assets/official/bravado-bison-1800-police-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 841.0,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "f44086c047c75ad3d65c46edb5163fbdcfc2c91fb24ab71f89de085e3fa3d68d",
+    "bytes": 10914
+  },
+  {
+    "local": "life/assets/official/annis-venturas-blvd-elegy-90.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/gta-plus",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/benefit-car.018spofrgq78n.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "bf3eed286940fa67112aee3d643a0f07194e508c1cf576df6e15bdfb57016490",
+    "bytes": 42004
+  },
+  {
+    "local": "life/assets/official/annis-venturas-blvd-elegy-90-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/gta-plus",
+    "download": "https://www.rockstargames.com/VI/_next/static/media/benefit-car.018spofrgq78n.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "812428929c8809991e564c705e6a2c1224fa7033d2918d9c632a0309ebe077bd",
+    "bytes": 8254
+  },
+  {
+    "local": "life/assets/official/back-country-radio.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/newswire/article/o3982oa93a23k4/the-music-of-grand-theft-auto-vi-in-game-radio-stations",
+    "download": "https://media-rockstargames-com.akamaized.net/tina-uploads/posts/o3982oa93a23k4/31eb656fc0c1a639ace98c6427abecb7d771b6c1.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "9e26337b7142bc5452ecdcb992ab9f54f061288f3c2cb6fc53b4a0c8d5979568",
+    "bytes": 160676
+  },
+  {
+    "local": "life/assets/official/back-country-radio-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/newswire/article/o3982oa93a23k4/the-music-of-grand-theft-auto-vi-in-game-radio-stations",
+    "download": "https://media-rockstargames-com.akamaized.net/tina-uploads/posts/o3982oa93a23k4/31eb656fc0c1a639ace98c6427abecb7d771b6c1.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "6762f0181d71863fecfce10f6132848ef66da1d61ebc043b9602df9345e5f3b1",
+    "bytes": 16298
+  },
+  {
+    "local": "life/assets/official/cocoteo-fm.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/newswire/article/o3982oa93a23k4/the-music-of-grand-theft-auto-vi-in-game-radio-stations",
+    "download": "https://media-rockstargames-com.akamaized.net/tina-uploads/posts/o3982oa93a23k4/7ff9f9118130d6fcf9cd052fae3338f10b398ef1.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "3536688ba62e06ac0e763ac7efd44221f64328a6ae48babf9aead1b14d56a2dd",
+    "bytes": 110844
+  },
+  {
+    "local": "life/assets/official/cocoteo-fm-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/newswire/article/o3982oa93a23k4/the-music-of-grand-theft-auto-vi-in-game-radio-stations",
+    "download": "https://media-rockstargames-com.akamaized.net/tina-uploads/posts/o3982oa93a23k4/7ff9f9118130d6fcf9cd052fae3338f10b398ef1.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "bc7370727c3fa52fc6e00f4b433ead60c7c8ef1675241bc88b2fd188354b0b9d",
+    "bytes": 19130
+  },
+  {
+    "local": "life/assets/official/dirty-south-classics.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/newswire/article/o3982oa93a23k4/the-music-of-grand-theft-auto-vi-in-game-radio-stations",
+    "download": "https://media-rockstargames-com.akamaized.net/tina-uploads/posts/o3982oa93a23k4/3eee2e23a4869a2d0af975593a8bf17c7a382cf0.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "117bab414cd349cb5a45d2aa662ac8d743df74b3c94688bd92cffef6a7b5abf8",
+    "bytes": 65402
+  },
+  {
+    "local": "life/assets/official/dirty-south-classics-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/newswire/article/o3982oa93a23k4/the-music-of-grand-theft-auto-vi-in-game-radio-stations",
+    "download": "https://media-rockstargames-com.akamaized.net/tina-uploads/posts/o3982oa93a23k4/3eee2e23a4869a2d0af975593a8bf17c7a382cf0.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "37d473669e99b05b809f1783f601cda64e72839e7ab4164f6684b5452efa4581",
+    "bytes": 12724
+  },
+  {
+    "local": "life/assets/official/flash-fm.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/newswire/article/o3982oa93a23k4/the-music-of-grand-theft-auto-vi-in-game-radio-stations",
+    "download": "https://media-rockstargames-com.akamaized.net/tina-uploads/posts/o3982oa93a23k4/8850fd9b2849e0a4c1295949cea7a6dfa201a46d.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "cf7890c57101e2dbe3dc4b143ea8bf368f2f58717c7939ed57cc28c70d7c07b2",
+    "bytes": 24292
+  },
+  {
+    "local": "life/assets/official/flash-fm-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/newswire/article/o3982oa93a23k4/the-music-of-grand-theft-auto-vi-in-game-radio-stations",
+    "download": "https://media-rockstargames-com.akamaized.net/tina-uploads/posts/o3982oa93a23k4/8850fd9b2849e0a4c1295949cea7a6dfa201a46d.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "376fc0fd1ddaa5aaed8f641e5f39391e5409d8f65d0f9b7a33055d5f281c07a4",
+    "bytes": 7512
+  },
+  {
+    "local": "life/assets/official/the-chamber-106-6.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/newswire/article/o3982oa93a23k4/the-music-of-grand-theft-auto-vi-in-game-radio-stations",
+    "download": "https://media-rockstargames-com.akamaized.net/tina-uploads/posts/o3982oa93a23k4/8470d1f8f71e2f8d38501ab88687b67568d1d17c.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "0cd5f0716db6a7a9d39bb6b987d1bec515ec4d05cea1992d2e6f252862a1db63",
+    "bytes": 121420
+  },
+  {
+    "local": "life/assets/official/the-chamber-106-6-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/newswire/article/o3982oa93a23k4/the-music-of-grand-theft-auto-vi-in-game-radio-stations",
+    "download": "https://media-rockstargames-com.akamaized.net/tina-uploads/posts/o3982oa93a23k4/8470d1f8f71e2f8d38501ab88687b67568d1d17c.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "bd36ced3cc87148ac79072f4c3036d4680e2620c2b92e71ff593588d27f78fa5",
+    "bytes": 22824
+  },
+  {
+    "local": "life/assets/official/activities-list-guide.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1039.48,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "e3cac352f8cc5dd31c7a738b7bccfb509555bb44a5abb43fd92e6fed3e14f60b",
+    "bytes": 55258
+  },
+  {
+    "local": "life/assets/official/activities-list-guide-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1039.48,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "bbde61f5afe2c90008c27e7aa5d161ddecfcd8bcfa56810ef5cc5f94d22abe27",
+    "bytes": 8682
+  },
+  {
+    "local": "life/assets/official/random-events-list-guide.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 537.48,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "31eec252eaa2cf7f562a176e2b4be69229070678bb5fd6bdc1ba7d237bd3b855",
+    "bytes": 50490
+  },
+  {
+    "local": "life/assets/official/random-events-list-guide-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 537.48,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "9b8172707dd35d4a62bacf95fd47b0b31864031657424f87bbfb0fba44863d92",
+    "bytes": 9934
+  },
+  {
+    "local": "life/assets/official/screencaps-from-trailers.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Launch_Trailer/GTAVI_Launch_Trailer.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 26.347,
+    "dimensions": [
+      1200,
+      599
+    ],
+    "sha256": "95e5b36f114cb407d950379c1e55090dc0ec558c2877d25169fcd5f8b6db9f09",
+    "bytes": 53892
+  },
+  {
+    "local": "life/assets/official/screencaps-from-trailers-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Launch_Trailer/GTAVI_Launch_Trailer.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 26.347,
+    "dimensions": [
+      400,
+      200
+    ],
+    "sha256": "0fb0daa121241634adb7e870f7d3138bf46c1666d5d0d1194302a858a73da88e",
+    "bytes": 9522
+  },
+  {
+    "local": "life/assets/official/fuel-system-how-to-refuel-recharge-vehic.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1566.48,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "094ba71de392453b7998156f505610802a171d920bd23ce97828c6bc3fcda195",
+    "bytes": 91480
+  },
+  {
+    "local": "life/assets/official/fuel-system-how-to-refuel-recharge-vehic-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1566.48,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "4fb4295b974b43e6aa3c384acf32b109ee3e384423164980e75fb1f3599b22f0",
+    "bytes": 15574
+  },
+  {
+    "local": "life/assets/official/car-stealing-guide-hotwiring-trackers-se.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 367.48,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "6eaaabefcb950faa10f9140b2dc998d723812284f7e47dddd1077292e08d47be",
+    "bytes": 90032
+  },
+  {
+    "local": "life/assets/official/car-stealing-guide-hotwiring-trackers-se-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 367.48,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "2a0d0ad772735869bcc0da533621bd940adda0d13ce6f1666ed310e5a50addd8",
+    "bytes": 13920
+  },
+  {
+    "local": "life/assets/official/red-lionfish.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/leonida-keys-07-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "b28f7fd91be0a4d6d70eb61e6a22447a1d27d092a84c01eb4dbf07341f7d00aa",
+    "bytes": 55306
+  },
+  {
+    "local": "life/assets/official/red-lionfish-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/leonida-keys-07-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "eb2d68a9a7ad54f2212a3645b659ba6ee13b3c9361b079a889273eab2f0f0351",
+    "bytes": 14720
+  },
+  {
+    "local": "life/assets/official/american-flamingo.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Trailer_1/GTAVI_Trailer_1.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 21.267,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "8cf434abe874dbe49881b267c24530031bdc2e7eed4ae4700c5c8768f75ce4a1",
+    "bytes": 102966
+  },
+  {
+    "local": "life/assets/official/american-flamingo-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Trailer_1/GTAVI_Trailer_1.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 21.267,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "e1bf37e0373cb158f4d2d475451458a97499570437efc67744d2d8b8f9164b79",
+    "bytes": 14952
+  },
+  {
+    "local": "life/assets/official/duke-arms-1922.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-jason-duval-09-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      1086
+    ],
+    "sha256": "1e3dc492b306cab2f1a650b7ea5a0a2473fa873ef783bf1c2ddb4d6b10b3e7ff",
+    "bytes": 45990
+  },
+  {
+    "local": "life/assets/official/duke-arms-1922-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-jason-duval-09-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      362
+    ],
+    "sha256": "aa85656b5b032029d3bb4a840d08639d5bda2ae887757de97672ea7a9d7c596a",
+    "bytes": 9540
+  },
+  {
+    "local": "life/assets/official/klose-caminos-signature-k17.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-ultimate-edition-weapon-variants-01-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "ce7ed019f8dd3af8f9d94db22032e359ddb93587e61447deab4955798a22b138",
+    "bytes": 78514
+  },
+  {
+    "local": "life/assets/official/klose-caminos-signature-k17-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-ultimate-edition-weapon-variants-01-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "f626dc1ebc3550d07ff8f46f5b689cb0a2342006fa171c0af742856a64da6f2d",
+    "bytes": 15172
+  },
+  {
+    "local": "life/assets/official/girardi-duval-signature-es9.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-ultimate-edition-weapon-variants-01-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "b2cab301d91d43e4e57917571c0217c3c16fd3c50be3a4286a08afcde0b562ff",
+    "bytes": 104932
+  },
+  {
+    "local": "life/assets/official/girardi-duval-signature-es9-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-ultimate-edition-weapon-variants-01-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "b5b1f2371b66aca3ebc5a3e0ed8a994f1f52419d4d41a0de7f17c299a5d8fbea",
+    "bytes": 19564
+  },
+  {
+    "local": "life/assets/official/lure-predator-l35p.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1551.5,
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "323a101a02dbe4dfa4e5f19fe71b8586014dd088253c9f7e575b46ff3bdb502b",
+    "bytes": 46602
+  },
+  {
+    "local": "life/assets/official/lure-predator-l35p-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_An_Extended_Look/GTAVI_An_Extended_Look.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 1551.5,
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "ddf22959b8225eda0d213ed7a25990422619a741034cbaa8be186534d181a498",
+    "bytes": 9578
+  },
+  {
+    "local": "life/assets/official/calder-yakuruna.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Out_Now/GTAVI_Out_Now.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 11.833,
+    "dimensions": [
+      1200,
+      599
+    ],
+    "sha256": "5b16d494f692c993ea96163958a621fe8ef4fac1f9fefad0ae29501ea44f7062",
+    "bytes": 36240
+  },
+  {
+    "local": "life/assets/official/calder-yakuruna-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/videos",
+    "download": "https://media-rockstargames-com.akamaized.net/VI/downloads/videos/GTAVI_Out_Now/GTAVI_Out_Now.mp4",
+    "usage": "Official picture in the reference library",
+    "filmSeconds": 11.833,
+    "dimensions": [
+      400,
+      200
+    ],
+    "sha256": "c40c626e68c6c5bf5c64fbf08a6969bd35cda7fcb1b325c2102b62f21db33ee1",
+    "bytes": 8394
+  },
+  {
+    "local": "life/assets/official/preziosa-cheetah.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-ultimate-edition-grotti-cheetah-01-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "551712b1c225e9bac84c98f849ed73cc04946fb381eafc015a007b7801719645",
+    "bytes": 72458
+  },
+  {
+    "local": "life/assets/official/preziosa-cheetah-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-ultimate-edition-grotti-cheetah-01-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "f1035c1c00493f963706bc29d8caa1eb7cf021c9521b5a67a6b7f76c4e163d5a",
+    "bytes": 14252
+  },
+  {
+    "local": "life/assets/official/wymans-dominator-buggy.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-ultimate-edition-vapid-buggy-01-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "68fcbbad9442c6ac2c2a3325f59435f1f180a034378195974f30f442a4fe8fd7",
+    "bytes": 170432
+  },
+  {
+    "local": "life/assets/official/wymans-dominator-buggy-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-ultimate-edition-vapid-buggy-01-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "c550e2ae89c206c31b842fb913e339db3f6f328035ebcc8bac59a5ef5729f149",
+    "bytes": 22838
+  },
+  {
+    "local": "life/assets/official/typhoon-squalo.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-ultimate-edition-squalo-01-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "43f93a4103ea11d7c697a82669b4ba24b21c762440f25c9b84a5890f88681216",
+    "bytes": 114644
+  },
+  {
+    "local": "life/assets/official/typhoon-squalo-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-ultimate-edition-squalo-01-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "2e9e45cc4e1dd5280a5fe112f858fe20272fdba8da22534e848d72ef619ef69c",
+    "bytes": 21204
+  },
+  {
+    "local": "life/assets/official/tropical-manchez.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-ultimate-edition-ptt-store-01-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "52f3b5cfb63f37b45b67343dc1a16ea2c497e36769cd5fb507a55fe4e156e007",
+    "bytes": 61876
+  },
+  {
+    "local": "life/assets/official/tropical-manchez-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-ultimate-edition-ptt-store-01-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "4ea586e347f531a7fb32b9ec4af25ebb0a85b61b5ad13dd83d397aeb158bbf2c",
+    "bytes": 14194
+  },
+  {
+    "local": "life/assets/official/mammoth-dodo.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-leonida-keys-01-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "b0e9307b77f6f728385831f66acba4bbe969c3285303810acae956125840496a",
+    "bytes": 67838
+  },
+  {
+    "local": "life/assets/official/mammoth-dodo-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-leonida-keys-01-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "a84438dbb1315b78e4db2a4fe6208292350d38ad03866158a89a3415bba18637",
+    "bytes": 12636
+  },
+  {
+    "local": "life/assets/official/afrobank-fm.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/newswire/article/o3982oa93a23k4/the-music-of-grand-theft-auto-vi-in-game-radio-stations",
+    "download": "https://media-rockstargames-com.akamaized.net/tina-uploads/posts/o3982oa93a23k4/696cf4278d5c13498c4d94b25987a7384823ced2.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "dd5445e1c72fe32d5d57facfe67ecd41ee4619e66dc2c5faa9cc467d27bbeaba",
+    "bytes": 106040
+  },
+  {
+    "local": "life/assets/official/afrobank-fm-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/newswire/article/o3982oa93a23k4/the-music-of-grand-theft-auto-vi-in-game-radio-stations",
+    "download": "https://media-rockstargames-com.akamaized.net/tina-uploads/posts/o3982oa93a23k4/696cf4278d5c13498c4d94b25987a7384823ced2.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "76811a2d7f646f61f4043a8000b3f86cb10265fc3284c29d0b1106fdd2663351",
+    "bytes": 19938
+  },
+  {
+    "local": "life/assets/official/buckingham-news-maverick.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-mount-kalaga-national-park-02-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      1200,
+      675
+    ],
+    "sha256": "8697e9a626d9881fc7ffbaae48836454a877a6e4a6f4f4cdabf8e0262e88f480",
+    "bytes": 47808
+  },
+  {
+    "local": "life/assets/official/buckingham-news-maverick-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-mount-kalaga-national-park-02-original.jpg",
+    "usage": "Official picture in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "d725d2dbc2b5e8ac62ae8a2ec7955efeb51e7bb7b95a5a46a2db7a8883961709",
+    "bytes": 11168
+  },
+  {
+    "local": "life/assets/official/drequan-priest-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "usage": "Small copy of the crop in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "c875d905176378f042b0f53ae1d49f020231782e3e770642a9002364fcf08288",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-drequan-priest-02-original.jpg",
+    "bytes": 8464
+  },
+  {
+    "local": "life/assets/official/cal-hampton-thumb.webp",
+    "author": "Rockstar Games / Take-Two",
+    "origin": "https://www.rockstargames.com/VI/media/screenshots",
+    "usage": "Small copy of the crop in the reference library",
+    "dimensions": [
+      400,
+      225
+    ],
+    "sha256": "3e3007680b48942b74119dc80d4a7803fbeea8a3734811c1f1a53762f558a8a1",
+    "parent": "https://mcneillium.github.io/leonida-life-media/life/assets/hd/rsg-release-cal-hampton-01-original.jpg",
+    "bytes": 14464
+  },
+  {
+    "local": "life/assets/wildlife/leonida-bobcat-4fcd5c.webp",
+    "author": "Elix Hernandez",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/393104957",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/720497996/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1536x1024)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      534
+    ],
+    "sha256": "3ac67847edf427a48046c71a8ae2611978ea99102982f0cbfffce9a32752bc75",
+    "bytes": 119126
+  },
+  {
+    "local": "life/assets/wildlife/great-hammerhead-shark-6e374f.webp",
+    "author": "Dan Schofield",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/367302818",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/670758360/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1293x970)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      600
+    ],
+    "sha256": "dc93b8140dfe462cbd0d1f65dfdf70f19ba60a5f06e74968b52e88c9d89d148b",
+    "bytes": 11014
+  },
+  {
+    "local": "life/assets/wildlife/moon-jellyfish-159a48.webp",
+    "author": "Micha Baum",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "origin": "https://www.inaturalist.org/observations/190198738",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/333353735/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1906)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      745
+    ],
+    "sha256": "696c2d4330dd7dc445706456c00ba95a751b0fc8791bd22028b6f738820d10ca",
+    "bytes": 5868
+  },
+  {
+    "local": "life/assets/wildlife/leonida-manatee-7e3c1b.webp",
+    "author": "nebrooks",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/193122527",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/339198289/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1536)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      600
+    ],
+    "sha256": "1212a42ad5ac06eb8e6f92621eaa56c1a5106368d62a33fcd4e6870049b816e5",
+    "bytes": 7948
+  },
+  {
+    "local": "life/assets/wildlife/giant-oceanic-manta-ray-7c1034.webp",
+    "author": "Victor E. Chocho",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/328321068",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/594917798/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1152)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      450
+    ],
+    "sha256": "97ad497307e0ef631d87162c8b4bc6ad299e5d532815ab0dc5408aa62c1d300d",
+    "bytes": 10596
+  },
+  {
+    "local": "life/assets/wildlife/rock-pigeon-83748d.webp",
+    "author": "Josiah Londerée",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/111775993",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/188735119/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1356)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      530
+    ],
+    "sha256": "b5b20a15527add322aada00d8cc52f8797ed8db69ae65a0339d65c3ee4cd0377",
+    "bytes": 28768
+  },
+  {
+    "local": "life/assets/wildlife/gloriana-opossum-0d3c3b.webp",
+    "author": "Mike Ostrowski",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "origin": "https://www.inaturalist.org/observations/46903516",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/74384913/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1561)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      610
+    ],
+    "sha256": "7716248bc9ccfda46148db6a38630c9a76e7f0e710c76a0db93336ae796543d3",
+    "bytes": 38992
+  },
+  {
+    "local": "life/assets/wildlife/northern-raccoon-395951.webp",
+    "author": "John William Bailly",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/102242573",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/170868884/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1536x2048)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      600,
+      800
+    ],
+    "sha256": "9c460816a19f961d12fdbb91f9b5061613ea1c60cbfea814e5053de526dc9da3",
+    "bytes": 32460
+  },
+  {
+    "local": "life/assets/wildlife/herring-gull-03d84d.webp",
+    "author": "Charlie Farrell (iNaturalist user charliefarrell2)",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "origin": "https://www.inaturalist.org/observations/105049959",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/176166764/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1536)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      600
+    ],
+    "sha256": "1a93716a76c9213c247e3636f70fd137b42a9cadf8bac40b10a76d19477f26f6",
+    "bytes": 16292
+  },
+  {
+    "local": "life/assets/wildlife/american-anhinga-f3ec31.webp",
+    "author": "Corey Leamy",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/255017472",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/456916966/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1365x2048)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      534,
+      800
+    ],
+    "sha256": "1ee07ffdcb7f01d541ebaef0950f1abb4578d7338eebb04954308b459eaa3b06",
+    "bytes": 38258
+  },
+  {
+    "local": "life/assets/wildlife/american-white-ibis-1fea0f.webp",
+    "author": "elik03",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/256733084",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/460374864/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1536)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      600
+    ],
+    "sha256": "dc1be6c5f98364408ed13092957cfcee7b298427c3fa655e8d504024c32c490c",
+    "bytes": 112444
+  },
+  {
+    "local": "life/assets/wildlife/burmese-python-84597f.webp",
+    "author": "Adam Cushen",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/115186699",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/194433891/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1280)",
+      "cropped: bottom 7% removed: small logo overlay",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      465
+    ],
+    "sha256": "d1d3c3d6ca9a59c0a84383ba62564ad8dd6023d8df240875843515383dcb7df0",
+    "bytes": 141230
+  },
+  {
+    "local": "life/assets/wildlife/chimpanzee-c9869b.webp",
+    "author": "Carrie Seltzer",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/713027",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/895774/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1024x768)",
+      "cropped: bottom 8% removed: photographer's name overlay",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      551
+    ],
+    "sha256": "c8d2587bb206c1290fb332396292089ce2eb6562a9e1cc3d925722f234a90c31",
+    "bytes": 72794
+  },
+  {
+    "local": "life/assets/wildlife/corn-snake-d523f7.webp",
+    "author": "Court Harding",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/67620022",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/109297493/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1638)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      640
+    ],
+    "sha256": "b0d4eaf89d3d7370944d9912af938527f59477c086180d7b774b70d313956d55",
+    "bytes": 73828
+  },
+  {
+    "local": "life/assets/wildlife/whitetail-deer-23fbc9.webp",
+    "author": "Laura Gaudette",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/223468848",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/395959996/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1994)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      779
+    ],
+    "sha256": "168dbb3f2de5bd90a8dc84b29a6e2c17de2c9ddaef04dbf4d661a188de3f06f3",
+    "bytes": 118140
+  },
+  {
+    "local": "life/assets/wildlife/bottlenose-dolphin-1f12d7.webp",
+    "author": "Dean Hester",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/32444678",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/50888296/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1383)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      540
+    ],
+    "sha256": "c0b76aa00dc46bd4c89691615c6fa9e5ae18e260f1f0758473199f846682bfe5",
+    "bytes": 42854
+  },
+  {
+    "local": "life/assets/wildlife/eastern-coral-snake-a1d4b9.webp",
+    "author": "Court Harding",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/79056059",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/129443227/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1365)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      534
+    ],
+    "sha256": "ad20c9ae1a7eaf1171639ca4a31f0f32060cdbb6bc1721d107252f38ae1026aa",
+    "bytes": 113226
+  },
+  {
+    "local": "life/assets/wildlife/eastern-cottontail-rabbit-4b7846.webp",
+    "author": "Laura Gaudette",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/100106114",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/167032163/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1536)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      600
+    ],
+    "sha256": "37cc58f915bd1952a5bc8f93c61da60b8b54c7bb1af2f925d6400c6d7f4d6261",
+    "bytes": 67688
+  },
+  {
+    "local": "life/assets/wildlife/eastern-great-horned-owl-db4fec.webp",
+    "author": "Jade Fortnash (iNaturalist user buggybuddy)",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "origin": "https://www.inaturalist.org/observations/101173379",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/168928567/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1536)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      600
+    ],
+    "sha256": "255f309a5ccfa78058a9773adce254011b8665c836faeff7656a8f6e500780bc",
+    "bytes": 149074
+  },
+  {
+    "local": "life/assets/wildlife/green-moray-eel-7beecf.webp",
+    "author": "Marissa Balfour (iNaturalist user marissa3)",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "origin": "https://www.inaturalist.org/observations/67532441",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/109126257/original.png",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1270x900)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      567
+    ],
+    "sha256": "29d8ab2d3eca354d1ed1b7e3c4abe1a617e6423aaff53df3cb9de927eb823941",
+    "bytes": 79422
+  },
+  {
+    "local": "life/assets/wildlife/indian-peacock-425482.webp",
+    "author": "Shirley Zundell",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/197577578",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/348027129/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1686)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      658
+    ],
+    "sha256": "9afd470f313eedeb44c75cc540c899b391d07f09937cbcad6301e14671d86e04",
+    "bytes": 101458
+  },
+  {
+    "local": "life/assets/wildlife/koi-ca5aa2.webp",
+    "author": "Chris Armstrong (iNaturalist user chrisleearm)",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "origin": "https://www.inaturalist.org/observations/39975373",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/63478824/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1536)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      600
+    ],
+    "sha256": "7466e5d38f12a6472ea2854789baa907658727a3ae55b131fd03a66d3e48ec98",
+    "bytes": 7754
+  },
+  {
+    "local": "life/assets/wildlife/leonida-gar-51ebda.webp",
+    "author": "anoleinwoods",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/390367447",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/715159141/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x946)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      370
+    ],
+    "sha256": "176a7101130aab4ca9f150c2db7b571b55b84035f109680e12a2d49ff3b0fe71",
+    "bytes": 75658
+  },
+  {
+    "local": "life/assets/wildlife/leonida-wild-turkey-1f0c1a.webp",
+    "author": "Theo Summer (iNaturalist user twsummer)",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "origin": "https://www.inaturalist.org/observations/143678943",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/246449936/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1536)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      600
+    ],
+    "sha256": "350720bd1b70466caaa78c5fc9379a2a2a33b691fadc7f2ec1cdd6d30f834578",
+    "bytes": 133640
+  },
+  {
+    "local": "life/assets/wildlife/new-world-oriole-31cd4c.webp",
+    "author": "Ken Carman (iNaturalist user kcthetc1)",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "origin": "https://www.inaturalist.org/observations/402013363",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/737941020/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1417x1462)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      775,
+      800
+    ],
+    "sha256": "6995f408bde91deeccf1d4eae6da163adf9c710cc9f96775b032209478eb1482",
+    "bytes": 71596
+  },
+  {
+    "local": "life/assets/wildlife/northern-coyote-b31994.webp",
+    "author": "Viktor",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/203044371",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/358683419/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1536)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      600
+    ],
+    "sha256": "67e8f5d80e4367a6334a687394f841ecd6b7381affbe191adb26be0fc1ee62d8",
+    "bytes": 43636
+  },
+  {
+    "local": "life/assets/wildlife/nutria-7dff60.webp",
+    "author": "Ken Carman (iNaturalist user kcthetc1)",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "origin": "https://www.inaturalist.org/observations/226044938",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/400834556/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1780)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      695
+    ],
+    "sha256": "68b300087ae99bf9cd6794963432aec9d33426692749334f9628a6350120d671",
+    "bytes": 61842
+  },
+  {
+    "local": "life/assets/wildlife/polar-bear-db3645.webp",
+    "author": "Emily Turteltaub Nelson",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/270241030",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/485980643/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1367)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      534
+    ],
+    "sha256": "37f603fd1627471ca7e8098d2c529eba5cb18f717f31763d5d347df6c590b05b",
+    "bytes": 127836
+  },
+  {
+    "local": "life/assets/wildlife/portuguese-man-o-war-b05563.webp",
+    "author": "Tom Kennedy",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/105501109",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/177029769/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1360)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      531
+    ],
+    "sha256": "252b458a48ed3197f493e0a470178b8df228deec20d5a8b5d6c5d9c286e3885f",
+    "bytes": 73656
+  },
+  {
+    "local": "life/assets/wildlife/red-crowned-parrot-8adcae.webp",
+    "author": "Kevin Brix",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "origin": "https://www.inaturalist.org/observations/198325123",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/349527411/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1431)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      559
+    ],
+    "sha256": "89fb4ef5f555cb54b5f17fdfeb282adc970adc068bd30d397661ac0b4c4c48f8",
+    "bytes": 33358
+  },
+  {
+    "local": "life/assets/wildlife/snapping-turtle-432788.webp",
+    "author": "Stan Shebs",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "origin": "https://www.inaturalist.org/observations/142507870",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/244329961/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1200x1199)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      799
+    ],
+    "sha256": "a831a8941ab759a5d3d813bc1785a2206370d90c38d43124a42eee539a320666",
+    "bytes": 106716
+  },
+  {
+    "local": "life/assets/wildlife/softshell-turtle-e01970.webp",
+    "author": "Jade Fortnash (iNaturalist user buggybuddy)",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "origin": "https://www.inaturalist.org/observations/86237959",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/142036143/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1536)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      600
+    ],
+    "sha256": "8cb4ec2555e1fe2f9f60ef63f39c55921a6810dc7179a1159b72e3b4e8050205",
+    "bytes": 158284
+  },
+  {
+    "local": "life/assets/wildlife/spotted-moray-eel-5085e4.webp",
+    "author": "Josiah Londerée",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/208152244",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/368250738/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1670)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      652
+    ],
+    "sha256": "efe34ea9c0641df9b2212410fce487d13ba405dc1df246d4a1f083c34a1d4e22",
+    "bytes": 75226
+  },
+  {
+    "local": "life/assets/wildlife/tiger-shark-321f55.webp",
+    "author": "Georgina Jones",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "origin": "https://www.inaturalist.org/observations/11109448",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/15700602/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1024x727)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      568
+    ],
+    "sha256": "8a41d24b3fa5c3f19df8bceffa7e625712ab1912fac7b6878a7d1100179c37ad",
+    "bytes": 5856
+  },
+  {
+    "local": "life/assets/wildlife/western-osprey-fc28dc.webp",
+    "author": "Richard Stovall",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/180352700",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/314139177/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1365)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      534
+    ],
+    "sha256": "f0fff077f4b12b89306002a895bd1b29aa662368e95bbe421adafc622f6b044e",
+    "bytes": 12434
+  },
+  {
+    "local": "life/assets/wildlife/white-headed-capuchin-6ca80d.webp",
+    "author": "Mike Brady",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/330737665",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/599816857/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1365)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      534
+    ],
+    "sha256": "ae8425c539c4e9d0445f631d8710b3e5c7a0094e03b0606b0080d2aa8b06ad88",
+    "bytes": 40156
+  },
+  {
+    "local": "life/assets/wildlife/german-shepherd-f0f6b9.webp",
+    "author": "Jakub Hałun",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:20110425_German_Shepherd_Dog_8505.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/6/61/20110425_German_Shepherd_Dog_8505.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 4245x2820)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      531
+    ],
+    "sha256": "87e18047370fea7de572bbf52a48556f93717856c9b63ff19ee2c87bc8180de4",
+    "bytes": 114870
+  },
+  {
+    "local": "life/assets/wildlife/labrador-retriever-be1d61.webp",
+    "author": "Original author Hand, edit by Pharaoh Hound",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "origin": "https://commons.wikimedia.org/wiki/File:Labrador_Retriever_snow.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/e/e4/Labrador_Retriever_snow.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2335x2000)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      686
+    ],
+    "sha256": "2994d5932e41335067d9d9b907efb8a510bbaf58f78e18a685035ee99bef29e6",
+    "bytes": 21262
+  },
+  {
+    "local": "life/assets/wildlife/american-pit-bull-terrier-ae9959.webp",
+    "author": "geoggirl (Flickr user)",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:000_American_Pit_Bull_Terrier.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/a/a0/000_American_Pit_Bull_Terrier.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 3059x2040)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      534
+    ],
+    "sha256": "e4ef8fa695f39e123a5e7e1b9c3082c21e6fdf67d03f71bddc3c9ae2f7adbf35",
+    "bytes": 31780
+  },
+  {
+    "local": "life/assets/wildlife/border-collie-ea4486.webp",
+    "author": "Janesalway",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Male_Border_Collie_Standing.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Male_Border_Collie_Standing.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1280x720)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      450
+    ],
+    "sha256": "3616768e9ebc6360625931695fff8edae66e584493e7a1184c2ee718254ba030",
+    "bytes": 63398
+  },
+  {
+    "local": "life/assets/wildlife/boxer-55fb07.webp",
+    "author": "OleNeitzel",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Deutscher_Boxer_Elmo_vom_Freudenreich,_liegend.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/2/23/Deutscher_Boxer_Elmo_vom_Freudenreich%2C_liegend.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1280x853)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      533
+    ],
+    "sha256": "343d8c1749abde02dd4701c29a86a98dff99a25545862b939783b83b3e6ddf89",
+    "bytes": 78564
+  },
+  {
+    "local": "life/assets/wildlife/catahoula-cur-f59a4a.webp",
+    "author": "Richárd Bolyós",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Louisiana_Cataholula_Leopard_Dog_-_Coahoma_Arkansas.JPG",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/7/76/Louisiana_Cataholula_Leopard_Dog_-_Coahoma_Arkansas.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1280x853)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      533
+    ],
+    "sha256": "36199423a03b971d40609ff3b0b2ee5862b75201c5f6ef9ba3762daca77f31ad",
+    "bytes": 40806
+  },
+  {
+    "local": "life/assets/wildlife/chihuahua-29bd0d.webp",
+    "author": "Carlos.ferreira.rejas",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Blubble_Head_English_Chihuahua_-_Warhol.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Blubble_Head_English_Chihuahua_-_Warhol.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1280x1920)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      534,
+      800
+    ],
+    "sha256": "b3e2fa42802d49180a9a0d03a6c8e1db086928ba64c84f4876ae9ecc57c7ad01",
+    "bytes": 12570
+  },
+  {
+    "local": "life/assets/wildlife/french-bulldog-e753aa.webp",
+    "author": "Tsaag Valren",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:French_bulldog_head,_Josselin_02.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/1/1f/French_bulldog_head%2C_Josselin_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 4000x3000)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      600
+    ],
+    "sha256": "cc17dba3c36056483d85ef26c935fcc57220341a7d4a6c45d9163de29fd42885",
+    "bytes": 47600
+  },
+  {
+    "local": "life/assets/wildlife/maltese-dog-0b72a0.webp",
+    "author": "SheltieBoy",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:01_AKC_Maltese_Dog_Show_2013.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/c/cc/01_AKC_Maltese_Dog_Show_2013.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 4000x2915)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      583
+    ],
+    "sha256": "b3d637a0b3385746a7347eaa01562ed160d1503627eafc7ab8362863c65f87ea",
+    "bytes": 19622
+  },
+  {
+    "local": "life/assets/wildlife/balinese-c1d86f.webp",
+    "author": "Mike McBey",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Simba,_a_Balinese_cat_(50387844358).jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/b/bc/Simba%2C_a_Balinese_cat_%2850387844358%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1280x918)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      574
+    ],
+    "sha256": "153ffc97a4ef2590c8689b7bc3c983f3368947fa4fca773970d55f2d1fb534af",
+    "bytes": 27722
+  },
+  {
+    "local": "life/assets/wildlife/bengal-880823.webp",
+    "author": "Medium69",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Bengal_-_19.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/4/49/Bengal_-_19.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 3664x2443)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      534
+    ],
+    "sha256": "bb41ec09ecd01b8ff84afc2fa31902ca51f23e624b197cecac37a8a713a6676e",
+    "bytes": 17228
+  },
+  {
+    "local": "life/assets/wildlife/bombay-62cfc7.webp",
+    "author": "Bombaykatze",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Bombay_Katze_Ebene_of_Blue_Sinfonie.JPG",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/8/88/Bombay_Katze_Ebene_of_Blue_Sinfonie.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1188x792)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      534
+    ],
+    "sha256": "69d3c50f95ea528305cd3220a05bd9c14a020dd91926ccb81365bea2f8603fd3",
+    "bytes": 14860
+  },
+  {
+    "local": "life/assets/wildlife/ragdoll-bae2a7.webp",
+    "author": "BlackIceNRW",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Ragdoll_Kater,_drei_Jahre_alt,_RAG_n_21_seal-tabby-colourpoint,_Januar_2015.JPG",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Ragdoll_Kater%2C_drei_Jahre_alt%2C_RAG_n_21_seal-tabby-colourpoint%2C_Januar_2015.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2362x1575)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      534
+    ],
+    "sha256": "eefb88cbd9a7dbf3b55d3f96733448bbd4a57dd0849bd4f7b4820c21f23055b2",
+    "bytes": 25806
+  },
+  {
+    "local": "life/assets/wildlife/russian-blue-4f25a4.webp",
+    "author": "Buls1585",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Russian_Blue_Cat_Looking_Up.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Russian_Blue_Cat_Looking_Up.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 3024x4032)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      600,
+      800
+    ],
+    "sha256": "c8bde2a4b6818ae90bafaed88dee3df893d0a6cd7e2b14c5c55182373bf9fbae",
+    "bytes": 16712
+  },
+  {
+    "local": "life/assets/wildlife/calico-b7c12d.webp",
+    "author": "Terragio67",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Calico_cat,_-_Assisi,_Italy.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/0/01/Calico_cat%2C_-_Assisi%2C_Italy.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 6000x4000)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      534
+    ],
+    "sha256": "7bd3326244a070dd59d9aefc24f5b128004dc779e8e825f2d00c41854a8a6614",
+    "bytes": 68238
+  },
+  {
+    "local": "life/assets/wildlife/holstein-cattle-a3f0cb.webp",
+    "author": "Verum",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:HF_in_der_Rh%C3%B6n_auf_der_Weide.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/3/38/HF_in_der_Rh%C3%B6n_auf_der_Weide.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1280x853)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      533
+    ],
+    "sha256": "e1d28cbe68bc537b6708bf7c634a73e77a64fadcab5ade0bf2fc2b5705442739",
+    "bytes": 85858
+  },
+  {
+    "local": "life/assets/wildlife/alpine-goat-c24f4a.webp",
+    "author": "Eponimm",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Troupeau_ch%C3%A8vres_alpines201.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/7/7a/Troupeau_ch%C3%A8vres_alpines201.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1280x960)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      600
+    ],
+    "sha256": "17c820f6c2d987109a5dcf1cc94f7be1c1ba4766434094b0853cb3ee5c06aee5",
+    "bytes": 97420
+  },
+  {
+    "local": "life/assets/wildlife/american-pekin-duck-d1c621.webp",
+    "author": "iMahesh",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Pekin_duck_in_Buddha_park_lake,_Eluru.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/8/81/Pekin_duck_in_Buddha_park_lake%2C_Eluru.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1280x853)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      533
+    ],
+    "sha256": "ab4f78d6460b963d55b83498ae11c37d06cf2e3b862fd430783b3b41486f3ce2",
+    "bytes": 47838
+  },
+  {
+    "local": "life/assets/wildlife/leghorn-chicken-fafa42.webp",
+    "author": "Oleg Yunakov",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:A_Leghorn_chicken.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/8/83/A_Leghorn_chicken.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1280x1707)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      600,
+      800
+    ],
+    "sha256": "5ee9f8e6fd470826b9a658dd344dd1a43139ffd3bc030230262b62172271bcc6",
+    "bytes": 98762
+  },
+  {
+    "local": "life/assets/wildlife/gulf-coast-sheep-e94e69.webp",
+    "author": "Jenny from Tallahassee, USA",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Gulf_Coast_Native_sheep.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/9/9e/Gulf_Coast_Native_sheep.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1280x960)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      600
+    ],
+    "sha256": "c20e6262978a6663e703f2ff5b34655bac612404607bb2f64d49af528bf17475",
+    "bytes": 124310
+  },
+  {
+    "local": "life/assets/wildlife/nine-banded-armadillo-10d776.webp",
+    "author": "Leo Lagos",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/36701730",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/58055050/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1427)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      558
+    ],
+    "sha256": "f8c4bdb824e7dca46b576fc2a20c854e7cc43e361d6942aa3f6f0a64d06b9ae7",
+    "bytes": 43852
+  },
+  {
+    "local": "life/assets/wildlife/blacktip-shark-fda996.webp",
+    "author": "Chris Kirby-Lambert",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/331044405",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/600449447/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1965)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      767
+    ],
+    "sha256": "73954f50ec760bcc45690f30e416eab3b4f46732df5b87b53a0ffab3950ba06f",
+    "bytes": 8074
+  },
+  {
+    "local": "life/assets/wildlife/american-red-fox-8e78da.webp",
+    "author": "Terry Brunholtz (iNaturalist user terrybb)",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "origin": "https://www.inaturalist.org/observations/327531235",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/593398391/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2000x1545)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      618
+    ],
+    "sha256": "dfec3cba64481361e5a6b0f3cbdfe74f6dadd5f6277000315b0eda09ce7b4b81",
+    "bytes": 66616
+  },
+  {
+    "local": "life/assets/wildlife/leonida-kingsnake-b67501.webp",
+    "author": "Brian Gratwicke",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/27272558",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/42415278/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1536)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      600
+    ],
+    "sha256": "b95ca8652eebee5b473d7d80f46363d142dee8de9c77b025468d37c15c8a1dd2",
+    "bytes": 142076
+  },
+  {
+    "local": "life/assets/wildlife/hogfish-20e1a6.webp",
+    "author": "Matteo Cassella",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "origin": "https://www.inaturalist.org/observations/37145957",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/58838322/original.jpg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1556)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      608
+    ],
+    "sha256": "0930f499530670cf4ba79ca9f4f1896ce2afca1ce8376a468730d85bb7faad88",
+    "bytes": 89566
+  },
+  {
+    "local": "life/assets/wildlife/littlehead-porgy-63abd8.webp",
+    "author": "Cos",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "origin": "https://www.inaturalist.org/observations/128842185",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/218883213/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1000x1001)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      799,
+      800
+    ],
+    "sha256": "0d5f14a99b99f600adca81ca23ea97ad15e3cfd5394d1d8cafc544a80278d63d",
+    "bytes": 15814
+  },
+  {
+    "local": "life/assets/wildlife/scrub-jay-81acb3.webp",
+    "author": "Rachel Stringham",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "origin": "https://www.inaturalist.org/observations/152804212",
+    "download": "https://inaturalist-open-data.s3.amazonaws.com/photos/263830092/original.jpeg",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1536)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      600
+    ],
+    "sha256": "e96409f209e026c45f245aa27a48f1c06cd68c2128adcb94a57ae7cc948d0d7d",
+    "bytes": 41978
+  },
+  {
+    "local": "life/assets/wildlife/leonida-panther-514b39.webp",
+    "author": "National Park Service Photo by Rodney Cammauf",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "origin": "https://commons.wikimedia.org/wiki/File:Everglades_National_Park_Florida_Panther.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/3/37/Everglades_National_Park_Florida_Panther.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "not resized (longest side 726 px, under 1000; not upscaled)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      588,
+      726
+    ],
+    "sha256": "4735a307cd74e5851df84bdbae95e9a15389c7dff1e1c0a82d590f4c909d5b7c",
+    "bytes": 24888
+  },
+  {
+    "local": "life/assets/wildlife/american-quarter-horse-f1bc7e.webp",
+    "author": "evelynbelgium",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:American_quarter_horse.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/0/03/American_quarter_horse.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1280x960)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      600
+    ],
+    "sha256": "e2cd038d7a8f43be81afeedb5634fb32c9db2b92c702b7bae873dcdeb2db280c",
+    "bytes": 131682
+  },
+  {
+    "local": "life/assets/wildlife/persian-dbf070.webp",
+    "author": "Pixoos",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Persian_Cat_by_Pouria_Afkhami_pixoos.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/3/31/Persian_Cat_by_Pouria_Afkhami_pixoos.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1280x853)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      533
+    ],
+    "sha256": "185a3c14cb8d00a766bc68d393234eea373c6e1e5f1443760caa2f6e952e3c54",
+    "bytes": 26802
+  },
+  {
+    "local": "life/assets/wildlife/doberman-pinscher-cc779c.webp",
+    "author": "pato garza",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:04_Dobermann_portrait_Hannah.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/f/f3/04_Dobermann_portrait_Hannah.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1280x960)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      600
+    ],
+    "sha256": "9a1e123a1bb9242589d77781b550db0bd57621969d3672b060bbb0599678bed2",
+    "bytes": 25334
+  },
+  {
+    "local": "life/assets/wildlife/belgian-malinois-444ab7.webp",
+    "author": "diveofficer",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:A_female_Belgian_Shepherd_Malinois.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/8/85/A_female_Belgian_Shepherd_Malinois.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2869x2466)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      688
+    ],
+    "sha256": "b08d88df3329644066ae8db18ab448b8b191e184f897eb2499bf3b4f25b94f7a",
+    "bytes": 86698
+  },
+  {
+    "local": "life/assets/wildlife/american-foxhound-550f74.webp",
+    "author": "",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "origin": "https://commons.wikimedia.org/wiki/File:AmericanFoxhound2.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/e/e7/AmericanFoxhound2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "not resized (longest side 415 px, under 1000; not upscaled)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      415,
+      354
+    ],
+    "sha256": "f33624841957c95bf7a7dd6eb2cd05cf1408f0af51b9b7beedba08815932ea3b",
+    "bytes": 17098
+  },
+  {
+    "local": "life/assets/wildlife/standard-poodle-f0b931.webp",
+    "author": "Wikidocsptm",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Cafe_au_Lait_Standard_Poodle_sq.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/4/47/Cafe_au_Lait_Standard_Poodle_sq.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "not resized (longest side 720 px, under 1000; not upscaled)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      720,
+      720
+    ],
+    "sha256": "31a9f257cb4e3ac5aec1f00f1b17c74175218a3fed95d17d00734c16bfb6c1ed",
+    "bytes": 33354
+  },
+  {
+    "local": "life/assets/wildlife/rottweiler-187783.webp",
+    "author": "This Pilgrim's Progress",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:03_Snow_Bunny_Talitha_Rottweiler.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/8/85/03_Snow_Bunny_Talitha_Rottweiler.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1024x683)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      534
+    ],
+    "sha256": "ba051ddd432e22d7c78962edf9b62ac155c4129eac5ffcec148e4c96415183ef",
+    "bytes": 14626
+  },
+  {
+    "local": "life/assets/wildlife/australian-shepherd-97ec68.webp",
+    "author": "sannse",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "origin": "https://commons.wikimedia.org/wiki/File:Australian_Shepherd_600.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/5/52/Australian_Shepherd_600.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "not resized (longest side 600 px, under 1000; not upscaled)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      600,
+      545
+    ],
+    "sha256": "fac7086f14e9304d7493ad4a962f84a03555304dc3a46a37dfa35b45c4b257b0",
+    "bytes": 72536
+  },
+  {
+    "local": "life/assets/wildlife/american-yorkshire-pig-1a6115.webp",
+    "author": "Jean",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Australian_Yorkshire_Pig.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/4/42/Australian_Yorkshire_Pig.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "not resized (longest side 800 px, under 1000; not upscaled)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      631
+    ],
+    "sha256": "f55a4ebd0704fc0699486563f5ae5f299f440b6896baee2aef870c71a5e281ab",
+    "bytes": 100772
+  },
+  {
+    "local": "life/assets/wildlife/mahi-mahi-2650dd.webp",
+    "author": "gendereuphorbia",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "origin": "https://commons.wikimedia.org/wiki/File:Common_Dolphinfish_Monterey_Bay.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/0/07/Common_Dolphinfish_Monterey_Bay.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 2048x1365)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      534
+    ],
+    "sha256": "457cdeabc521983c1a890eb60f6d530a62fe9723270bba1e1bdd223dee11e9ef",
+    "bytes": 18658
+  },
+  {
+    "local": "life/assets/wildlife/eastern-spotted-skunk-5e40aa.webp",
+    "author": "U.S. Fish and Wildlife Service - Midwest Region",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "origin": "https://commons.wikimedia.org/wiki/File:Eastern_Spotted_Skunk_(48934800418).jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/7/78/Eastern_Spotted_Skunk_%2848934800418%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 1280x852)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      533
+    ],
+    "sha256": "2b237f02d74c92688a8d437b22822ad0e8b7093bdfb6551d5595137ee9f137a6",
+    "bytes": 116536
+  },
+  {
+    "local": "life/assets/wildlife/domestic-cat-tabby-kadi.webp",
+    "author": "Kadı",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Cat_in_%C4%B0zmir_(04092026)_02.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Cat_in_%C4%B0zmir_%2804092026%29_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "usage": "Photograph of the real animal in the reference library",
+    "changes": [
+      "resized to longest side 1000 px (from 5419x3538)",
+      "converted to WebP quality 80; metadata stripped",
+      "reduced to 800 px at most"
+    ],
+    "dimensions": [
+      800,
+      522
+    ],
+    "sha256": "08d05d69258dabad387cdea238ecd0d15a3281f478932dafc57b545cf0f74b2b",
+    "bytes": 69542
+  },
+  {
+    "local": "life/assets/search/meaning.dat",
+    "author": "Minish Lab (model); ELPABLO Studios (vectors of the app's own text)",
+    "origin": "https://huggingface.co/minishlab/potion-base-8M",
+    "usage": "Search by meaning, on the device. MIT licence, see LICENCES.txt beside it",
+    "sha256": "5e56ca14176fe8489978497d09fda9fa79bdb2499674bc572ede1264fb533b03",
+    "bytes": 2536399
   }
 ]

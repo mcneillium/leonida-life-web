@@ -1,0 +1,139 @@
+/* One record of the reference library (life/library-page.js). The list of records is in beta.css. */
+.base-record{max-width:76rem}
+.base-record .page-heading p:empty{display:none}
+.base-record .page-heading{margin-bottom:0}
+.base-record .page-heading h1{font-size:clamp(2.1rem,min(3.25rem,13vw),4rem);overflow-wrap:break-word}
+.base-record .page-heading h1:focus{outline:0}
+.base-record>a:first-child,.base-library>a:first-child,.base-record .fine a{display:inline-flex;align-items:center;min-height:44px}
+.lib-page{display:grid;margin-top:1.2rem}
+.lib-page>*{min-width:0;margin-bottom:1.5rem}
+.lib-page h2,.lib-more h2{font:700 clamp(1.25rem,1.05rem + .7vw,1.6rem)/1.15 var(--ll-display);margin:0 0 .6rem;letter-spacing:.005em}
+.lib-page p,.lib-page li{line-height:1.6;max-width:68ch}
+.lib-page a:not(.button),.base-record .fine a{color:inherit;text-decoration:underline;text-decoration-color:var(--sh-accent);text-underline-offset:.18em}
+.lib-lead figure{margin:0}
+.lib-lead .base-shot{width:100%;border-radius:var(--sh-radius);overflow:hidden;background:#ffffff0a}
+.lib-lead .base-shot img{width:100%;max-height:62vh;object-fit:contain}
+.base-record figcaption{margin-top:.4rem;font-size:.82rem;color:var(--sh-dim)}
+.lib-about p{margin:0 0 .7rem;font-size:1.08rem}
+.lib-about p:first-child{font-size:1.2rem;line-height:1.5}
+.lib-about p:last-of-type{margin-bottom:0}
+.lib-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin-top:1.1rem}
+.lib-actions:first-child{margin-top:0}
+.lib-actions+.lib-ask{margin-top:1.2rem}
+.base-record .lib-actions .lib-first{background:linear-gradient(140deg,var(--sh-accent),var(--sh-accent-2));color:#1d0f1c;border-color:transparent}
+.lib-asklink{display:inline-flex;align-items:center;min-height:44px;margin-right:.4rem}
+.base-record .lib-actions .button{margin:0}
+.lib-side dl{margin:0 0 1.3rem}
+.lib-side dl.lib-ratings{margin-bottom:.5rem}
+.lib-side .base-facts{display:block}
+.lib-side .base-facts div{display:grid;grid-template-columns:minmax(6.5rem,38%) minmax(0,1fr);gap:.9rem;padding:.6rem 0;border:0;border-bottom:1px solid var(--sh-line)}
+.lib-side .base-facts dt{font-size:.9rem;color:var(--sh-dim)}
+.lib-side .base-facts dd{margin:0;font-weight:600}
+.lib-ratings div{display:grid;grid-template-columns:minmax(7.5rem,38%) minmax(0,1fr);gap:.9rem;align-items:center;padding:.36rem 0}
+.lib-ratings dt{font-size:.9rem;color:var(--sh-dim)}
+.lib-ratings dd{margin:0;display:flex;align-items:center;gap:.7rem;min-width:0}
+.lib-ratings b{min-width:2ch;font-variant-numeric:tabular-nums}
+.lib-bar{flex:1;height:.5rem;border-radius:1rem;background:#ffffff1c;overflow:hidden}
+.lib-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--sh-accent),var(--sh-accent-2))}
+.base-record summary{min-height:44px;display:flex;align-items:center;font-weight:650}
+.base-record summary::before{content:'';width:.5rem;height:.5rem;margin:0 .7rem 0 .2rem;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s var(--sh-ease)}
+.base-record details[open]>summary::before{transform:rotate(45deg)}
+.lib-text section{margin:0 0 1.9rem}
+.lib-page>:last-child,.lib-text section:last-child,.lib-side dl:last-child{margin-bottom:0}
+.lib-text p{margin:0 0 .8rem}
+.lib-text ul,.lib-text ol{margin:0 0 .8rem;padding-left:1.4rem}
+.lib-text li{margin:.45rem 0}
+.lib-steps ol{list-style:none;padding:0;counter-reset:step}
+.lib-steps li{counter-increment:step;position:relative;margin:0;padding:0 0 1.15rem 3.1rem}
+.lib-steps li::before{content:counter(step);position:absolute;left:0;top:-.1rem;width:2.1rem;height:2.1rem;display:grid;place-items:center;border-radius:50%;background:#ffffff14;border:1px solid var(--sh-line);font-weight:700;font-variant-numeric:tabular-nums}
+.lib-steps li:not(:last-child)::after{content:'';position:absolute;left:1.05rem;top:2.3rem;bottom:.35rem;width:1px;background:var(--sh-line)}
+.lib-steps li b{display:block;font-size:1.06rem}
+.lib-tips{padding:1.1rem 1.2rem .7rem;border-radius:var(--sh-radius);background:#49e0cf14;border:1px solid #49e0cf45}
+.lib-rewards ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.5rem}
+.lib-rewards li{margin:0;padding:.45rem .85rem;border-radius:1.2rem;background:#ffb86b1c;border:1px solid #ffb86b52;font-weight:600}
+/* The ranking table never scrolls sideways, so its headings can stay under the top bar. */
+.lib-ranking table{width:100%;margin:0;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+.lib-ranking :is(th,td){border:0;border-bottom:1px solid var(--sh-line);padding:.1rem .6rem;text-align:right;overflow-wrap:break-word}
+.lib-ranking tr>:first-child{width:36%;padding-left:0;text-align:left}
+.lib-ranking tbody a{display:flex;align-items:center;min-height:44px;line-height:1.3}
+.lib-ranking thead th{position:sticky;top:calc(var(--sh-bar) + var(--sh-safe-top,0px));z-index:1;padding:0;background:#0d0a14;font-size:.86rem}
+.lib-ranking button{width:100%;min-height:44px;padding:0 .6rem;border:0;background:none;color:inherit;font:inherit;text-align:right;cursor:pointer}
+.lib-ranking [aria-sort] button{color:var(--sh-accent);box-shadow:inset 0 -2px var(--sh-accent)}
+.lib-ranking .lib-sorted{background:#ff7ab01c;font-weight:700}
+/* On a narrow screen, or with large text, the name has a line of its own above its figures. */
+.lib-ranking{container-type:inline-size}
+@container(max-width:30rem){
+  .lib-ranking :is(table,tbody){display:block}
+  .lib-ranking thead{display:block;position:sticky;top:calc(var(--sh-bar) + var(--sh-safe-top,0px));z-index:1;background:#0d0a14}
+  .lib-ranking tr{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-bottom:1px solid var(--sh-line)}
+  .lib-ranking tbody tr>:first-child{grid-row:1;grid-column:1/6;width:auto}
+  .lib-ranking tbody td{grid-row:2}
+  .lib-ranking :is(th,td){border:0;padding:0 0 .5rem;text-align:center}
+  .lib-ranking tbody th{padding:0}
+  .lib-ranking thead th{position:static;padding:0;font-size:min(.8rem,3.5cqi)}
+  .lib-ranking thead th:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .lib-ranking button{padding:0;text-align:center;letter-spacing:-.01em}
+  .lib-ranking .lib-sorted{background:none;color:var(--sh-accent)}
+}
+#base-detail .base-table{margin:0 0 1rem}
+#base-detail .base-table table{min-width:100%}
+#base-detail .base-table :is(th,td){min-width:6.5rem;overflow-wrap:normal;vertical-align:top}
+#base-detail .base-table tr>:first-child{position:sticky;left:0;background:#15111d}
+/* The viewer takes the whole screen. */
+.base-record dialog.base-lightbox{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:calc(.6rem + var(--sh-safe-top,0px)) .6rem calc(.6rem + var(--sh-safe-bottom,0px));border:0;border-radius:0;box-sizing:border-box;background:#08060cf5}
+.base-record dialog.base-lightbox[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.base-lightbox form{display:flex;align-items:center;gap:.7rem;min-height:48px}
+.base-lightbox form .button{margin:0;flex:none}
+.lib-count{flex:1;min-width:0;text-align:center;font-size:.92rem;color:var(--sh-dim)}
+.base-record .base-photo-scroll{display:grid;grid-template-rows:minmax(0,1fr);max-width:none;max-height:none;overflow:auto;overscroll-behavior:contain}
+.base-record .base-lightbox .base-photo-scroll img{margin:auto;width:auto;min-width:0;max-width:100%;max-height:100%;object-fit:contain}
+.base-record .base-lightbox:not(.actual-size) .base-photo-scroll img{width:100%;height:100%}
+.base-record .base-lightbox.actual-size .base-photo-scroll img{max-width:none;max-height:none}
+.lib-step{position:absolute;top:50%;width:48px;height:64px;margin-top:-32px;border:0;border-radius:.8rem;background:#0009;color:#fff;font:400 2.2rem/1 system-ui;cursor:pointer}
+.lib-step[data-step="-1"]{left:.5rem}.lib-step[data-step="1"]{right:.5rem}
+.lib-step[hidden],.base-lightbox [data-zoom][hidden]{display:none}
+.lib-ask{padding:1rem 1.1rem;border-radius:var(--sh-radius);background:#ff7ab014;border:1px solid #ff7ab04d}
+.lib-ask p{margin:0 0 .8rem!important;font-size:1rem!important}
+.lib-answer figure{margin:1rem 0 0}
+.lib-answer .base-shot{border-radius:.8rem;overflow:hidden}
+.lib-answer .base-shot img{width:100%;max-height:24rem}
+.lib-note{margin:0 0 1.3rem;font-size:.86rem;color:var(--sh-dim)}
+.lib-ratings small{min-width:2.4rem;text-align:right;color:var(--sh-dim);font-size:.82rem}
+.base-trimmed{color:var(--sh-dim)}
+.lib-more{margin:1.6rem 0 0}
+.base-record .lib-more+.fine{margin-top:1.6rem}
+.lib-more .base-gallery{display:flex;gap:.8rem;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:6px;margin:-6px;padding:6px 6px .7rem;scrollbar-width:thin}
+.lib-more .base-gallery figure{flex:0 0 auto;margin:0;scroll-snap-align:start;max-width:82vw}
+.lib-more .base-gallery .base-shot{border-radius:.8rem;overflow:hidden;background:#ffffff0a}
+.lib-more .base-gallery img{height:clamp(9.5rem,26vw,13.5rem);width:auto;max-width:82vw;max-height:none;min-width:6rem;object-fit:cover}
+.lib-related{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15.5rem),1fr));gap:.7rem}
+.lib-related a{display:flex;align-items:center;gap:.8rem;min-height:4.2rem;padding:.4rem;border-radius:.9rem;background:#ffffff0d;border:1px solid var(--sh-line);color:inherit;text-decoration:none}
+.lib-related a:hover{background:#ffffff1a}
+.lib-related img,.lib-blank{flex:0 0 5.4rem;width:5.4rem;height:3.4rem;border-radius:.6rem;object-fit:cover}
+.lib-blank{display:grid;place-items:center;background:#ffffff14;font:700 1.4rem var(--ll-display);color:var(--sh-dim)}
+.lib-related span{min-width:0;display:grid;overflow-wrap:anywhere}
+.lib-related small{color:var(--sh-dim)}
+@media(min-width:900px){
+  .lib-page{grid-template-columns:minmax(0,1.75fr) minmax(18rem,1fr);grid-template-areas:"lead side" "about side" "answer side" "text side";grid-template-rows:auto auto auto 1fr;column-gap:2.6rem}
+  .lib-lead{grid-area:lead}.lib-about{grid-area:about}.lib-answer{grid-area:answer}.lib-text{grid-area:text}.lib-side{grid-area:side}
+  .lib-stay{position:sticky;top:calc(var(--sh-bar) + 1.2rem)}
+  .lib-bare.lib-bare{display:block}
+  .lib-bare .lib-side .base-facts{display:grid;grid-template-columns:1fr 1fr;column-gap:2.6rem}
+  .lib-read.lib-read{display:block;max-width:50rem}
+}
+@media(prefers-reduced-motion:reduce){.base-record summary::before{transition:none}}
+@media(forced-colors:active){.lib-bar{border:1px solid CanvasText}.lib-bar i{background:Highlight;forced-color-adjust:none}}
+@supports(font-size:1cqi){.lib-side{container-type:inline-size}@container(max-width:17rem){.lib-side .base-facts div,.lib-ratings div{display:block!important}.lib-ratings dd{flex-wrap:wrap}.lib-bar{flex:1 0 100%}}}
+/* The list of records. */
+.base-library .base-grid a{justify-content:flex-start;border-color:var(--sh-line);border-radius:.9rem;background:#ffffff0d}
+.base-library .base-grid a small{color:var(--sh-dim)}
+.base-library .base-filters :is(input,select){padding:0 .8rem;border:1px solid var(--sh-line);border-radius:.8rem;background:#ffffff12;color:inherit;font:inherit}
+.base-library .base-filters option{background:#1a1524;color:#fff6ea}
+.lib-turns{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin:1.4rem 0}
+.lib-turns a{display:grid;gap:.15rem;align-content:center;min-height:44px;padding:.7rem .9rem;border:1px solid var(--sh-line);border-radius:.9rem;background:#ffffff0d;color:inherit;text-decoration:none;overflow-wrap:anywhere}
+.lib-turns a:only-child{grid-column:1/-1}.lib-turns a[href]:last-child:not(:only-child){text-align:right}.lib-turns small{color:var(--sh-dim)}
+.base-library .base-filters label[hidden]{display:none}
+#base-ranked a{display:inline-flex;align-items:center;min-height:44px}
+.base-library>label{display:inline-flex;align-items:center;gap:.6rem;min-height:44px}
+.base-library>label input{width:1.3rem;height:1.3rem;accent-color:var(--sh-accent)}
+@media(max-width:650px){.base-library .base-filters{display:flex;flex-wrap:wrap;gap:.5rem;margin:.4rem 0}.base-library .base-filters label{flex:1 1 5.4rem;font-size:.84rem}.base-library .base-filters label:nth-child(3){flex:2 1 8.6rem}.base-library .base-filters label:first-child{flex-basis:100%}.base-library .base-filters select{padding:0 .5rem}.base-library .base-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,8.2rem),1fr))}.base-library .base-grid a span{overflow-wrap:anywhere}.base-library .page-heading h1{font-size:2rem}}

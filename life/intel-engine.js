@@ -9,15 +9,18 @@
 // Two rules keep it honest. A question is answered only when every word in it was understood (`left` is empty); a word it
 // does not know may change what was asked. And `known:false` is said plainly, with the closest real thing beside it.
 // Measured by review/intel-eval/run.py; the method is in docs/SEARCH_EVALUATION.md, section 10.
+//
+// Names at the top level are var, not const or let: when a damaged copy stops between two of them it still runs, and a const
+// would then refuse the whole copy that late-parts.js fetches next.
 
-const intelMoney = value => '$'+value.toLocaleString('en-US');
-const intelNumber = value => value.toLocaleString('en-GB');
-const intelPlural = (count, one, many = one+'s') => intelNumber(count)+' '+(count === 1 ? one : many);
+var intelMoney = value => '$'+value.toLocaleString('en-US');
+var intelNumber = value => value.toLocaleString('en-GB');
+var intelPlural = (count, one, many = one+'s') => intelNumber(count)+' '+(count === 1 ? one : many);
 
 // ---------------------------------------------------------------- measures
 
 // What can be ranked. `best` is the number that wins a comparison; `max` is the top of the source's scale.
-const intelMeasures = {
+var intelMeasures = {
   vehicles: {
     // GTA Base also gives one figure up to 1,000 with no scale or method (the fastest car has 292, an SUV 814). It is not used.
     mean:{label:'Average rating', short:'average', best:'max', max:10, say:'the average of the source’s five ratings, out of 10'},
@@ -42,14 +45,14 @@ const intelMeasures = {
     price:{label:'Price', short:'price', best:'min', money:true, say:'the listed price'},
   },
 };
-const intelShow = (table, key, value) => {
+var intelShow = (table, key, value) => {
   const measure = intelMeasures[table][key];
   return value === null || value === undefined ? 'Not listed' : measure.money ? intelMoney(value) : measure.plain ? String(value) : intelNumber(value)+(measure.unit || '');
 };
 
 // Words for a measure: [vehicles key, weapons key, degree, direction]. Degree: 0 a noun, 1 plain, 2 "-er", 3 "-est".
 // Direction 1 puts the highest first.
-const intelMeasureWords = (() => {
+var intelMeasureWords = (() => {
   const out = new Map(), add = (text, entry) => text.split('|').forEach(word => out.set(word, entry));
   add('speed|top speed|max speed|speeds', ['speed', null, 0, 1]); add('fast|quick|speedy|rapid', ['speed', null, 1, 1]);
   add('faster|quicker', ['speed', null, 2, 1]); add('fastest|quickest|speediest', ['speed', null, 3, 1]);
@@ -76,10 +79,10 @@ const intelMeasureWords = (() => {
   return out;
 })();
 // "best" on its own means the source's overall rating; beside a measure it only gives the direction.
-const intelBestWords = new Map([...'best|top|greatest|highest rated|top rated|strongest overall'.split('|').map(w => [w, [3, 1]]), ...'good|great|decent|nice|solid|highly rated|rated|rating|ratings|overall'.split('|').map(w => [w, [1, 1]]), ['better', [2, 1]], ['worse', [2, -1]], ['worst', [3, -1]], ['bad', [1, -1]]]);
-const intelHigh = new Set('most|highest|biggest|largest|max|maximum|longest|high|higher|more|big|bigger|large|long|longer'.split('|')), intelLow = new Set('least|lowest|smallest|minimum|shortest|low|lower|poorest|poor|less|small'.split('|'));
+var intelBestWords = new Map([...'best|top|greatest|highest rated|top rated|strongest overall'.split('|').map(w => [w, [3, 1]]), ...'good|great|decent|nice|solid|highly rated|rated|rating|ratings|overall'.split('|').map(w => [w, [1, 1]]), ['better', [2, 1]], ['worse', [2, -1]], ['worst', [3, -1]], ['bad', [1, -1]]]);
+var intelHigh = new Set('most|highest|biggest|largest|max|maximum|longest|high|higher|more|big|bigger|large|long|longer'.split('|')), intelLow = new Set('least|lowest|smallest|minimum|shortest|low|lower|poorest|poor|less|small'.split('|'));
 // Asked for, and in no table: better to say so than to rank by something else.
-const intelNoData = [
+var intelNoData = [
   [/\b(mph|kph|km h|kmh|miles per hour|kilomet\w+ per hour)\b/, 'a top speed in miles or kilometres per hour', 'speed'],
   [/\b(0 60|0 to 60|0 100|0 to 100|zero to sixty|quarter mile time|lap times?)\b/, 'timed runs', 'accel'],
   [/\b(fuel|mpg|economy|mileage|tank size|petrol use|gas use)\b/, 'fuel use', null],
@@ -89,9 +92,9 @@ const intelNoData = [
 
 // ---------------------------------------------------------------- kinds of vehicle and weapon
 
-const intelCarClasses = ['Coupes', 'Sedans', 'Muscle', 'Sports', 'Super', 'SUVs', 'Off-Road'];
-const intelGunClasses = ['Handguns', 'SMG', 'Shotguns', 'Assault Rifles', 'Sniper Rifles', 'Tactical Rifles', 'LMG', 'Launchers'];
-const intelKinds = (() => {
+var intelCarClasses = ['Coupes', 'Sedans', 'Muscle', 'Sports', 'Super', 'SUVs', 'Off-Road'];
+var intelGunClasses = ['Handguns', 'SMG', 'Shotguns', 'Assault Rifles', 'Sniper Rifles', 'Tactical Rifles', 'LMG', 'Launchers'];
+var intelKinds = (() => {
   const out = new Map();
   const add = (words, table, label, test, read = '') => { const kind = {table, label, test, read}; words.split('|').forEach(word => out.set(word, kind)); };
   const cls = (...names) => row => names.some(name => row.cls === name || row.cls.startsWith(name+','));
@@ -132,13 +135,13 @@ const intelKinds = (() => {
   add('melee|melee weapon|melee weapons|knife|knives|blade|blades', 'weapons', 'melee weapons', cls('Melee')); add('throwable|throwables|grenade|grenades|explosive|explosives|thrown weapons', 'weapons', 'throwables', cls('Throwable'));
   return out;
 })();
-const intelDrives = new Map([...'awd|all wheel drive|4wd|four wheel drive|4x4|4x4s|4 wheel drive'.split('|').map(w => [w, 'AWD']), ...'rwd|rear wheel drive'.split('|').map(w => [w, 'RWD']), ...'fwd|front wheel drive'.split('|').map(w => [w, 'FWD'])]);
+var intelDrives = new Map([...'awd|all wheel drive|4wd|four wheel drive|4x4|4x4s|4 wheel drive'.split('|').map(w => [w, 'AWD']), ...'rwd|rear wheel drive'.split('|').map(w => [w, 'RWD']), ...'fwd|front wheel drive'.split('|').map(w => [w, 'FWD'])]);
 
 // ---------------------------------------------------------------- places and pins
 
-const intelCollectLayers = ['Hidden packages', 'Collectible cards', 'Cocaine flamingos', 'Magazines, books and comics', 'WAiNK scans', 'Ahol Street Art', '1010 murals', 'Unique playlists', 'Book swaps'], intelCollectTypes = ['Luxury Watch', 'Doubloon'];
+var intelCollectLayers = ['Hidden packages', 'Collectible cards', 'Cocaine flamingos', 'Magazines, books and comics', 'WAiNK scans', 'Ahol Street Art', '1010 murals', 'Unique playlists', 'Book swaps'], intelCollectTypes = ['Luxury Watch', 'Doubloon'];
 // Player's words for what the map calls something else: [words, pin types, layers, name in an answer].
-const intelPinWords = [
+var intelPinWords = [
   ['pay n spray|pay and spray|paynspray|pay n sprays|pay and sprays|respray|respray shop|spray shop|paint shop|respray my car|spray my car|paint my car', ["Pay 'n' Spray"], [], 'Pay ’n’ Spray shops'],
   ['ammu nation|ammunation|ammu nations|ammunations|gun shop|gun shops|gun store|gun stores|weapon shop|weapon shops|weapons shop|weapon store|weapons store|buy guns|buy a gun|buy weapons|buy a weapon|buy ammo|sells guns', ['Ammu-Nation'], [], 'Ammu-Nation shops'],
   ['clothes shop|clothes shops|clothing shop|clothing shops|clothes store|clothes stores|clothing store|clothing stores|clothes|clothing|buy clothes|new outfit|outfits', ['Clothes shop'], [], 'clothes shops'],
@@ -183,11 +186,11 @@ const intelPinWords = [
   ['collectible|collectibles|collectable|collectables|things to collect|stuff to collect', intelCollectTypes, intelCollectLayers, 'collectibles'],
   ['secret|secrets|hidden thing|hidden things|hidden stuff|hidden items|hidden item|hidden', ['Treasure', 'Hidden package'], ['Easter eggs', 'Underwater discoveries'], 'hidden things'],
 ];
-const intelService = new Set(['Shops and services', 'Food, bars and clubs', 'Police, hospitals and government', 'Transport', 'Fences and Pay n Spray', 'Banks and vaults', 'Hotels', 'Safehouses', 'Leisure and sport']);
+var intelService = new Set(['Shops and services', 'Food, bars and clubs', 'Police, hospitals and government', 'Transport', 'Fences and Pay n Spray', 'Banks and vaults', 'Hotels', 'Safehouses', 'Leisure and sport']);
 
 // ---------------------------------------------------------------- the index, built once on the first question
 
-let intelIndexMade = null;
+var intelIndexMade = null;
 function intelIndex() {
   if (intelIndexMade) return intelIndexMade;
   const names = new Map(), words = new Map(), makes = new Map(), real = new Map(), realWords = new Set(), people = new Map(), guides = new Map(), fieldMissions = new Map();
@@ -256,17 +259,17 @@ function intelIndex() {
   const sets = [...new Set(intelData.vehicles.map(row => row.set).filter(Boolean))].map(label => ({label, key:normalise(label)})).sort((a, b) => b.key.length - a.key.length);
   return intelIndexMade = {sets, spelt, names, words, makes, real, realWords, people, pinWords, places, vocabulary, missions:allMissions, guides, byId:new Map([...intelData.vehicles, ...intelData.weapons].map(row => [row.id, row]))};
 }
-const intelShelf = () => library.filter(item => item.type === 'station' || item.type === 'guide' && !item.missionId);
-const intelTableOf = row => 'damage' in row ? 'weapons' : 'vehicles';
-const intelAllowed = row => { const base = gtaBaseById.get(row.id); return !base || gtaBaseVisible(base); };
+var intelShelf = () => library.filter(item => item.type === 'station' || item.type === 'guide' && !item.missionId);
+var intelTableOf = row => 'damage' in row ? 'weapons' : 'vehicles';
+var intelAllowed = row => { const base = gtaBaseById.get(row.id); return !base || gtaBaseVisible(base); };
 // A mission may be named when the story setting lets its chapter through. Before the player has chosen, that is the
 // chapter the Guides app opens with.
-const intelMissionOk = row => storyAllows(row.chapter) || !storyChosen() && row.chapter <= state.chapter;
+var intelMissionOk = row => storyAllows(row.chapter) || !storyChosen() && row.chapter <= state.chapter;
 // Free text from a guide. storyTextOk() is the rule; before a choice it would refuse Chapter 1 too, so the same test is
 // made here against everything after Chapter 1.
 // Titles are written every way ("That's Where The Money Is"), so those of three words or more are also compared as plain
 // words, without capitals or full stops. So are the tools and services that later chapters hand out.
-const intelLaterKept = new Map();
+var intelLaterKept = new Map();
 function intelLaterWords(limit) {
   if (!intelLaterKept.has(limit)) {
     const early = new Set(), late = new Set(Object.entries(storyLaterThings).flatMap(([chapter, names]) => chapter > limit ? names.map(normalise) : []));
@@ -280,17 +283,19 @@ function intelLaterWords(limit) {
   return intelLaterKept.get(limit);
 }
 // What the story does with the two leads is not told ahead of time, even where nothing is named.
-const intelAhead = /\b(long time|long while|a while|not|never|no longer|until)\b[^.]{0,40}\b(play|playing|control) (as )?(him|her|jason|lucia)\b|\b(play|playing) as (him|her|jason|lucia) again\b/i;
+var intelAhead = /\b(long time|long while|a while|not|never|no longer|until)\b[^.]{0,40}\b(play|playing|control) (as )?(him|her|jason|lucia)\b|\b(play|playing) as (him|her|jason|lucia) again\b/i;
 // "Once that option unlocks in the story": not there yet.
-const intelNotYet = /\bonce (that|this|the) (option|service|feature) (is|unlocks|opens|becomes)\b|\b(quite |very )?late (in|into) the (story|game)\b/i;
-const intelEarly = text => !intelLaterWords(storyChosen() ? Math.max(0, storyReach()) : 1).test(' '+normalise(storyPlain(text))+' ') && (storyAllows(5) || !intelAhead.test(storyPlain(text)));
-const intelTextOk = text => !state.spoilers || intelEarly(text) && (storyChosen() ? storyTextOk(text) : !storyEndWords.test(text) && !storyLaterPattern(1)?.test(storyPlain(text)) && ![...storyPlain(text).matchAll(storyChapterWord)].some(hit => Math.max(Number(hit[1]), Number(hit[2] || 0)) > 1));
+var intelNotYet = /\bonce (that|this|the) (option|service|feature) (is|unlocks|opens|becomes)\b|\b(quite |very )?late (in|into) the (story|game)\b/i;
+// For "Show everything" only, whatever the chapter: that there are several endings, what decides them, that the two can split up, and their child.
+var intelEnds = /\bendings?\b|\btwo years (later|on)\b|\b(failed escape|no surrender|takes the fall)\b|\bm[eé]ndez['’]?s deal\b|\btom[aá]s\b|\bher (baby )?son\b|\b(their|couple['’]s|lucia( and jason)?['’]s|jason( and lucia)?['’]s|baby) (baby |young |little )?(son|child|kid|baby|boy)\b|(?<!\bradio )\bbreak(s|ing)?[- ]up\b|\b(jason|lucia)\b[^.]*\b(a|her|his) (baby |young |little )?(son|child|baby)\b|\b(couple|jason and lucia|the two|they)\b[^.]{0,40}\bsplit(s|ting)? up\b/i;
+var intelEarly = text => !(state.spoilers && intelEnds.test(text)) && !intelLaterWords(storyChosen() ? Math.max(0, storyReach()) : 1).test(' '+normalise(storyPlain(text))+' ') && (storyAllows(5) || !intelAhead.test(storyPlain(text)));
+var intelTextOk = text => !state.spoilers || intelEarly(text) && (storyChosen() ? storyTextOk(text) : !storyEndWords.test(text) && !storyLaterPattern(1)?.test(storyPlain(text)) && ![...storyPlain(text).matchAll(storyChapterWord)].some(hit => Math.max(Number(hit[1]), Number(hit[2] || 0)) > 1));
 
 // Words that add nothing to a question, and words that say what kind of question it is.
-const intelStop = new Set(('a an the of in on at to for from with within is are was be do does did can could should would i im ive id me my we you your yours it its this that these those there here theres what whats which who whos how where wheres ' +
+var intelStop = new Set(('a an the of in on at to for from with within is are was be do does did can could should would i im ive id me my we you your yours it its this that these those there here theres what whats which who whos how where wheres ' +
   'game games gta vi 6 grand theft auto leonida please pls plz tell show give get got list find finding found need looks want wanna looking look search any some one ones have has had and or so just ok okay hey hi hello if go going know ' +
   'about info information stats stat details detail data thing things really actually currently ever all every per by as use using buy buying own available exist exists out then now today like kind type sort sorts types kinds make makes made called named name names u r ur whered gimme lemme dude bro mate').split(' '));
-const intelCues = 'missions mission quest quests chapter given gives giver gave walkthrough walkthru guide complete finish beat start playing featuring involving reward rewards pay pays payout money earn missable optional side main mandatory compare versus difference between underwater nearest closest nearby near around cheat cheats trophy trophies achievement achievements platinum police wanted stars based inspired real life than under over below above less seater seaters chapter first second last both them unlock requirement requirements long many count total'.split(' ');
+var intelCues = 'missions mission quest quests chapter given gives giver gave walkthrough walkthru guide complete finish beat start playing featuring involving reward rewards pay pays payout money earn missable optional side main mandatory compare versus difference between underwater nearest closest nearby near around cheat cheats trophy trophies achievement achievements platinum police wanted stars based inspired real life than under over below above less seater seaters chapter first second last both them unlock requirement requirements long many count total'.split(' ');
 
 // One letter missing, extra, wrong or swapped; two in a long word.
 function intelDistance(a, b, limit) {
@@ -308,8 +313,8 @@ function intelDistance(a, b, limit) {
   }
   return previous[b.length];
 }
-const intelFixes = new Map();
-let intelEnglish = null; // ordinary words, known once the passages are read: "chance" is not a slip for "change"
+var intelFixes = new Map();
+var intelEnglish = null; // ordinary words, known once the passages are read: "chance" is not a slip for "change"
 function intelFix(word) {
   const {vocabulary, spelt} = intelIndex();
   if (vocabulary.has(word) || spelt.has(word) || word.length < 5 || /\d/.test(word)) return word;
@@ -330,8 +335,8 @@ function intelFix(word) {
 
 // ---------------------------------------------------------------- reading the question
 
-const intelNumberWords = {one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10};
-const intelAmount = (digits, unit = '') => Number(digits.replace(/,/g, '')) * (/^(k|grand|thousand)/.test(unit) ? 1000 : /^m/.test(unit) ? 1e6 : 1);
+var intelNumberWords = {one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10};
+var intelAmount = (digits, unit = '') => Number(digits.replace(/,/g, '')) * (/^(k|grand|thousand)/.test(unit) ? 1000 : /^m/.test(unit) ? 1e6 : 1);
 
 function intelRead(question) {
   const read = {said:question, limits:[], seats:null, seatsMin:null, chapter:null, measures:[], best:null, high:false, low:false, kinds:[], drive:'', make:'', set:'', entities:[], than:null, real:'', pins:null, place:null, near:'', left:[], fixed:[], notes:[]};
@@ -426,9 +431,9 @@ function intelRead(question) {
   read.unsure = read.left.filter(word => !intelQuestionWords.has(word));
   return read;
 }
-const intelQuestionWords = new Set('compare versus vs difference differences between than mission missions'.split(' '));
+var intelQuestionWords = new Set('compare versus vs difference differences between than mission missions'.split(' '));
 // The longest run of words found together in what a record is based on. Words that are only a number or a style are not a name.
-const intelRealWeak = new Set('model series class gen generation first second third fourth fifth sixth new design front rear style form variant edition police super sport sports custom concept present turbo short barrel boat bike truck van coupe convertible cabriolet pickup yachts shotgun used popular royal international city miami beach ocean eagle fast bay arms range road king iron bell general bear bird yellow parked drive lines coral sea horizon top gun cat based inspired side double'.split(' '));
+var intelRealWeak = new Set('model series class gen generation first second third fourth fifth sixth new design front rear style form variant edition police super sport sports custom concept present turbo short barrel boat bike truck van coupe convertible cabriolet pickup yachts shotgun used popular royal international city miami beach ocean eagle fast bay arms range road king iron bell general bear bird yellow parked drive lines coral sea horizon top gun cat based inspired side double'.split(' '));
 function intelReal(tokens, left) {
   const {real, realWords, vocabulary} = intelIndex();
   for (let size = Math.min(4, tokens.length); size > 0; size--) for (let at = 0; at + size <= tokens.length; at++) {
@@ -444,13 +449,13 @@ function intelReal(tokens, left) {
 
 // ---------------------------------------------------------------- building answers
 
-const intelPhoto = id => { const photo = gtaBaseById.get(id)?.[5]; return photo ? gtaBasePhoto(photo) : ''; };
-const intelSource = {vehicles:'Vehicle figures are a community guide’s ratings, not game files.', weapons:'Weapon figures are a community guide’s ratings, not game files.'};
-const intelCastClosed = () => ({...intelHiddenAnswer('At this story setting I do not say who is or is not in the game, whoever you ask about.'), cast:true});
-const intelStoryLink = {label:'Change story setting', href:'#app/story/setting'}; // dispatch.js brings the control into view
-const intelAnswerOf = (intent, fields) => ({intent, known:true, hiddenAll:false, engine:'intel', headline:'', notes:[], items:[], links:[], chips:[], ...fields});
-const intelUnknown = (headline, fields = {}) => intelAnswerOf('unknown', {known:false, headline, ...fields});
-const intelHiddenAnswer = (headline = 'Your story setting hides the answer to that.') => intelAnswerOf('hidden', {hiddenAll:true, headline, links:[intelStoryLink]});
+var intelPhoto = id => { const photo = gtaBaseById.get(id)?.[5]; return photo ? gtaBasePhoto(photo, 'thumb') : ''; };
+var intelSource = {vehicles:'Vehicle figures are a community guide’s ratings, not game files.', weapons:'Weapon figures are a community guide’s ratings, not game files.'};
+var intelCastClosed = () => ({...intelHiddenAnswer('At this story setting I do not say who is or is not in the game, whoever you ask about.'), cast:true});
+var intelStoryLink = {label:'Change story setting', href:'#app/story/setting'}; // dispatch.js brings the control into view
+var intelAnswerOf = (intent, fields) => ({intent, known:true, hiddenAll:false, engine:'intel', headline:'', notes:[], items:[], links:[], chips:[], ...fields});
+var intelUnknown = (headline, fields = {}) => intelAnswerOf('unknown', {known:false, headline, ...fields});
+var intelHiddenAnswer = (headline = 'Your story setting hides the answer to that.') => intelAnswerOf('hidden', {hiddenAll:true, headline, links:[intelStoryLink]});
 
 function intelRecordItem(row, key) {
   const table = intelTableOf(row), measure = key && intelMeasures[table][key];
@@ -460,7 +465,7 @@ function intelRecordItem(row, key) {
     side:key !== 'price' && row.price !== null ? intelMoney(row.price)+(table === 'vehicles' ? ' to register' : '') : '', map:pins.length ? discoveryPinHref(pins[0].id) : ''};
 }
 // Pins that carry a record's name: standout cars, spawns and weapon pickups.
-let intelPinsByName = null;
+var intelPinsByName = null;
 function intelRecordPins(row) {
   if (!intelPinsByName) {
     intelPinsByName = new Map();
@@ -469,11 +474,11 @@ function intelRecordPins(row) {
   const make = normalise(row.make || ''), full = normalise(row.name), list = intelPinsByName.get(full) || (make && full.startsWith(make+' ') && intelPinsByName.get(full.slice(make.length + 1))) || [];
   return list.filter(pin => /vehicle|weapon/i.test(pin.type) && intelPinOk(pin));
 }
-const intelPinNames = name => { intelRecordPins({name:'', make:''}); return (intelPinsByName.get(name) || []).filter(intelPinOk); };
+var intelPinNames = name => { intelRecordPins({name:'', make:''}); return (intelPinsByName.get(name) || []).filter(intelPinOk); };
 
 // --- vehicles and weapons: ranking and lists
 
-const intelShowroom = () => phoneAppById.has('showroom');
+var intelShowroom = () => phoneAppById.has('showroom');
 function intelRankAnswer(query) {
   const {table, sort, filters = []} = query, rows = intelData[table], measure = intelMeasures[table][sort.key];
   const notes = [...(query.notes || [])], kind = query.kind;
@@ -518,7 +523,7 @@ function intelRankAnswer(query) {
 
 // --- one record
 
-const intelFieldText = (row, key) => {
+var intelFieldText = (row, key) => {
   const table = intelTableOf(row), measure = intelMeasures[table][key], value = row[key];
   if (value === null || value === undefined) return 'There is no '+(measure.money ? (key === 'sell' ? 'selling price' : table === 'vehicles' ? 'cost to register' : 'price') : measure.short+' figure')+' on record for the '+row.name+'.';
   if (key === 'price') return 'The '+row.name+' costs '+intelMoney(value)+(table === 'vehicles' ? ' to register. Cars are not bought in GTA VI: you steal one, then pay to register it.' : '.');
@@ -619,9 +624,9 @@ function intelPinsLinks(query, rows, centre) {
   return parts.slice(0, 3).map((part, i) => ({label:(text => text[0].toUpperCase()+text.slice(1))(label(part))+' on map', href:intelPinView(part, place, centre), primary:i === 0}));
 }
 // Districts with the most of them, as places to ask about.
-const intelAreas = rows => { const count = new Map(); for (const row of rows) if (row.district) count.set(row.district, (count.get(row.district) || 0) + 1); return [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name); };
-const intelPinsCount = (n, label) => intelPlural(n, 'pin')+' for '+(/^[A-Z][a-z ]+$/.test(label) ? label.toLowerCase() : label); // pins, not things: one thing can have several
-const intelNoTotal = 'I could not find the game’s own total.';
+var intelAreas = rows => { const count = new Map(); for (const row of rows) if (row.district) count.set(row.district, (count.get(row.district) || 0) + 1); return [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name); };
+var intelPinsCount = (n, label) => intelPlural(n, 'pin')+' for '+(/^[A-Z][a-z ]+$/.test(label) ? label.toLowerCase() : label); // pins, not things: one thing can have several
+var intelNoTotal = 'I could not find the game’s own total.';
 function intelPinsAnswer(query) {
   const {pins, place, near, count} = query, notes = [], found = new Set(state.discoveryFound);
   let from = null;
@@ -691,14 +696,14 @@ function intelMissionAnswer(entry, mode, words = []) {
   } else if (mode === 'miss') headline = /Missable/.test(row.type || '') ? 'Yes. A community guide lists '+row.name+' as missable.' : 'I could not find whether '+row.name+' can be missed. It is not marked as missable in the app.';
   else if (guide && allowed(guide, state)) {
     const step = words.length && guide.steps?.filter(s => intelTextOk(s.title+' '+s.body)).map(s => [words.filter(word => intelHas(normalise([s.title, s.body].join(' ')), word)).length, s]).sort((a, b) => b[0] - a[0])[0];
-    if (words.length && (!step || step[0] < Math.ceil(words.length * .6))) { known = false; headline = 'I could not work that out, but the app has a walkthrough of '+row.name+'.'; const first = guide.steps?.[0]; if (first && intelTextOk(first.title+' '+first.body)) notes.push('It starts with: '+first.title+'. '+first.body); }
+    if (words.length && (!step || step[0] < Math.ceil(words.length * .6))) { known = false; headline = 'I could not work that out, but the app has a walkthrough of '+row.name+'.'; const first = guide.steps?.[0]; if (first && intelTextOk(first.title+' '+first.body)) notes.push('It starts with: '+(first.title ? first.title+'. ' : '')+first.body); }
     else if (words.length) headline = step[1].title+': '+step[1].body;
     else { const about = [guide.summary, guide.steps?.[0]?.body].find(text => text && intelTextOk(text)); if (about) headline = row.name+': '+about; if (guide.steps?.length) notes.push(intelPlural(guide.steps.length, 'step')+' in the walkthrough.'+(guide.steps[0].title ? ' It starts with: '+guide.steps[0].title+'.' : '')); }
   } else if (words.length) return null;
   if (guide?.prerequisite && !mode) notes.push('Before it: '+guide.prerequisite);
   return intelAnswerOf('mission', {known, headline, detail, notes:notes.filter(intelTextOk), items:known ? [item] : [], closest:known ? [] : [item], links:[{label:row.guide ? 'Open walkthrough' : 'Open missions', href:item.href, primary:true}], query:{type:'mission', name:row.name}, chips:['What does it pay?', 'Who gives it?']});
 }
-const intelHas = (text, word) => (' '+text+' ').includes(' '+word) ;
+var intelHas = (text, word) => (' '+text+' ').includes(' '+word) ;
 
 function intelMissionsAnswer(query) {
   const all = intelIndex().missions, has = (text, person) => (' '+normalise(text || '')+' ').includes(' '+person+' ');
@@ -715,10 +720,10 @@ function intelMissionsAnswer(query) {
   const items = open.slice(0, query.full ? 40 : 6).map(intelMissionItem);
   return intelAnswerOf('missions', {headline:query.pays ? (hidden ? 'Of the missions your setting shows, ' : '')+open[0].name+' pays the most: '+open[0].reward+'.' : (list.length === all.length ? 'The app lists ' : '')+intelPlural(hidden && !query.giver && !query.who && !query.lead ? list.length : open.length, what.replace(/^(missable |optional |main )?missions/, '$1mission'), what)+'.'+(hidden && !query.giver && !query.who && !query.lead ? ' Your story setting shows '+intelNumber(open.length)+'.' : ''), notes, items, total:open.length, hidden, links:[query.kind === 'miss' ? {label:'Open Chapters', href:'#app/story', primary:true} : {label:'Open missions', href:'#guides', primary:true}, ...(hidden ? [intelStoryLink] : [])], query:{...query, type:'missions'}, chips:query.kind === 'miss' ? [] : ['Which of them can I miss?']});
 }
-const intelTopPay = row => Math.max(0, ...[...(row.reward || '').matchAll(/\$([\d,]+)(?! [\w ]*limit)/g)].map(hit => Number(hit[1].replace(/,/g, ''))));
-const intelGuidesNote = () => 'From community guides, checked '+intelDay(storyFacts.checked)+'. Not tested in the game by this app.';
-const intelAgreed = row => row.agreement === 'sources disagree' ? 'Guides do not agree on this one ('+row.source.length+' guides).' : row.agreement === 'one source' ? 'Only one guide says so.' : row.source.length+' guides agree.';
-const intelFactAnswer = (intent, headline, note = intelGuidesNote(), link = {label:'Open Chapters', href:'#app/story', primary:true}) => intelAnswerOf(intent, {headline, notes:[note], links:[link], query:{type:intent}});
+var intelTopPay = row => Math.max(0, ...[...(row.reward || '').matchAll(/\$([\d,]+)(?! [\w ]*limit)/g)].map(hit => Number(hit[1].replace(/,/g, ''))));
+var intelGuidesNote = () => 'From community guides, checked '+intelDay(storyFacts.checked)+'. Not tested in the game by this app.';
+var intelAgreed = row => row.agreement === 'sources disagree' ? 'Guides do not agree on this one ('+row.source.length+' guides).' : row.agreement === 'one source' ? 'Only one guide says so.' : row.source.length+' guides agree.';
+var intelFactAnswer = (intent, headline, note = intelGuidesNote(), link = {label:'Open Chapters', href:'#app/story', primary:true}) => intelAnswerOf(intent, {headline, notes:[note], links:[link], query:{type:intent}});
 function intelMissablesAnswer(chapter, kind = '') {
   const now = chapter ?? Math.max(1, storyChapter());
   if (typeof storyFacts === 'undefined') return intelMissionsAnswer({kind:'miss', chapter:now});
@@ -731,8 +736,8 @@ function intelMissablesAnswer(chapter, kind = '') {
     items:items.sort((a, b) => !!a.done - !!b.done).slice(0, 6), total:rows.length, links:[{label:'Open Chapters', href:'#app/story', primary:true}], query:{type:'missables', chapter:now}, chips:gate ? ['When is the point of no return?'] : []});
 }
 // "Shirley's rum mission disappeared", "didn't pick up Donnie's revolver": one thing on the list of what can be missed.
-const intelMissedAsk = /\b(miss|missed|missing|disappear\w*|gone|vanish\w*|forgot|skipped|too late|last chance|still (get|do|find|go|play|start)|did ?nt (get|pick|do|take|find|finish|grab|buy)|did not (get|pick|do|take|find|finish|grab|buy)|never (got|did|picked|took|found)|not there|isnt there)\b/;
-const intelMissedFill = /^(miss|missed|missing|missable|disappear\w*|gone|vanish\w*|forgot|skipped|late|last|chance|pick|picked|finish|finished|grab|grabbed|took|missions?|quest|jobs?|side|screwed|screw|permanently|forever|anymore|longer|start|started|play|did|didnt|isnt|cant|session|scene|thing|later|back|reload|save)$/;
+var intelMissedAsk = /\b(miss|missed|missing|disappear\w*|gone|vanish\w*|forgot|skipped|too late|last chance|still (get|do|find|go|play|start)|did ?nt (get|pick|do|take|find|finish|grab|buy)|did not (get|pick|do|take|find|finish|grab|buy)|never (got|did|picked|took|found)|not there|isnt there)\b/;
+var intelMissedFill = /^(miss|missed|missing|missable|disappear\w*|gone|vanish\w*|forgot|skipped|late|last|chance|pick|picked|finish|finished|grab|grabbed|took|missions?|quest|jobs?|side|screwed|screw|permanently|forever|anymore|longer|start|started|play|did|didnt|isnt|cant|session|scene|thing|later|back|reload|save)$/;
 function intelMissedAnswer(plain) {
   if (typeof storyFacts === 'undefined' || !intelMissedAsk.test(plain)) return null;
   const words = [...new Set(plain.split(' ').filter(word => word.length > 2 && !intelWeak.has(word) && !intelMissedFill.test(word)).map(intelStem))]; if (!words.length) return null;
@@ -748,12 +753,12 @@ function intelGateAnswer(chapter, part = '') {
   if (!storyAllows(now)) return intelMissablesAnswer(now);
   const gate = storyFacts.gates.find(row => row.chapter === now); if (!gate) return null;
   if (part) return intelAnswerOf('gate', {headline:(part === 'loses' ? 'When Chapter '+now+' ends you lose: ' : 'After Chapter '+now+' you keep: ')+gate[part].join('; ')+'.', detail:part === 'loses' ? 'You keep: '+gate.keeps.join('; ')+'.' : 'You lose: '+gate.loses.join('; ')+'.', notes:[intelAgreed(gate), intelGuidesNote()], links:[{label:'Open Chapters', href:'#app/story', primary:true}], query:{type:'gate'}, chips:['When is the point of no return?']});
-  return intelAnswerOf('gate', {headline:(gate.agreement === 'sources agree' ? 'Chapter '+now+' closes at: ' : 'Chapter '+now+' probably closes at: ')+gate.title+'.', detail:gate.summary, notes:['You lose: '+gate.loses.join('; ')+'.', 'You keep: '+gate.keeps.join('; ')+'.', intelAgreed(gate), storyFacts.replay.text, intelGuidesNote()], items:gate.before.map(step => ({id:step.id, title:step.text, table:'story', href:step.link && gtaBaseVisible(gtaBaseById.get(step.link.split('/').pop()) || []) ? step.link : '#app/story', sub:'Before you start it', done:state.story?.ticks?.includes(step.id)})), links:[{label:'Open Chapters', href:'#app/story', primary:true}], query:{type:'gate'}, chips:['What can I miss in this chapter?']});
+  return intelAnswerOf('gate', {headline:(gate.agreement === 'sources agree' ? 'Chapter '+now+' closes at: ' : 'Chapter '+now+' probably closes at: ')+gate.title+'.', detail:gate.summary, notes:[...(intelTextOk(gate.loses.join('; ')) ? ['You lose: '+gate.loses.join('; ')+'.', 'You keep: '+gate.keeps.join('; ')+'.'] : []), intelAgreed(gate), storyFacts.replay.text, intelGuidesNote()], items:gate.before.map(step => ({id:step.id, title:step.text, table:'story', href:step.link && gtaBaseVisible(gtaBaseById.get(step.link.split('/').pop()) || []) ? step.link : '#app/story', sub:'Before you start it', done:state.story?.ticks?.includes(step.id)})), links:[{label:'Open Chapters', href:'#app/story', primary:true}], query:{type:'gate'}, chips:['What can I miss in this chapter?']});
 }
 
 // How-to guides that are not missions: saving, switching, registering a car. Every word asked has to be in the title,
 // the other names or the steps' titles, and at least one in the title itself.
-const intelGuideSame = {car:'vehicle', cars:'vehicle', quicksave:'save', saving:'save', swap:'switch', swapping:'switch', switching:'switch', call:'summon', captions:'subtitles', bug:'glitch', bugged:'glitch', bugs:'glitch', glitched:'glitch', fishing:'fish', catching:'catch', animals:'wildlife', animal:'wildlife'};
+var intelGuideSame = {car:'vehicle', cars:'vehicle', quicksave:'save', saving:'save', swap:'switch', swapping:'switch', switching:'switch', call:'summon', captions:'subtitles', bug:'glitch', bugged:'glitch', bugs:'glitch', glitched:'glitch', fishing:'fish', catching:'catch', animals:'wildlife', animal:'wildlife'};
 function intelGuideAnswer(plain) {
   const words = [...new Set(plain.split(' ').filter(word => word.length > 1 && !intelStop.has(word) && !/^(how|between|into|while|when|yourself|over|playing|play|characters?|protagonists?|manually|properly|way|best|work|works|does)$/.test(word)).map(word => intelGuideSame[word] || word))];
   if (!words.length) return null;
@@ -774,9 +779,9 @@ function intelGuideAnswer(plain) {
 
 // --- cheats, heat, trophies, progress
 
-const intelArrow = {Up:'↑', Down:'↓', Left:'←', Right:'→'};
+var intelArrow = {Up:'↑', Down:'↓', Left:'←', Right:'→'};
 // The codes as the Cheats app lists them, and any that its list leaves out.
-let intelCheatRows = null;
+var intelCheatRows = null;
 function intelCheats() {
   if (!intelCheatRows) {
     // One row for each code: the same buttons in the same game are the same code, whatever it is called. The library's entry has the fuller record, so it comes first.
@@ -788,7 +793,7 @@ function intelCheats() {
   return intelCheatRows;
 }
 // What players call an effect, and the titles that have it. An empty test is an effect no code on the list has.
-const intelCheatEffects = [
+var intelCheatEffects = [
   [/\b(money|cash|rich|dollars?|250k|250 ?000|millionaire)\b/, /250,000/, 'money'], [/\b(tank|tanks)\b/, /rhino/i, 'a tank'], [/\b(infinite|unlimited|endless|never ending|never run out)( of)?( \w+)? (ammo|ammunition|bullets?|rounds)\b/, /infinite ammo/i, 'infinite ammo'], [/\b(max|full|refill|more|fill)( my)? (ammo|ammunition|bullets?)\b/, /max ammo/i, 'full ammo'], [/\b(ammo|ammunition|bullets?)\b/, /ammo/i, 'ammo'],
   [/\b(reload|reloads|reloading)\b/, /no reload/i, 'no reloading'], [/\b(fighter jet|fighter jets|jet|jets)\b/, /lazer/i, 'a jet'], [/\b(planes?|aeroplane|airplane|aircraft)\b/, /lazer|mallard/i, 'a plane'], [/\b(helicopters?|chopper|helis?)\b/, /sea sparrow/i, 'a helicopter'], [/\b(rocket launcher|rpg|bazooka|launcher)\b/, /h-at/i, 'a launcher'],
   [/\b(boats?|speedboat)\b/, /speeder|airboat/i, 'a boat'], [/\b(dirt bike|dirtbike)\b/, /sanchez/i, 'a dirt bike'], [/\b(motorbikes?|motorcycles?)\b/, /carbon|sanchez|bobber/i, 'a motorcycle'], [/\b(bicycles?|push bike|bmx)\b/, /bmx/i, 'a bicycle'], [/\b(bikes?)\b/, /bmx|carbon|sanchez|bobber/i, 'a bike'], [/\b(supercars?|super car)\b/, /thrax|emerus/i, 'a super car'], [/\b(fast car|sports car|cars?|vehicles?)\b(?=.*\bspawn)|\bspawn\w*\b.*\b(cars?|vehicles?)\b/, /^spawn/i, 'a vehicle'],
@@ -798,9 +803,9 @@ const intelCheatEffects = [
   [/\b(god ?mode|invincib\w+|immortal\w*|invulnerab\w+|cant die|never die)\b/, null, 'being invincible', /armour|fall damage/i], [/\b(super ?jump|jump higher|high jump)\b/, null, 'a super jump'], [/\b(fly|flying|superman)\b/, null, 'flying', /lazer|parachute|sea sparrow/i], [/\b(invisib\w+)\b/, null, 'being invisible'], [/\b(moon gravity|low gravity|gravity|zero g)\b/, null, 'gravity'],
   [/\b(heal|full health|health|refill health)\b/, null, 'health', /armour/i], [/\b(run faster|fast run|super speed|super run)\b/, null, 'running faster'], [/\b(all (the )?(weapons|guns)|weapons? (pack|set))\b/, null, 'every weapon at once', /ammo|h-at/i], [/\b(jet ?pack)\b/, null, 'a jetpack', /parachute/i], [/\b(riot|pedestrians? riot|chaos mode)\b/, null, 'a riot'], [/\b(sky ?fall)\b/, null, 'a skyfall', /parachute/i],
 ];
-const intelCheatSay = 'Cheats open after you finish the story, under Progress → Cheats. A few codes, such as Unlimited Focus and Attack Force, need nothing more. Most need a task of their own done as well.';
-const intelCheatEnter = 'To enter one, open the phone with D-pad Up, hold L1 and press R1 (LB, then RB on Xbox), then enter the buttons in order.';
-const intelCheatFill = new Set('cheat cheats code codes button buttons combo combination sequence input ps5 ps xbox series playstation console spawn spawns spawning spawned list enter type activate unlock requirement requirements full number phone press mode effect trick tricks hack hacks story main everyone everybody myself character turn makes big little called'.split(' '));
+var intelCheatSay = 'Cheats open after you finish the story, under Progress → Cheats. A few codes, such as Unlimited Focus and Attack Force, need nothing more. Most need a task of their own done as well.';
+var intelCheatEnter = 'To enter one, open the phone with D-pad Up, hold L1 and press R1 (LB, then RB on Xbox), then enter the buttons in order.';
+var intelCheatFill = new Set('cheat cheats code codes button buttons combo combination sequence input ps5 ps xbox series playstation console spawn spawns spawning spawned list enter type activate unlock requirement requirements full number phone press mode effect trick tricks hack hacks story main everyone everybody myself character turn makes big little called'.split(' '));
 function intelCheatAnswer(read) {
   const rows = intelCheats(), plain = intelPlainWords(read.limits.length ? read.said : read.clean), links = [{label:'Open Cheats', href:'#cheats', primary:true}], words = [...new Set(plain.split(' ').filter(word => word.length > 1 && !intelWeak.has(word) && !intelCheatFill.has(word)))];
   const show = (hits, note) => intelAnswerOf('cheat', {headline:hits[0].title+': '+hits[0].sequence.join(', ')+'.', notes:[cheatSummary(hits[0], !state.spoilers || storyAllows(5)), ...(note ? [note] : [])], items:hits.slice(0, 5).map(intelCheatItem), total:hits.length, links, query:{type:'cheat'}});
@@ -819,9 +824,9 @@ function intelCheatAnswer(read) {
   const near = rows.map(row => [words.filter(word => word.length > 3 && intelFlat(row.title).includes(' '+intelStem(word))).length, row]).filter(([n]) => n).sort((x, y) => y[0] - x[0]);
   return intelUnknown('I could not match that to a code.', {intent:'cheat', checked:true, links, closest:near.slice(0, 3).map(([, row]) => intelCheatItem(row)), notes:near.length ? ['Codes with a word in common:'] : ['Open Cheats to look through all '+rows.length+'.']});
 }
-const intelCheatItem = row => ({id:row.id, title:row.title, table:'cheats', sub:row.sequence.map(key => intelArrow[key] || key).join(' '), href:'#cheats'});
+var intelCheatItem = row => ({id:row.id, title:row.title, table:'cheats', sub:row.sequence.map(key => intelArrow[key] || key).join(' '), href:'#cheats'});
 
-const intelHeatWords = /^(cops?|police|feds|law|pigs|swat|sheriff|wanted|stars?|heat|levels?|los(e|ing)|escap(e|ing)|evad(e|ing)|rid|shak(e|ing)|hid(e|ing)|avoid|clear|reduc(e|ing)|lower|drop|remov(e|ing)|outrun|away|chas(e|ing)|stop|max|maximum|highest|explain|system|knows?|recogni[sz](e|es|ed|ing)|remember|looking|faster|quick|quickly|fast|rating|meter|bar|cars?|vehicles?|rides?|plates?|bikes?|face|looks?|appearance|hair|clothes|clothing|outfits?|wearing|partner|cameras?|cctv|recorded|driving|drive|cloud|total|icons?|symbols?|under|\d|five|six)$/;
+var intelHeatWords = /^(cops?|police|feds|law|pigs|swat|sheriff|wanted|stars?|heat|levels?|los(e|ing)|escap(e|ing)|evad(e|ing)|rid|shak(e|ing)|hid(e|ing)|avoid|clear|reduc(e|ing)|lower|drop|remov(e|ing)|outrun|away|chas(e|ing)|stop|max|maximum|highest|explain|system|knows?|recogni[sz](e|es|ed|ing)|remember|looking|faster|quick|quickly|fast|rating|meter|bar|cars?|vehicles?|rides?|plates?|bikes?|face|looks?|appearance|hair|clothes|clothing|outfits?|wearing|partner|cameras?|cctv|recorded|driving|drive|cloud|total|icons?|symbols?|under|\d|five|six)$/;
 function intelHeatAnswer(text) {
   const links = [{label:'Open Heat', href:'#app/heat', primary:true}], known = heatFacts.known, pick = id => known.find(row => row.id === id);
   const part = /\b(car|vehicle|ride|plate|bike)\b/.test(text) ? pick('vehicle') : /\b(face|look|appearance|hair|mask|recogni[sz]e me)\b/.test(text) ? pick('appearance') : /\b(clothes|clothing|outfit|wearing|dressed)\b/.test(text) ? pick('outfit') : /\b(partner|together)\b/.test(text) ? pick('partner') : /\bcloud\b/.test(text) ? pick('cloud') : /\b(camera|cameras|cctv|footage|recorded)\b/.test(text) ? pick('cctv') : /\b(weapon|gun)\b/.test(text) ? pick('weapon') : null;
@@ -835,9 +840,9 @@ function intelHeatAnswer(text) {
   if (/\b(what|explain|mean|means|work|works)\b/.test(text) && !/\b(lose|escape|get rid|hide|shake|evade|clear)\b/.test(text)) return intelAnswerOf('heat', {headline:/\bheat\b/.test(text) ? heat.means+' '+heat.helps : heatFacts.intro, notes:[note], links, query:{type:'heat'}});
   return intelAnswerOf('heat', {headline:lost.helps, notes:['Then clear what they know about you: '+known.filter(row => ['appearance', 'vehicle', 'outfit'].includes(row.id)).map(row => row.name.toLowerCase()).join(', ')+'.', note], links, query:{type:'heat'}, chips:['They know my car', 'They know my face', 'They know my clothes']});
 }
-const intelTrophyItem = row => ({id:row.id, title:row.title, table:'trophies', sub:row.requirement, value:row.tier, photo:row.file, href:'#app/trophies/'+row.id, done:state.earnedTrophies?.includes(row.id)});
+var intelTrophyItem = row => ({id:row.id, title:row.title, table:'trophies', sub:row.requirement, value:row.tier, photo:row.file, href:'#app/trophies/'+row.id, done:state.earnedTrophies?.includes(row.id)});
 // Some trophies say what to do, and some have a joke for a description.
-const intelTrophyDo = /^(Complete|Attain|Try|Earn|Win|Beat|Meditate|Hunt|WAiNK|Lose|Rob|Discover|Take|Make|Explore|Smash|Follow|Bowl|Spend|Purchase|Register|Enjoy)\b/;
+var intelTrophyDo = /^(Complete|Attain|Try|Earn|Win|Beat|Meditate|Hunt|WAiNK|Lose|Rob|Discover|Take|Make|Explore|Smash|Follow|Bowl|Spend|Purchase|Register|Enjoy)\b/;
 function intelTrophyAnswer(read, entry) {
   const links = [{label:'Open Trophies', href:'#app/trophies', primary:true}], open = row => !state.spoilers || !row.hidden;
   if (entry) {
@@ -875,7 +880,7 @@ function intelPlayerAnswer(mode) {
 
 // ---------------------------------------------------------------- from the reading to an answer
 
-const intelOtherGame = /\b(?:gta|grand theft auto|auto) ?(?:1|2|3|4|5|i|ii|iii|iv|v|online|advance|san andreas|vice city stories|liberty city|chinatown)\b|\bsan andreas\b(?! (?:ufo|photo))|\bliberty city stories\b|\bvice city stories\b|\bchinatown wars\b|\blost and damned\b|\bgay tony\b/;
+var intelOtherGame = /\b(?:gta|grand theft auto|auto) ?(?:1|2|3|4|5|i|ii|iii|iv|v|online|advance|san andreas|vice city stories|liberty city|chinatown)\b|\bsan andreas\b(?! (?:ufo|photo))|\bliberty city stories\b|\bvice city stories\b|\bchinatown wars\b|\blost and damned\b|\bgay tony\b/;
 // Which of the words for a measure is the one to rank by, and which way round.
 function intelSort(read, table) {
   const key = table === 'vehicles' ? 'v' : 'w', overall = table === 'vehicles' ? 'mean' : 'overall';
@@ -910,7 +915,7 @@ function intelFilters(read, table, sort) {
   }
   return filters;
 }
-const intelRows = read => read.entities.filter(entity => entity.list.some(entry => ['vehicles', 'weapons'].includes(entry.table)))
+var intelRows = read => read.entities.filter(entity => entity.list.some(entry => ['vehicles', 'weapons'].includes(entry.table)))
   .map(entity => ({...entity, list:entity.list.filter(entry => ['vehicles', 'weapons'].includes(entry.table)).sort((a, b) => b.weight - a.weight)}));
 
 function intelEngine(question, prior = null) {
@@ -974,13 +979,14 @@ function intelDecide(read, plain, prior) {
     if (left.every(word => /^(missables?|miss|missed|still|permanently|easily|lose|forever|items?|stuff|anything|something|chapter|easy|before|off|choices?|choice|be|careful|not|dont)$/.test(word)) && !read.pins && !read.place) return intelMissablesAnswer(read.chapter, read.kinds.some(kind => kind.table === 'weapons') ? 'weapon' : /\bitems?\b/.test(plain) ? 'item' : /\bchoices?\b/.test(plain) ? 'choice' : '');
   }
   // Who lives and who does not: the same words for everybody until the whole story is open.
-  if (!storyAllows(5) && (/^(so )?(does|do|did|will|is|are|can|who|which|when|how|what)\b.*\b(die|dies|died|dead|killed|death|survives?|alive|betrays?|betrayed)\b/.test(plain) && !/\b(i|you|we|my|your|me)\b/.test(plain) && (/^(so )?who\b|\b(everyone|anyone|someone|he|she|they|main character|protagonists?)\b/.test(plain) || [...intelNames(), ...classicCast.flatMap(person => [person.name, ...(person.aliases || []), ...person.name.split(' ')])].some(name => normalise(name).length > 1 && (' '+plain+' ').includes(' '+normalise(name)+' '))))) return intelHiddenAnswer('What becomes of people in the story is hidden by your story setting.');
+  if (state.spoilers && /\b(jason|lucia|they|couple|relationship)\b.*\b(breaks? up|split up|splits up|separate|stay together|leaves? (jason|lucia|him|her|each other))\b/.test(plain) && !/\b(i|we|my|cops?|police|chase)\b/.test(plain)) return intelHiddenAnswer('What becomes of people in the story is hidden by your story setting.');
+  if (state.spoilers && (/^(so )?(does|do|did|will|is|are|can|who|which|when|how|what)\b.*\b(die|dies|died|dead|killed|death|survives?|alive|betrays?|betrayed)\b/.test(plain) && !/\b(i|you|we|my|your|me)\b/.test(plain) && (/^(so )?who\b|\b(everyone|anyone|someone|he|she|they|main character|protagonists?)\b/.test(plain) || [...intelNames(), ...classicCast.flatMap(person => [person.name, ...(person.aliases || []), ...person.name.split(' ')])].some(name => normalise(name).length > 1 && (' '+plain+' ').includes(' '+normalise(name)+' '))))) return intelHiddenAnswer('What becomes of people in the story is hidden by your story setting.');
   if (/\b(how|what|does|when|where|many)\b.*\b(story|game|gta)\b.*\b(end|ends|ending|endings|finish|finishes)\b|\b(best|good|bad|true|all|secret|different|multiple) endings?\b|^(the )?(endings?|final mission|last mission|finale|the end)$|\b(final|last) mission\b|\bendings?\b|\bfinale\b/.test(plain)) {
     if (!storyAllows(5)) return intelHiddenAnswer('How the story ends is hidden by your story setting.');
     if (/\b(before|prepare|preparing|ready for)\b/.test(plain)) { const gate = intelGateAnswer(5); if (gate) return gate; }
     const last = intelIndex().missions.filter(row => row.chapter === 5 && !row.extra).sort((a, b) => a.number - b.number);
     if (/^(the |whats |what is |which is |name )?(the )?(final|last) mission( called)?$/.test(plain)) return intelMissionAnswer({row:last.at(-1)}, 'chapter');
-    return null; // the guides say how it ends
+    return state.spoilers ? intelHiddenAnswer('How the story ends is hidden by your story setting.') : null; // the guides say how it ends
   }
 
   if (/^(hi|hello|hey|yo|help|help me|what can (you|i) (do|ask)( you)?|what do you (do|know)|how does this work|who are you|what are you|thanks|thank you|cheers)$/.test(plain)) return intelAnswerOf('help', {headline:/^(thanks|thank you|cheers)$/.test(plain) ? 'You’re welcome.' : 'Ask about a vehicle, a weapon, a mission, a place on the map, a cheat, the police or your own progress.', notes:['Answers come from the records in this app. If they do not cover something, I say so.'], chips:intelSuggestions().slice(0, 4).map(entry => entry.text)});
@@ -1205,30 +1211,30 @@ function intelPlaceAnswer(place) {
 // A passage is an answer only if it covers the question's words (the rare ones count most) and says the kind of thing that
 // was asked for. What is shown is the guide's own sentences, cut short, with the guide's name. Otherwise Intel says that it
 // could not work the question out.
-const intelSlang = {u:'you', ur:'your', r:'are', wat:'what', wot:'what', wut:'what', ppl:'people', w:'with', til:'until', till:'until', wheres:'where is', whats:'what is', whos:'who is', hows:'how is', whens:'when is', theres:'there is', arent:'are not', isnt:'is not', dont:'do not', doesnt:'does not', didnt:'did not', cant:'can not', cannot:'can not', couldnt:'could not', wont:'will not', havent:'have not', im:'i am', ive:'i have', ill:'i will', youre:'you are', its:'it is',
+var intelSlang = {u:'you', ur:'your', r:'are', wat:'what', wot:'what', wut:'what', ppl:'people', w:'with', til:'until', till:'until', wheres:'where is', whats:'what is', whos:'who is', hows:'how is', whens:'when is', theres:'there is', arent:'are not', isnt:'is not', dont:'do not', doesnt:'does not', didnt:'did not', cant:'can not', cannot:'can not', couldnt:'could not', wont:'will not', havent:'have not', im:'i am', ive:'i have', ill:'i will', youre:'you are', its:'it is',
   gonna:'going to', wanna:'want to', gotta:'have to', tho:'', pls:'', plz:'', tf:'', wtf:'', bro:'', bruh:'', lol:'', lmao:'', ngl:'', hasnt:'has not', wasnt:'was not', wouldnt:'would not', cuz:'because', bc:'because', coz:'because', thru:'through', yall:'you', b4:'before', hrs:'hours', mins:'minutes', pic:'photo', pics:'photos', vid:'video', vids:'videos', hp:'health', irl:'real life', mc:'main character', gf:'girlfriend', bf:'boyfriend', smth:'something', abt:'about', n:'and', da:'the', dem:'them', heli:'helicopter', whip:'car', cops:'police', cop:'police', popo:'police', feds:'police', lambo:'lamborghini', merc:'mercedes', beamer:'bmw', bimmer:'bmw', vette:'corvette', rolls:'rolls royce',
   // slips the spelling rule cannot put right
   invinsible:'invincible', invincable:'invincible', snipr:'sniper', dissapear:'disappear', dissapears:'disappears', dissapeared:'disappeared', disapeared:'disappeared', granade:'grenade', granades:'grenades', suppresor:'suppressor', supressor:'suppressor', pistle:'pistol', wepon:'weapon', wepons:'weapons', weponds:'weapons', jewelery:'jewelry', jewlery:'jewelry'};
-const intelPlus = text => String(text).replace(/\bgta ?(?:\+|plus\b)/gi, 'gtaplus');
-const intelPlainWords = question => normalise(intelPlus(question).replace(/<[^>]*>/g, ' ')).split(' ').map(word => intelSlang[word] ?? word).join(' ').replace(/\s+/g, ' ').trim();
+var intelPlus = text => String(text).replace(/\bgta ?(?:\+|plus\b)/gi, 'gtaplus');
+var intelPlainWords = question => normalise(intelPlus(question).replace(/<[^>]*>/g, ' ')).split(' ').map(word => intelSlang[word] ?? word).join(' ').replace(/\s+/g, ' ').trim();
 
 // Words that mean the same in a question and in a guide. Each line is one idea; a question word that is on a line also finds
 // the others. Stems: "gambl" finds gamble, gambled and gambling.
-const intelSame = `police cop officer law sheriff|escape evade shake outrun lose|car vehicle automobile|gun weapon firearm|buy purchase bought buyable|sell sold sale resell|money cash buckme dollar|home house safehouse apartment property|
+var intelSame = `police cop officer law sheriff|escape evade shake outrun lose|car vehicle automobile|gun weapon firearm|buy purchase bought buyable|sell sold sale resell|money cash buckme dollar|home house safehouse apartment property|
 clothes clothing outfit wardrobe dress|delete destroy erase wipe remov rid|video footage record cctv|camera cctv footage security|arrest bust jail caught|die dead died death kill wasted|gambl bet poker blackjack roulette slots|jewelry jewellery jewel|minimap radar|
 coop multiplayer together friend mate split-screen co-op|price cost fee|actor actress voice performer portray voiced|repair fix mend renovat renovation|respray spray paint|sleep bed nap|wait skip time|heal health medkit zombix|swim dive diving underwater|fly pilot flying|
 hunt hunting|live spawn habitat|fuel gas petrol refuel|electric ev charg recharg|relationship romance love marry|quick fast quickly rapid quickest fastest|rob robbery stickup burgle burglar|heist bank robbery|steal stole stolen theft thief hotwir carjack|trophy achievement|begin beginning beginner early start|best good top|
 big size large square|bigfoot sasquatch skunk|song track music|gym workout exercise lift muscle fit|shower freshen wash|eat food hunger hungry restaurant|hair haircut barber beard salon|storm hurricane weather rain|alien ufo|tattoo ink|boot trunk|map atlas|
 earn make made|deposit stash bank savings|hog boar pig|gator alligator|steer autopilot self-driving|upgrade mod modify custom customi|register registration|retrieve recover return refill restore regain|impound impounded tow|switch swap|drop dump|jewelry necklace watch loot|fence fences|invest stock shares|drug weed cocaine narcotic|
 prostitut hooker|stripclub strip dancer|picture photo photograph selfie|flip roll over|disguise mask|hide hidden stealth|knock takedown|silencer suppressor|scope sight attachment|bulletproof armor armour vest|bicycle bike cycle|motorbike motorcycle|boat watercraft|plane aircraft jet|helicopter chopper|
-trailer mobile|hour time long length|length long hours|dlc expansion update|disc physical|cheat code|hostage civilian|beat defeat kill|find locate location where|unlock access open|quit leave exit|controller controls button press|camera first-person view|pc computer steam|edition ultimate|microtransaction real-money|crew gang|raise increase improve boost build upgrade|stronger strength fitness muscle gym|lap private|jail prison penitentiary|weight bodyweight|wear wore worn put|hurricane storm|sneak stealth crouch|underwater scuba dive|settings options|handgun pistol|story campaign|chapters chapter`.replace(/\n/g, '').split('|').map(line => line.split(' ').map(word => word.replace(/-/g, ' ')));
-const intelStem = word => word.length === 4 && /[^aious]s$/.test(word) ? word.slice(0, 3) : word.length < 5 || /\d|ss$/.test(word) ? word : word.replace(/(?:ies)$/, 'y').replace(/(?:ings?|ed|es|s|e)$/, '').replace(/([bdgmnprt])\1$/, '$1');
-const intelShortSuffix = '(?:[bdgmnprt]?(?:s|es|ed|ing))?'; // "tow" is not "tower"
-const intelSuffix = '(?:[bdgmnprt]?(?:e|es|s|ed|d|ing|ings|er|ers|y|ies|ion|ions|able))?';
-const intelWeak = new Set((' a an the of in on at to for from with within is are was were be been being am do does did done can could should would will shall may might must i me my mine we us our you your yours he him his she her hers it its they them their this that these those there here what which who whom whose how where when why not no yes or and but if so than then as by about into out up off over again just only even also too very really actually ' +
+trailer mobile|hour time long length|length long hours|dlc expansion update|disc physical|cheat code|hostage civilian|beat defeat kill win|find locate location where|unlock access open|quit leave exit|controller controls button press|camera first-person view|pc computer steam|edition ultimate|microtransaction real-money|crew gang|raise increase improve boost build upgrade|stronger strength fitness muscle gym|lap private|jail prison penitentiary|weight bodyweight|wear wore worn put|hurricane storm|sneak stealth crouch|underwater scuba dive|settings options|handgun pistol|story campaign|chapters chapter`.replace(/\n/g, '').split('|').map(line => line.split(' ').map(word => word.replace(/-/g, ' ')));
+var intelStem = word => word.length === 4 && /[^aious]s$/.test(word) ? word.slice(0, 3) : word.length < 5 || /\d|ss$/.test(word) ? word : word.replace(/(?:ies)$/, 'y').replace(/(?:ings?|ed|es|s|e)$/, '').replace(/([bdgmnprt])\1$/, '$1');
+var intelShortSuffix = '(?:[bdgmnprt]?(?:s|es|ed|ing))?'; // "tow" is not "tower"
+var intelSuffix = '(?:[bdgmnprt]?(?:e|es|s|ed|d|ing|ings|er|ers|y|ies|ion|ions|able))?';
+var intelWeak = new Set((' a an the of in on at to for from with within is are was were be been being am do does did done can could should would will shall may might must i me my mine we us our you your yours he him his she her hers it its they them their this that these those there here what which who whom whose how where when why not no yes or and but if so than then as by about into out up off over again just only even also too very really actually ' +
   'game games gta vi 6 grand theft auto leonida please tell show give get gets got getting go goes going went have has had want need know let lets like thing things stuff way ways some any every all one ones something anything someone anyone player players people ever still now today yet already possible able use using used work works working happen happens happened mean means meant best good better easy easily easiest much many lot lots kind type sort put take takes took see look looking find finding come comes coming came say says said think help new make makes next through because until while during after before without most max maximum certain current currently instead real exist exists located').split(' '));
 
-let intelPassagesLoad = null, intelPassagesHeld = null, intelPassagesFailed = false, intelFacts = {}; // the list once its file has been read
+var intelPassagesLoad = null, intelPassagesHeld = null, intelPassagesFailed = false, intelFacts = {}, intelPages = new Map(); // the list once its file has been read
 // Resolves to the searchable passages; a file that cannot be fetched (offline, never opened before) leaves the app's own tables.
 function intelPassages() {
   return intelPassagesLoad ||= fetch(ASSETS+'intel/passages.dat').then(response => {
@@ -1245,14 +1251,17 @@ function intelPassages() {
     return intelPassagesHeld = list;
   }, () => { intelPassagesLoad = null; intelPassagesFailed = true; return intelPassageList({checked:'', docs:[]}); });
 }
-const intelDay = date => /^\d{4}-\d\d-\d\d$/.test(date || '') ? new Date(date+'T12:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'}) : String(date || '');
-const intelFlat = text => ' '+normalise(intelPlus(text))+' ';
-const intelSentences = text => text.replace(/\b(vs|Mr|Mrs|Dr|St|No)\. /g, '$1.\u0002').replace(/([.!?]["”’)]?)\s+(?=["“(]?[A-Z0-9$])/g, '$1\u0001').replace(/\u0002/g, ' ').split('\u0001').filter(Boolean);
+var intelDay = date => /^\d{4}-\d\d-\d\d$/.test(date || '') ? new Date(date+'T12:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'}) : String(date || '');
+var intelFlat = text => ' '+normalise(intelPlus(text))+' ';
+var intelSentences = text => text.replace(/\b(vs|Mr|Mrs|Dr|St|No)\. /g, '$1.\u0002').replace(/([.!?]["”’)]?)\s+(?=["“(]?[A-Z0-9$])/g, '$1\u0001').replace(/\u0002/g, ' ').split('\u0001').filter(Boolean);
 
 // The words a title or heading is about: "How to Deposit Money in GTA 6" is about depositing money.
-const intelTopic = text => intelFlat(text).trim().split(' ').filter(word => word.length > 1 && !intelWeak.has(word));
+var intelTopic = text => intelFlat(text).trim().split(' ').filter(word => word.length > 1 && !intelWeak.has(word));
+// The headings the page of one thing has. A page in those groups with others is a guide to the group ("Vehicles: how they work").
+var intelPageHeads = new Set(['', 'How to start', 'Walkthrough', 'Choices', 'Good to know', 'Rewards', 'Where to find it', 'Where', 'How to get it']);
+var intelTasks = new Set(['Missions', 'Strangers', 'Strangers Missions']), intelThings = new Set(['Vehicles', 'Weapons']);
 function intelPassageList(data) {
-  const list = [];
+  const list = [], pages = intelPages = new Map();
   const add = (doc, heading, lines) => {
     for (let at = 0; at < lines.length;) { // a long section is searched in parts of about 900 characters
       const part = []; let size = 0;
@@ -1261,9 +1270,12 @@ function intelPassageList(data) {
     }
   };
   for (const [id, title, group, before, fields, sections, chapter] of data.docs) {
-    const doc = {id, title, group, before, chapter, date:data.checked, source:'a community guide', flat:intelFlat(title+(group === 'Animals' ? ' animal wildlife hunt hunting' : '')), whole:[title, ...fields.flat(), ...sections.flat(2)].join(' ')};
+    const doc = {id, title, group, before, chapter, sections, date:data.checked, source:'a community guide', flat:intelFlat(title+(group === 'Animals' ? ' animal wildlife hunt hunting' : '')), whole:[title, ...fields.flat(), ...sections.flat(2)].join(' ')};
+    doc.index = ['Animals', 'Characters', 'Gangs', 'Properties', 'Radio Stations', 'Vehicles', 'Weapons', 'Strangers Missions'].includes(group) && !fields.length && sections.some(([heading]) => !intelPageHeads.has(heading));
+    pages.set(id, doc);
+    if (intelThings.has(group) && !doc.index) continue; // one car or gun answers only a question that names it (intelPageAnswer)
     if (fields.length) add(doc, '', fields.map(([label, value]) => label+': '+value));
-    for (const [heading, lines] of sections) add(doc, heading, lines);
+    for (const [heading, lines] of sections) if (!intelTasks.has(group) || heading === 'Choices' || !intelPageHeads.has(heading)) add(doc, heading, lines); // the steps of a mission answer only a question that names it
   }
   for (const own of intelOwnDocs()) add({flat:intelFlat(own.title+' '+(own.words || '')), whole:'', before:0, ...own}, own.heading || '', own.lines.filter(Boolean));
   return list;
@@ -1305,10 +1317,10 @@ function intelAsks(plain) {
   if (/\bhow\b/.test(plain)) return 'how';
   return 'what';
 }
-const intelProper = /[a-z,;:(] ["“]?[A-Z][a-z’']+|^[^.]{0,60}\b[A-Z][a-z]+ [A-Z][a-z]+/;
+var intelProper = /[a-z,;:(] ["“]?[A-Z][a-z’']+|^[^.]{0,60}\b[A-Z][a-z]+ [A-Z][a-z]+/;
 // "How many cars": a number and then cars, not any number in a sentence that has cars in it.
-const intelManyOf = (plain, text) => { const noun = plain.match(/\bhow many (\w+(?: \w+)?)/)[1].split(' ').filter(word => !intelWeak.has(word)).at(-1) || plain.match(/\bhow many (\w+)/)[1]; return RegExp(' (?:\\d[\\d ]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|no|unlimited)(?: \\w+){0,3}?(?='+intelConcept(noun).any.source.replace(/\(\?= \)$/, '')+' )').test(intelFlat(text)); };
-const intelSays = {
+var intelManyOf = (plain, text) => { const noun = plain.match(/\bhow many (\w+(?: \w+)?)/)[1].split(' ').filter(word => !intelWeak.has(word)).at(-1) || plain.match(/\bhow many (\w+)/)[1]; return RegExp(' (?:\\d[\\d ]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|no|unlimited)(?: \\w+){0,3}?(?='+intelConcept(noun).any.source.replace(/\(\?= \)$/, '')+' )').test(intelFlat(text)); };
+var intelSays = {
   where:text => !/^(?!Location|Region|Area|Habitat|Where)[A-Z][\w -]{2,24}: /.test(text) && /\b(in|at|near|on|inside|behind|beside|from|north|south|east|west|under|to|around|across|along)\b/i.test(text) && intelProper.test(text),
   who:text => intelProper.test(text),
   when:text => /\b(chapters?|missions?|after|before|until|once|day|date|20\d\d|january|february|march|april|june|july|august|september|october|november|december|announced|morning|night|hours?)\b/i.test(text),
@@ -1324,11 +1336,11 @@ const intelSays = {
   why:text => /\b(because|since|so|if|until|once|means?|due|when|after|reason|only|not|cannot|can['’]t)\b/i.test(text),
 };
 // Sentences that lead up to an answer, talk about another game, or guess, are not the answer.
-const intelLeadIn = /^spoiler (warning|alert)|\bspoilers? ahead\b|\b(this|our|the following|these|in-depth|dedicated) ([\w%]+ ){0,5}(guides?|article|page|list)\b|\bhere(['’]s| is| are)\b|\bwe(['’]ll|['’]ve|['’]re| will| have| are| can| know)\b|\bread on\b|\bif you(['’]re| are)? (wondering|want|need|looking)\b|\bfor reference\b|\bthese are the\b|\bis one of the (many )?\w+ (featured|available|in)\b|\byou might (be|have)\b|^that(['’]s| is) (pretty much |about )?(all|everything|it)\b|\beverything you need to know\b|\bas you can see\b|\b(pictures?|images?|screenshots?) (above|below)\b|\ball that remains\b|\bworth knowing\b|\bas mentioned\b|: see (how|our|the|where)\b/i;
-const intelElseGame = /\b(GTA ?(5|V|4|IV|3|III|Online)|RDR ?2|Red Dead|San Andreas (had|let|has|was)|GTA:? (San Andreas|Vice City)|previous (GTA|games?|titles?|entries)|in the trailers?)\b/;
-const intelGuess = /\b(necessarily|suggests?|suggesting|expected to|speculat\w*|rumou?r\w*|(?:is|are|will|most) likely|presumably|hints? (at|that)|seems? (to|like)|it appears|we (think|believe|expect)|often be|game mechanics)\b/i;
+var intelLeadIn = /^spoiler (warning|alert)|\bspoilers? ahead\b|\b(this|our|the following|these|in-depth|dedicated) ([\w%]+ ){0,5}(guides?|article|page|list)\b|\bhere(['’]s| is| are)\b|\bwe(['’]ll|['’]ve|['’]re| will| have| are| can| know)\b|\bread on\b|\bif you(['’]re| are)? (wondering|want|need|looking)\b|\bfor reference\b|\bthese are the\b|\bis one of the (many )?\w+ (featured|available|in)\b|\byou might (be|have)\b|^that(['’]s| is) (pretty much |about )?(all|everything|it)\b|\beverything you need to know\b|\bas you can see\b|\b(pictures?|images?|screenshots?) (above|below)\b|\ball that remains\b|\bworth knowing\b|\bas mentioned\b|: see (how|our|the|where)\b/i;
+var intelElseGame = /\b(GTA ?(5|V|4|IV|3|III|Online)|RDR ?2|Red Dead|San Andreas (had|let|has|was)|GTA:? (San Andreas|Vice City)|previous (GTA|games?|titles?|entries)|in the trailers?)\b/;
+var intelGuess = /\b(necessarily|suggests?|suggesting|expected to|speculat\w*|rumou?r\w*|(?:is|are|will|most) likely|presumably|hints? (at|that)|seems? (to|like)|it appears|we (think|believe|expect)|often be|game mechanics)\b/i;
 
-const intelConceptKept = new Map();
+var intelConceptKept = new Map();
 function intelConcept(word) {
   if (!intelConceptKept.has(word)) {
     const stem = word === 'based' ? word : intelStem(word), alts = new Set([stem, word]);
@@ -1339,7 +1351,7 @@ function intelConcept(word) {
   return intelConceptKept.get(word);
 }
 // A word that no passage has, and that is one slip away from a single word they do have: "aligator".
-let intelPassageVocabulary = null;
+var intelPassageVocabulary = null;
 function intelPassageWord(word, list) {
   if (intelPassageVocabulary?.list !== list) { const seen = new Map(); for (const p of list) for (const text of [p.t, p.h, p.b]) for (const one of text.split(' ')) if (one.length > 4 && !/\d/.test(one)) seen.set(one, (seen.get(one) || 0) + 1); intelPassageVocabulary = {list, seen}; }
   if (intelIndex().spelt.has(word)) return '';
@@ -1356,7 +1368,7 @@ function intelConcepts(plain, list) {
     return {...concept, idf:Math.log(1 + (list.length - concept.df + .5) / (concept.df + .5))};
   });
 }
-const intelCount = (text, pattern) => { pattern.lastIndex = 0; let n = 0; while (n < 6 && pattern.test(text)) n++; pattern.lastIndex = 0; return n; };
+var intelCount = (text, pattern) => { pattern.lastIndex = 0; let n = 0; while (n < 6 && pattern.test(text)) n++; pattern.lastIndex = 0; return n; };
 function intelRankPassages(plain, list) {
   const asked = intelAsks(plain), concepts = intelConcepts(plain, list), total = concepts.reduce((sum, c) => sum + c.idf, 0), verb = intelVerb(plain);
   if (!concepts.length) return {concepts, total, ranked:[]};
@@ -1382,23 +1394,23 @@ function intelRankPassages(plain, list) {
 }
 
 // Does a heading ask what the player asks? "How to Save" and "Can You Rob Houses?" do; "Why You Should Save" does not say how.
-const intelHeadOf = {how:/^(how (to|do|can)|steps?\b|complet\w+|finding|fix|repair|remov\w+|reach\w*|unlock\w*|get\w*|increas\w+|catch\w*|beat\w*|start\w*)\b/i, able:/^(can|could|do|does|is|are|will|should)\b/i, amount:/^how (many|much|long|big|large)\b|\b(size|price|prices|cost|length)\b/i, why:/^why\b/i, where:/^(where|finding|how to (find|get to|reach))\b|\blocations?\b/i, when:/^(when|what chapter)\b|\b(release|unlock\w*)\b/i, who:/^who\b/i, what:/^(what|which)\b|\b(explained|details)\b/i};
-const intelHeadKind = (heading, asks) => !heading ? 0 : intelHeadOf[asks]?.test(heading) ? 1 : Object.entries(intelHeadOf).some(([kind, pattern]) => kind !== asks && pattern.test(heading)) ? -1 : 0;
+var intelHeadOf = {how:/^(how (to|do|can)|steps?\b|complet\w+|finding|fix|repair|remov\w+|reach\w*|unlock\w*|get\w*|increas\w+|catch\w*|beat\w*|start\w*)\b/i, able:/^(can|could|do|does|is|are|will|should)\b/i, amount:/^how (many|much|long|big|large)\b|\b(size|price|prices|cost|length)\b/i, why:/^why\b/i, where:/^(where|finding|how to (find|get to|reach))\b|\blocations?\b/i, when:/^(when|what chapter)\b|\b(release|unlock\w*)\b/i, who:/^who\b/i, what:/^(what|which)\b|\b(explained|details)\b/i};
+var intelHeadKind = (heading, asks) => !heading ? 0 : intelHeadOf[asks]?.test(heading) ? 1 : Object.entries(intelHeadOf).some(([kind, pattern]) => kind !== asks && pattern.test(heading)) ? -1 : 0;
 // A sentence that leans on the one before it cannot stand alone.
-const intelJoin = /^(However|Instead|Moreover|Nonetheless|Hence|Therefore|Additionally|Still|Also|Similarly|Otherwise|Alternatively|Now|So|But|Unfortunately|Fortunately|Do note that|Note that|Keep in mind that|Also, keep in mind that|Of course),? (?=\w)/;
-const intelPlainly = text => { const cut = text.replace(intelJoin, '').replace(intelJoin, ''); return cut === text ? text : cut[0].toUpperCase()+cut.slice(1); };
-const intelLeansOn = /^(once (that|this|it|you do|done|here|there|inside|at)\b|once you have (that|this|it)\b|(these|this|those|that|it|they|he|she|them|then|afterwards?)\b|doing so|to (do|get|find|use|reach) (so|it|them|this|that)\b|(while|although|though|since|because|as|if) (these|this|those|that|it|they|he|she|them)\b|such an?\b|good news|interact with it|after (that|this)|from (there|that|here)|(as an|for) example|tip:|either way)/i;
-const intelLeans = {test:text => intelLeansOn.test(intelPlainly(text)) || /^[^.]{0,60}\bthis (type|kind|sort) of\b/i.test(text)};
+var intelJoin = /^(However|Instead|Moreover|Nonetheless|Hence|Therefore|Additionally|Still|Also|Similarly|Otherwise|Alternatively|Now|So|But|Unfortunately|Fortunately|Do note that|Note that|Keep in mind that|Also, keep in mind that|Of course),? (?=\w)/;
+var intelPlainly = text => { const cut = text.replace(intelJoin, '').replace(intelJoin, ''); return cut === text ? text : cut[0].toUpperCase()+cut.slice(1); };
+var intelLeansOn = /^(another\b|once (that|this|it|you do|done|here|there|inside|at)\b|once you have (that|this|it)\b|(these|this|those|that|it|they|he|she|them|then|afterwards?)\b|doing so|to (do|get|find|use|reach) (so|it|them|this|that)\b|(while|although|though|since|because|as|if) (these|this|those|that|it|they|he|she|them)\b|such an?\b|good news|interact with it|after (that|this)|from (there|that|here)|(as an|for) example|tip:|either way)/i;
+var intelLeans = {test:text => intelLeansOn.test(intelPlainly(text)) || /^[^.]{0,60}\bthis (type|kind|sort) of\b/i.test(text)};
 // "How to Break Into Bank Vaults" has the bank and the money of "how do I put money in the bank", and is about something else.
-const intelVerb = plain => plain.match(/\bhow (?:do|can|could|would|should|to|does) (?:(?:i|you|we|one|jason|lucia) )?(?:still |even |actually )?(\w+)/)?.[1] || '';
-const intelSameVerb = (verb, heading) => { const other = heading.match(/^how to (\w+)/i)?.[1]; return !verb || !other || /^(get|do|use|make|find|go|have|be|see|play|work|complete)$/.test(verb) || intelCount(intelFlat(heading), intelConcept(verb).any) > 0; };
+var intelVerb = plain => plain.match(/\bhow (?:do|can|could|would|should|to|does) (?:(?:i|you|we|one|jason|lucia) )?(?:still |even |actually )?(\w+)/)?.[1] || '';
+var intelSameVerb = (verb, heading) => { const other = heading.match(/^how to (\w+)/i)?.[1]; return !verb || !other || /^(get|do|use|make|find|go|have|be|see|play|work|complete)$/.test(verb) || intelCount(intelFlat(heading), intelConcept(verb).any) > 0; };
 // A question of bare words ("dexters apartment") is read the way the title of the section answers.
-const intelAsksOf = (p, asks, plain) => asks !== 'what' || /\b(what|which)\b/.test(plain) ? asks : /^(where|how to (find|get to|reach))\b|\blocations?\b/i.test(p.heading || p.doc.title) || /^how to find\b/i.test(p.doc.title) ? 'where' : /^how to\b/i.test(p.heading || p.doc.title) ? 'how' : asks;
-const intelWarns = /\bnote that\b|\bwon['’]t be\b|\bnot be enough\b|^(once|after|when) you [^,]+, you(['’]ll| will)\b|^you lose\b|\bmost efficiently\b/i;
-const intelTells = /^(press|hold|go|head|open|visit|use|choose|buy|take|select|talk|stand|approach|drive|pick|find|equip|keep|put|wear|call|get|start|complete|finish|steal|follow|simply|look|reach|wait|stay|crouch|tap|enter|leave|make|bring|dial)\b|^(to|if you|in order to) [^,]{3,90}, \w|\byou(['’]ll)? (will )?(need|have to|must|just|can|simply)\b|\bby \w+ing\b|\b(press|hold|select|visit|head to|go to)\b/i;
+var intelAsksOf = (p, asks, plain) => asks !== 'what' || /\b(what|which)\b/.test(plain) ? asks : /^(where|how to (find|get to|reach))\b|\blocations?\b/i.test(p.heading || p.doc.title) || /^how to find\b/i.test(p.doc.title) ? 'where' : /^how to\b/i.test(p.heading || p.doc.title) ? 'how' : asks;
+var intelWarns = /\bnote that\b|\bwon['’]t be\b|\bnot be enough\b|^(once|after|when) you [^,]+, you(['’]ll| will)\b|^you lose\b|\bmost efficiently\b/i;
+var intelTells = /^(press|hold|go|head|open|visit|use|choose|buy|take|select|talk|stand|approach|drive|pick|find|equip|keep|put|wear|call|get|start|complete|finish|steal|follow|simply|look|reach|wait|stay|crouch|tap|enter|leave|make|bring|dial)\b|^(to|if you|in order to) [^,]{3,90}, \w|\byou(['’]ll)? (will )?(need|have to|must|just|can|simply)\b|\bby \w+ing\b|\b(press|hold|select|visit|head to|go to)\b/i;
 
 // A record about one animal, home or person: its name goes in front of the sentence that is shown.
-const intelTitled = doc => !['Articles', 'Guides', 'Map Locations', 'own'].includes(doc.group) && !/\b(Guide|List|GTA 6)\b/.test(doc.title);
+var intelTitled = doc => !doc.index && !['Articles', 'Guides', 'Map Locations', 'own'].includes(doc.group) && !/\b(Guide|List|GTA 6)\b/.test(doc.title);
 // The sentences of a passage that answer: the one with most of the question's words, and what follows it. Under a heading
 // that asks the same question, the answer is where the section starts.
 function intelPassageText(hit, concepts, asks, plain) {
@@ -1421,10 +1433,11 @@ function intelPassageText(hit, concepts, asks, plain) {
     // The sentence has to stand by itself, say how when asked how, and not start where the question ends ("once you have it").
     const alone = !intelLeans.test(row.text) || titled || headed && row === rows[0] || row.n > 0 && !row.mark && !/^[^.]{0,60}\bthis (type|kind|sort) of\b/i.test(row.text);
     const tells = asks !== 'how' || p.doc.group === 'own' || row.mark || row.text.endsWith(':') && (rows[rows.indexOf(row) + 1]?.mark === '#' || /\b(to|by|need|follow|steps?|instructions)\b/i.test(row.text)) || /[,;] (then |and )?(unlock|enter|press|hold|go|head|take|use|open|visit|complete|finish|buy|get|steal)\b/.test(row.text) || intelTells.test(row.text) || /\byou (?!have\b(?! the)|had|are|were|will\b)\w+/i.test(row.text) || verb && intelCount(intelFlat(row.text), intelConcept(verb).own) > 0;
-    const before = !/^you have now\b|\bnewly (acquired|unlocked|bought)\b/i.test(row.text) && !(/\bwhat (do|will|would|can) (i|you|we) (get|earn|win|unlock)\b|\brewards?\b/.test(plain) && !/\b(rewards?|unlocks?|gives?|get|gets|earns?|receives?|win|wins|worth|trophy|trophies|pays?|bonus\w*|credits?)\b|\$\d/i.test(row.text)) && !(gets && /^(once|after|when|now that) you( have|['’]ve| get| own)\b/i.test(row.text)) && !(/^what (happens|will happen)\b/.test(plain) && !/\b(lose|loses|lost|gone|keep|will|you['’]ll|costs?|becomes?|leaves?|moves?|stops?|arrest\w*|respawn\w*|wakes?|impound\w*|if|when)\b/i.test(row.text));
+    const before = !/^you have now\b|\bnewly (acquired|unlocked|bought)\b/i.test(row.text) && !(/\bwhat (do|will|would|can) (i|you|we) (get|earn|win|unlock)\b|\brewards?\b/.test(plain) && !/\b(rewards?|unlocks?|gives?|get|gets|earns?|receives?|win|wins|worth|trophy|trophies|pays?|bonus\w*|credits?)\b|\$\d/i.test(row.text)) && !(gets && /^(once|after|when|now that) you( have|['’]ve| get| own)\b/i.test(row.text)) && !(/^what (happens|will happen)\b/.test(plain) && p.heading !== 'Choices' && !/\b(lose|loses|lost|gone|keep|will|you['’]ll|costs?|becomes?|leaves?|moves?|stops?|arrest\w*|respawn\w*|wakes?|impound\w*|if|when)\b/i.test(row.text));
     row.fit = alone && tells && before && (row.mark !== '#' && !row.text.endsWith(':') || intelSameVerb(verb, p.heading) || verb.length > 3 && /\b(press|hold|select|choose)\b/i.test(row.text) && intelCount(intelFlat(row.text), intelConcept(verb).own) > 0);
     if (unlocks && /\b(complet\w+|finish\w*|after|once)\b.*\b(unlocks?|opens? up)\b/i.test(row.text) && !/\byou(['’]ve| have) (already )?unlocked\b/i.test(row.text)) { row.fit = true; row.rank += .9; }
     if (!row.fit) row.rank -= .5;
+    if (p.doc.group === 'Characters' && titled && asks === 'where' && !row.at && !row.mark) row.rank += .5; // who it is and where, before what happens later
     if (asks === 'how' && /^((do |also,? )?(note|keep in mind|be aware|remember) |there might|don['’]t forget)/i.test(row.text)) row.rank -= .25; // a warning beside the answer
     if (intelLeans.test(row.text) && !(headed && row === rows[0])) row.rank -= row.n ? .12 : .25;
     if (asks === 'how' && !row.mark && !intelTells.test(row.text)) row.rank -= .3;
@@ -1442,41 +1455,139 @@ function intelPassageText(hit, concepts, asks, plain) {
   const best = rows.slice().sort((a, b) => b.rank - a.rank)[0];
   return {rows, best};
 }
-const intelPlot = /\b(pregnan\w*|baby|their (child|son|daughter)|betray\w*|dies|is killed|was killed|death of|murder(ed|s)? by|break(s|ing)? up|sacrific\w*|takes the fall|get married|wedding|both endings?|hot together)\b/i;
+var intelPlot = /\b(pregnan\w*|baby|their (child|son|daughter)|betray\w*|dies|is killed|was killed|death of|murder(ed|s)? by|break(s|ing)? up|sacrific\w*|takes the fall|get married|wedding|both endings?|hot together)\b/i;
 // Older characters who may turn up: that they do is story, so no passage says it below "Show everything".
-const intelOldNames = [...classicCast.flatMap(person => [person.name.replace(/ [“"].*?[”"]/, ''), ...(person.aliases || [])]).filter(name => / /.test(name) && !/^(The|Little) |^(Eight|8) /.test(name)), 'Niko', 'Bellic', 'Vercetti', 'Valentina'];
-const intelOldCast = new RegExp('\\b('+intelOldNames.join('|')+')\\b'), intelReturns = /\b(returning|former|past|old|previous) (characters?|protagonists?)\b|\bcharacters? (could |may |might )?returns?\b|\bcameos?\b/i;
+var intelOldNames = [...classicCast.flatMap(person => [person.name.replace(/ [“"].*?[”"]/, ''), ...(person.aliases || [])]).filter(name => / /.test(name) && !/^(The|Little) |^(Eight|8) /.test(name)), 'Niko', 'Bellic', 'Vercetti', 'Valentina'];
+var intelOldCast = new RegExp('\\b('+intelOldNames.join('|')+')\\b'), intelReturns = /\b(returning|former|past|old|previous) (characters?|protagonists?)\b|\bcharacters? (could |may |might )?returns?\b|\bcameos?\b/i;
 // What opens later, though a guide may speak of it as if it were there.
-const intelOpens = [[2, /\b(buy\w*|bought|purchas\w*)\b[^.]*\bgarages?\b|\bpawn shops\b|\bregister(ing)? (it|them|an?|your|the|stolen) /i], [3, /\b(rob\w*|hit\w*|target\w*|heists?)\b[^.]*\b(banks?|payday loans?|jewel\w+ stores?)\b|\bbank (jobs?|robber\w+|heists?)\b|\bstreet rac(es?|ing)\b|\b(sell|sold|regist\w+|cash|sale)\b[^.]*\bpay ['’]?n['’]? spray|\bpay ['’]?n['’]? spray[^.]*\b(sell|sold|regist\w+|cash|sale)\b/i]];
+var intelOpens = [[2, /\b(buy\w*|bought|purchas\w*)\b[^.]*\bgarages?\b|\bpawn shops\b|\bregister(ing)? (it|them|an?|your|the|stolen) /i], [3, /\b(rob\w*|hit\w*|target\w*|heists?)\b[^.]*\b(banks?|payday loans?|jewel\w+ stores?)\b|\bbank (jobs?|robber\w+|heists?)\b|\bstreet rac(es?|ing)\b|\b(sell|sold|regist\w+|cash|sale)\b[^.]*\bpay ['’]?n['’]? spray|\bpay ['’]?n['’]? spray[^.]*\b(sell|sold|regist\w+|cash|sale)\b/i]];
 // A sentence that says when something opens, or that limits the one before it. If it cannot be shown, neither can the rest.
-const intelGate = /\bunlock\w*|\bchapters? [1-5]\b|\b(available|opens?|possible|until|only|not|can['’]t|cannot)\b[^.]{0,40}\b(after|once|when|until|from|if|unless|yet|later)\b|^(but|however|although|though|unless|except|only|until|that said)\b/i;
-const intelWhole = (text, size) => { const short = intelShort(text, size); return intelGate.test(text) && !intelGate.test(short) || intelGate.test(text.slice(Math.max(0, short.length - 1))) ? text : short; };
-// May this text be shown? On a new profile the whole article has to be free of anything after Chapter 1.
+var intelGate = /\bunlock\w*|\bchapters? [1-5]\b|\b(available|opens?|possible|until|only|not|can['’]t|cannot)\b[^.]{0,40}\b(after|once|when|until|from|if|unless|yet|later)\b|^(but|however|although|though|unless|except|only|until|that said)\b/i;
+var intelWhole = (text, size) => { const short = intelShort(text, size); return intelGate.test(text) && !intelGate.test(short) || intelGate.test(text.slice(Math.max(0, short.length - 1))) ? text : short; };
+// May this text be shown? A guide is read as its own page shows it: only when that page is open, and line by line. Until the player
+// has said where they are, that is with nothing from the story (storyTextOk at reach 0); any other article then has to be free
+// of everything after Chapter 1 as a whole.
 // A record whose own page is closed answers nothing, and a person's role is for "Show everything" only.
-const intelDocOpen = new Map(), intelStoryGroups = new Set(['Characters', 'Strangers', 'Strangers Missions', 'Missions', 'Side Missions', 'Properties']);
+var intelAheadOf = texts => intelOpens.some(([chapter, words]) => !storyAllows(chapter) && texts.some(text => words.test(text))) || texts.some(text => storyRoleLine.test(text) || intelOldCast.test(text) || intelReturns.test(text));
+var intelLineOpen = texts => !intelAheadOf(texts) && texts.every(text => intelTextOk(text) && !intelPlot.test(text));
+var intelDocOpen = new Map(), intelStoryGroups = new Set(['Characters', 'Strangers', 'Strangers Missions', 'Missions', 'Side Missions', 'Properties']);
+// The pages of the last missions are told ending by ending.
+var intelEndsPage = doc => state.spoilers && doc.group !== 'own' && /\bendings\b|\bending (called|needs)\b|\b(good|bad|best) ending\b/i.test(doc.whole || '');
 function intelPassageOpen(doc, texts) {
   if (!state.spoilers) return true;
   // A side mission without a chapter is an activity (fishing, pool, the gym): its page waits, but nothing in it belongs to the story.
   if (intelStoryGroups.has(doc.group) && !(doc.group === 'Side Missions' && storyRecordChapter(doc.id) === null) && !gtaBaseVisible(gtaBaseById.get(doc.id)) || doc.chapter && !storyAllows(doc.chapter)) return false;
-  if (intelOpens.some(([chapter, words]) => !storyAllows(chapter) && texts.some(text => words.test(text)))) return false;
-  if (texts.some(text => storyRoleLine.test(text) || intelOldCast.test(text) || intelReturns.test(text))) return false;
+  if (intelAheadOf(texts)) return false;
+  if (storyGuideGroups.has(doc.group) && !gtaBaseVisible(gtaBaseById.get(doc.id)) || intelEndsPage(doc)) return false;
   if (doc.open) return doc.open() && texts.every(text => intelTextOk(text));
-  if (!storyChosen()) { if (!intelDocOpen.has(doc)) intelDocOpen.set(doc, intelTextOk(doc.whole) && !intelPlot.test(doc.whole)); if (!intelDocOpen.get(doc)) return false; }
+  if (!storyChosen()) {
+    if (storyGuideGroups.has(doc.group)) { if (!texts.every(text => storyTextOk(text))) return false; }
+    else { if (!intelDocOpen.has(doc)) intelDocOpen.set(doc, intelTextOk(doc.whole) && !intelPlot.test(doc.whole)); if (!intelDocOpen.get(doc)) return false; }
+  }
   return texts.every(text => intelTextOk(text) && !intelPlot.test(text));
 }
-const intelShort = (text, size) => { if (text.length <= size) return text; const cut = text.slice(0, size), at = Math.max(cut.lastIndexOf('. ') + 1, cut.lastIndexOf('; '), size * .6 < cut.lastIndexOf(', ') ? cut.lastIndexOf(', ') : 0) || cut.lastIndexOf(' '); return cut.slice(0, at).replace(/[,;:]$/, '')+(/[.!?]$/.test(cut.slice(0, at)) ? '' : ' …'); };
+
+// ---------------------------------------------------------------- the library's page of one mission, animal, place, car or gun
+
+// The pages have the same headings everywhere (life/own_words.py), so a question that names one is answered from the section it
+// asks for: "How to start", the first steps of the "Walkthrough", "Choices", "Rewards", "Where to find it".
+var intelPageFill = /^(missions?|quests?|jobs?|tasks?|strangers?|freaks?|side|optional|main|story|do|doing|complete|completing|finish|finishing|beat|beating|pass|start|starts|started|starting|begin|begins|trigger|unlock|unlocks|unlocked|open|opens|walkthrough|walkthru|guide|help|stuck|steps?|tips?|find|spawn|spawns|live|lives|located|location|locations|spot|spots|animal|wildlife|garage|safehouse|home|house|property|buy|obtain|access|where|choices?|choose|options?|decisions?|outcomes?|pay|pays|paid|payout|rewards?|money|earn|worth|gives?|cash|full|explain|play|playing)$/;
+var intelPageTitles = null;
+function intelPageNamed(plain) {
+  if (intelPageTitles?.pages !== intelPages) intelPageTitles = {pages:intelPages, list:[...intelPages.values()].filter(doc => !doc.index && (intelTasks.has(doc.group) || ['Animals', 'Properties'].includes(doc.group))).map(doc => [intelFlat(doc.title.replace(/\s*\(.*\)/, '')), doc]).filter(([title]) => title.trim().length > 3).sort((a, b) => b[0].length - a[0].length || b[1].sections.length - a[1].sections.length)};
+  const said = intelFlat(plain), found = intelPageTitles.list.filter(([title]) => said.includes(title));
+  return found.length ? {doc:(found.find(([title, doc]) => title === found[0][0] && gtaBaseVisible(gtaBaseById.get(doc.id))) || found[0])[1], title:found[0][0].trim()} : null;
+}
+// "Where are panthers": the page is called Leonida Panther. Every kind with that name, without the one-off animals.
+function intelAnimalHome(plain) {
+  const words = intelTopic(plain.replace(/\b(?:wild )?(?:hog|pig)s?\b/, 'wild boar')).filter(word => !intelPageFill.test(word) && !/^(hunt|hunting|hunted|wild|best|place|see|shoot|kill)$/.test(word)), last = words.at(-1); if (!last) return null;
+  const found = [...intelPages.values()].filter(doc => doc.group === 'Animals' && !doc.index).map(doc => [intelFlat(doc.title.replace(/\s*\(.*\)/, '')), doc]).filter(([title]) => intelCount(' '+title.trim().split(' ').at(-1)+' ', intelConcept(last).own) && words.every(word => intelCount(title, intelConcept(word).own))).sort((a, b) => a[0].length - b[0].length);
+  const odd = /\b(unique|mutated|albino)\b/, kinds = found.filter(([title]) => odd.test(plain) || !odd.test(title)).map(([, doc]) => ({doc, text:intelPageWhere(doc.id)?.text})).filter(kind => kind.text);
+  if (!kinds.length || kinds.length > 6) return null;
+  const [{doc, text}] = kinds, notes = [intelPageNote(doc)];
+  return kinds.length < 2 ? intelAnswerOf('passage', {headline:doc.title+': '+intelSentences(text)[0], detail:intelSentences(text).slice(1).join(' '), doc:doc.id, notes, links:intelPageLink(doc)})
+    : intelAnswerOf('passage', {headline:/^(is|are) there/.test(plain) ? 'Yes. The library has '+kinds.length+' kinds:' : 'That could be any of these '+kinds.length+':', doc:doc.id, items:kinds.map(kind => ({id:kind.doc.id, title:kind.doc.title+': '+intelShort(kind.text, 200), table:'step', href:''})), total:kinds.length, notes, links:[]});
+}
+var intelPageLines = (doc, heading) => doc?.sections.find(([head]) => head.toLowerCase() === heading.toLowerCase())?.[1] || [];
+// Each line by itself. A mission may be told about when its chapter may; before the player has chosen, that is the chapter the Guides app opens with.
+function intelPageShows(doc, text) {
+  if (!state.spoilers || !intelTasks.has(doc.group)) return intelPassageOpen(doc, [text]);
+  if (intelEndsPage(doc)) return false;
+  const chapter = storyRecordChapter(doc.id) ?? intelIndex().missions.find(row => row.id === doc.id)?.chapter ?? null;
+  return (chapter === null ? gtaBaseVisible(gtaBaseById.get(doc.id)) : intelMissionOk({chapter})) && intelLineOpen([text]);
+}
+var intelLineText = line => line.replace(/^[-#|] /, ''), intelDot = text => /[.!?:”]$/.test(text) ? text : text+'.';
+var intelPageNote = doc => 'From '+doc.source+', collected '+intelDay(doc.date)+'. Not tested in the game by this app.';
+var intelPageLink = (doc, label = 'Open record') => gtaBaseVisible(gtaBaseById.get(doc.id)) ? [{label, href:'#catalog/gtabase/'+doc.id, primary:true}] : [];
+// "Where to find it", as far as the story setting lets it be told. Null: the page does not say.
+function intelPageWhere(id) {
+  const doc = intelPages.get(id), lines = doc ? [...intelPageLines(doc, 'How to get it'), ...intelPageLines(doc, 'Where to find it')].filter(line => !/^\| /.test(line)).map(intelLineText) : [];
+  return lines.length ? {doc, text:lines.every(line => intelPageShows(doc, line)) ? lines.map(intelDot).join(' ') : ''} : null;
+}
+// "Where is Tyrone": who he is and where he works, as his page opens.
+async function intelPersonAnswer(plain) {
+  await intelPassages();
+  const name = plain.match(/^(?:and |so )?where (?:is|are|can i find|do i find|to find|can i meet|do i meet) (.+?)(?: in (?:gta vi|gta 6|the game))?$/)?.[1], doc = name && ([...intelPages.values()].find(one => one.group === 'Characters' && !one.index && normalise(one.title) === name) || name && (list => list.length === 1 ? list[0] : null)([...intelPages.values()].filter(one => one.group === 'Characters' && !one.index && normalise(one.title).startsWith(name+' ')))), said = doc?.sections[0]?.[0] === '' ? intelSentences(doc.sections[0][1][0]) : [];
+  return said.length && said.slice(0, 2).every(text => intelPassageOpen(doc, [doc.title, text])) ? intelAnswerOf('passage', {headline:(intelFlat(said[0]).includes(intelFlat(doc.title).trimEnd()) ? '' : doc.title+': ')+said[0], detail:said[1] || '', doc:doc.id, notes:[intelPageNote(doc)], links:intelPageLink(doc)}) : null;
+}
+async function intelPageAnswer(question, plain, asks) {
+  if (asks === 'who' || asks === 'why') return null;
+  await intelPassages();
+  const named = intelPageNamed(plain); if (!named) return null;
+  if (new RegExp('\\b(after|before|following) (the )?(mission )?'+named.title).test(intelFlat(plain))) return null; // what comes next is not on its page
+  const {doc, title} = named, task = intelTasks.has(doc.group), rest = intelFlat(plain).replace(' '+title+' ', ' ').trim().split(' ').filter(Boolean), clues = rest.filter(word => word.length > 1 && !intelWeak.has(word) && !intelPageFill.test(word));
+  if (!task) {
+    const getting = asks === 'where' || asks === 'how' && doc.group === 'Properties' && /\b(get|unlock|buy|obtain|find)\b/.test(plain);
+    if (!getting || clues.length) return null;
+    const where = intelPageWhere(doc.id); if (!where) return null;
+    if (!where.text) return null; // the map has a rule of its own for places
+    const [first, ...more] = intelSentences(where.text), bare = !/^\S+ (the |an? )?\S+ \S+/.test(first);
+    return intelAnswerOf('passage', {headline:doc.title+': '+(bare && more.length ? first+' '+more.shift() : first), detail:more.join(' '), doc:doc.id, notes:[intelPageNote(doc)], links:intelPageLink(doc)});
+  }
+  const about = /\b(missions?|quests?|walkthrough|walkthru|start|starts|begin|begins|beat|complete|finish|pass|unlock|trigger|do)\b/.test(rest.join(' '));
+  if ((asks === 'where' || rest.some(word => ['region', 'area', 'district', 'part'].includes(word))) && !about && [...intelIndex().places?.keys?.() || []].includes(title)) return null; // Ocean Beach is a mission and a place
+  if (!title.includes(' ') && !about && (asks !== 'what' || clues.length || intelIndex().people.has(title))) return null;
+  const pays = /\b(pay|pays|paid|payout|rewards?|money|earn|worth|cash|how much|(i|you) get (for|from)|gives?)\b/.test(rest.join(' ')), picks = /\b(choices?|choose|options?|decisions?|outcomes?)\b/.test(rest.join(' ')), open = text => intelPageShows(doc, text);
+  if (asks === 'able' || asks === 'amount' && !pays || asks === 'when' && clues.length) return null;
+  if (!open(doc.title)) return intelHiddenAnswer();
+  const entry = intelIndex().missions.find(row => row.id === doc.id) || intelIndex().missions.find(row => normalise(row.name) === normalise(doc.title)), guide = entry?.guide ? [{label:'Open walkthrough', href:'#guides/guide/'+entry.guide}] : [], links = [...intelPageLink(doc, 'Open the mission'), ...guide];
+  if (links.length) links[0] = {...links[0], primary:true};
+  const step = (line, i) => ({id:doc.id+i, title:intelShort(intelLineText(line), 260), table:'step', href:''}), say = fields => intelAnswerOf('mission', {doc:doc.id, notes:[intelPageNote(doc)], links, query:entry ? {type:'mission', name:entry.name} : null, chips:entry ? ['What does it pay?', 'Who gives it?'] : [], ...fields});
+  const shown = heading => intelPageLines(doc, heading).filter(line => open(intelLineText(line)));
+  if (clues.length) { // something inside the mission: the line that has every word asked about
+    const verb = intelVerb(plain), needed = clues.filter(word => word !== verb), concepts = [...new Set(needed.length ? needed : clues)].map(intelConcept), lines = doc.sections.filter(([head]) => head && head !== 'Rewards').flatMap(([, list]) => list).map(intelLineText).filter(line => concepts.every(c => intelCount(intelFlat(line), c.any)) && (!intelSays[asks] || intelSays[asks](line, plain)) && open(line));
+    const best = lines.sort((a, b) => concepts.reduce((n, c) => n + intelCount(intelFlat(b), c.own) - intelCount(intelFlat(a), c.own), 0))[0];
+    return best ? say({headline:doc.title+': '+intelShort(best, 420)}) : null;
+  }
+  if (pays) {
+    const got = shown('Rewards').map(intelLineText), known = entry && intelMissionAnswer({row:entry}, 'pay'); if (!got.length) return null;
+    return known?.known && entry.reward ? {...known, detail:got.length > 1 || !/\$/.test(got[0]) ? 'What you get: '+got.join('; ').replace(/\.$/, '')+'.' : known.detail} : say({headline:doc.title+(got.length > 1 ? ' gives: '+got.join('; ') : ': '+got[0]).replace(/\.$/, '')+'.'});
+  }
+  if (picks) { const list = shown('Choices'); return list.length ? say({headline:'The choices in '+doc.title+':', items:list.map(step), total:list.length}) : null; }
+  const opening = !rest.some(word => intelPageFill.test(word) && !/^(missions?|quests?|explain|story|side|strangers?)$/.test(word)) && shown('').map(intelLineText)[0], known = opening && entry && intelMissionAnswer({row:entry}, '');
+  if (opening) return known?.known ? {...known, headline:doc.title+': '+opening, notes:[...shown('How to start').map(line => 'How to start: '+intelLineText(line)).slice(0, 1), intelPageNote(doc)], links} : say({headline:doc.title+': '+opening, detail:shown('How to start').map(intelLineText).join(' ')});
+  const start = intelPageLines(doc, 'How to start').map(intelLineText), steps = intelPageLines(doc, 'Walkthrough').filter(line => /^# /.test(line)), shut = steps.findIndex(line => !open(intelLineText(line))), told = shut < 0 ? steps : steps.slice(0, shut);
+  if (!start.length || !start.every(open)) { if (!told.length || asks === 'where' || asks === 'when') return null; }
+  else if (asks === 'where' || asks === 'when') return say({headline:doc.title+': '+start.join(' ')});
+  const began = start.length && start.every(open) ? start.join(' ') : '';
+  return say({headline:doc.title+(began ? ': '+began : ', the first steps:'), items:began && intelTroubled.test(plain) ? [] : told.slice(0, 3).map(step), total:steps.length});
+}
+var intelShort = (text, size) => { if (text.length <= size) return text; const cut = text.slice(0, size), at = Math.max(cut.lastIndexOf('. ') + 1, cut.lastIndexOf('; '), size * .6 < cut.lastIndexOf(', ') ? cut.lastIndexOf(', ') : 0) || cut.lastIndexOf(' '); return cut.slice(0, at).replace(/[,;:]$/, '')+(/[.!?]$/.test(cut.slice(0, at)) ? '' : ' …'); };
 
 // Two words that mean one: "put money in" is deposit, "get my health back" is recover.
-const intelIdioms = plain => plain.replace(/^(?:what|which) (?:is |are )?(?:the )?(?:buttons?|keys?|controls?) (?:(?:do|should) (?:i|you) (?:press|use|hold|push|hit) |do (?:i|you) |is it |is )?(?:to |for )?/, 'how to ').replace(/\bgo under ?water\b/, 'dive').replace(/\bown (an? |any |my |the )?(?=(?:\w+ )?(?:cars?|helicopters?|planes?|boats?|bikes?|motorcycles?|jets?|trucks?|vehicles?)\b)/, 'register $1').replace(/^what (?:comes|do (?:i|you) get|does (?:it|that) come) (?:with|in) /, 'what is included in ').replace(/\b(my|your|their) own\b/g, '$1').replace(/^how much (is|does|for) (the game|it|gta vi|gta 6|gta)( cost)?$|^(price|cost) of (the game|gta vi|gta 6)$/, 'how much is the standard edition').replace(/\bhow many (gb|gigs?|gigabytes?)\b.*|\bhow much (storage|space|memory|hard drive|disk|ssd)\b.*/, 'how big is the download').replace(/\b(fix|repair) (?:(?:my|a|the|your) )?(?:broken|damaged|smashed|wrecked|busted)(?: up| down)? /, 'repair ').replace(/\b(?:put|pay) (?:(?:some|my|the|your|all) )*(money|cash) (?:in|into|on)\b/, 'deposit $1 in').replace(/\bget (?:(?:my|your|the|some) )*(\w+) back\b/, 'recover $1');
+var intelIdioms = plain => plain.replace(/\b(?:take|get) (?:(?:the|a|my) )?(tracker) off(?: of)?\b/, 'remove $1 from').replace(/\baligator/g, 'alligator').replace(/^(?:the )?((?:\w+ ){1,3})button$/, 'how to $1').trim().replace(/^(?:what|which) (?:is |are )?(?:the )?(?:buttons?|keys?|controls?) (?:(?:do|should) (?:i|you) (?:press|use|hold|push|hit) |do (?:i|you) |is it |is )?(?:to |for )?/, 'how to ').replace(/\bgo under ?water\b/, 'dive').replace(/\b(?:get|jump|climb|hop|bail|step|roll) (?:out of|off) (?:(?:a|the|my|your|this|moving) )*(?:car|vehicle|truck|bike|motorcycle|boat)\b/, 'exit vehicle').replace(/\bown (an? |any |my |the )?(?=(?:\w+ )?(?:cars?|helicopters?|planes?|boats?|bikes?|motorcycles?|jets?|trucks?|vehicles?)\b)/, 'register $1').replace(/^what (?:comes|do (?:i|you) get|does (?:it|that) come) (?:with|in) /, 'what is included in ').replace(/\b(my|your|their) own\b/g, '$1').replace(/^how much (is|does|for) (the game|it|gta vi|gta 6|gta)( cost)?$|^(price|cost) of (the game|gta vi|gta 6)$/, 'how much is the standard edition').replace(/\bhow many (gb|gigs?|gigabytes?)\b.*|\bhow much (storage|space|memory|hard drive|disk|ssd)\b.*/, 'how big is the download').replace(/\b(fix|repair) (?:(?:my|a|the|your) )?(?:broken|damaged|smashed|wrecked|busted)(?: up| down)? /, 'repair ').replace(/\b(?:put|pay) (?:(?:some|my|the|your|all) )*(money|cash) (?:in|into|on)\b/, 'deposit $1 in').replace(/\bget (?:(?:my|your|the|some) )*(\w+) back\b/, 'recover $1').replace(/\b(?:recover|regain|restore|refill|get|regenerate) (?:(?:my|your|the|some|more) )*health\b/, 'heal');
 // How many words apart two ideas are in a sentence.
-const intelClose = (text, [one, two]) => { const places = concept => { const out = []; intelFlat(text).trim().split(' ').forEach((word, i) => { if (intelCount(' '+word+' ', concept.any)) out.push(i); }); return out; }, a = places(one), b = places(two); return Math.min(...a.flatMap(i => b.map(j => Math.abs(i - j))), 99); };
+var intelClose = (text, [one, two]) => { const places = concept => { const out = []; intelFlat(text).trim().split(' ').forEach((word, i) => { if (intelCount(' '+word+' ', concept.any)) out.push(i); }); return out; }, a = places(one), b = places(two); return Math.min(...a.flatMap(i => b.map(j => Math.abs(i - j))), 99); };
 // Has the answer got what was asked for in it? Each line is a kind of question and what its answer cannot do without.
-const intelButton = /\b(L[123]|R[123]|LB|RB|LT|RT|Cross|Circle|Square|Triangle|D-?pad|Options|Touch ?pad|(Left|Right|LEFT|RIGHT) stick|UP|DOWN|LEFT|RIGHT|CIRCLE|SQUARE|TRIANGLE|CROSS|[XAYB] \/ [XAYB]|(press|hold|tap) (the )?[XAYB])\b/;
-const intelButtonAsk = /\b(what|which|wat) (button|buttons|key|keys|control|controls)\b|\b(button|buttons|controls?) (to|for|do|is)\b/;
-const intelTroubled = /\b(disappear\w*|vanish\w*|greyed?|grayed?|glitch\w*|bugged|broken|stuck|screwed)\b|\b(but|and|still) (it |its |they |he |she |i )?(is |are |has |have |do |does |did |will |can )*(not|nothing|wont|gone)\b|\b(will|does|do|did|has|have|is|are) not (come|work|start|open|pop|show|appear|go|let|paid|payed|pay|there|on)\b/;
+var intelButton = /\b(L[123]|R[123]|LB|RB|LT|RT|Cross|Circle|Square|Triangle|D-?pad|Options|Touch ?pad|(Left|Right|LEFT|RIGHT) stick|UP|DOWN|LEFT|RIGHT|CIRCLE|SQUARE|TRIANGLE|CROSS|[XAYB] \/ [XAYB]|(press|hold|tap) (the )?[XAYB])\b/;
+var intelButtonAsk = /\b(what|which|wat) (button|buttons|key|keys|control|controls)\b|\b(button|buttons|controls?) (to|for|do|is)\b|^(?:the )?(?:\w+ ){1,3}button$/;
+var intelTroubled = /\b(disappear\w*|vanish\w*|greyed?|grayed?|glitch\w*|bugged|broken|stuck|screwed)\b|\b(but|and|still) (it |its |they |he |she |i )?(is |are |has |have |do |does |did |will |can )*(not|nothing|wont|gone)\b|\b(will|does|do|did|has|have|is|are) not (come|work|start|open|pop|show|appear|go|let|paid|payed|pay|there|on)\b/;
 function intelSuits(plain, asks, concepts, best, headline, shown, hit) {
   const all = shown.join(' '), flat = intelFlat(best.text), near = (pattern, c, gap) => { const words = flat.trim().split(' '); return words.some((word, i) => pattern.test(word) && words.some((other, j) => Math.abs(i - j) <= gap && intelCount(' '+other+' ', c.any))); };
   if (intelButtonAsk.test(plain) && !intelButton.test(all)) return false;
+  if (/\bsteal\b/.test(plain) && !/\bback\b/.test(plain) && /\bsteal (\w+ ){1,4}back\b/i.test(headline)) return false;
+  if (/\bswim\b/.test(plain) && !/\bsw[aiu]m/i.test(all)) return false;
+  if (/\bsongs?\b/.test(plain) && !/\bsongs?\b|["“]/i.test(all)) return false;
   // "Unlock": by doing what. A line for those who have it already does not say.
   if (/\bhow (do|can|to|did|does) (i |you |we )?(unlock|get access to|open up)\b/.test(plain) && (/\b(already|once you(['’]ve| have)|if you(['’]ve| have)) (\w+ )?(unlocked|got|have)\b/i.test(best.text) || !/\b(unlock\w*|opens? up|available|access|complet\w+|finish\w*|rewards?|buy|gives?|installed)\b/i.test(headline+' '+(shown.length > 2 ? all : '')))) return false;
   const opened = /\bunlock\b/.test(plain) && best.text.match(/\bunlock(?:s|ed|ing)? (?:the |an? |your |his |her )?((?:[\w'’-]+ ?){1,4})/i)?.[1];
@@ -1507,12 +1618,70 @@ function intelSuits(plain, asks, concepts, best, headline, shown, hit) {
   if (intelTroubled.test(plain) && hit.p.doc.group !== 'own' && !/\b(disappears?|no longer|gone|missable|can['’]t|cannot|won['’]t|isn['’]t|doesn['’]t|not|unless|until|fix|if (it|your?|the))\b/i.test(headline)) return false;
   return true;
 }
-let intelNamesKept = null;
-const intelNames = () => intelNamesKept ||= [...new Set(gtaBaseRows.filter(row => row[2] === 'en' && row[3] === 'GTA VI' && ['Characters', 'Gangs'].includes(row[4]) && !/Guide/.test(row[1])).flatMap(row => row[1].split(' ')).map(word => word.replace(/[^\p{L}’'-]/gu, '')).filter(word => word.length > 2 && /^\p{Lu}/u.test(word) && !/^(The|Mr|Mrs|Real|Big|Old|Vice|City|Gang|Boys|Girl)$/.test(word)))];
-const intelPassageLimits = {cover:.8, row:.55, topic:.5, about:.5, said:.93};
+var intelNamesKept = null;
+var intelNames = () => intelNamesKept ||= [...new Set(gtaBaseRows.filter(row => row[2] === 'en' && row[3] === 'GTA VI' && ['Characters', 'Gangs'].includes(row[4]) && !libraryOverviews.has(row[1])).flatMap(row => row[1].split(' ')).map(word => word.replace(/[^\p{L}’'-]/gu, '')).filter(word => word.length > 2 && /^\p{Lu}/u.test(word) && !/^(The|Mr|Mrs|Real|Big|Old|Vice|City|Gang|Boys|Girl)$/.test(word)))];
+// A guide of ours opens with the answer to its own title, or to a part of it ("Casinos and gambling"). A question about just that
+// ("how do i beat the pretender") is answered by the opening, and by the steps if they come next. `whole`: the whole title was asked.
+function intelGuideNamed(plain, asks, concepts) {
+  const verb = intelVerb(plain), verbs = verb ? [intelConcept(verb), ...(/^(get|find)$/.test(verb) ? [intelConcept('buy')] : [])] : [], inside = (word, list) => list.some(c => intelCount(' '+word+' ', c.any));
+  concepts = concepts.filter(c => !/^(early|easily|now|yet|quick|quickly)$/.test(c.word)); if (!concepts.length) return null;
+  const found = [];
+  for (const doc of intelPages.values()) {
+    if (intelTitled(doc) || doc.sections[0]?.[0] !== '' || !intelSameVerb(verb, doc.title)) continue;
+    doc.parts ||= [doc.title, doc.title.split(': ')[0], ...doc.title.split(/: |, | and /)].map(intelTopic); doc.first ||= intelFlat(intelSentences(doc.sections[0][1][0])[0]);
+    const all = doc.parts[0]; if (concepts.length === 1 && !intelCount(intelFlat(doc.title), concepts[0].own)) continue;
+    const top = /\bbest\b/.test(plain) && /^best\b/i.test(doc.title);
+    if (!concepts.some(c => all.some(word => inside(word, [c]))) || !concepts.every(c => all.some(word => inside(word, [c])) || c.df >= 0 && intelCount(doc.first, c.own))) continue;
+    doc.parts.forEach((words, i) => {
+      const share = words.filter(word => inside(word, concepts) || inside(word, verbs)).length / (words.length || 1);
+      if (!words.length || i > 1 && asks === 'how' && !/^how /i.test(doc.title) && !concepts.every(c => intelCount(doc.first, c.any)) || share < (i ? 1 : top ? .5 : /^how /i.test(doc.title) && !/^(find|lose|stop)$/.test(verb) ? concepts.length > 1 && concepts.every(c => all.some(word => inside(word, [c]))) ? .4 : .5 : 1) || words.length === 1 && (i < 1 || !/: |, | and /.test(doc.title)) && !/^how /i.test(doc.title) && doc.title.split(' ').length > 3) return;
+      found.push({doc, whole:!i && share === 1, rate:(top ? .2 : 0) + (i ? i === 1 ? .9 : .8 : share) - (doc.index ? .05 : 0) + .01 * concepts.filter(c => intelCount(intelFlat(doc.title), c.own)).length});
+    });
+  }
+  return found.sort((x, y) => y.rate - x.rate)[0] || null;
+}
+// "How do i crouch": the line of a table of controls that has that action, in words.
+var intelPress = (button, xbox) => (/^(hold|press|tap)/i.test(button) ? button[0].toLowerCase()+button.slice(1) : /stick$/i.test(button) ? 'use the '+button.toLowerCase() : 'press '+button)+(xbox ? ' on '+xbox : '');
+var intelControlRow = /^\| ([^;]+); PS5: ([^;]+); Xbox: ([^;]+)$/;
+// The console to answer for: the one the question names, else the player's own. Both when neither is known.
+function intelPad(question) {
+  const xbox = /\bxbox\b|\bseries [xs]\b/.test(question), ps = /\bps ?5\b|\bplaystation\b/.test(question);
+  return xbox !== ps ? xbox ? 'xbox' : 'ps5' : xbox || !youConsoleChosen() ? '' : youConsole();
+}
+function intelControl(plain, asks, question = plain) {
+  const pad = intelPad(question);
+  const all = question.match(/\bcontrols?\b.*\b(?:for|of|in|on) (?:an? |the |my )?(\w+)|\b(\w+) controls$/), about = all && intelTopic(all[1] || all[2] || '')[0];
+  if (about) for (const doc of intelPages.values()) for (const [heading, lines] of /\bcontrols\b/i.test(doc.title) ? doc.sections : []) if (intelCount(intelFlat(heading), intelConcept(about).own)) {
+    const rows = lines.map(line => line.match(intelControlRow)).filter(Boolean); if (rows.length < 3 || !intelPassageOpen(doc, [doc.title, heading, ...rows.map(row => row[1])])) continue;
+    return intelAnswerOf('passage', {headline:'The default controls for '+heading.toLowerCase()+':', doc:doc.id, items:rows.slice(0, 8).map((row, i) => ({id:doc.id+i, title:row[1]+': '+(pad ? row[pad === 'xbox' ? 3 : 2] : row[2]+' on PS5, '+row[3]+' on Xbox'), table:'step', href:''})), total:rows.length, notes:[intelPageNote(doc)], links:intelPageLink(doc, 'Open the guide'), query:null});
+  }
+  if (asks !== 'how' && !intelButtonAsk.test(plain) || intelTroubled.test(plain) || /\b(run|jump|climb|shoot|turn|pull|knock|drive|go) (over|out|off|down|into|through|up)\b|\b(better|faster|well)\b/.test(plain)) return null;
+  const riding = /\b(car|cars|vehicle|truck|bike|motorcycle|driving|drive by)\b/.test(plain), walking = /\bon foot\b/.test(plain), said = plain.split(' ').filter(word => word.length > 1 && !intelWeak.has(word)), kept = said.filter(word => !/^(turn|switch|buttons?|keys?|controls?|press|hold|open|car|vehicle|foot|controller|pad|ps5|xbox|playstation|my)$/.test(word)), concepts = (kept.length ? kept : said).map(intelConcept), every = said.map(intelConcept), found = [];
+  if (!concepts.length) return null;
+  for (const doc of intelPages.values()) for (const [heading, lines] of /\bcontrols\b/i.test(doc.title) ? doc.sections : []) for (const line of lines) {
+    const cells = line.match(intelControlRow); if (!cells || riding && !/cars/i.test(heading) && !/\(.*(vehicles?|driving)\b/i.test(cells[1]) || walking && (/cars|planes|bicycles|swimming|parachute/i.test(heading) || /\((?!.*on foot)/i.test(cells[1]))) continue;
+    const name = cells[1].replace(/ ?\(.*?\)/g, '').split(':')[0], words = intelTopic(name.replace(/ or \w+/, ''));
+    if (words.length && concepts.every(c => intelCount(intelFlat(name), c.own))) found.push({doc, heading, line, name, cells, share:words.filter(word => every.some(c => intelCount(' '+word+' ', c.own))).length / words.length});
+  }
+  const best = found.slice().sort((x, y) => y.share - x.share)[0]; if (!best || best.share <= .5 || best.share < 1 && found.some(one => one.share === best.share && one.name !== best.name)) return null;
+  const {doc, heading, line, name, cells} = best; if (!intelPassageOpen(doc, [doc.title, intelLineText(line)])) return null;
+  return intelAnswerOf('passage', {headline:name+': '+(cells[2] === cells[3] ? intelPress(cells[2])+' on both consoles' : pad ? pad === 'xbox' ? intelPress(cells[3], 'Xbox') : intelPress(cells[2], 'PS5') : intelPress(cells[2], 'PS5')+', or '+intelPress(cells[3], 'Xbox'))+'.', detail:'These are the default controls'+(/^(everywhere|aiming|melee)$/i.test(heading) ? '' : ' ('+heading.toLowerCase()+')')+'. Settings has other schemes.', doc:doc.id, notes:[intelPageNote(doc)], links:intelPageLink(doc, 'Open the guide'), query:null});
+}
+// Null: the opening does not say what was asked. False: the story setting keeps it.
+function intelGuideOpening(doc, asks, plain) {
+  const said = intelSentences(doc.sections[0][1].filter(line => !/^[-#|] /.test(line))[0] || ''), [, next] = doc.sections;
+  if (asks === 'where' && /^how to (?!find|get|buy|reach|meet|unlock)/i.test(doc.title) && !(' '+plain+' ').includes(' '+doc.title.split(' ')[2].toLowerCase()+' ')) return null;
+  if (!said.length || ['where', 'who', 'when', 'amount', 'why'].includes(asks) && !intelSays[asks](said[0], plain) || intelButtonAsk.test(plain) && !intelButton.test(said.join(' ')) || intelTroubled.test(plain)) return null;
+  if (!intelPassageOpen(doc, [doc.title, ...said])) return false;
+  const steps = asks === 'how' && next && (/^# /.test(next[1][0]) || intelTopic(doc.title).some(word => intelCount(intelFlat(next[0]), intelConcept(word).any))) ? next[1].filter(line => /^# /.test(line)).map(intelLineText) : [], shown = steps.every(step => intelPassageOpen(doc, [step])) ? steps : [], link = intelPageLink(doc, 'Open the guide');
+  return intelAnswerOf('passage', {headline:said.length > 1 && said[0].length < 60 ? said.slice(0, 2).join(' ') : said[0], detail:said.slice(said[0].length < 60 ? 2 : 1).join(' '), doc:doc.id, items:shown.slice(0, 8).map((text, i) => ({id:doc.id+i, title:intelShort(text, 220), table:'step', href:''})), total:shown.length,
+    notes:[intelPageNote(doc), ...(doc.before ? [intelBefore] : [])], links:link, query:null});
+}
+var intelBefore = 'It rests on what was known before the game came out.';
+var intelPassageLimits = {cover:.8, row:.55, topic:.5, about:.5, said:.93};
 async function intelPassageAnswer(question, limits = intelPassageLimits) {
   const said = intelPlainWords(question), button = intelButtonAsk.test(said), plain = intelIdioms(said), list = await intelPassages(), {concepts, total, ranked} = intelRankPassages(plain, list);
-  let closed = false, held = false;
+  let closed = false, held = false; const kind = intelAsks(plain);
   const trophy = /^(which|what|who)\b.*\bcounts?\b/.test(said) && trophyArchive.find(row => intelTopic(row.title).length > 1 && intelTopic(row.title).every(word => said.split(' ').includes(word)) && (!state.spoilers || !row.hidden));
   if (trophy) {
     const name = intelTopic(trophy.title), docs = [...new Set(list.filter(p => intelTitled(p.doc) && p.doc.group !== 'own').filter(p => p.lines.some(line => intelSentences(line).some(text => /\bcounts? towards?\b/i.test(text) && !/\b(not|n['’]t)\b/.test(text) && name.every(word => intelFlat(text).includes(' '+word+' ')) && intelPassageOpen(p.doc, [p.doc.title, text])))).map(p => p.doc))].filter(doc => gtaBaseVisible(gtaBaseById.get(doc.id)));
@@ -1524,6 +1693,9 @@ async function intelPassageAnswer(question, limits = intelPassageLimits) {
     closed = heads.length > 3 && seen.length < 3 && seen.length < heads.length;
     if (seen.length > 2) return intelAnswerOf('passage', {headline:'A community guide picks these: '+seen.slice(0, 3).join('; ')+(seen.length > 3 ? '; and '+(seen.length - 3)+' more.' : '.'), items:seen.map((text, i) => ({id:doc.id+i, title:text, table:'step', href:''})), total:seen.length, doc:doc.id, notes:['From '+doc.source+', collected '+intelDay(doc.date)+'. Not tested in the game by this app.'], links:gtaBaseVisible(gtaBaseById.get(doc.id)) ? [{label:'Open the guide', href:'#catalog/gtabase/'+doc.id, primary:true}] : []});
   }
+  const animal = (kind === 'where' || /^(is|are) there (an? |any )?\w+( \w+)?( in the game| in it)?$/.test(plain)) && intelAnimalHome(plain.replace(/ in (the game|it)$/, '')); if (animal) return animal;
+  const guide = intelGuideNamed(plain, kind, concepts), pressed = !guide?.whole && intelControl(button ? plain.replace(/^how to /, 'how do i ') : plain, kind, said); if (pressed) return pressed;
+  if (guide) { const told = intelGuideOpening(guide.doc, kind, plain); if (told) return told; closed = told === false; }
   let near = [];
   if (!/\b(patch|updates?|updated|fix\w*|bugs?|bugged|glitch\w*|crash\w*|broken|stuck|work\w*)\b/.test(plain)) ranked.splice(0, ranked.length, ...ranked.filter(hit => hit.asks !== 'how' || !/\b(patch notes|update)\b/i.test(hit.p.doc.title))); // what a patch repaired is not a way to do it
   if (!/\b(cheats?|codes?)\b/.test(plain)) { const open = ranked.filter(({p}) => !/\bcheats?\b/i.test(p.heading+' '+p.doc.title)); if (open.length < ranked.length) ranked.splice(0, ranked.length, ...(open[0]?.score > ranked[0].score * .7 ? open : [])); } // "your ammo never runs out" is said of a cheat, not of the game
@@ -1531,10 +1703,10 @@ async function intelPassageAnswer(question, limits = intelPassageLimits) {
   const read = ranked.slice(0, 12).filter(hit => hit.score >= ranked[0].score * .45).map(hit => ({...hit, ...intelPassageText(hit, concepts, hit.asks, plain)})).map(hit => ({...hit, order:(.75 + .25 * concepts.reduce((sum, c) => sum + (intelCount(intelFlat(hit.best.text)+hit.p.h+hit.p.t, c.own) ? c.idf : 0), 0) / total) * hit.score * (.5 + .5 * hit.best.hit) * (hit.best.kind ? 1 : .8) * (hit.asks !== 'how' || hit.best.mark || intelTells.test(hit.best.text) && !intelWarns.test(hit.best.text) ? 1 : .8)})).sort((a, b) => b.order - a.order);
   for (const hit of read) {
     if (read[0].order * (held ? .85 : .45) > hit.order) break;
-    const {p, rows, best, asks} = hit, named = !['Articles', 'Guides', 'Map Locations', 'own', 'Activities'].includes(p.doc.group);
+    const {p, rows, best, asks} = hit, named = !p.doc.index && !['Articles', 'Guides', 'Map Locations', 'own', 'Activities'].includes(p.doc.group);
     // About what was asked: the title or heading has the question's main words; a single word needs little else there.
     const about = concepts.length === 1 ? concepts[0].idf >= 2 && hit.topic >= .8 && (hit.about >= limits.about || named && hit.topic >= .99 && (asks === 'where' || asks === 'who' || ['Animals', 'Characters'].includes(p.doc.group)) || p.doc.group === 'own' && best.hit >= .97 && (hit.about > 0 || !/^#guides/.test(p.doc.href))) && !(named && asks === 'able' && hit.about < .9 && !/^(is|are) (there|the)\b/.test(plain)) : hit.topic >= limits.topic || best.hit >= limits.said || concepts.length > 2 && hit.topic > .15 && best.hit >= .75 && hit.score >= (asks === 'how' && best.mark === '#' && intelButton.test(best.text) && intelVerb(plain).length > 3 && intelCount(intelFlat(best.text), intelConcept(intelVerb(plain)).own) ? 1.1 : 1.25) * total;
-    const placed = asks !== 'where' || p.doc.group !== 'Animals' || /^Where to Find/.test(p.heading) || /\b(found|seen|spotted) (in|off|around|near|across)\b/.test(best.text);
+    const placed = asks !== 'where' || p.doc.group !== 'Animals' || /^Where to find/i.test(p.heading) || /\b(found|seen|spotted) (in|off|around|near|across)\b/.test(best.text);
     // Of two words one can be there by chance: both in the sentence, or a heading about both.
     const sure = concepts.length !== 2 || (best.hit >= .97 || best.hit >= .9 && hit.topic > .15) && intelClose(best.text, concepts) <= (hit.topic > .15 ? 9 : 5) && (asks !== 'able' || !/^(can|could|do|does|will|am) (i|you|we)\b/.test(plain) || /\b(can|can['’]t|cannot|able|unable|allow\w*|lets?|no|not|never|only|yes|option\w*|won['’]t|doesn['’]t|don['’]t)\b/i.test(best.text)) || hit.about >= .5 && hit.topic + hit.about >= 1.15;
     const cell = best.mark === '|' && asks === 'how' && !hit.headed ? intelTopic(best.text.split(/;|: /)[0]) : [], celled = cell.filter(word => concepts.some(c => intelCount(' '+word+' ', c.any))).length >= cell.length * .6;
@@ -1543,10 +1715,21 @@ async function intelPassageAnswer(question, limits = intelPassageLimits) {
     const someone = asks !== 'who' || intelNames().some(name => !(' '+plain+' ').includes(' '+name.toLowerCase()) && new RegExp('\\b'+name+'\\b').test(best.text)), special = asks === 'how' && hit.headed && (hit.about <= .5 && hit.score < 10 || hit.about < .8 && !best.mark && !best.text.endsWith(':') && !concepts.some(c => intelCount(intelFlat(best.text), c.any)));
     const lives = asks !== 'where' || hit.headed || p.doc.group === 'Animals' || concepts.length !== 2 || intelClose(best.text, concepts) < 7;
     const bare = !hit.headed && best.text.endsWith(':') && !concepts.some(c => intelCount(intelFlat(best.text), c.any)); // "The process involves the following steps:"
-    const good = sure && celled && !common && !bare && !(concepts.length === 1 && hit.score < 7 && p.doc.group !== 'own') && someone && !special && lives && best.fit && hit.cover >= limits.cover && best.hit >= (hit.topic >= .95 && hit.about >= .6 ? limits.row - .1 : limits.row) && best.kind && about && placed;
+    const keys = best.mark === '|' && /; PS5: .+; Xbox: /.test(best.text) && asks !== 'how' && !button; // a button is no place and no reason
+    const own = concepts.length === 1 && concepts[0].df > 0 && !intelCount(intelFlat(p.heading+' '+best.text), concepts[0].own) && list.some(q => intelCount(q.b || intelFlat(q.lines.join(' ')), concepts[0].own)); // "tow" is also "impound", but other lines say tow
+    const apart = best.mark && concepts.length > 2 && hit.topic < .15 && !intelSentences(best.text).some(text => concepts.every(c => intelCount(intelFlat(text), c.any))); // three words in three sentences of one line
+    const thing = ['Vehicles', 'Weapons', 'Animals'].includes(p.doc.group) && asks === 'how' && !p.doc.index && !intelTopic(p.doc.title).some(word => concepts.some(c => intelCount(' '+word+' ', c.own))); // how to get one gun is not how to open a safe
+    const there = plain.match(/^(?:is|are) there (?:an?|any|the)? ?(?:\w+ )*?(\w{3,}?)s?$/), absent = there && concepts.length === 1 && !RegExp('\\b(?:(?:an?|the|one|by|every) (?:[~w-]+ )?'.replace('~', '\\')+there[1]+'|'+there[1]+'e?s)\\b', 'i').test(p.heading+' '+best.text); // "a train", not "keep training"
+    const loose = asks === 'where' && !hit.headed && best.hit < .85 && hit.topic < .6 || asks === 'able' && best.mark === '|' && best.hit < .9 || intelTasks.has(p.doc.group) && best.hit < .75 && !hit.headed || best.hit <= .5 && !hit.headed;
+    const half = concepts.length === 2 && hit.cover < .9 && asks === 'how' && p.doc.group !== 'own'; // "photograph wildlife" is not any photograph
+    const good = !half && !own && !apart && !thing && !absent && !loose && !keys && sure && celled && !common && !bare && !(concepts.length === 1 && hit.score < 7 && p.doc.group !== 'own') && someone && !special && lives && best.fit && hit.cover >= limits.cover && best.hit >= (hit.topic >= .95 && hit.about >= .6 ? limits.row - .1 : limits.row) && best.kind && about && placed;
     const cue = intelTopic(best.text.split(/[;:]/)[0]), pressed = button && hit.cover >= limits.cover && best.mark && intelButton.test(best.text) && cue.length && cue.every(word => concepts.some(c => intelCount(' '+word+' ', c.any)));
     const told = best.told && best.fit && best.kind && best.hit >= .97 && hit.cover >= .97; // "It needs the app. To get it, you need to …"
     if (!good && !pressed && !told) { if (hit.cover >= .6 && intelPassageOpen(p.doc, [p.doc.title, p.heading])) near.push(hit); continue; }
+    if (best.mark && asks !== 'how' && !p.doc.index && p.doc.sections?.[0]?.[0] === '' && p.heading && !hit.headed) { // a step from the middle of a page, when its opening has said it
+      const first = p.doc.sections[0][1].flatMap(intelSentences).find(text => concepts.every(c => intelCount(intelFlat(text), c.any)) && (!intelSays[asks] || intelSays[asks](text, plain)));
+      if (first && !intelLeans.test(first) && intelPassageOpen(p.doc, [p.doc.title, first])) return intelAnswerOf('passage', {headline:first, doc:p.doc.id, notes:[intelPageNote(p.doc), ...(p.doc.before ? [intelBefore] : [])], links:intelPageLink(p.doc, 'Open the guide'), query:null});
+    }
     const doc = p.doc, group = rows.filter(row => row.at === best.at), after = rows.filter(row => row.at > best.at);
     if (!best.mark && best.n && intelLeans.test(best.text) && !hit.headed) { const start = group[best.n - 1]; if (start && !start.mark && !intelLeans.test(start.text) && start.text.length < 200 && !start.text.endsWith('?')) { start.kind = true; best.text = start.text+' '+best.text; } }
     let headline = intelPlainly(best.text), detail = best.mark ? '' : (doc.group === 'own' ? rows.filter(row => !row.mark && (row.at > best.at || row.at === best.at && row.n > best.n)) : group.slice(best.n + 1, best.n + (asks === 'how' || asks === 'able' ? 3 : 2))).map(row => row.text).join(' '), steps = [];
@@ -1567,23 +1750,26 @@ async function intelPassageAnswer(question, limits = intelPassageLimits) {
     else if (best.mark === '|' && hit.headed && steps.length === 0 && rows.filter(row => row.mark === '|').length > 2) { steps = rows.filter(row => row.mark === '|').map(row => row.text); headline = p.heading.replace(/:?$/, ':'); }
     else if (best.mark === '|') headline = headline.replace(/^Name: /, '').replace(/; What it means: /, ': ').replace(/^([^;:]+); (?:When: |Date: )?/, '$1: ');
     if (asks === 'where' && /^The best spots? (is|are) /.test(detail)) { [headline, detail] = [intelSentences(detail)[0], '']; }
-    if (p.heading && /^\w+ (it|them|this|that) (and|to|,)/i.test(headline) && !/\?$/.test(p.heading)) headline = p.heading.replace(/[:.].*$/, '')+'. '+headline; // "Win it and you get …": win what
+    if (p.heading && (/^\w+ (it|them|this|that) (and|to|,)/i.test(headline) || /\bup here\b/.test(headline)) && !/\?$/.test(p.heading)) headline = p.heading.replace(/[:.].*$/, '')+'. '+headline; // "Win it and you get …": win what
+    if (/\binside (gives|is|are|has|brings)\b/.test(headline) && !intelTitled(doc) && !/^how /i.test(doc.title)) headline = doc.title+': '+headline; // inside what
+    if (/^(rewards?|what you (get|win))$/i.test(p.heading) && best.mark && !intelTitled(doc)) headline = (/^how to /i.test(doc.title) ? doc.title.replace(/^how to (\w)/i, (all, letter) => letter.toUpperCase()) : doc.title)+' gives you: '+headline;
     const name = intelTitled(doc), label = /^[A-Z][\w /()-]{2,30}: /.test(headline);
     if (name && !intelFlat(headline).includes(intelFlat(doc.title).trimEnd())) headline = doc.title+(label ? ', ' : ': ')+headline.replace(/^([A-Z])(?=[a-z])/, letter => label ? letter.toLowerCase() : letter);
     if (!best.mark) for (const row of group.slice(best.n + 1, best.n + 4)) if (intelGate.test(row.text) && !(headline+' '+detail).includes(row.text)) detail = (detail+' '+row.text).trim();
+    if (doc.group === 'own' && p.heading+doc.title && (/\b(it|them|they|these|those)\b/i.test(headline) && !intelCount(intelFlat(headline), rare.own) || !concepts.some(c => intelCount(intelFlat(headline), c.any)))) headline = (p.heading || doc.title)+': '+headline; // "Do them before …": do what
     headline = intelWhole(headline.replace(/^[a-z]/, letter => letter.toUpperCase()).replace(/;$/, '.'), 300); detail = intelWhole(detail, 320);
     const shown = [doc.group === 'own' ? '' : doc.title, headline, detail, ...steps];
     if (!intelSuits(button ? said : plain, asks, concepts, best, headline, shown.slice(1), hit)) { if (intelPassageOpen(doc, [doc.title, p.heading])) near.push(hit); continue; }
     if (asks === 'amount' && /\bhow many\b/.test(plain) && !/\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|none|unlimited)\b/i.test(headline.replace(/(GTA|Chapter) \d/g, ''))) continue;
     // A chapter in the first sentence under a heading holds for the whole section.
-    if (!intelPassageOpen(doc, [doc.title, headline, p.heading && intelSentences(list.find(q => q.doc === doc && q.heading === p.heading).lines[0])[0].match(/Chapter [2-5]/)?.[0] || '']) || !storyAllows(5) && state.spoilers && intelNotYet.test(headline+' '+detail)) { if (!intelStoryGroups.has(doc.group) || storyRecordChapter(doc.id) !== null || gtaBaseVisible(gtaBaseById.get(doc.id))) held = closed = true; continue; } // a closed record with no chapter is not "further into the story"
+    if (!intelPassageOpen(doc, [doc.title, headline, storyGuideGroups.has(doc.group) && p.heading || '', p.heading && intelSentences(list.find(q => q.doc === doc && q.heading === p.heading).lines[0])[0].match(/Chapter [2-5]/)?.[0] || '']) || !storyAllows(5) && state.spoilers && intelNotYet.test(headline+' '+detail)) { if (!intelStoryGroups.has(doc.group) || storyRecordChapter(doc.id) !== null || gtaBaseVisible(gtaBaseById.get(doc.id))) held = closed = true; continue; } // a closed record with no chapter is not "further into the story"
     const shut = text => !intelPassageOpen(doc, [text]);
     if (state.spoilers && (best.mark === '#' && steps.some(shut) || [detail, ...(named ? group.map(row => row.text) : list.filter(q => q.doc === doc && q.heading === p.heading).flatMap(q => q.lines))].flatMap(intelSentences).some(text => intelGate.test(text) && shut(text)))) { held = closed = true; continue; }
     if (shut(detail)) { if (detail.endsWith(':')) steps = []; detail = ''; }
     steps = steps.filter(text => !shut(text));
     const row = gtaBaseById.get(doc.id), href = doc.href || (row && gtaBaseVisible(row) ? '#catalog/gtabase/'+doc.id : '');
     return intelAnswerOf('passage', {headline, detail, score:hit.score, cover:hit.cover, sentence:best.hit, items:steps.slice(0, 8).map((text, i) => ({id:(doc.id || 'own')+i, title:intelShort(text, 220), table:'step', href:''})), total:steps.length,
-      doc:doc.id, notes:['From '+doc.source+(doc.date ? ', '+(doc.group === 'own' ? '' : 'collected ')+intelDay(doc.date) : '')+'. Not tested in the game by this app.', ...(doc.before ? ['Written before the game came out.'] : []), ...(doc.group === 'Side Missions' && storyRecordChapter(doc.id) === null ? [intelWrittenAnswer(intelPlainWords('when can i do '+doc.title))?.headline || 'I could not find when it opens, so it may not be there from the start.'] : [])],
+      doc:doc.id, notes:['From '+doc.source+(doc.date ? ', '+(doc.group === 'own' ? '' : 'collected ')+intelDay(doc.date) : '')+'. Not tested in the game by this app.', ...(doc.before ? [intelBefore] : []), ...(doc.group === 'Side Missions' && storyRecordChapter(doc.id) === null ? [intelWrittenAnswer(intelPlainWords('when can i do '+doc.title))?.headline || 'I could not find when it opens, so it may not be there from the start.'] : [])],
       links:href ? [{label:doc.label || (name ? 'Open record' : 'Open the guide'), href, primary:true}] : [], query:null});
   }
   if (closed) return {...intelHiddenAnswer('Your story setting hides the closest thing I found. It may not be what you need.'), intent:'closed'};
@@ -1591,12 +1777,12 @@ async function intelPassageAnswer(question, limits = intelPassageLimits) {
 }
 
 // --- short answers written for a player who is stuck (intel-answers.json, which comes with the passages and says how 'ask' is read)
-let intelWritten = {rows:[]};
-const intelAlts = text => new RegExp('\\b(?:'+text.trim().replace(/\*/g, '\\w*')+')\\b', 'g');
+var intelWritten = {rows:[]};
+var intelAlts = text => new RegExp('\\b(?:'+text.trim().replace(/\*/g, '\\w*')+')\\b', 'g');
 function intelWrittenAnswer(plain) {
   plain = plain.replace(/\bit is\b/g, 'its');
   const has = (text, words) => text.search(intelAlts(words)) >= 0, spare = intelWritten.also;
-  const open = ([chapter]) => chapter < 0 ? state.spoilers && !storyAllows(-chapter) : !chapter || !state.spoilers || storyAllows(chapter);
+  const open = ([chapter, , until]) => chapter < 0 ? state.spoilers && !storyAllows(-chapter) : !state.spoilers || (!chapter || storyAllows(chapter)) && !(until && storyAllows(until));
   const row = intelWritten.rows.find(entry => !(entry.not && has(plain, entry.not)) && entry.say.some(line => line[0] >= 0 || open(line)) && entry.ask.some(way => {
     const groups = way.split(';'); if (!groups.every(group => has(plain, group))) return false;
     return intelTopic(groups.reduce((text, group) => text.replace(intelAlts(group), ' '), plain)).every(word => has(word, (spare+' '+(entry.also || '')).trim().replace(/ +/g, '|')));
@@ -1611,7 +1797,7 @@ function intelWrittenAnswer(plain) {
 // ---------------------------------------------------------------- answers from the smaller tables
 
 // --- questions about the app itself: what its Settings screen says, with the way there
-const intelAppRows = [
+var intelAppRows = [
   [/\b(back ?up|export|import|transfer|sync)\b.*\b(progress|checklist|ticks|playthrough|data|app|phone|device)\b|\b(move|copy|keep|use|open|get|have|see|lose)\b.*\b(progress|checklist|ticks|playthrough|data|app|this)\b.*\b(new|another|other|different|two|my) (phones?|devices?|tablet|computer|pc|laptop)\b/, 'You can export this playthrough as a file and import it on another device.', [['Open My Session', '#session']]],
   [/\b(app|site|you)\b.*\b(track|tracks|tracking|spy|spying|collects?|stores?|sells?|shares?|sends?)\b.*\b(me|my|data|information|info)\b|\bmy (personal )?(data|information)\b|\bprivacy\b|\bpersonal (data|information)\b/, 'Your progress is stored on this device, and no sign-in is needed. The privacy policy sets out what each part of the app does.', [['Read the privacy policy', 'life/privacy.html']]],
   [/\b(spoilers?|story setting)\b.*\b(off|on|hide|show|stop|avoid|change|setting|settings|free|turn|how)\b|\b(off|on|hide|show|stop|avoid|change|turn|without|any|no)\b.*\bspoilers\b|^spoilers$/, 'You choose how much of the story the app shows.', [['Change story setting', '#app/story/setting']]],
@@ -1626,7 +1812,7 @@ function intelAppAnswer(plain) {
 }
 
 // --- what is said about online play, platforms and GTA+ (online-data.js)
-const intelStatusRows = [
+var intelStatusRows = [
   ['gta-plus-price-us', /\b(gtaplus)\b.*\b(price|cost|costs|much|month|monthly|subscription)\b|\b(price|cost|much|month|subscription)\b.*\bgtaplus\b/],
   ['gta-plus-free-month', /\bgtaplus\b.*\b(free|redeem|trial|claim)\b|\bfree\b.*\bgtaplus\b/], ['gta-plus-benefits', /\bgtaplus\b/],
   ['gta-online-v-continues', /\bonline\b.*\b(shut\w*|clos\w*|ending|dead|over|support\w*|continue|servers?)\b|\b(shut\w*|still)\b.*\bonline\b/],
@@ -1635,7 +1821,7 @@ const intelStatusRows = [
   ['playstation-one-player', /\b(offline|internet|wifi|connection)\b/], ['not-announced', /\b(online)\b/],
   ['released-single-player', /\b(release date|released?|come out|came out|coming out|launch(ed)?|launch date)\b/],
 ];
-const intelStatusFill = new Set('online mode multiplayer multi player players play playing gtaplus plus price cost costs month monthly subscription release releases released date day launch launched launching out come came coming version versions port platform platforms console consoles pc steam epic switch nintendo ps4 ps5 xbox series mac laptop deck last gen free redeem claim trial benefits benefit perks include includes included member membership worth shut shutting shutdown closing close ending dead support supported continue servers server co op coop split screen splitscreen two 2 friend friends mate mates buddy buddies brother sister son wife girlfriend boyfriend together offline internet wifi connection need required always year month single confirmed announced yet soon available s x 1 one own separate story playstation 4 us uk getting bonus bonuses running run down up closed servers'.split(' '));
+var intelStatusFill = new Set('online mode multiplayer multi player players play playing gtaplus plus price cost costs month monthly subscription release releases released date day launch launched launching out come came coming version versions port platform platforms console consoles pc steam epic switch nintendo ps4 ps5 xbox series mac laptop deck last gen free redeem claim trial benefits benefit perks include includes included member membership worth shut shutting shutdown closing close ending dead support supported continue servers server co op coop split screen splitscreen two 2 friend friends mate mates buddy buddies brother sister son wife girlfriend boyfriend together offline internet wifi connection need required always year month single confirmed announced yet soon available s x 1 one own separate story playstation 4 us uk getting bonus bonuses running run down up closed servers'.split(' '));
 function intelStatusAnswer(plain) {
   const words = plain.split(' ').filter(word => word.length > 1 && !intelWeak.has(word)), hit = intelStatusRows.find(([, pattern]) => pattern.test(plain));
   if (!hit || !words.every(word => intelStatusFill.has(word)) || hit[0] === 'released-single-player' && /\b(after|before|comes|next|guide)\b/.test(plain)) return null;
@@ -1654,8 +1840,8 @@ function intelStatusAnswer(plain) {
 }
 
 // --- codes for safes and doors, from the notes on the map's pins
-const intelCodeIn = /(?:\b(?:code|pin)\b(?: is| was|:)?(?: one of)?:? *\(?|\bcode \()(\d[\d-]{2,8}(?:, \d{3,8})*)|\((\d{3,8})\)/i;
-const intelCodePins = () => discoveryRecords().rows.filter(pin => /\b(code|pin|password)\b/i.test(pin.description || '') && intelCodeIn.test(pin.description) && !/\bQR\b/.test(pin.description));
+var intelCodeIn = /(?:\b(?:code|pin)\b(?: is| was|:)?(?: one of)?:? *\(?|\bcode \()(\d[\d-]{2,8}(?:, \d{3,8})*)|\((\d{3,8})\)/i;
+var intelCodePins = () => discoveryRecords().rows.filter(pin => /\b(code|pin|password)\b/i.test(pin.description || '') && intelCodeIn.test(pin.description) && !/\bQR\b/.test(pin.description));
 function intelSafeAnswer(plain, read) {
   if (!/\b(codes?|combinations?|combo|password|passcode)\b/.test(plain) || /\bcheats?\b/.test(plain)) return null;
   const about = /\b(safes?|doors?|vaults?|keypads?|lockers?|bunkers?|gates?|hatch|rooms?|garages?|banks?|labs?|office|pawn|warehouse)\b/.test(plain);
@@ -1672,7 +1858,7 @@ function intelSafeAnswer(plain, read) {
 }
 
 // --- the radio: songs, artists, hosts and kinds of music
-let intelMusicKept = null;
+var intelMusicKept = null;
 function intelMusic() {
   if (intelMusicKept) return intelMusicKept;
   const songs = new Map(), artists = new Map(), stations = [], put = (map, key, value) => { if (!key) return; if (!map.has(key)) map.set(key, []); map.get(key).push(value); };
@@ -1685,8 +1871,8 @@ function intelMusic() {
   }
   return intelMusicKept = {songs, artists, stations};
 }
-const intelMusicWords = /\b(radio|radios|stations?|songs?|tracks?|plays|playing|music|djs?|hosts?|hosted|hosting|listen|fm|artists?|bands?|album|soundtrack|genres?|tunes?|sings?|rapper|singer)\b/;
-const intelGenreSame = {rap:'hip hop rap', hip:'hip hop rap', hop:'hip hop rap', hiphop:'hip hop rap', metal:'metal', heavy:'metal', latin:'latin reggaeton salsa', spanish:'latin reggaeton salsa', reggaeton:'reggaeton latin', salsa:'salsa latin', edm:'house techno electronic dance', dance:'house techno electronic dance', house:'house', techno:'techno', electronic:'electronic house techno', african:'african amapiano afrobeats', afrobeat:'african amapiano afrobeats', afrobeats:'african amapiano afrobeats', classic:'classic', classical:'classical', soul:'soul r b', rnb:'r b soul', indie:'indie alternative', talk:'talk', country:'country', jazz:'jazz', blues:'blues', rock:'rock', pop:'pop', funk:'funk', disco:'disco', reggae:'reggae dub dancehall', dub:'dub', punk:'punk', ballads:'ballads', soft:'soft', southern:'southern', psychedelic:'psychedelic', ambient:'ambient', world:'world'};
+var intelMusicWords = /\b(radio|radios|stations?|songs?|tracks?|plays|playing|music|djs?|hosts?|hosted|hosting|listen|fm|artists?|bands?|album|soundtrack|genres?|tunes?|sings?|rapper|singer)\b/;
+var intelGenreSame = {rap:'hip hop rap', hip:'hip hop rap', hop:'hip hop rap', hiphop:'hip hop rap', metal:'metal', heavy:'metal', latin:'latin reggaeton salsa', spanish:'latin reggaeton salsa', reggaeton:'reggaeton latin', salsa:'salsa latin', edm:'house techno electronic dance', dance:'house techno electronic dance', house:'house', techno:'techno', electronic:'electronic house techno', african:'african amapiano afrobeats', afrobeat:'african amapiano afrobeats', afrobeats:'african amapiano afrobeats', classic:'classic', classical:'classical', soul:'soul r b', rnb:'r b soul', indie:'indie alternative', talk:'talk', country:'country', jazz:'jazz', blues:'blues', rock:'rock', pop:'pop', funk:'funk', disco:'disco', reggae:'reggae dub dancehall', dub:'dub', punk:'punk', ballads:'ballads', soft:'soft', southern:'southern', psychedelic:'psychedelic', ambient:'ambient', world:'world'};
 async function intelMusicAnswer(plain, asks, exists) {
   const signal = intelMusicWords.test(plain); if (!signal && !exists) return null;
   const {songs, artists, stations} = intelMusic(), words = plain.split(' '), link = {label:'Open Radio', href:'#radio', primary:true}, note = 'From the game’s published music credits.';
@@ -1723,11 +1909,11 @@ async function intelMusicAnswer(plain, asks, exists) {
 }
 
 // --- people, and "is X in the game"
-const intelExistsAsk = plain => plain.match(/^(?:so )?(?:is|are|does|do|will|can (?:i|you|we) (?:see|find|meet|play as)) (?:there )?(?:an? |any |the )?(.+?)(?: (?:be|appear|appears|show up|shows up|come back|return|returning|coming back|back))?(?: (?:in|on|inside) (?:it|this|this one|this game|the game|gta vi|gta|here|leonida|vice city|the radio))(?: (?:game|too|as well))?$/)?.[1] || plain.match(/^(?:is|are) there (?:any|an?) ([a-z]+ [a-z]+)$/)?.[1] || plain.match(/^(?:is|are|does|will) (.+?) (?:be )?(?:coming back|returning|come back|return|appear|in gta|playable)\b.*$/)?.[1] || '';
-const intelThisGame = /\b(in|into|to) (it|this|this one|this game|the game|the new one|the new game|leonida)\b|\bhow (do|can|to) ?(i|you|we)? ?(unlock|find|get|meet|play as|play with|switch to)\b|\b(where|when) (do|can) (i|you|we) (find|meet|unlock|see|play as)\b|\bcan (i|you|we) (play as|meet|see)\b|\bwill (i|you|we) (meet|see|play as)\b|\b(appears?|shows? up|see .+ again)\b|\b(come|comes|coming) back\b|\b(returns?|returning|cameos?)\b/;
-const intelElsewhere = /\b(los santos|san andreas|liberty city|san fierro|las venturas|carcer city|north yankton|blaine county|alderney|cayo perico|mount chiliad|grove street|vinewood|sandy shores)\b/;
+var intelExistsAsk = plain => plain.match(/^(?:so )?(?:is|are|does|do|will|can (?:i|you|we) (?:see|find|meet|play as)) (?:there )?(?:an? |any |the )?(.+?)(?: (?:be|appear|appears|show up|shows up|come back|return|returning|coming back|back))?(?: (?:in|on|inside) (?:it|this|this one|this game|the game|gta vi|gta|here|leonida|vice city|the radio))(?: (?:game|too|as well))?$/)?.[1] || plain.match(/^(?:is|are) there (?:any|an?) ([a-z]+ [a-z]+)$/)?.[1] || plain.match(/^(?:is|are|does|will) (.+?) (?:be )?(?:coming back|returning|come back|return|appear|in gta|playable)\b.*$/)?.[1] || '';
+var intelThisGame = /\b(in|into|to) (it|this|this one|this game|the game|the new one|the new game|leonida)\b|\bhow (do|can|to) ?(i|you|we)? ?(unlock|find|get|meet|play as|play with|switch to)\b|\b(where|when) (do|can) (i|you|we) (find|meet|unlock|see|play as)\b|\bcan (i|you|we) (play as|meet|see)\b|\bwill (i|you|we) (meet|see|play as)\b|\b(appears?|shows? up|see .+ again)\b|\b(come|comes|coming) back\b|\b(returns?|returning|cameos?)\b/;
+var intelElsewhere = /\b(los santos|san andreas|liberty city|san fierro|las venturas|carcer city|north yankton|blaine county|alderney|cayo perico|mount chiliad|grove street|vinewood|sandy shores)\b/;
 async function intelPeopleAnswer(plain, asks, exists) {
-  const characters = gtaBaseRows.filter(row => row[2] === 'en' && row[3] === 'GTA VI' && row[4] === 'Characters' && !/Guide/.test(row[1])), voice = /\b(voice|voices|voiced|voicing|actor|actress|performer|portray\w*|played by|plays|acts as|cast as)\b/.test(plain) && !/\bplay as\b/.test(plain);
+  const characters = gtaBaseRows.filter(row => row[2] === 'en' && row[3] === 'GTA VI' && row[4] === 'Characters' && !libraryOverviews.has(row[1])), voice = /\b(voice|voices|voiced|voicing|actor|actress|performer|portray\w*|played by|plays|acts as|cast as)\b/.test(plain) && !/\bplay as\b/.test(plain);
   const words = plain.split(' ').filter(word => word.length > 1 && !intelWeak.has(word) && !/^(voices?|voiced|voicing|actor|actress|performer|portray\w*|played|plays|acts|cast|characters?|real|name|bio|person|guy|called|playable|return|returning|unlock|meet)$/.test(word)).map(word => word.length > 4 && characters.some(row => normalise(row[1]).split(' ').includes(word.replace(/s$/, ''))) ? word.replace(/s$/, '') : word);
   // "Where do I find Niko": a name from an older game and nothing else.
   const topic = intelTopic(plain).filter(word => !/^(unlock\w*|play\w*|meet|switch|character|return\w*|cameo|appear\w*|shows?|again)$/.test(word)), named = topic.length && classicCast.find(person => { const all = [person.name, ...(person.aliases || [])].map(normalise), parts = all.join(' ').split(' '); return all.some(name => name.length > 1 && name.includes(' ') && (' '+plain+' ').includes(' '+name+' ')) || topic.every(word => word.length > 1 && parts.includes(word)); });
@@ -1770,12 +1956,12 @@ function intelFits(answer, asks, plain) {
   return true;
 }
 // Nothing answered. Say that, and not that there is nothing on record; then what search finds, marked as no more than that.
-const intelLikely = [[/\b(money|cash|rich|heists?|rob|robbery|scores?|payout)\b/, 'scores'], [/\b(cops?|police|wanted|heat|arrest\w*|busted)\b/, 'heat'], [/\b(cheats?|codes?)\b/, 'cheats'], [/\b(clothes|outfits?|wear|hair|tattoos?|style)\b/, 'wardrobe'], [/\b(online|multiplayer)\b/, 'online'], [/\b(troph\w+|achievements?|platinum)\b/, 'trophies'], [/\b(house|houses|home|safehouse|apartment|property|properties|garages?)\b/, 'properties'], [/\b(business\w*)\b/, 'businesses'],
+var intelLikely = [[/\b(money|cash|rich|heists?|rob|robbery|scores?|payout)\b/, 'scores'], [/\b(cops?|police|wanted|heat|arrest\w*|busted)\b/, 'heat'], [/\b(cheats?|codes?)\b/, 'cheats'], [/\b(clothes|outfits?|wear|hair|tattoos?|style)\b/, 'wardrobe'], [/\b(online|multiplayer)\b/, 'online'], [/\b(troph\w+|achievements?|platinum)\b/, 'trophies'], [/\b(house|houses|home|safehouse|apartment|property|properties|garages?)\b/, 'properties'], [/\b(business\w*)\b/, 'businesses'],
   [/\b(radio|song|music|station)\b/, 'radio'], [/\b(missions?|quest|chapter)\b/, 'missions'], [/\b(cars?|vehicles?|bikes?|boats?|planes?|drive)\b/, 'vehicles'], [/\b(guns?|weapons?|ammo|shoot)\b/, 'weapons'], [/\b(patch|update|trailer|news)\b/, 'news'], [/\b(mini ?games?|golf|race|racing|fishing|hunting|animals?)\b/, 'activities']];
 // A word that stands in no title, label or article. Only then may an answer say that it was not found.
 // Below "Show everything" it is measured against what the story setting shows, and a word that is only in hidden text gets the
 // same reply as one that is nowhere: otherwise asking for a name would tell whether it comes up later.
-let intelOpenKept = {key:''};
+var intelOpenKept = {key:''};
 function intelOpenWords() {
   const key = [storyLevel(), storyChapter(), storyChosen(), intelPassagesHeld.length].join('/');
   if (intelOpenKept.key === key) return intelOpenKept.words;
@@ -1787,8 +1973,8 @@ function intelOpenWords() {
   intelOpenKept = {key, words}; return words;
 }
 // Words the guides write in small letters: ordinary words, not names.
-let intelSmallKept = null;
-const intelSmallWords = () => intelSmallKept ||= new Set(intelPassagesHeld.flatMap(p => p.lines).join(' ').split(/[^\p{L}’'-]+/u).filter(word => /^[a-z]{4,}$/.test(word)).map(intelStem));
+var intelSmallKept = null;
+var intelSmallWords = () => intelSmallKept ||= new Set(intelPassagesHeld.flatMap(p => p.lines).join(' ').split(/[^\p{L}’'-]+/u).filter(word => /^[a-z]{4,}$/.test(word)).map(intelStem));
 function intelVeiled(question) {
   if (!state.spoilers || !intelPassagesHeld) return '';
   try {
@@ -1809,13 +1995,13 @@ function intelLost(question, {spare = null, headline = '', notes = [], links = [
   if (!headline) { const word = state.spoilers ? '' : intelUnheard(question); headline = word ? 'I could not find “'+word+'” in the app.' : 'I could not work that out.'; }
   if (intelPassagesFailed) notes = [...notes, navigator.onLine === false ? 'The guides are not on this device yet, so only the app’s own tables were searched. Ask again with a connection and the guides are kept for next time.' : 'The guides could not be read just now, so only the app’s own tables were searched. Try again in a moment.'];
   if (spare) closest = (spare.items.length ? spare.items : spare.closest || []).slice(0, 3);
-  if (!closest.length) try { closest = catalogSearch(question).filter(doc => !doc.data.table && intelTextOk([doc.title, doc.meta, doc.data.pin?.description].filter(Boolean).join('. ')) && !/^#(garage\/model|catalog\/(record|identifier|compendium))/.test(doc.path)).slice(0, 3).map(doc => ({id:doc.path, title:doc.title, table:'near', sub:doc.group, href:doc.path})); } catch { /* the index is not ready */ }
+  if (!closest.length) try { closest = catalogWordSearch(question).pairs.map(pair => pair[0]).filter(doc => !doc.data.table && intelTextOk([doc.title, doc.meta, doc.data.pin?.description].filter(Boolean).join('. ')) && !/^#(garage\/model|catalog\/(record|identifier|compendium))/.test(doc.path)).slice(0, 3).map(doc => ({id:doc.path, title:doc.title, table:'near', sub:doc.group, href:doc.path})); } catch { /* the index is not ready */ }
   return intelUnknown(headline, {none:true, notes:[...notes, ...(closest.length ? ['Near matches only. They may not answer it:'] : [])], closest, links:[...links, ...(app => app ? [{label:'Open '+app.name, href:app.route}] : [])(phoneAppById.get(intelLikely.find(([pattern]) => pattern.test(intelPlainWords(question)))?.[1])), {label:'Search the app for it', href:'#catalog/search/'+encodeURIComponent(question.slice(0, 80))}], chips:intelSuggestions().slice(0, 3).map(entry => entry.text)});
 }
 
 // ---------------------------------------------------------------- the older lookup, and the two together
 
-const intelSkip = new Set([...intelStop, ...'where who does explain describe between should much many more most next open use used using can could when why will was were his her their them they he she again also even only very right best good way ways part parts'.split(' ')]);
+var intelSkip = new Set([...intelStop, ...'where who does explain describe between should much many more most next open use used using can could when why will was were his her their them they he she again also even only very right best good way ways part parts'.split(' ')]);
 // The older lookup scores any shared word. An answer from it is kept only when its record covers what was asked.
 function intelCovers(question, note) {
   const words = [...new Set(normalise(question).split(' ').map(word => word === 'tv' ? 'television' : word).filter(word => word.length > 1 && !intelSkip.has(word)))];
@@ -1829,12 +2015,12 @@ function intelCovers(question, note) {
   if (note.pinId && /\bhow\b|\bwhat do(es)?\b/i.test(question)) return false;
   return inTitle.length / words.length >= .5 && hit.length / words.length >= (words.length < 3 ? 1 : words.length < 5 ? .74 : .7);
 }
-const intelTyped = note => note.itinerary || note.routeHelp || note.routeHelpGuide || note.regionLookup || note.imageId || note.styleId || note.personId || note.castId || note.cityMap || note.earlyCast;
+var intelTyped = note => note.itinerary || note.routeHelp || note.routeHelpGuide || note.regionLookup || note.imageId || note.styleId || note.personId || note.castId || note.cityMap || note.earlyCast;
 function intelFieldWords(question, note) { // a catalogue record: every word is its name or a field it was asked for
   const name = new Set(normalise(note.title).split(' ')), fields = normalise((note.fields || []).flat().join(' ')+' '+note.text);
   return normalise(question).split(' ').filter(word => !intelSkip.has(word) && !name.has(word) && !intelHas(fields, word.replace(/s$/, '')) && !dispatchFieldIntents.some(([pattern]) => pattern.test(word)) && !dispatchLocationIntent.test(word) && !dispatchCompareIntent.test(word)).length === 0;
 }
-const intelPeopleWords = question => { // "who is Lucia" is a question about a person; "who plays Lucia" is not one the profiles answer
+var intelPeopleWords = question => { // "who is Lucia" is a question about a person; "who plays Lucia" is not one the profiles answer
   const names = new Set(leonidaPeople.concat(classicCast).flatMap(person => [person.name, ...(person.aliases || [])]).flatMap(name => normalise(name).split(' ')));
   return normalise(question).split(' ').filter(word => !intelSkip.has(word) && !names.has(word) && !/^(characters?|bio|profile|background|backstory|story|friends?|work|works|lives?|live|knows?|person|protagonists?|main|who|whos|related|connected|relationship|connection|appear|appears|connections|allies|crew)$/.test(word)).length === 0;
 };
@@ -1869,8 +2055,8 @@ function intelNamed(question) {
 }
 // --- what a vehicle's or weapon's record says beside its figures: tracker, registering, where it is sold, how to get it
 
-const intelFactAsks = [['tracker', /\b(tracker|trackers|tracked|tracking)\b/], ['mods', /\b(modify|modified|modded|mods?|customi[sz]ed?|attachments?)\b/], ['registered', /\b(register|registered|registering|registration)\b/], ['get', /\b(sells?|sold|selling|sale|buy|purchase|unlock|unlocked|obtain|get|find|where|shops?|stores?)\b/]];
-const intelFactFill = /^(tracker|trackers|tracked|tracking|modify|modified|modded|mods?|customi[sz]ed?|attachments?|register|registered|registering|registration|sells?|sold|selling|sale|buy|purchase|unlock|unlocked|obtain|shops?|stores?|car|vehicle|gun|weapon|bike|truck|boat|inside|fitted|keep|where|who|can)$/;
+var intelFactAsks = [['tracker', /\b(tracker|trackers|tracked|tracking)\b/], ['mods', /\b(modify|modified|modded|mods?|customi[sz]ed?|attachments?)\b/], ['registered', /\b(register|registered|registering|registration)\b/], ['get', /\b(sells?|sold|selling|sale|buy|purchase|unlock|unlocked|obtain|get|find|where|shops?|stores?)\b/]];
+var intelFactFill = /^(tracker|trackers|tracked|tracking|modify|modified|modded|mods?|customi[sz]ed?|attachments?|register|registered|registering|registration|sells?|sold|selling|sale|buy|purchase|unlock|unlocked|obtain|shops?|stores?|car|vehicle|gun|weapon|bike|truck|boat|inside|fitted|keep|where|who|can)$/;
 async function intelRecordFact(question, plain, asks) {
   const kind = intelFactAsks.find(([, pattern]) => pattern.test(plain))?.[0], read = kind && intelRead(question), rows = read ? intelRows(read) : [];
   if (rows.length !== 1 || asks === 'when' || asks === 'why' || asks === 'amount' || kind !== 'get' && !['able', 'what'].includes(asks) || kind === 'get' && !['where', 'how', 'who', 'what'].includes(asks)) return null;
@@ -1887,19 +2073,20 @@ async function intelRecordFact(question, plain, asks) {
   const pins = intelRecordPins(row), shop = sold === 'Ammu-Nation' || /Ammu-Nation/.test(unlock || ''), bought = /\b(sells?|sold|sale|buy|purchase|shops?|stores?)\b/.test(plain);
   if (pins.length && !bought && !unlock) return null;
   if (!unlock && sold !== 'Ammu-Nation') return null;
-  if (unlock && !intelTextOk(unlock)) return intelHiddenAnswer();
-  return say(unlock ? row.name+': '+unlock.replace(/([^.!?])$/, '$1.') : the.replace('t', 'T')+' is sold at Ammu-Nation'+(row.price !== null ? ', for '+intelMoney(row.price) : '')+'.', {links:[...(pins.length && !shop ? [{label:'Show on map', href:discoveryPinHref(pins[0].id), primary:true}] : shop ? [{label:'Gun shops on map', href:intelPinView({types:['Ammu-Nation'], layers:[]}, null, null), primary:true}] : []), {...links[0], primary:!pins.length && !shop}]});
+  const where = intelPageWhere(row.id);
+  if (where ? !where.text : unlock && !intelTextOk(unlock)) return intelHiddenAnswer();
+  return say(where && unlock ? row.name+': '+where.text : unlock ? row.name+': '+unlock.replace(/([^.!?])$/, '$1.') : the.replace('t', 'T')+' is sold at Ammu-Nation'+(row.price !== null ? ', for '+intelMoney(row.price) : '')+'.', {links:[...(pins.length && !shop ? [{label:'Show on map', href:discoveryPinHref(pins[0].id), primary:true}] : shop ? [{label:'Gun shops on map', href:intelPinView({types:['Ammu-Nation'], layers:[]}, null, null), primary:true}] : []), {...links[0], primary:!pins.length && !shop}]});
 }
 
 // --- follow-ups: "and the most expensive one?", "what about Cal", "where do they sell it", "same on Xbox?"
 
 // A follow-up is the last question with one part changed, or a new question about the last answer's subject. It is written
 // out in full and asked like any other, so it can only get an answer that the full question would get.
-const intelFiller = /^(?:(?:ok|okay|so|and|but|then|right|cool|thanks|thank you|thx|ty|great|nice|hmm|oh|ah|also|well|yeah|yes|no|wait|lol|alright|awesome|sweet) )+/;
-const intelDoing = /^(sell|sells|selling|sold|buy|buying|bought|unlock|unlocks|unlocked|open|opens|start|starts|steal|stealing|pay|pays|paid|cost|costs|price|worth|play|playing|switch|swap|change|changing|equip|register|registering|keep|fix|repair|fly|drive|ride|upgrade|beat|finish|complete|do|done|rob|robbing|enter|leave|call|reach|move|moving|turn|stop|lose|losing|save|saving|catch|kill|fight|win|join|sleep|wait|respawn|spawn|back|voice|voiced|actor|actress|plays|played|old|long|far|fast|big|large|small|high|early|late|legit|ps5|playstation|xbox|series|cheat|code|location|locations|map|nearest|closest|near|chapter|\d+)$/;
-const intelMost = /\b(?:(?:most|least) (?!of\b)[a-z]+|best|worst|[a-z]{3,}est(?<!\b(?:forest|chest|west|quest|guest|request|invest|arrest|harvest|contest|rest|test|nest|vest|latest|interest)))\b/;
-const intelPoint = /\b(that one|this one|those ones?|these ones?|it|them|him|her|those|these|that|this|ones?|he|she|they)\b/;
-const intelThing = asked => intelPlainWords(asked).replace(intelMost, ' ').split(' ').filter(word => word.length > 1 && !intelWeak.has(word) && !intelDoing.test(word)).join(' ');
+var intelFiller = /^(?:(?:ok|okay|so|and|but|then|right|cool|thanks|thank you|thx|ty|great|nice|hmm|oh|ah|also|well|yeah|yes|no|wait|lol|alright|awesome|sweet) )+/;
+var intelDoing = /^(sell|sells|selling|sold|buy|buying|bought|unlock|unlocks|unlocked|open|opens|start|starts|steal|stealing|pay|pays|paid|cost|costs|price|worth|play|playing|switch|swap|change|changing|equip|register|registering|keep|fix|repair|fly|drive|ride|upgrade|beat|finish|complete|do|done|rob|robbing|enter|leave|call|reach|move|moving|turn|stop|lose|losing|save|saving|catch|kill|fight|win|join|sleep|wait|respawn|spawn|back|voice|voiced|actor|actress|plays|played|old|long|far|fast|big|large|small|high|early|late|legit|ps5|playstation|xbox|series|cheat|code|location|locations|map|nearest|closest|near|chapter|\d+)$/;
+var intelMost = /\b(?:(?:most|least) (?!of\b)[a-z]+|best|worst|[a-z]{3,}est(?<!\b(?:forest|chest|west|quest|guest|request|invest|arrest|harvest|contest|rest|test|nest|vest|latest|interest)))\b/;
+var intelPoint = /\b(that one|this one|those ones?|these ones?|it|them|him|her|those|these|that|this|ones?|he|she|they)\b/;
+var intelThing = asked => intelPlainWords(asked).replace(intelMost, ' ').split(' ').filter(word => word.length > 1 && !intelWeak.has(word) && !intelDoing.test(word)).join(' ');
 function intelSubject(turn) {
   const last = turn.result, q = last.query, row = q?.type === 'item' && intelIndex().byId.get(q.id);
   if (last.subject) return last.subject;
@@ -1939,7 +2126,7 @@ function intelFollow(question, turn) {
   if (/^(where|how much|who)( is (it|that))?$/.test(plain) && subject) return {sure:true, subject, ask:[plain.match(/^(where|how much|who)/)[0]+' is '+subject]};
   return null;
 }
-const intelGot = answer => answer && answer.known !== false && !answer.none && !answer.hiddenAll;
+var intelGot = answer => answer && answer.known !== false && !answer.none && !answer.hiddenAll;
 // For dispatchLook(): the answer to a follow-up, or null when the question stands by itself.
 async function intelFollowAnswer(question, turn) {
   if (!turn?.result || turn.ids?.some(id => id !== 'vi')) return null;
@@ -1967,10 +2154,12 @@ async function intelFollowAnswer(question, turn) {
 
 // The last door. Each table has a rule for what it may name; whatever text an answer ends up with is read once more here.
 // People whom Rockstar has published, cheat codes and the app's own screens have nothing to hide.
-const intelOwnRule = new Set(['person', 'leads', 'cheat', 'app', 'status', 'music', 'help', 'trophy']);
-const intelFigures = new Set(['rank', 'compare', 'item', 'list', 'hundred', 'progress', 'missing', 'next']); // names of vehicles and weapons, and counts: a bike called Sunset is not the mission
+var intelOwnRule = new Set(['person', 'leads', 'cheat', 'app', 'status', 'music', 'help', 'trophy']);
+var intelFigures = new Set(['rank', 'compare', 'item', 'list', 'hundred', 'progress', 'missing', 'next']); // names of vehicles and weapons, and counts: a bike called Sunset is not the mission
 function intelGuard(answer) {
-  if (!answer || !state.spoilers || answer.lookup || answer.hiddenAll || intelOwnRule.has(answer.intent)) return answer;
+  if (!answer || !state.spoilers || answer.hiddenAll) return answer;
+  if (!['cheat', 'app', 'music', 'help'].includes(answer.intent) && answer.known !== false && intelEnds.test([answer.headline, answer.lookup || intelOwnRule.has(answer.intent) ? answer.detail : '', ...(['person', 'leads'].includes(answer.intent) ? (answer.items || []).map(item => item.title) : [])].join(' '))) return intelHiddenAnswer();
+  if (answer.lookup || intelOwnRule.has(answer.intent)) return answer;
   const figures = intelFigures.has(answer.intent), ok = text => !text || (figures ? intelEarly(text) : intelTextOk(text.replace(/Chapters? (?=[0-9])/g, ''))), cut = text => text ? intelSentences(text).filter(ok).join(' ') : text;
   if (answer.known !== false && !ok(answer.headline)) return intelHiddenAnswer();
   if (answer.detail && intelSentences(answer.detail).some(text => !ok(text) && intelGate.test(text))) return intelHiddenAnswer();
@@ -1979,7 +2168,9 @@ function intelGuard(answer) {
   return {...answer, detail:cut(answer.detail), notes:answer.notes.map(cut).filter(Boolean), items, ...(answer.total ? {total:answer.total - (answer.items.length - items.length)} : {}), ...(answer.closest ? {closest:clean(answer.closest)} : {})};
 }
 async function intelAnswer(question, options = {}) {
-  const answer = intelGuard(await intelAnswerOpen(question, options));
+  let answer = intelGuard(await intelAnswerOpen(question, options));
+  const place = ['unknown', 'near'].includes(answer.intent) && !options.prior && String(question).match(/^(?:the )?(.{4,50}?) location\?*$/i); // "military base location"
+  if (place) { const spot = intelGuard(await intelAnswerOpen('where is the '+place[1], options)); if (intelGot(spot)) answer = spot; }
   if (!answer.hiddenAll || answer.cast || !(options.ids || ['vi']).includes('vi')) return answer;
   await intelPassages().catch(() => null);
   return intelVeiled(String(question || '').slice(0, 700)) ? intelLost(String(question).trim().slice(0, 700)) : answer;
@@ -1988,15 +2179,18 @@ async function intelAnswerOpen(question, {prior = null, ids = ['vi'], context = 
   question = String(question || '').trim().slice(0, 700);
   const mine = ids.includes('vi') && !older && !context, plain = intelPlainWords(question), asks = intelAsks(plain);
   if (mine && /\b(gta|grand theft auto) ?(7|vii|seven)\b/.test(normalise(question))) return intelLost(question, {headline:'I could not find anything on a game after GTA VI.'});
+  if (mine && /\b(mod|modding|install mods|mods) (the|this|for the|for this|in the|on the) game\b/.test(plain)) return intelLost(question);
   const app = mine && !prior?.query && intelAppAnswer(plain); if (app) return app;
   if (mine && intelUnsure(plain)) await intelPassages(); // is it a slip, or just a word?
   const two = mine && question.match(/^(.{6,}?),? (?:and|n|&) (where|how (?:do|can) (?:i|u|you) (?:get|find))\b[^,.]{0,24}\??$/i), top = two && intelEngine(two[1]); // "the fastest bike and where"
   if (top?.intent === 'rank' && top.known && top.items.length) { const spot = await intelAnswerOpen('where is the '+top.items[0].title, {ids}); return intelGot(spot) || spot.intent === 'item' ? {...top, detail:spot.headline, links:[...spot.links.filter(link => /^#discover/.test(link.href)), ...top.links.map(link => ({...link, primary:!spot.links.some(other => /^#discover/.test(other.href)) && link.primary}))]} : top; }
   const fact = mine && await intelRecordFact(question, plain, asks); if (fact) return fact;
+  const page = mine && await intelPageAnswer(question, plain, asks); if (page) return page;
   let answer = older ? null : mine && /\bgta online\b/.test(plain) && intelStatusAnswer(plain) || intelEngine(question, prior), spare = null;
   if (answer && mine && (answer.known === false && !answer.hiddenAll && !answer.checked && (!answer.query || answer.part) || answer.soft || !intelFits(answer, asks, plain))) { spare = answer; answer = null; }
   const pins = answer?.intent === 'pins' && !answer.query.place && !answer.query.near;
-  if (mine && (!answer || answer.known === false || answer.hiddenAll || pins || ['leads', 'trophy'].includes(answer.intent))) {
+  const shop = ['rank', 'list'].includes(answer?.intent) && /\bbuy(ing)?\b/.test(plain); // the best rated are often variants that you find, not buy
+  if (mine && (!answer || answer.known === false || answer.hiddenAll || pins || shop || ['leads', 'trophy'].includes(answer.intent))) {
     await intelPassages(); const written = intelWrittenAnswer(plain);
     const total = answer?.counted && [written, intelWrittenAnswer(intelPlainWords('how many '+answer.counted))].find(one => one?.count), mine = total && answer.query.mine;
     if (total) return {...answer, hiddenAll:false, headline:(mine ? answer : total).headline, notes:[(mine ? total : answer).headline, ...answer.notes.filter(note => note !== intelNoTotal), ...total.notes]};
@@ -2005,9 +2199,13 @@ async function intelAnswerOpen(question, {prior = null, ids = ['vi'], context = 
   // "Where do I get the Dodge Viper": the records know it by another name, and where it turns up is in that record.
   if (!answer && asks === 'where' && spare?.query?.real && spare.known !== false && spare.items?.length) answer = {...spare, headline:'I could not find a place under that name. '+(spare.total > 1 ? 'These are the ones' : 'This is the one')+' a community guide reads as based on “'+spare.query.real+'”: open a record to see where it turns up.'};
   if (answer) {
+    if (answer.intent === 'item' && answer.known && !answer.query.mode && !answer.query.keys.length && !answer.detail && answer.items.length === 1 && asks === 'what') { // "tell me about the Rhino": its page in a sentence or two
+      await intelPassages(); const doc = intelPages.get(answer.query.id), first = doc?.sections[0]?.[0] === '' && doc.sections[0][1][0];
+      if (first && intelPageShows(doc, first)) answer.detail = intelShort(first, 300);
+    }
     if (answer.where) { // no pin: the record itself may have a spawn heatmap or name an area
       const note = await dispatchRecordNote(answer.where, 'where').catch(() => null);
-      if (note?.heatmap) { answer.headline = note.title+' has a spawn heatmap: an area to search, not one fixed spot.'; answer.links.unshift({label:'Open spawn heatmap', href:note.localPath+'/heatmap', primary:true}); answer.links.forEach((link, i) => { link.primary = i === 0; }); }
+      if (note?.heatmap) { const where = intelPageWhere(answer.where)?.text; answer.headline = where ? note.title+': '+where : note.title+' has a spawn heatmap: an area to search, not one fixed spot.'; if (where) answer.notes.unshift('The heatmap shows an area to search, not one fixed spot.'); answer.links.unshift({label:'Open spawn heatmap', href:note.localPath+'/heatmap', primary:true}); answer.links.forEach((link, i) => { link.primary = i === 0; }); }
       else if (note?.text?.startsWith('Listed area')) answer.headline = note.text;
     }
     return answer;
@@ -2017,7 +2215,7 @@ async function intelAnswerOpen(question, {prior = null, ids = ['vi'], context = 
   if (away) return intelLost(question, {headline:'The app’s map covers Leonida. I could not find '+away.replace(/\b[a-z]/g, letter => letter.toUpperCase())+' on it.'});
   let closed = null; // a guide the story setting keeps shut, unless the lookup has something open that was asked for by name
   if (mine && !intelOtherGame.test(normalise(question).replace(/\bgta vi\b/g, ''))) {
-    const exists = intelExistsAsk(plain), special = await intelMusicAnswer(plain, asks, exists) || await intelPeopleAnswer(plain, asks, exists); if (special) return special;
+    const exists = intelExistsAsk(plain), special = await intelMusicAnswer(plain, asks, exists) || await intelPeopleAnswer(plain, asks, exists) || asks === 'where' && await intelPersonAnswer(plain); if (special) return special;
     const passage = await intelPassageAnswer(question); if (passage.hiddenAll) closed = passage; else if (passage.intent !== 'near') return passage;
   }
   const notes = await intelLookup(question, {ids, context, prior});
@@ -2037,15 +2235,15 @@ async function intelAnswerOpen(question, {prior = null, ids = ['vi'], context = 
 // Outside sources are named on the Credits page and nowhere else. The texts here are written without names; this is the net for
 // what comes from other tables. A name becomes "one guide", so that a doubt or a disagreement stays in the text. A sentence that
 // only sends the player to a site goes, and so does one with a web address.
-const intelOutside = '(?:Yanis|DuPz0r|GTA ?B(?:ase|ASE)(?:\\.com)?|GTADB(?:\\.(?:ORG|org))?|Nia ?(?:Meow)?DB|MeowDB|Power[Pp]yx|Hint ?Atlas|(?:GTA|Grand Theft)(?: 6)? (?:Wiki|Fandom)|FandomWire|Map ?Heist|Broughy|Vice[Dd]ex|Viced\.gg|Dexerto|PC Gamer|Push Square|Rockstar Intel|Grind ?Coast|Open GTA (?:6|VI) Map|KeenGamer|GamerTagMythras|GTA6Map|Beebom|GAMES\\.GG|GamerBlurb|VGC|Game ?Rant|TposeGaming|eGamers|XboxPlay|GTA BOOM|Rosenberry Rooms|GamesBeat|Inven Global|Digital Foundry|Kotaku|Game Informer|Famitsu|IGN|Games[Rr]adar|GameSpot|Eurogamer|GameRiv|GuruGamer|Reddit)';
-const intelOuter = RegExp('\\b'+intelOutside+'\\b'), intelOuters = RegExp('\\b(?:[Tt]he )?'+intelOutside+'\\b(?:(?:, | and |, and )'+intelOutside+'\\b)*', 'g'), intelAddress = /\bhttps?:|\bwww\./i;
-const intelSend = RegExp('\\b(?:on|at|[Ss]ee|[Vv]isit|over to|section of|page of) (?:the )?'+intelOutside+'\\b');
+var intelOutside = '(?:Yanis|DuPz0r|GTA ?B(?:ase|ASE)(?:\\.com)?|GTADB(?:\\.(?:ORG|org))?|Nia ?(?:Meow)?DB|MeowDB|Power[Pp]yx|Hint ?Atlas|(?:GTA|Grand Theft)(?: 6)? (?:Wiki|Fandom)|FandomWire|Map ?Heist|Broughy|Vice[Dd]ex|Viced\.gg|Dexerto|PC Gamer|Push Square|Rockstar Intel|Grind ?Coast|Open GTA (?:6|VI) Map|KeenGamer|GamerTagMythras|GTA6Map|Beebom|GAMES\\.GG|GamerBlurb|VGC|Game ?Rant|TposeGaming|eGamers|XboxPlay|GTA BOOM|Rosenberry Rooms|GamesBeat|Inven Global|Digital Foundry|Kotaku|Game Informer|Famitsu|IGN|Games[Rr]adar|GameSpot|Eurogamer|GameRiv|GuruGamer|Reddit)';
+var intelOuter = RegExp('\\b'+intelOutside+'\\b'), intelOuters = RegExp('\\b(?:[Tt]he )?'+intelOutside+'\\b(?:(?:, | and |, and )'+intelOutside+'\\b)*', 'g'), intelAddress = /\bhttps?:|\bwww\./i;
+var intelSend = RegExp('\\b(?:on|at|[Ss]ee|[Vv]isit|over to|section of|page of) (?:the )?'+intelOutside+'\\b');
 function intelNameless(text) {
   if (!intelOuter.test(text) && !intelAddress.test(text)) return text;
   return text.split('\n').map(line => intelSentences(line.replace(RegExp(' · '+intelOutside+'\\b[^·]*|^'+intelOutside+' · ', 'g'), '')).filter(said => !intelAddress.test(said) && !intelSend.test(said)).map(said =>
     said.replace(intelOuters, found => (['One guide', 'Two guides', 'Three guides'][found.match(RegExp(intelOutside, 'g')).length - 1] || 'Several guides').replace(/^./, letter => said.startsWith(found) ? letter : letter.toLowerCase())).replace(/\b([Oo])ne guide and (?:one other|another) guide\b/g, (_, letter) => letter === 'O' ? 'Two guides' : 'two guides').replace(/(\bone guide\b.*?)\bone guide\b/i, '$1another guide')).join(' ')).filter(Boolean).join('\n');
 }
-const intelShown = ['headline', 'detail', 'text', 'source', 'notes', 'items', 'closest', 'others', 'links', 'chips', 'table', 'lookup', 'title', 'sub', 'side', 'note', 'facts', 'value', 'label', 'names', 'rows', 'values', 'lead', 'steps', 'fields', 'sourceName', 'imageCaption'];
+var intelShown = ['headline', 'detail', 'text', 'source', 'notes', 'items', 'closest', 'others', 'links', 'chips', 'table', 'lookup', 'title', 'sub', 'side', 'note', 'facts', 'value', 'label', 'names', 'rows', 'values', 'lead', 'steps', 'fields', 'sourceName', 'imageCaption'];
 function intelClean(value) {
   if (typeof value === 'string') return intelNameless(value);
   if (Array.isArray(value)) { // a record about a site's own article is not offered; what needs no change stays the same object
@@ -2059,17 +2257,17 @@ function intelClean(value) {
 }
 
 // "What are your sources", "says who", "what does (a site) say".
-const intelSourceText = 'The answers come from the records in this app, gathered from official material and community guides. Credits names them all.';
-const intelSourceLink = primary => ({label:'Credits', href:'#credits', primary});
-const intelSourceSaid = () => intelAnswerOf('sources', {headline:intelSourceText, notes:['Guides can be wrong, and this app has not tested what they say in the game.'], links:[intelSourceLink(true)]});
-const intelSourceAsk = new RegExp('^(?:(?:and|but|so|ok|okay|wait|hey|hi) )*(?:' + [
+var intelSourceText = 'The answers come from the records in this app, gathered from official material and community guides. Credits names them all.';
+var intelSourceLink = primary => ({label:'Credits', href:'#credits', primary});
+var intelSourceSaid = () => intelAnswerOf('sources', {headline:intelSourceText, notes:['Guides can be wrong, and this app has not tested what they say in the game.'], links:[intelSourceLink(true)]});
+var intelSourceAsk = new RegExp('^(?:(?:and|but|so|ok|okay|wait|hey|hi) )*(?:' + [
   '(?:(?:what|which|who|whats|show me|give me|name|list|cite|link)(?: is| are| s)? )?(?:your |the |its |that |this |all |any )*sources?(?: please| for (?:this|that|it|the answer)| (?:do|did) you (?:use|have|get)| of (?:this|that|your|the) (?:\\w+ )?(?:info|information|answers?|data|records?))?',
   '(?:what|which) (?:web ?)?(?:sites?|guides?|wikis?|data|records?|information) (?:do|did|are) you (?:use|using|rely on|read|get (?:this|it|that) from)',
   'where (?:do|does|did|is|are|have|has) (?:you |your |the |this |that |these |those |all |it )*(?:get |got |find |take |pull )?(?:your |the |this |that |these |those |all |of )*(?:info|information|answers?|data|records?|facts|figures|numbers|ratings|stats)(?: (?:in|on|of) (?:this|the) app)?(?: from|(?: come| came| coming| taken| sourced| pulled)(?: from)?)', 'where (?:do|did) you get (?:your|all your|this|that) (?:info|information|answers?|data|records?|facts|figures|numbers|ratings|stats)',
   'where did you (?:get|read|find|hear|see) (?:that|this|it)(?: from)?', 'where do you get (?:that|this|it) from', 'who (?:says|said|told you)(?: so| that| this| it)?', 'says who', 'according to (?:who|whom|what)', 'how do you know(?: that| this| it| all this)?',
   'who (?:wrote|writes|checks|checked) (?:this|these|your|the)(?: answers?| guides?| records?)?', 'can i trust (?:this|you|that|your answers?|these answers?)', 'have you (?:tested|checked) (?:this|that|it)',
 ].join('|') + ')$');
-const intelSites = /\b(?:gta ?base(?: com)?|gtadb(?: org)?|nia ?(?:meow)?db|meowdb|powerpyx|hint ?atlas|(?:the )?gta (?:wiki|fandom)|fandom(?: wiki)?|grind ?coast|open gta (?:6|vi) map|keengamer|beebom|game ?rant|kotaku|ign|gamesradar|gamespot|eurogamer|digital foundry|reddit)\b/;
+var intelSites = /\b(?:gta ?base(?: com)?|gtadb(?: org)?|nia ?(?:meow)?db|meowdb|powerpyx|hint ?atlas|(?:the )?gta (?:wiki|fandom)|fandom(?: wiki)?|grind ?coast|open gta (?:6|vi) map|keengamer|beebom|game ?rant|kotaku|ign|gamesradar|gamespot|eurogamer|digital foundry|reddit)\b/;
 function intelSourceAnswer(plain) {
   if (intelSourceAsk.test(plain)) return {text:'', answer:intelSourceSaid()};
   if (!intelSites.test(plain)) return null;
@@ -2081,8 +2279,8 @@ function intelSourceAnswer(plain) {
 
 // ---------------------------------------------------------------- the answer as HTML
 
-const intelBar = share => share === null || share === undefined ? '' : '<i class="intel-bar" aria-hidden="true"><i style="width:'+(Math.max(0, Math.min(1, share)) * 100).toFixed(0)+'%"></i></i>';
-const intelThumb = item => item.photo ? '<img data-thumb class="intel-thumb" src="'+esc(item.photo)+'" alt="" loading="lazy" decoding="async">' : '<span class="intel-thumb intel-thumb-none" aria-hidden="true">'+phoneGlyph({vehicles:'vehicles', weapons:'weapons', pins:'pin', missions:'guides', trophies:'trophies', cheats:'cheats', lines:'progress', story:'guides', next:'reminders'}[item.table] || 'pin')+'</span>';
+var intelBar = share => share === null || share === undefined ? '' : '<i class="intel-bar" aria-hidden="true"><i style="width:'+(Math.max(0, Math.min(1, share)) * 100).toFixed(0)+'%"></i></i>';
+var intelThumb = item => item.photo ? '<img data-thumb class="intel-thumb" src="'+esc(item.photo)+'" alt="" loading="lazy" decoding="async">' : '<span class="intel-thumb intel-thumb-none" aria-hidden="true">'+phoneGlyph({vehicles:'vehicles', weapons:'weapons', pins:'pin', missions:'guides', trophies:'trophies', cheats:'cheats', lines:'progress', story:'guides', next:'reminders'}[item.table] || 'pin')+'</span>';
 function intelRow(item, index, ranked) {
   if (!item.href) return '<li class="intel-row is-plain"><span>'+esc(item.title)+'</span></li>'; // a line of a guide
   return '<li class="intel-row is-'+item.table+(item.done ? ' is-done' : '')+'"><a href="'+esc(item.href)+'">'+(ranked ? '<span class="intel-place">'+(index + 1)+'</span>' : '')+intelThumb(item)+'<span class="intel-row-text"><strong>'+esc(item.title)+'</strong>'+(item.sub || item.side ? '<small>'+esc([item.sub, item.side].filter(Boolean).join(' · '))+'</small>' : '')+(item.note ? '<small>'+esc(item.note)+'</small>' : '')+(item.done ? '<small class="intel-done">Ticked</small>' : '')+intelBar(item.bar)+'</span>' +
@@ -2096,7 +2294,7 @@ function intelTable({names, ids, rows}) {
   return '<div class="intel-compare" tabindex="0" role="region" aria-label="Side by side"><table><thead><tr><td></td>'+names.map((name, i) => '<th scope="col"><a href="#catalog/gtabase/'+esc(ids[i])+'">'+(intelPhoto(ids[i]) ? '<img data-thumb src="'+esc(intelPhoto(ids[i]))+'" alt="" loading="lazy" decoding="async">' : '')+'<span>'+esc(name)+'</span></a></th>').join('')+'</tr></thead><tbody>' +
     rows.map(line => '<tr><th scope="row">'+esc(line.label)+'</th>'+line.values.map((value, i) => '<td'+(line.win?.includes(i) ? ' class="is-win"' : '')+'>'+esc(value)+(line.win?.includes(i) ? '<span class="sr-only"> (best)</span>' : '')+intelBar(line.bars?.[i])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
-// `compact` is the card above the search results: the answer and the first three results, no follow-ups.
+// `compact` is the card above the search results: the answer and that many of its results, no follow-ups.
 // An answer from the older lookup arrives as one block of text: its first sentence is the answer, the rest reads as text,
 // and a guide's steps are a numbered list.
 function intelLookupText(answer) {
@@ -2116,20 +2314,20 @@ function intelAnswerMarkup(answer, {compact = false, chips = ''} = {}) {
     const cards = answer.lookup.filter((note, i, all) => (note.localPath || note.pinId) && all.findIndex(other => other.title === note.title && other.localPath === note.localPath && other.pinId === note.pinId) === i), visual = cards.length > 0 && cards.every(note => note.image && !note.guideId && !note.pinId);
     return '<div class="dispatch-answer">'+intelLookupText(answer)+'</div>'+dispatchComparison(answer.lookup)+'<div class="dispatch-source-grid'+(visual ? ' dispatch-visuals' : '')+'">'+cards.map(dispatchEvidenceCard).join('')+'</div>'+chips;
   }
-  const hero = !compact && answer.intent === 'item' && answer.items.length === 1, ranked = answer.intent === 'rank', list = answer.items.length ? answer.items : answer.closest || [], shown = compact ? answer.detail ? [] : list.slice(0, 3) : list;
+  const hero = !compact && answer.intent === 'item' && answer.items.length === 1, ranked = answer.intent === 'rank', list = answer.items.length ? answer.items : answer.closest || [], shown = compact ? answer.detail ? [] : list.slice(0, compact) : list;
   return '<p class="dispatch-answer intel-headline'+(answer.known === false ? ' is-unknown' : '')+'">'+esc(answer.headline)+'</p>'+(answer.figure ? '<p class="intel-figure" aria-hidden="true">'+esc(answer.figure)+'</p>' : '')+(answer.first && !compact ? intelLinks(answer) : '')+(answer.detail ? '<p class="intel-detail">'+esc(answer.detail)+'</p>' : '') +
     (hero ? intelHero(answer.items[0]) : answer.table && !compact ? intelTable(answer.table) : shown.length ? '<ul class="intel-list'+(answer.items.length ? '' : ' is-closest')+'">'+(answer.items.length ? '' : '<li class="intel-closest">'+esc(answer.notes.at(-1)?.endsWith(':') ? answer.notes.at(-1) : 'Closest on record:')+'</li>')+shown.map((item, i) => intelRow(item, i, ranked && answer.items.length)).join('')+'</ul>'+(answer.items.length && answer.total > shown.length && shown.length > 1 ? '<p class="intel-more">'+shown.length+' of '+intelNumber(answer.total)+'</p>' : '') : '') +
     (!compact && answer.others?.length ? '<p class="intel-others">Also by that name: '+answer.others.map(item => '<a href="'+esc(item.href)+'">'+esc(item.title)+'</a>').join(', ')+'</p>' : '') +
     (compact ? (link => link ? '<p class="intel-links"><a href="'+esc(link.href)+'" class="button primary">'+esc(link.label)+'</a></p>' : '')(answer.links.find(link => link.primary && link.href.startsWith('#discover')) || answer.links.find(link => link.href.startsWith('#discover'))) : answer.first ? '' : intelLinks(answer)) + chips +
     (compact ? (answer.notes[0] ? '<p class="intel-note">'+esc(answer.notes[0])+'</p>' : '') : intelNotes(answer));
 }
-const intelLinks = answer => answer.links.length ? '<p class="intel-links">'+answer.links.slice().sort((a, b) => !!b.primary - !!a.primary).map(link => '<a class="button'+(link.primary ? ' primary' : ' quiet')+'" href="'+esc(link.href)+'">'+esc(link.label)+'</a>').join('')+'</p>' : '';
+var intelLinks = answer => answer.links.length ? '<p class="intel-links">'+answer.links.slice().sort((a, b) => !!b.primary - !!a.primary).map(link => '<a class="button'+(link.primary ? ' primary' : ' quiet')+'" href="'+esc(link.href)+'">'+esc(link.label)+'</a>').join('')+'</p>' : '';
 function intelNotes(answer) {
   const notes = [...answer.notes.filter(note => !note.endsWith(':')), ...(answer.source ? [answer.source] : [])];
   return notes.length ? '<p class="intel-notes">'+notes.map(note => '<span>'+esc(/[.!?:”]$/.test(note) ? note : note+'.')+'</span>').join(' ')+'</p>' : '';
 }
 // What the reader says: the answer and the first three results, without the small print.
-const intelSpeech = answer => [answer.text || answer.headline, ...(answer.detail ? [answer.detail] : []), ...(answer.items.length > 1 ? answer.items.slice(0, 3).map(item => item.title+(item.value ? ', '+item.value : '')) : [])].join('. ').replace(/\.\./g, '.').slice(0, 900);
+var intelSpeech = answer => [answer.text || answer.headline, ...(answer.detail ? [answer.detail] : []), ...(answer.items.length > 1 ? answer.items.slice(0, 3).map(item => item.title+(item.value ? ', '+item.value : '')) : [])].join('. ').replace(/\.\./g, '.').slice(0, 900);
 
 // ---------------------------------------------------------------- questions to offer
 
@@ -2145,7 +2343,7 @@ function intelSuggestions() {
 }
 
 // A word that would be corrected, before the list of ordinary words is here to say whether it is a slip.
-const intelUnsure = query => !intelEnglish && normalise(query).split(' ').some(word => intelFix(word) !== word);
+var intelUnsure = query => !intelEnglish && normalise(query).split(' ').some(word => intelFix(word) !== word);
 // For the search field: an answer only when the words are plainly a question about a table, not just a name.
 function intelQuick(query) {
   const words = normalise(query).split(' ').filter(Boolean);

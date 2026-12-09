@@ -81,6 +81,7 @@ function renderGuides() {
       'Walkthroughs, unlock requirements and rewards, organised by chapter.',
       action('spoilers', storyLevelSummary(), '', '', 'chapter'),
     ) +
+    '<a class="button primary" href="'+esc(baseGuidesPath)+'">'+icon('guide')+'How-to guides</a> ' +
     action('nav','Field encyclopedia','', 'field','guide') +
     '<details class="mission-field completion-directory"><summary>100% completion and collectibles</summary><ul>' +
     ['completion-story','completion-exploration','completion-discovery','sculpture-scans','playlist-posters'].map(id=>{
@@ -487,10 +488,6 @@ let cuePlayer = null;
 let radioPhase = 'idle';
 let radioRequest = 0;
 let radioTimer = 0;
-const searchHint = () =>
-  '<p class="fine">Try Key Lento, ' +
-  (allowed(findItem('guide', 'gone-fishing'), state) ? 'Gone Fishing or ' : 'or ') +
-  'Flash FM.</p>';
 const currentStation = () => findItem('station', state.audio.station) || stations[0];
 function cue(name) {
   if (!state.audio.effects || state.audio.mute || !state.audio.cues) return;
@@ -734,9 +731,9 @@ function openUtility(kind, data = null) {
     search: () =>
       '<label class="search-box">' +
       icon('search') +
-      '<input id="global-search" type="search" aria-label="Search guides, places, missions and stations" maxlength="120" placeholder="Try a car, shop, card or song…"></label>' +
+      '<input id="global-search" type="search" aria-label="Search or ask a question" maxlength="120" placeholder="Search or ask a question"></label>' +
       '<div id="global-results">' +
-      searchHint() +
+      youSearchStart() +
       '</div>',
     spoilers: () =>
       '<div class="settings-list"><label class="settings-row"><span>Where you are</span><select data-field="chapter">' +
@@ -796,6 +793,7 @@ function openUtility(kind, data = null) {
   if (!utilityDialog.open) utilityDialog.showModal();
   if (kind==='menu' && mobileNavigation.matches && !drawerDrag?.opening) rememberDrawer();
   else if (kind==='search' && mobileNavigation.matches) rememberDrawer('search');
+  else if (kind==='search' && !history.state?.searchList) history.replaceState({...(history.state || {linked:true}),searchList:Date.now()},'');
   utilityDialog.scrollTop = 0;
   if (kind === 'menu') mountPauseMenu();
   else if (kind === 'search') utilityDialog.querySelector('input').focus();
@@ -819,6 +817,8 @@ function closeUtility() {
   utilityDialog.close();
 }
 function changeSpoilers() {
+  refreshPhoneHome(); // the strip may name a record that is now hidden
+  shellTabTitle(); // the tab's title may name a record that is now hidden
   briefingStory();
   resetDispatch();
   dispatchRefresh();
@@ -925,7 +925,11 @@ const clickActions = {
   'close-detail': () => closeDetail(),
   'close-utility': () => closeUtility(),
   menu: () => openUtility('menu'),
-  search: () => openUtility('search'),
+  search: button => {
+    openUtility('search');
+    const field = document.getElementById('global-search'), text = button?.dataset?.search;
+    if (field && text) { field.value = text; field.dispatchEvent(new Event('input', {bubbles:true})); }
+  },
   spoilers: () => openUtility('spoilers'),
   sound: () => openUtility('sound'),
   reveal: (_, key) => {
@@ -1098,7 +1102,7 @@ document.addEventListener('input', (event) => {
   if (input.id === 'global-search')
     utilityDialog.querySelector('#global-results').innerHTML = normalise(input.value)
       ? catalogGlobal(input.value)
-      : searchHint();
+      : youSearchStart();
   if (input.id === 'map-query' || input.id === 'sheet-query') {
     state.map.query = input.value;
     for (const other of atlas.frame.querySelectorAll('input[type="search"]'))

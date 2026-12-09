@@ -15,12 +15,23 @@ function mapMemory() {
     return saved && typeof saved === 'object' && saved.view && typeof saved.view === 'object' ? saved : null;
   } catch { return null; }
 }
+// For "Forget everything" in For you. The camera, the layers and a planned run stay.
+function forgetMapSearch() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(MAP_MEMORY_KEY) || 'null');
+    if (!saved?.view) return;
+    saved.view.query = '';
+    if (/^#discover\/search\//.test(saved.hash)) saved.hash = '#discover';
+    localStorage.setItem(MAP_MEMORY_KEY, JSON.stringify(saved));
+  } catch { /* Nothing readable is stored. */ }
+}
 function rememberMapMemory() {
   const view = discoveryView;
   if (!view || !location.hash.startsWith('#discover')) return;
-  const {theme, district, query, layer, picked, legend, shade, hide, photosOnly, limit, x, y, zoom} = view;
+  const {theme, district, layer, picked, legend, shade, hide, photosOnly, limit, x, y, zoom} = view, off = youMemory().off, query = off ? '' : view.query;
   // A shared view link is a one-off; coming back should restore the camera, not replay the link.
-  const hash = /^#discover\/(view|checklist)\//.test(location.hash) ? '#discover' : location.hash;
+  // With the memory off (For you) what was typed is not kept either.
+  const hash = /^#discover\/(view|checklist)\//.test(location.hash) || off && /^#discover\/search\//.test(location.hash) ? '#discover' : location.hash;
   try { localStorage.setItem(MAP_MEMORY_KEY, JSON.stringify({hash, view:{theme, district, query, layer, picked, legend, shade, hide, photosOnly, limit, x, y, zoom}, three:map3dMemory(), run:mapRunMemory(view)})); }
   catch { /* The map still works without device storage. */ }
 }
