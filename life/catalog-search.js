@@ -236,7 +236,7 @@ function catalogLabelOk(doc) {
     // A song on a station is by a real artist, who may share a name with someone in the story ("Billy Idol"): only the station is read.
     const row=doc.data.row,song=doc.group==='Radio tracks' && row[3]!=='ADDITIONAL MUSIC';
     const text=row.slice(song?3:1).join(' · ').replaceAll('_',' ');
-    doc.reach=reach;doc.open=storyTextOk(text) && !catalogLabelPattern.test(storyPlain(text));
+    doc.reach=reach;doc.open=storyTextOk(text) && !catalogLabelPattern.test(storyPlain(text).replace(storyOtherNames,'·'));
   }
   return doc.open;
 }

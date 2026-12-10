@@ -161,7 +161,8 @@ function libraryRankingPage(name) {
 }
 // What a record is. The overview pages of a collection ("SUVs ranked", "Characters") are guides.
 const libraryOverviews = new Set(['Animals: hunting, fishing and rare', 'Characters', 'Gangs and factions', 'Properties and garages', 'Radio stations and soundtrack', 'Activities and mini-games', 'Random events', 'Strangers and Freaks and side missions']);
-const libraryKind = row => libraryTable(row) && !libraryListed(row) || libraryOverviews.has(row[1]) ? 'Guide' : libraryKinds[row[4]] || row[4];
+// A record we added says what it is where its collection's word would be wrong: a police force is no gang (gtaBaseKinds, from life/own-words/added.json).
+const libraryKind = row => libraryTable(row) && !libraryListed(row) || libraryOverviews.has(row[1]) ? 'Guide' : libraryOurs(row) && Object.hasOwn(gtaBaseKinds, row[0]) ? gtaBaseKinds[row[0]] : libraryKinds[row[4]] || row[4];
 // One line on a card that helps to choose: class and price, the chapter, or what it is.
 function libraryCardLine(row) {
   if (!libraryOurs(row)) return row[3]+' · '+row[4];

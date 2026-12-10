@@ -1476,6 +1476,8 @@ var intelEndsPage = doc => state.spoilers && doc.group !== 'own' && /\bendings\b
 function intelPassageOpen(doc, texts) {
   if (!state.spoilers) return true;
   // A side mission without a chapter is an activity (fishing, pool, the gym): its page waits, but nothing in it belongs to the story.
+  // A gang or group, and the page that lists them all, wait like a person does: Intel quotes it only when the library shows it.
+  if (doc.group === 'Gangs' && !gtaBaseVisible(gtaBaseById.get(doc.id))) return false;
   if (intelStoryGroups.has(doc.group) && !(doc.group === 'Side Missions' && storyRecordChapter(doc.id) === null) && !gtaBaseVisible(gtaBaseById.get(doc.id)) || doc.chapter && !storyAllows(doc.chapter)) return false;
   if (intelAheadOf(texts)) return false;
   if (storyGuideGroups.has(doc.group) && !gtaBaseVisible(gtaBaseById.get(doc.id)) || intelEndsPage(doc)) return false;
@@ -1619,7 +1621,10 @@ function intelSuits(plain, asks, concepts, best, headline, shown, hit) {
   return true;
 }
 var intelNamesKept = null;
-var intelNames = () => intelNamesKept ||= [...new Set(gtaBaseRows.filter(row => row[2] === 'en' && row[3] === 'GTA VI' && ['Characters', 'Gangs'].includes(row[4]) && !libraryOverviews.has(row[1])).flatMap(row => row[1].split(' ')).map(word => word.replace(/[^\p{L}’'-]/gu, '')).filter(word => word.length > 2 && /^\p{Lu}/u.test(word) && !/^(The|Mr|Mrs|Real|Big|Old|Vice|City|Gang|Boys|Girl)$/.test(word)))];
+// The groups we added (police forces, agencies, teams) are named with ordinary words and places, so they give no names here;
+// nor do the words of an added person's name that are a word, an animal or a place ("do the police…", "the national park").
+var intelNotNames = /^(Aunt|Dodo|Fresh|Park|Tee)$/;
+var intelNames = () => intelNamesKept ||= [...new Set(gtaBaseRows.filter(row => row[2] === 'en' && row[3] === 'GTA VI' && ['Characters', 'Gangs'].includes(row[4]) && !libraryOverviews.has(row[1]) && !(row[4] === 'Gangs' && Object.hasOwn(gtaBaseKinds, row[0]))).flatMap(row => row[1].split(' ')).map(word => word.replace(/[^\p{L}’'-]/gu, '')).filter(word => word.length > 2 && /^\p{Lu}/u.test(word) && !/^(The|Mr|Mrs|Real|Big|Old|Vice|City|Gang|Boys|Girl)$/.test(word) && !intelNotNames.test(word)))];
 // A guide of ours opens with the answer to its own title, or to a part of it ("Casinos and gambling"). A question about just that
 // ("how do i beat the pretender") is answered by the opening, and by the steps if they come next. `whole`: the whole title was asked.
 function intelGuideNamed(plain, asks, concepts) {

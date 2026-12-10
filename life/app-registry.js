@@ -11,7 +11,7 @@
 //   page     launcher page (1, 2 or 3)
 //   screen   the app draws its own screen at #app/<id> through hubScreens[id] (set `hub:true` as well)
 // Shown in Settings. Keep in step with versionName in android/build.gradle and the CHANGELOG entry.
-const leonidaVersion = '2.6.0 beta';
+const leonidaVersion = '2.7.0 beta';
 const phoneGlyphs = {
   map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14"/>',
   vehicles:'<path d="M5.200 17H4a1.500 1.500 0 0 1-1.500-1.500V13a1.500 1.500 0 0 1 1.100-1.450l2.900-.850 2.200-4A1.500 1.500 0 0 1 10 6h4.600a1.500 1.500 0 0 1 1.200.600l2.900 4 1.700.450a1.500 1.500 0 0 1 1.100 1.450v3A1.500 1.500 0 0 1 20 17h-1.200m-9 0h4.400M6.500 10.700h12.200"/><circle cx="7.500" cy="17" r="2.300"/><circle cx="16.500" cy="17" r="2.300"/>',
@@ -101,6 +101,8 @@ const hubScreens = {};
 const phoneApps = [
   {id:'map',name:'Map',icon:'map',route:'#discover',category:'Explore',palette:['#22c1a9','#0c6478'],page:1,
     description:'The interactive map of Leonida with every tracked location.',keywords:'atlas pins locations leonida vice city navigate world'},
+  {id:'lens',name:'Lens',icon:'lens',route:'#app/lens',hub:true,screen:true,category:'Reference',palette:['#7de8ff','#2757c9'],page:1,
+    description:'Point your camera at the TV, or show it a picture, and it suggests which vehicle it is. What you show it stays on your device.',keywords:'scanner waink tv television identify recognise screenshot camera photo scan what is this car picture'},
   {id:'vehicles',name:'Vehicles',icon:'vehicles',route:'#app/vehicles',hub:true,category:'Reference',palette:['#ff8a4c','#c2321f'],page:1,
     description:'Cars, bikes, boats and aircraft, plus where the standout ones are parked.',keywords:'cars garage bikes boats planes helicopters standout mod shop pay n spray',
     links:[['Garage','Photographed cars with studies and where to find them','#garage'],['Vehicle catalogue','Reference entries for every recorded vehicle',gtaBaseGroup('Vehicles')]],
@@ -140,9 +142,9 @@ const phoneApps = [
     sets:[['layer','Races'],['layer','Stunts and stunt jumps'],['layer','Drone time trials'],['layer','BASE jumps and parachuting'],['layer','Under the bridge'],['layer','Knife flights'],['layer','Basketball hoops'],['layer','Video games, pool and mini golf'],['layer','Fishing spots'],['layer','Hunting'],['layer','Meditation spots'],['type','Gym','Gyms'],['type','Golf','Golf courses']]},
   {id:'radio',name:'Radio',icon:'radio',route:'#radio',category:'Media',palette:['#ff5f8f','#7a1fd0'],page:1,
     description:'The station directory with hosts, genres and track lists.',keywords:'stations music tracks songs dj playlist'},
-  {id:'settings',name:'Settings',icon:'settings',route:'#settings',category:'System',palette:['#9aa5b1','#454e5a'],page:1,
-    description:'Sound, opening, wallpaper, spoilers, install and profiles.',keywords:'preferences options music volume wallpaper profile account sync install privacy spoilers'},
 
+  {id:'settings',name:'Settings',icon:'settings',route:'#settings',category:'System',palette:['#9aa5b1','#454e5a'],page:2,
+    description:'Sound, opening, wallpaper, spoilers, install and profiles.',keywords:'preferences options music volume wallpaper profile account sync install privacy spoilers'},
   {id:'properties',name:'Properties',icon:'properties',route:'#app/properties',hub:true,category:'Explore',palette:['#7fdc8a','#1f8a5a'],page:2,
     description:'Safehouses, garages and hotels, with the property catalogue.',keywords:'safehouse garage hotel home apartment storage real estate',
     links:[['Property catalogue','Reference entries for recorded properties',gtaBaseGroup('Properties')]],
@@ -178,9 +180,9 @@ const phoneApps = [
     description:'The earlier games, their maps and their casts.',keywords:'history series gta iii vice city san andreas iv v'},
   {id:'friends',name:'Friends',icon:'friends',route:'#friends',category:'Personal',palette:['#ff8f9f','#c22a5a'],page:2,
     description:'Share a progress card with a friend. Optional.',keywords:'share progress card compare social'},
-  {id:'online',name:'Online',icon:'online',route:'#online',category:'Story',palette:['#7af0c0','#147a6a'],page:2,flag:'Preview',
-    description:'What is confirmed so far about online play and GTA+ in GTA VI.',keywords:'gta online multiplayer preview gta+ membership'},
 
+  {id:'online',name:'Online',icon:'online',route:'#online',category:'Story',palette:['#7af0c0','#147a6a'],page:3,flag:'Preview',
+    description:'What is confirmed so far about online play and GTA+ in GTA VI.',keywords:'gta online multiplayer preview gta+ membership'},
   {id:'database',name:'Database',icon:'database',route:'#database',category:'Reference',palette:['#9fe0e0','#2b7a8a'],page:3,
     description:'Research notes on vehicles, wildlife and more.',keywords:'research data tables records'},
   {id:'classic',name:'Classic Codes',icon:'classic',route:'#classic-codes',category:'Reference',palette:['#b4c3e0','#4a5a85'],page:3,
@@ -189,8 +191,6 @@ const phoneApps = [
     description:'Who made Leonida Life, sources and credits.',keywords:'credits studio elpablo sources licence'},
   {id:'reminders',name:'Reminders',icon:'reminders',route:'#app/reminders',hub:true,screen:true,category:'Personal',palette:['#ff9f6e','#c2413a'],page:3,
     description:'Where you stopped: your guide step, your next route stop and sets you have nearly finished.',keywords:'resume pick up next step todo lead today'},
-  {id:'lens',name:'Lens',icon:'lens',route:'#app/lens',hub:true,screen:true,category:'Reference',palette:['#7de8ff','#2757c9'],page:3,
-    description:'Point your camera at the TV, or show it a picture, and it suggests which vehicle it is. What you show it stays on your device.',keywords:'scanner waink tv television identify recognise screenshot camera photo scan what is this car picture'},
   {id:'briefing',name:'Briefing',icon:'briefing',route:'#app/briefing',hub:true,screen:true,category:'Media',palette:['#ffa07a','#a3265c'],page:3,
     description:'Short recordings to listen to while you play: the news, a place a day, and what to do before each chapter ends.',keywords:'radio host spoken audio listen news voice read aloud presenter'},
   {id:'heat',name:'Heat',icon:'heat',route:'#app/heat',hub:true,screen:true,category:'Reference',palette:['#7fb2ff','#3443b8'],page:3,

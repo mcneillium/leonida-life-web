@@ -14,6 +14,7 @@
 @keyframes map3d-wait{to{opacity:.35}}
 .map-immersive .discovery-map-buttons .map3d-compass{position:absolute;top:54px;right:54px}
 .map3d-needle{width:26px;height:26px}
+.map-immersive .map3d-compass{touch-action:none}
 
 .map3d-panel{margin:16px 0 4px}
 .map3d-label{margin:0 0 6px;font:600 .88rem/1.2 var(--ll-body)}

@@ -22,6 +22,17 @@ function rememberDrawer(kind='menu') {
   if (!open || history.state.drawerKind!==kind)
     history[open?'replaceState':'pushState']({...history.state,studioDrawer:true,drawerKind:kind,pauseGroup:undefined,searchList:kind==='search'?Date.now():0},'',location.href);
 }
+// A small sheet opened by a tap (Sound, Spoiler settings, the QR code...) gets an entry too, so Back closes it
+// instead of leaving it open over a page that has changed underneath (B31-01). One opened from the pause menu
+// already sits on the menu's entry and keeps it, so Back still returns to the menu. Never without a tap: a
+// browser's Back button skips pages that add history entries without one.
+const sheetKinds=new Set(['palette','narration','spoilers','sound','keys','qr','install','import','regions','sample','flag','lightbox','capture','cluster']);
+function rememberSheet(kind) {
+  if (!sheetKinds.has(kind) || !mobileNavigation.matches || history.state?.studioDrawer) return;
+  if (navigator.userActivation && !navigator.userActivation.isActive) return;
+  drawerOrigin=location.href;
+  history.pushState({...history.state,studioDrawer:true,drawerKind:kind,pauseGroup:undefined,searchList:0},'',location.href);
+}
 window.addEventListener('popstate',event=>{
   if (drawerPending) {
     const [hash,meta]=drawerPending;
@@ -50,6 +61,7 @@ window.addEventListener('popstate',event=>{
   if (event.state?.studioDrawer && mobileNavigation.matches) {
     event.stopImmediatePropagation();
     if (event.state.drawerKind==='search') searchReturn();
+    else if (sheetKinds.has(event.state.drawerKind)) history.back(); // Forward onto a closed sheet's entry: what it showed is gone, so stay on the page
     else showPauseEntry(event.state.pauseGroup);
   } else if (drawerOrigin && drawerOrigin===location.href) {
     event.stopImmediatePropagation();
@@ -59,6 +71,8 @@ window.addEventListener('popstate',event=>{
     drawerOrigin='';
     // Forward from a list, Back from a menu group left behind a page chosen in it, or the device was turned.
     if (utilityDialog.open && (utilityKind==='search' || utilityKind==='menu') && mobileNavigation.matches) utilityDialog.close();
+    // A sheet with no entry of its own (a wide screen, or one opened by code long after a tap) must not stay over a page that is changing.
+    else if (utilityDialog.open && sheetKinds.has(utilityKind)) utilityDialog.close();
   }
 },true);
 // Show the menu as its history entry has it: the first list, or one group.
@@ -84,7 +98,7 @@ utilityDialog.addEventListener('close',()=>{
 let drawerUnwind='';
 function restoreMobileDrawer() {
   if (!history.state?.studioDrawer) return;
-  if (history.state.drawerKind==='search') {
+  if (history.state.drawerKind==='search' || sheetKinds.has(history.state.drawerKind)) {
     drawerUnwind=location.href;
     history.back();
     return;

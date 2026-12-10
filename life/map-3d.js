@@ -1,7 +1,8 @@
 // The 3D view of the map: the same tiles, pins, panel, routes and links, seen through a tilted camera.
 //
 // It is not terrain. Nobody has published heights for Leonida, so the ground is flat: the land is one sheet, drawn a
-// little above the water so the coast has an edge. Building outlines stay as they are printed and are not raised.
+// little above the water so the coast has an edge. Traced building outlines (blocks.json) are raised as plain blocks,
+// every one by the same made-up amount: an impression of where buildings stand, not their heights. The app says so.
 //
 // discovery-map.js still owns the place (discoveryView.x, .y and .zoom), the filters, the selection and the routes.
 // This file adds a tilt and a bearing and draws on its own canvas over the 2D one. The 2D canvas keeps the focus and
@@ -14,13 +15,17 @@
 const map3dTilt = {min:20, max:70, rest:60, wide:35};   // degrees from straight down
 const map3dTurn = Math.PI / 180;
 const map3dQualities = [['auto','Automatic'],['low','Low'],['medium','Medium'],['high','High']];
-// Pixel ratio, most pixels, how much detail the ground asks for, texture memory, water reflections, haze.
+// Pixel ratio, most pixels, how much detail the ground asks for, texture memory, water reflections, haze, the blocks' shadow.
 const map3dGrades = [
-  {name:'low',    ratio:.75, pixels:1.0e6, detail:.45, bytes:72e6,  sharp:1, water:0, haze:0},
-  {name:'low',    ratio:1,   pixels:1.6e6, detail:.6,  bytes:72e6,  sharp:2, water:0, haze:0},
-  {name:'medium', ratio:1.5, pixels:3.2e6, detail:.8,  bytes:130e6, sharp:4, water:1, haze:1},
-  {name:'high',   ratio:2,   pixels:6.0e6, detail:1,   bytes:260e6, sharp:8, water:1, haze:1},
+  {name:'low',    ratio:.75, pixels:1.0e6, detail:.45, bytes:72e6,  sharp:1, water:0, haze:0, cast:0},
+  {name:'low',    ratio:1,   pixels:1.6e6, detail:.6,  bytes:72e6,  sharp:2, water:0, haze:0, cast:0},
+  {name:'medium', ratio:1.5, pixels:3.2e6, detail:.8,  bytes:130e6, sharp:4, water:1, haze:1, cast:1},
+  {name:'high',   ratio:2,   pixels:6.0e6, detail:1,   bytes:260e6, sharp:8, water:1, haze:1, cast:1},
 ];
+// Building blocks. No heights are on record, so every block is raised by the same amount (map units; one is about 32 m
+// of game ground). They rise as the map comes closer than `from` and stand whole by `whole`; further out they are too
+// small to be worth drawing.
+const map3dBlock = {high:.32, from:3.4, whole:6.5, reach:.8};
 const map3d = {want:false, on:false, busy:false, pitch:0, bearing:0, tilt:map3dTilt.rest * map3dTurn, leaned:false, entered:null, quality:'auto', step:3, sunset:false,
   told:false, frames:0, clock:0, gl:null, canvas:null, supported:null, ground:null, tour:null, hover:null, freeTimer:0};
 
@@ -43,7 +48,7 @@ function map3dSupported() {
   try {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
-    const gl = canvas.getContext('webgl2', {stencil:true, depth:false});
+    const gl = canvas.getContext('webgl2', {stencil:true, depth:true});
     map3d.supported = !!gl && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 2048 && gl.getContextAttributes().stencil;
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
   } catch { map3d.supported = false; }
@@ -55,7 +60,7 @@ function map3dRemembered() {
   return saved && typeof saved === 'object' ? saved : {};
 }
 // What map-workspace.js writes beside the map's own memory.
-const map3dMemory = () => ({on:map3d.want, told:map3d.told, tilt:Math.round(map3d.tilt / map3dTurn), leaned:map3d.leaned, turn:Math.round(map3d.bearing / map3dTurn), quality:map3d.quality, sunset:map3d.sunset});
+const map3dMemory = () => ({on:map3d.want, told:map3d.told ? 2 : false, tilt:Math.round(map3d.tilt / map3dTurn), leaned:map3d.leaned, turn:Math.round(map3d.bearing / map3dTurn), quality:map3d.quality, sunset:map3d.sunset});
 const map3dLive = () => map3d.on && !!discoveryView && !discoveryView.legendDialog?.open;
 const map3dStill = () => reduced.matches;
 
@@ -293,6 +298,7 @@ function map3dMove(e) {
   if (finger.mode !== 'pan') {
     if (finger.mode !== 'tilt') map3d.bearing = map3dAngle(map3d.bearing + dx * .0062);
     if (finger.mode !== 'turn') map3dSetTilt(map3d.pitch - dy * .0052);
+    map3dSwing(finger.swing ||= [], e.timeStamp, finger.mode !== 'tilt' ? dx * .0062 : 0, finger.mode !== 'turn' ? -dy * .0052 : 0);
   } else {
     // The spot that was touched stays under the finger. Towards the horizon that would race, so it pans at the centre's pace.
     const now = finger.grab && map3dGround(cam, p[0], p[1], 3.5);
@@ -350,7 +356,7 @@ function map3dUp(e) {
   if (finger.drag) {
     const first = finger.trace[0], last = finger.trace.at(-1), span = last[0] - first[0];
     if (finger.mode === 'pan' && finger.trace.length > 1 && span > 12 && e.timeStamp - last[0] < 60) map3dGlide((last[1] - first[1]) / span, (last[2] - first[2]) / span);
-    else if (finger.mode !== 'pan') rememberDiscovery();
+    else if (finger.mode !== 'pan') map3dSpin(finger.swing, e.timeStamp);
     return;
   }
   const [px, py] = discoveryPixel(e);
@@ -390,6 +396,42 @@ function map3dGlide(vx, vy) {
     v.motion = Math.hypot(vx, vy) * discoveryGeometry().scale > .025 ? requestAnimationFrame(step) : 0;
   };
   v.motion = requestAnimationFrame(step);
+}
+// A turn or a tilt by hand keeps a short record of itself, so that letting go can carry it on.
+function map3dSwing(trace, time, turn, lean) {
+  const last = trace.at(-1);
+  trace.push([time, (last ? last[1] : 0) + turn, (last ? last[2] : 0) + lean]);
+  while (trace.length > 2 && time - trace[0][0] > 90) trace.shift();
+}
+// Carry a released turn or tilt on, in radians a millisecond, dying away as a released drag does. Whatever stops the
+// map's movement stops it (it holds the same handle) and where it got to is saved (`settle`); reduced motion never
+// starts it, and the tilt stops at its limits.
+function map3dSpin(trace, time) {
+  const v = discoveryView, first = trace?.[0], last = trace?.at(-1), span = first ? last[0] - first[0] : 0;
+  discoveryStopMotion();
+  let turn = span > 12 && time - last[0] < 60 ? (last[1] - first[1]) / span : 0, lean = span > 12 && time - last[0] < 60 ? (last[2] - first[2]) / span : 0;
+  turn = clamp(turn, -.012, .012); lean = clamp(lean, -.006, .006);
+  if (map3dStill() || Math.hypot(turn, lean) < .0004) { rememberDiscovery(); return; }
+  let then = performance.now();
+  const keep = () => rememberDiscovery();
+  map3d.settle = keep;
+  const step = now => {
+    if (discoveryView !== v || !map3dLive()) { v.motion = 0; if (map3d.settle === keep) map3d.settle = null; return; }
+    const dt = Math.min(34, Math.max(0, now - then)), decay = Math.exp(-dt / 260);
+    then = now;
+    map3d.bearing = map3dAngle(map3d.bearing + turn * dt);
+    if (lean && dt) { const want = map3d.pitch + lean * dt; map3dSetTilt(want); if (map3d.pitch !== want) lean = 0; }
+    turn *= decay; lean *= decay;
+    map3dChanged();
+    if (Math.hypot(turn, lean) > .00006) map3d.spin = v.motion = requestAnimationFrame(step);
+    else { v.motion = 0; if (map3d.settle === keep) map3d.settle = null; rememberDiscovery(); }
+  };
+  map3d.spin = v.motion = requestAnimationFrame(step);
+}
+// Stop a turn that is carrying on, which saves where it got to. Other movement (a flight, an eased turn) is left alone.
+function map3dStopSpin() {
+  const v = discoveryView;
+  if (v?.motion && v.motion === map3d.spin) discoveryStopMotion();
 }
 // The marker under a pixel: the nearest to the camera whose drawn shape is there, else the closest within the slack.
 function map3dPick(px, py, slack) {
@@ -450,7 +492,7 @@ function map3dButtons() {
   page.dataset.three = map3d.on ? 'on' : map3d.want ? 'wait' : 'off';
   for (const item of page.querySelectorAll('[data-map3d-quality]')) item.setAttribute('aria-checked', String(item.dataset.map3dQuality === map3d.quality));
   const sunset = page.querySelector('#map3d-sunset');
-  if (sunset) { sunset.checked = map3d.sunset; sunset.closest('label').hidden = !['day','gtadb-day'].includes(discoveryView.theme); }
+  if (sunset) sunset.checked = map3d.sunset;
   map3dCompass(); map3dTiltSlider();
 }
 function map3dCompass() {
@@ -469,15 +511,17 @@ function map3dPanel() {
     '<label class="map3d-tilt" data-needs3d="on"><span>Tilt</span><input type="range" min="'+map3dTilt.min+'" max="'+map3dTilt.max+'" step="1" id="map3d-tilt"></label>' +
     '<div class="map3d-row map3d-turns" data-needs3d="on" role="group" aria-label="Turn the map"><button type="button" data-map3d="left">Turn left</button><button type="button" data-map3d="north">North up</button><button type="button" data-map3d="right">Turn right</button></div>' +
     '<label class="discovery-check map3d-sunset"><input type="checkbox" id="map3d-sunset"> Sunset light</label>' +
-    '<p class="map3d-note">3D is the published map seen at an angle. It is not terrain: no heights for hills or buildings have been published, so none are drawn. The step along the water only marks the coast.</p></section>';
+    '<p class="map3d-note">3D is the published map seen at an angle. It is not terrain: no heights for hills or buildings have been published. The ground is flat and no hills are drawn. Building outlines traced by the map\'s community are raised as plain blocks, all by the same made-up amount, so their heights are an impression and not data. The step along the water only marks the coast.</p></section>';
 }
-const map3dCompassButton = () => '<button type="button" class="map3d-compass" data-map3d="north" data-needs3d="on" aria-label="Turn the map back to north" hidden>'+map3dGlyphs.compass+'</button>';
+const map3dCompassButton = () => '<button type="button" class="map3d-compass" data-map3d="north" data-needs3d="on" aria-label="Turn the map back to north. Drag sideways to turn the map, or up and down to tilt it" hidden>'+map3dGlyphs.compass+'</button>';
 
 function map3dMount(view) {
   const page = view.page, on = (node, type, fn, options = {}) => node.addEventListener(type, fn, {signal:view.abort.signal, ...options});
   const saved = map3dRemembered();
   map3d.quality = map3dQualities.some(([id]) => id === saved.quality) ? saved.quality : 'auto';
-  map3d.sunset = saved.sunset === true; map3d.told = saved.told === true;
+  map3d.sunset = saved.sunset === true;
+  // 2 is the note that mentions the raised blocks. Whoever saw only the earlier one is told once more.
+  map3d.told = saved.told === 2;
   map3d.tilt = clamp(Number(saved.tilt) || map3dTilt.rest, map3dTilt.min, map3dTilt.max) * map3dTurn;
   // Before 2.4 there was one tilt to start from. A saved one that differs was the player's own.
   map3d.leaned = typeof saved.leaned === 'boolean' ? saved.leaned : Math.abs(map3d.tilt - map3dTilt.rest * map3dTurn) > .001;
@@ -489,7 +533,7 @@ function map3dMount(view) {
     const quality = event.target.closest('[data-map3d-quality]');
     if (quality) { map3dSetQuality(quality.dataset.map3dQuality); return; }
     const command = event.target.closest('[data-map3d]')?.dataset.map3d;
-    if (command === 'north') map3dNorth();
+    if (command === 'north') { if (performance.now() - (map3d.swung || 0) > 350) map3dNorth(); }   // `swung`: a mouse drag on the compass ends in a click
     else if (command === 'left' || command === 'right') { const from = map3d.bearing, by = (command === 'left' ? -1 : 1) * Math.PI / 8; map3dStopTour(); map3dAnimate(260, t => { map3d.bearing = map3dAngle(from + by * map3dEase(t)); }, rememberDiscovery); }
     else if (command === 'told') { map3dHush(); view.canvas.focus({preventScroll:true}); }
     else if (command === 'tour-back') map3dTourStep(-1);
@@ -504,8 +548,44 @@ function map3dMount(view) {
     const next = all[(index + by + all.length) % all.length];
     next.focus(); next.click(); event.preventDefault();
   });
+  // One finger on the compass: sideways turns the map, up and down tilts it. A press without a drag is still "north".
+  let hold = null;
+  on(page, 'pointerdown', event => {
+    const compass = event.target.closest?.('.map3d-compass');
+    if (!compass || !map3dLive() || event.button) return;
+    map3dStopSpin();
+    hold = {id:event.pointerId, at:[event.clientX, event.clientY], from:[event.clientX, event.clientY], way:'', swing:[]};
+    try { compass.setPointerCapture(event.pointerId); } catch { /* It still works while the finger stays on the button. */ }
+  });
+  on(page, 'pointermove', event => {
+    if (!hold || event.pointerId !== hold.id) return;
+    // 3D was left with the finger still down: the drag is over, and it must not turn or save anything.
+    if (!map3dLive()) { hold = null; return; }
+    const dx = event.clientX - hold.at[0], dy = event.clientY - hold.at[1];
+    if (!hold.way) {
+      const far = [event.clientX - hold.from[0], event.clientY - hold.from[1]];
+      if (Math.hypot(...far) < 6) return;
+      hold.way = Math.abs(far[1]) > 1.4 * Math.abs(far[0]) ? 'tilt' : 'turn';
+      map3dStopTour(); discoveryStopMotion();
+    }
+    hold.at = [event.clientX, event.clientY];
+    if (hold.way === 'turn') map3d.bearing = map3dAngle(map3d.bearing + dx * .0062); else map3dSetTilt(map3d.pitch - dy * .0052);
+    map3dSwing(hold.swing, event.timeStamp, hold.way === 'turn' ? dx * .0062 : 0, hold.way === 'tilt' ? -dy * .0052 : 0);
+    map3dChanged();
+  });
+  const release = event => {
+    if (!hold || event.pointerId !== hold.id) return;
+    const {way, swing} = hold;
+    hold = null;
+    if (!way) return;
+    // A touch drag is not followed by a click, so only the mouse needs its click kept from meaning "north".
+    if (event.pointerType === 'mouse') map3d.swung = performance.now();
+    if (event.type === 'pointerup' && map3dLive()) map3dSpin(swing, event.timeStamp); else rememberDiscovery();
+  };
+  on(page, 'pointerup', release); on(page, 'pointercancel', release);
   on(page, 'input', event => { if (event.target.id === 'map3d-tilt') { map3dStopTour(); discoveryStopMotion(); map3dSetTilt(event.target.valueAsNumber * map3dTurn); map3dChanged(); } });
   on(page, 'change', event => {
+    if (event.target.id === 'map3d-sunset' || event.target.id === 'discovery-theme') map3dStopSpin();
     if (event.target.id === 'map3d-sunset') { map3d.sunset = event.target.checked; rememberDiscovery(); discoveryPaintSoon(); }
     if (event.target.id === 'discovery-theme') map3dButtons();
   });
@@ -519,7 +599,7 @@ function map3dMount(view) {
   }, {capture:true});
   on(document, 'visibilitychange', () => { map3d.pace = null; if (document.hidden) { map3dEndTour(0); discoveryStopMotion(); } });
   on(view.canvas, 'pointerleave', () => { if (map3dLive() && !view.pointers.size) map3dHover(null); });
-  on(window, 'online', () => { for (const tile of map3d.tiles?.values() || []) if (tile.failed) { tile.failed = false; tile.state = ''; } });
+  on(window, 'online', () => { for (const tile of map3d.tiles?.values() || []) if (tile.failed) { tile.failed = false; tile.state = ''; } if (map3d.on) map3dBlocksWanted(); });
   on(reduced, 'change', map3dButtons);
   view.abort.signal.addEventListener('abort', () => { map3d.settle = null; map3dStopTour(); map3dFree(); map3d.want = map3d.on = map3d.busy = false; map3d.hover = map3d.pace = map3d.needle = map3d.slider = null; });
   map3dButtons();
@@ -545,7 +625,7 @@ function map3dTell() {
   const note = document.createElement('div');
   note.className = 'map3d-tell'; note.setAttribute('role', 'status');
   v.page.append(note);
-  note.innerHTML = '<p>This is the flat map at an angle. No hills are drawn, and the step along the water only marks the coast. '+(matchMedia('(pointer:coarse)').matches ? 'Two fingers turn and tilt it.' : 'Drag with the right button to turn and tilt it.')+'</p><button type="button" data-map3d="told">OK</button>';
+  note.innerHTML = '<p>The flat map at an angle. No hills are drawn. Buildings are blocks, all raised by the same made-up amount: an impression, not real heights. '+(matchMedia('(pointer:coarse)').matches ? 'Two fingers turn and tilt it.' : 'Drag with the right button to turn and tilt it.')+'</p><button type="button" data-map3d="told">OK</button>';
   map3d.told = true; rememberDiscovery();
   const timer = setTimeout(() => note.remove(), 15000);
   // Leaving the map must not wait for the timer: it would keep the whole page in memory until then.
@@ -628,6 +708,7 @@ function map3dLeave(moving = true, message = '') {
   map3dAnimate(600, t => { const e = 1 - map3dEase(t); map3dSlide(from, to, 1 - e); map3d.pitch = lean * e; map3d.bearing = turn * e; }, flat, true);
 }
 function map3dSetQuality(id) {
+  map3dStopSpin();
   map3d.quality = id;
   map3d.step = map3dStartStep(); map3d.pace = null;
   rememberDiscovery(); map3dButtons();
@@ -860,6 +941,26 @@ void main() {
   float a = uFade * clamp(1.9 - .5 * vW / uLens.y, 0., 1.) * (.38 + .62 * vLit);
   ink = vec4(hazed(uRim, vD, vW) * a, a);
 }`],
+  // Building blocks: roofs and walls in one buffer. uRise: height, the shadow's reach along x and y, and 1 when it is the
+  // shadow being drawn (the same shape laid down on the ground, away from the sun, into the stencil).
+  block:[map3dLens+`
+layout(location=0) in vec2 aAt; layout(location=1) in vec4 aSide;   // hundredths of a unit from uCorner; the wall's outward side, top or foot, roof
+uniform vec4 uRise; uniform vec3 uSunV; uniform vec2 uCorner;
+out vec2 vD; out float vW, vUp, vLit, vRoof;
+void main() {
+  vec3 p = vec3(aAt * .01 + uCorner + aSide.z * uRise.w * uRise.yz, aSide.z * (1. - uRise.w) * uRise.x);
+  vUp = aSide.z; vRoof = aSide.w;
+  vLit = max(dot(aSide.xy / 127., normalize(uSunV.xy)), 0.);
+  vD = p.xy - uView.zw; gl_Position = lens(p); vW = gl_Position.w;
+}`, map3dLight+`
+uniform vec4 uRise; uniform vec3 uRoof, uWall;
+in vec2 vD; in float vW, vUp, vLit, vRoof;
+out vec4 ink;
+void main() {
+  if (uRise.w > 0.) { ink = vec4(0.); return; }
+  vec3 c = vRoof > .5 ? uRoof : uWall * (.5 + .72 * vLit) * mix(.6, 1., vUp);
+  ink = vec4(hazed(c, vD, vW), 1.);
+}`],
   // A flat colour over the whole sheet, let through by the stencil: the coast's shadow on the water, district shading.
   wash:[map3dLens+`
 uniform vec4 uBox;
@@ -931,7 +1032,7 @@ function map3dCreate(view) {
   const canvas = document.createElement('canvas');
   canvas.id = 'map3d-canvas'; canvas.setAttribute('aria-hidden', 'true');
   map3d.step = map3dStartStep(); map3d.pace = null; map3d.raised = map3d.smooth = 0;
-  const gl = canvas.getContext('webgl2', {alpha:false, depth:false, stencil:true, antialias:map3d.step > 1, powerPreference:'high-performance', preserveDrawingBuffer:false});
+  const gl = canvas.getContext('webgl2', {alpha:false, depth:true, stencil:true, antialias:map3d.step > 1, powerPreference:'high-performance', preserveDrawingBuffer:false});
   if (!gl) { map3d.supported = false; throw Error('No WebGL2 context'); }
   view.canvas.after(canvas);
   canvas.addEventListener('webglcontextlost', event => {
@@ -952,13 +1053,15 @@ function map3dCreate(view) {
   gl.bindVertexArray(map3d.ribbonVao); gl.bindBuffer(gl.ARRAY_BUFFER, map3d.ribbonBuffer);
   for (const slot of [0, 1, 2]) { gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, 2, gl.FLOAT, false, 24, slot * 8); gl.vertexAttribDivisor(slot, 1); }
   gl.bindVertexArray(null);
+  gl.depthMask(false);
+  map3d.blocks = null;
 }
 // Drop every reference; with a live context, give the memory back at once.
 function map3dForget() {
   for (const tile of map3d.tiles?.values() || []) tile.abort?.abort();
   for (const item of map3d.uploads || []) item.picture.close?.();
   map3d.canvas?.remove();
-  Object.assign(map3d, {gl:null, canvas:null, tiles:null, uploads:null, atlas:null, programs:null, noise:null, edges:null, tree:null, treeKey:null, bytes:0, loading:0, job:null, cards:null});
+  Object.assign(map3d, {gl:null, canvas:null, tiles:null, uploads:null, atlas:null, programs:null, noise:null, edges:null, blocks:null, tree:null, treeKey:null, bytes:0, loading:0, job:null, cards:null});
 }
 function map3dFree() {
   clearTimeout(map3d.freeTimer);
@@ -1021,6 +1124,88 @@ function map3dEdges(gl) {
   });
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.bindVertexArray(null);
   return {land:{vao:vaos[0], count:ranges[0][1]}, districts:districts.map((d, i) => ({name:d.name, vao:vaos[i + 1], count:ranges[i + 1][1]}))};
+}
+
+/* ---------- Building blocks ---------- */
+
+// The outlines, turned once into the triangles of every roof and wall: eight bytes a corner (two unsigned shorts for the
+// place, in hundredths of a unit from the map's corner, then four signed bytes: the wall's outward side, top or foot,
+// roof). Kept for the visit, so coming back to 3D does not build it again. 3D starts without waiting for it.
+let map3dBlockLoad = null;
+const map3dBlockCorner = [192, 192];
+function map3dBlockData() {
+  return map3dBlockLoad ||= fetch(ASSETS+'discovery/blocks.json').then(response => { if (!response.ok) throw Error('Blocks unavailable'); return response.json(); }).then(({blocks}) => {
+    let corners = 0;
+    for (const [steps, roof] of blocks) corners += steps.length * 3 + roof.length;
+    const bytes = new ArrayBuffer(corners * 8), place = new Uint16Array(bytes), side = new Int8Array(bytes), xs = [], ys = [];
+    let at = 0;
+    const put = (x, y, nx, ny, up, roof) => { place[at * 4] = x; place[at * 4 + 1] = y; side[at * 8 + 4] = nx; side[at * 8 + 5] = ny; side[at * 8 + 6] = up; side[at * 8 + 7] = roof; at++; };
+    for (const [steps, roof, rings] of blocks) {
+      let x = -map3dBlockCorner[0] * 100, y = -map3dBlockCorner[1] * 100;
+      xs.length = ys.length = 0;
+      for (let i = 0; i < steps.length; i += 2) { xs.push(x += steps[i]); ys.push(y += steps[i + 1]); }
+      for (const i of roof) put(xs[i], ys[i], 0, 0, 1, 1);
+      let first = 0;
+      for (const count of rings || [xs.length]) {
+        for (let i = 0; i < count; i++) {
+          const a = first + i, b = first + (i + 1) % count, dx = xs[b] - xs[a], dy = ys[b] - ys[a], len = Math.hypot(dx, dy) || 1, nx = Math.round(dy / len * 127), ny = Math.round(-dx / len * 127);
+          put(xs[a], ys[a], nx, ny, 0, 0); put(xs[b], ys[b], nx, ny, 0, 0); put(xs[a], ys[a], nx, ny, 1, 0);
+          put(xs[b], ys[b], nx, ny, 0, 0); put(xs[b], ys[b], nx, ny, 1, 0); put(xs[a], ys[a], nx, ny, 1, 0);
+        }
+        first += count;
+      }
+    }
+    return {bytes, corners, count:blocks.length};
+  }).catch(error => { map3dBlockLoad = null; throw error; });
+}
+// Ask for the blocks and hand them to the graphics card when they are here. Without them the map is as it was: flat.
+function map3dBlocksWanted() {
+  const gl = map3d.gl;
+  if (!gl || map3d.blocks || map3d.blocksAsked === gl) return;
+  map3d.blocksAsked = gl;
+  map3dBlockData().then(({bytes, corners, count}) => {
+    if (map3d.gl !== gl || gl.isContextLost()) return;
+    const vao = gl.createVertexArray(), buffer = gl.createBuffer();
+    gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.UNSIGNED_SHORT, false, 8, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.BYTE, false, 8, 4);
+    gl.bindVertexArray(null);
+    map3d.blocks = {vao, corners, count};
+    discoveryPaintSoon();
+  }, () => { if (map3d.blocksAsked === gl) map3d.blocksAsked = null; });
+}
+// How far the blocks stand up in this view, 0 to 1: nothing from far off or straight down, whole from close by.
+function map3dBlockRise(cam, lean) {
+  const t = clamp(Math.log(discoveryView.zoom / map3dBlock.from) / Math.log(map3dBlock.whole / map3dBlock.from), 0, 1);
+  return t * t * (3 - 2 * t) * lean;
+}
+// After the ground and what lies on it, before anything that stands on a stem. One draw for the shadow (medium and high
+// quality only) and one for the blocks. The blocks alone use the depth buffer: among themselves a near wall hides a far
+// roof. Pins, names and the light on the chosen place are drawn afterwards and always show over them, so a pin behind a
+// block can still be seen and tapped. Taps are never tested against blocks.
+function map3dBlockPass(gl, cam, light) {
+  const blocks = map3d.blocks, rise = blocks ? map3dBlockRise(cam, light.lean) : 0, {mood} = light;
+  map3d.blocksShown = rise > .02;
+  if (!map3d.blocksShown) return;
+  const high = map3dBlock.high * rise, len = Math.hypot(mood.sun[0], mood.sun[1]) || 1, reach = high * map3dBlock.reach;
+  const at = map3dUse(gl, 'block', cam, light);
+  gl.uniform2fv(at.uCorner, map3dBlockCorner); gl.uniform3fv(at.uRoof, mood.roof); gl.uniform3fv(at.uWall, mood.wall);
+  gl.bindVertexArray(blocks.vao);
+  if (light.grade.cast && mood.cast) {
+    gl.uniform4f(at.uRise, high, -mood.sun[0] / len * reach, -mood.sun[1] / len * reach, 1);
+    gl.enable(gl.STENCIL_TEST); gl.stencilMask(4); gl.stencilFunc(gl.ALWAYS, 4, 4); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.colorMask(false, false, false, false);
+    gl.drawArrays(gl.TRIANGLES, 0, blocks.corners);
+    gl.colorMask(true, true, true, true);
+    light.wash([.01, .02, .06, mood.cast * rise], 4, 4, 0);
+    gl.disable(gl.STENCIL_TEST); gl.stencilMask(255);
+    map3dUse(gl, 'block', cam, light);
+    gl.bindVertexArray(blocks.vao);
+  }
+  gl.uniform4f(at.uRise, high, 0, 0, 0);
+  gl.depthMask(true); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  gl.drawArrays(gl.TRIANGLES, 0, blocks.corners);
+  gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
 }
 
 /* ---------- Ground tiles ---------- */
@@ -1167,6 +1352,7 @@ async function map3dReady(view) {
   const style = view.theme, gl = map3d.gl;
   await Promise.all([map3dGroundData(), map3dFirst(style), document.fonts?.load('700 20px "Barlow Condensed"').catch(() => {})]);
   if (map3d.gl === gl && gl && !map3d.edges) map3d.edges = map3dEdges(gl);
+  if (map3d.gl === gl && gl) map3dBlocksWanted();
 }
 function map3dFirst(style) {
   const tile = map3dTile(style, map3dRoot, 0, 0), gl = map3d.gl;
@@ -1297,7 +1483,11 @@ function map3dGroups(cam, nodes) {
     const inside = depth > cam.d * .06, spread = node.reach * unit * 1.6 + 70;
     if (depth + node.reach < cam.d * .06 || depth - node.reach > cam.d * 6.5) return;
     if (inside && depth > node.reach * 1.5 && (sx < -spread || sx > cam.w + spread || sy < -spread || sy > cam.h + spread)) return;
-    if (node.kids && (!inside || node.gap * unit > room)) { for (const kid of node.kids) visit(kid); return; }
+    // Far ground is squeezed towards the horizon, so two pins a fair way apart there stand almost on one spot.
+    // Well beyond the place looked at, a group needs more room before it opens. It starts at 1.6 times that distance:
+    // from nearer, a phone held sideways lost a third of its separate markers at a steep tilt.
+    const squeeze = 1 - .5 * clamp((depth / cam.d - 1.6) / 1.5, 0, 1) * cam.sinp;
+    if (node.kids && (!inside || node.gap * unit * squeeze > room)) { for (const kid of node.kids) visit(kid); return; }
     if (inside && sx > -40 && sx < cam.w + 40 && sy > -20 && sy < cam.h + 90) out.push({node, sx, sy, depth});
   };
   for (const node of nodes) visit(node);
@@ -1463,16 +1653,20 @@ function map3dCard(row) {
 
 // Sky, sun and ink for each map style. `az` is degrees from north. The light is decoration, not the game's clock.
 const map3dMoods = {
-  field:{zenith:'#0b1020', horizon:'#8a4560', glow:'#ff9a62', az:-26, el:3, gain:[1.5,1.42,1.36,.10], shade:[.02,.0,.05,.10], tone:0, bank:'#b98a6c', rim:'#ffd0a0', rimFade:.85, wet:[.16,.34], stars:.35, beam:'#ffb27a', dim:1, lamps:.35},
-  night:{zenith:'#04060f', horizon:'#371a52', glow:'#d63c9c', az:-26, el:2, gain:[.95,.92,1.2,.8], shade:[.02,.0,.06,.0], tone:.25, bank:'#4a3d74', rim:'#b9a0ff', rimFade:.8, wet:[.12,.26], stars:1, beam:'#ff86c8', dim:1, lamps:1},
-  day:{zenith:'#2c7fc8', horizon:'#cfe7f3', glow:'#fff0c8', az:130, el:42, gain:[.97,.97,.95,0], shade:[.0,.0,.02,.10], tone:.7, bank:'#c9a877', rim:'#fffdf2', rimFade:.8, wet:[.45,.75], stars:0, beam:'#ff5d9a', dim:.9, lamps:0},
-  sunset:{zenith:'#45307c', horizon:'#f08a66', glow:'#ffb866', az:-26, el:4, gain:[1.02,.78,.66,0], shade:[.12,.02,.20,.10], tone:2.6, bank:'#9a5a44', rim:'#ffe2ae', rimFade:1, wet:[.45,.75], stars:.15, beam:'#fff0c0', dim:.95, lamps:.45},
+  // The Field atlas and Streets: `dusk` is their plain light, cool and even; `field` is the same ground with Sunset light on.
+  dusk:{zenith:'#0d1626', horizon:'#6c7c92', glow:'#ffe2bd', az:-50, el:14, gain:[1.36,1.36,1.38,.05], shade:[.0,.0,.03,.08], tone:0, bank:'#8d897c', rim:'#ece6d6', rimFade:.8, wet:[.16,.34], stars:.12, beam:'#ffb27a', dim:1, lamps:.18, roof:'#beb7a3', wall:'#8f8672', cast:.38},
+  field:{zenith:'#0b1020', horizon:'#8a4560', glow:'#ff9a62', az:-26, el:3, gain:[1.5,1.42,1.36,.10], shade:[.02,.0,.05,.10], tone:0, bank:'#b98a6c', rim:'#ffd0a0', rimFade:.85, wet:[.16,.34], stars:.35, beam:'#ffb27a', dim:1, lamps:.35, roof:'#b09a86', wall:'#c08a66', cast:.4},
+  night:{zenith:'#04060f', horizon:'#371a52', glow:'#d63c9c', az:-26, el:2, gain:[.95,.92,1.2,.8], shade:[.02,.0,.06,.0], tone:.25, bank:'#4a3d74', rim:'#b9a0ff', rimFade:.8, wet:[.12,.26], stars:1, beam:'#ff86c8', dim:1, lamps:1, roof:'#33285e', wall:'#6d54b8', cast:.3},
+  // After dark with Sunset light on: the last of the light along the horizon, fewer stars.
+  afterglow:{zenith:'#070818', horizon:'#8a3a5e', glow:'#ff8a5c', az:-26, el:2, gain:[1.02,.92,1.14,.7], shade:[.05,.0,.06,.0], tone:.25, bank:'#5a3d6c', rim:'#ffb9a0', rimFade:.85, wet:[.12,.26], stars:.45, beam:'#ff9a8a', dim:1, lamps:.85, roof:'#3b2a5a', wall:'#a0527a', cast:.3},
+  day:{zenith:'#2c7fc8', horizon:'#cfe7f3', glow:'#fff0c8', az:130, el:42, gain:[.97,.97,.95,0], shade:[.0,.0,.02,.10], tone:.7, bank:'#c9a877', rim:'#fffdf2', rimFade:.8, wet:[.45,.75], stars:0, beam:'#ff5d9a', dim:.9, lamps:0, roof:'#f4f0f8', wall:'#c9bcd9', cast:.3},
+  sunset:{zenith:'#45307c', horizon:'#f08a66', glow:'#ffb866', az:-26, el:4, gain:[1.02,.78,.66,0], shade:[.12,.02,.20,.10], tone:2.6, bank:'#9a5a44', rim:'#ffe2ae', rimFade:1, wet:[.45,.75], stars:.15, beam:'#fff0c0', dim:.95, lamps:.45, roof:'#f0c2a4', wall:'#e79a6a', cast:.4},
 };
 function map3dMood(style) {
-  const name = style === 'night' ? 'night' : style === 'field' || style === 'street' ? 'field' : map3d.sunset ? 'sunset' : 'day', m = map3dMoods[name];
+  const late = map3d.sunset, name = style === 'night' ? late ? 'afterglow' : 'night' : style === 'field' || style === 'street' ? late ? 'field' : 'dusk' : late ? 'sunset' : 'day', m = map3dMoods[name];
   if (!m.sun) {
     const az = m.az * map3dTurn, el = m.el * map3dTurn;
-    for (const key of ['zenith','horizon','glow','bank','rim','beam']) m[key] = map3dHex(m[key]);
+    for (const key of ['zenith','horizon','glow','bank','rim','beam','roof','wall']) m[key] = map3dHex(m[key]);
     m.sun = [Math.sin(az) * Math.cos(el), -Math.cos(az) * Math.cos(el), Math.sin(el)];
   }
   return m;
@@ -1511,7 +1705,9 @@ function map3dPaint() {
   if (map3d.bytes > budget * 1.15 && map3d.extra < 2) map3d.extra += .25;
 
   const mood = map3dMood(style), root = map3d.tiles.get(map3dTileKey(style, map3dRoot, 0, 0)), sea = root?.sea || map3dHex('#10222c');
-  map3dGroundPass(gl, cam, {mood, sea, draws, grade, ratio, style});
+  const light = {mood, sea, draws, grade, ratio, style};
+  map3dGroundPass(gl, cam, light);
+  map3dBlockPass(gl, cam, light);
   map3dStanding(gl, cam, mood, style);
   gl.bindVertexArray(null);
   if (map3d.canvas.dataset.frame !== 'yes') map3d.canvas.dataset.frame = 'yes';
@@ -1679,6 +1875,8 @@ function map3dStanding(gl, cam, mood) {
   const lean = Math.min(1, cam.sinp / .5), stemOf = size => (10 + 20 * size) * lean, near = clamp(.74 + .09 * Math.log2(v.zoom), .74, 1), sizeOf = depth => clamp((cam.d / depth) ** .62, .5, 1.28) * near;
   // Markers lose strength with distance, never so much that a near one is hard to read.
   const airOf = depth => clamp(1.35 - .25 * depth / cam.d * cam.sinp - .1, .0, 1), hits = [], boxes = [];
+  // A far stem is a hair's width among many: it thins out sooner than its pin does.
+  const thinOf = depth => clamp(1.9 - .75 * depth / cam.d, .3, 1);
   const solid = map3dDot(), glow = map3dGlowSprite(), dark = [.04, .02, .07];
   const foot = (x, y, size, ink, air) => {
     map3dPut(glow, x - 15 * size, y - 15 * size * Math.max(.35, cam.cosp), 30 * size, 30 * size * Math.max(.35, cam.cosp), dark, .55 * air * lean);
@@ -1692,7 +1890,7 @@ function map3dStanding(gl, cam, mood) {
     if (air < .08) continue;
     const high = stemOf(size), one = node.n === 1, row = one ? node.rows[0] : null, done = node.done === node.n, ink = one ? map3dInk(row) : countInk, seen = air * (done ? .62 : 1);
     foot(sx, sy, size, ink, seen);
-    stem(sx, sy, high, ink, seen);
+    stem(sx, sy, high, ink, seen * thinOf(depth));
     const sprite = one ? map3dPin(row, done) : map3dCount(node.n, node.done);
     if (!sprite) continue;
     const w = sprite.w * size * (one ? .86 : .92), h = sprite.h * size * (one ? .86 : .92), y = one ? sy - high - h + 1 : sy - high - h * .86;

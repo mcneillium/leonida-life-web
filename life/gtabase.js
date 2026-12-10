@@ -53,7 +53,10 @@ function storyRecordChapter(id){
 // Case matters, and a name shared with an earlier chapter is not one. A common word can hide a harmless line; that is
 // the cheaper mistake. People are also known without their capitals ("for moses"), unless the name is then a word, in
 // English or in a language of the records (storyLowNot); mission titles are not ("checking out", "sunset").
-const storyNameNot=new Set(['President','Doctor','Mister','Papa','Scarlet','Grant','Priest','Caminos','Pillar','Delight','West','Duval']);
+// The second line is for the people added on 10 December 2026: each word is also a shop, a place, an animal, a song or somebody
+// else in texts that were open before, so only the full name waits for its chapter ("Nicole Park", not the Nicole on a trading card).
+const storyNameNot=new Set(['President','Doctor','Mister','Papa','Scarlet','Grant','Priest','Caminos','Pillar','Delight','West','Duval',
+  'Aunt','Cecilia','Dante','Dodo','Fresh','Jeff','Kevin','Mario','Nate','Nicole','Park','Richardson','Wang','Cristóbal']);
 const storyLowNot=new Set('audacity bailey benedict bill billy chase cisco delgado dunk gallo joey kirk león linda mangrove manuel pete pilot randy rosebud russo tomas'.split(' '));
 const storyLeads=new Set(['Jason Duval','Lucia Caminos']); // the two people you play are no secret at any level
 const storyFlat=content=>Array.isArray(content)?content.map(storyFlat).join(' '):String(content??'');
@@ -61,7 +64,7 @@ const storyPlain=text=>storyFlat(text).replace(/[‘’]/g,"'").replace(/[“”
 // A Chapter 4 mission shares its name with the neighbourhood, and a biker gang is called Final Chapter: neither gives anything away.
 const storyPlaceNames=new Set(['Ocean Beach']),storyGangName=/\bFinal Chapter\b/g;
 // Streets, shop signs, players on trading cards and paint jobs that share a word with a later name and are something else.
-const storyOtherNames=/\b(?:Sunset (?:Blvd|Boulevard|Dr|Drive|RV Park|Sanchez|Baller)|Neon Sunset|(?:Elias|Christian) Delgado|Delgado & Sons|Noah Marcus|Kyle Lewicki|Bill Norton|Lori Scott|Brian Bradley|Hampton Social|Pizza Pete|Brian's Boat Works|Dunk's Bar|Randy's Big Gas Mart|Coffee Break Cafe|(?:Police|Car) Chase)\b/g;
+const storyOtherNames=/\b(?:Sunset (?:Blvd|Boulevard|Dr|Drive|RV Park|Sanchez|Baller)|Neon Sunset|(?:Elias|Christian) Delgado|Delgado & Sons|Noah Marcus|Kyle Lewicki|Bill Norton|Lori Scott|Brian Bradley|Hampton Social|Pizza Pete|Brian's Boat Works|Dunk's Bar|Randy's Big Gas Mart|Coffee Break Cafe|(?:Police|Car) Chase|Ernesto's Pawn|Ernesto Ferro|Dante Fresh's mansion|Karim Denz)\b/g;
 // Homes under the names that only a home has. A hotel or a tower is also a public place, so its plain name counts only
 // when it is all the text there is: that is how a home is listed. Two garages are also known by their street alone.
 const storyHomeNames={2:['Starlet Motel Safehouse'],3:['Bayside Apartment','Bayside apartment','Bayside Apartments',"Lucia's Apartment","Lucia's apartment"],4:['Room 701','room 701','Thompson Court'],5:['NE 15th Street']};

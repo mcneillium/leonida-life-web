@@ -18,6 +18,7 @@ const creditGroups = [
   ['Records, figures and guides', [
     ['GTA Base', 'https://www.gtabase.com/', 'The reference library: records, guides, vehicle and weapon figures, real-life inspirations, photographs and spawn heatmaps. Also the trophy list, the 100% list, menu captures, portraits from the earlier games, and the pictures that Lens was trained on. Showroom cuts some vehicles out of their photographs.'],
     ['GTA Wiki', 'https://gta.wiki/', 'Vehicle photographs, some cut out for Showroom, and facts compared with other guides. Each picture and the person who added it are listed below.'],
+    ['Fandom GTA Wiki and its contributors', 'https://gta.fandom.com/', 'A second source for checking trophies, voice credits, radio frequencies and mission chapters, and for the facts behind some groups and characters. Facts only, rewritten in our own words. Its pictures are not used.', 'CC BY-SA 3.0', 'https://creativecommons.org/licenses/by-sa/3.0/'],
     ['PowerPyx', 'https://www.powerpyx.com/', 'Walkthrough research: missions, strangers, collectibles, animals and the trophy roadmap.'],
     ['NiaDB / MeowDB', 'https://meowdb.com/gta6/clothes', 'Clothing and hairstyle captures, shop and salon menus, tuning ratings, cheats and missable items.'],
     ['Grind Coast', 'https://grindcoast.com/gta-6-vehicles-checklist', 'Vehicle drawings, vehicle places, controls and landmark hunts. The drawings are fan work: bodywork and trim are interpreted.'],

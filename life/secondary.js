@@ -816,6 +816,7 @@ function openUtility(kind, data = null) {
   if (kind==='menu' && mobileNavigation.matches && !drawerDrag?.opening) rememberDrawer();
   else if (kind==='search' && mobileNavigation.matches) rememberDrawer('search');
   else if (kind==='search' && !history.state?.searchList) history.replaceState({...(history.state || {linked:true}),searchList:Date.now()},'');
+  else rememberSheet(kind);
   utilityDialog.scrollTop = 0;
   if (kind === 'menu') mountPauseMenu();
   else if (kind === 'search') utilityDialog.querySelector('input').focus();
