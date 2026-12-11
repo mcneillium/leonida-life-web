@@ -228,6 +228,13 @@ body[data-view='wardrobe'] .edition-hero > img {
   .edition-hero:before {
     background: linear-gradient(0deg, rgba(16, 14, 22, 0.95), rgba(16, 14, 22, 0.25));
   }
+  /* On a phone the words fill most of the picture, and the kicker at their top stood on the lightest part of the
+     gradient (2.7:1 over the Garage's photograph). The words carry their own ground: it starts in the padding above the
+     kicker, so a hero with few words keeps its picture clear above them. */
+  .edition-hero > div {
+    flex: 1;
+    background: linear-gradient(0deg, rgba(16, 14, 22, 0.74) calc(100% - 18px), transparent);
+  }
   .field-page {
     gap: 14px;
   }

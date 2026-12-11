@@ -271,12 +271,10 @@ function map3dDown(e) {
   map3d.canvasMoved = false;
   v.canvas.setPointerCapture(e.pointerId);
   const mode = e.pointerType === 'mouse' && (e.button === 2 || e.shiftKey || e.ctrlKey) ? e.ctrlKey && e.button === 0 ? 'tilt' : e.button === 2 ? 'orbit' : 'turn' : 'pan';
-  v.pointers.set(e.pointerId, {p, start:p, drag:false, mode, button:e.button, grab:map3dGround(map3dCamera(), p[0], p[1], 3), trace:[[e.timeStamp, v.x, v.y]]});
-  clearTimeout(v.pressTimer);
-  if (e.pointerType === 'touch' && v.pointers.size === 1) v.pressTimer = setTimeout(() => {
-    const finger = v.pointers.get(e.pointerId);
-    if (finger && !finger.drag) { finger.drag = true; discoveryInspect(p); }
-  }, 600);
+  const finger = {p, start:p, drag:false, slop:discoverySlop(e), mode, button:e.button, grab:map3dGround(map3dCamera(), p[0], p[1], 3), trace:[[e.timeStamp, v.x, v.y]]};
+  v.pointers.set(e.pointerId, finger);
+  // A finger held still opens the spot under it; discoveryHold() says what "still" is (REL27-04).
+  discoveryHold(e, finger);
   if (v.pointers.size === 2) {
     const [a, b] = [...v.pointers.values()];
     a.drag = b.drag = true; a.start = a.p; b.start = b.p;
@@ -291,8 +289,8 @@ function map3dMove(e) {
   finger.p = p;
   if (v.pointers.size === 2 && map3d.pair) { map3dPair(cam, finger, before); return; }
   if (v.pointers.size > 2) return;
-  if (!finger.drag && Math.hypot(p[0] - finger.start[0], p[1] - finger.start[1]) < 4) return;
-  clearTimeout(v.pressTimer);
+  if (!finger.drag && Math.hypot(p[0] - finger.start[0], p[1] - finger.start[1]) < finger.slop) return;
+  discoveryHoldOff(v);
   finger.drag = true;
   const dx = p[0] - before[0], dy = p[1] - before[1];
   if (finger.mode !== 'pan') {
@@ -344,7 +342,7 @@ function map3dPair(cam, finger, before) {
 function map3dUp(e) {
   const v = discoveryView, finger = v.pointers.get(e.pointerId);
   if (!finger) return;
-  clearTimeout(v.pressTimer);
+  discoveryHoldOff(v);
   v.pointers.delete(e.pointerId);
   if (map3d.pair) {
     // A finger is still down after a pinch: it carries on dragging from where it is.
@@ -912,25 +910,30 @@ void main() {
   if (uWet.x > 0.) c = water(c, vD, uDrop, 1. - smoothstep(uWet.y, uWet.z, distance(raw, uOcean)));
   ink = vec4(hazed(c, vD, vW), 1.);
 }`],
-  // One instance is one step of a coastline or a district outline. uPart: 0 fills (fan to a pivot), 1 the bank, 2 the rim.
+  // One step of a coastline or a district outline is six corners, all carrying the step's two ends and its ring's pivot;
+  // gl_VertexID says which corner this is (map3dEdges). uPart: 0 fills (a fan to the pivot, the last three corners an
+  // empty triangle), 1 the bank (two triangles), 2 the rim (a line of the first two corners; the others are sent out of
+  // the picture). uGrid: where the whole numbers in the buffer start, and their size.
   edge:[map3dLens+`
 layout(location=0) in vec2 aFrom; layout(location=1) in vec2 aTo; layout(location=2) in vec2 aPivot;
-uniform int uPart; uniform vec3 uMove; uniform float uDrop;
+uniform int uPart; uniform vec3 uMove, uGrid; uniform float uDrop;
 out vec2 vD; out float vW, vUp, vLit;
 uniform vec3 uSunV;
 void main() {
   vec3 p;
+  vec2 from = aFrom * uGrid.z + uGrid.xy, to = aTo * uGrid.z + uGrid.xy;
+  int i = gl_VertexID % 6;
   vUp = 1.; vLit = 0.;
-  if (uPart == 0) p = vec3(gl_VertexID == 0 ? aPivot : gl_VertexID == 1 ? aFrom : aTo, 0.) + uMove;
+  if (uPart == 0) p = vec3(i == 1 ? from : i == 2 ? to : aPivot * uGrid.z + uGrid.xy, 0.) + uMove;
   else if (uPart == 1) {
-    int i = gl_VertexID;
     vUp = i == 0 || i == 1 || i == 3 ? 1. : 0.;
-    p = vec3(i == 0 || i == 2 || i == 5 ? aFrom : aTo, (vUp - 1.) * uDrop);
-  } else p = vec3(gl_VertexID == 0 ? aFrom : aTo, 0.);
-  vec2 e = normalize(aTo - aFrom + 1e-6);
+    p = vec3(i == 0 || i == 2 || i == 5 ? from : to, (vUp - 1.) * uDrop);
+  } else p = vec3(i == 1 ? to : from, 0.);
+  vec2 e = normalize(to - from + 1e-6);
   vLit = max(dot(vec2(e.y, -e.x), normalize(uSunV.xy)), 0.);
   vD = p.xy - uView.zw;
   gl_Position = lens(p); vW = gl_Position.w;
+  if (uPart == 2 && i > 1) gl_Position = vec4(2., 2., 2., 1.);
 }`, map3dLight+`
 uniform int uPart; uniform vec3 uBank, uRim; uniform float uFade;
 in vec2 vD; in float vW, vUp, vLit;
@@ -1103,27 +1106,43 @@ function map3dGroundData() {
     return map3d.ground;
   }).catch(error => { map3dGroundLoad = null; throw error; });
 }
+// The outlines as the edge shader wants them: every step six times over, once for each corner of its bank. They used to be
+// one instance a step, drawn with drawArraysInstanced. Where the picture is drawn in software that costs by the
+// instance: the three draws of the coast (29,098 steps) took 160 to 200 ms each, nine tenths of a frame at the lowest
+// quality, against 8 ms for all the blocks' 162,357 corners in one plain draw. So: plain draws. The outlines are whole
+// hundredths of a unit (build-ground.py), which fit sixteen bits once the smallest is taken off, so six copies take
+// about 2.2 MB. Should an outline ever not fit, it is kept as floats.
 function map3dEdges(gl) {
   const {land, districts} = map3d.ground, groups = [land, ...districts.map(d => d.rings)], ranges = [];
-  const total = groups.reduce((sum, rings) => sum + rings.reduce((n, ring) => n + ring.length / 2, 0), 0), data = new Float32Array(total * 6);
+  const total = groups.reduce((sum, rings) => sum + rings.reduce((n, ring) => n + ring.length / 2, 0), 0);
+  let low = Infinity, high = -Infinity;
+  for (const rings of groups) for (const ring of rings) for (const value of ring) { low = Math.min(low, value); high = Math.max(high, value); }
+  const start = Math.floor(low), whole = total > 0 && (high - start) * 100 < 65535;
+  const grid = whole ? [start, start, .01] : [0, 0, 1], put = whole ? value => Math.round((value - start) * 100) : value => value;
+  const data = whole ? new Uint16Array(total * 36) : new Float32Array(total * 36), size = data.BYTES_PER_ELEMENT;
   let at = 0;
   for (const rings of groups) {
     const first = at;
     for (const ring of rings) {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (let i = 0; i < ring.length; i += 2) { x0 = Math.min(x0, ring[i]); x1 = Math.max(x1, ring[i]); y0 = Math.min(y0, ring[i + 1]); y1 = Math.max(y1, ring[i + 1]); }
-      for (let i = 0; i < ring.length; i += 2) { const j = (i + 2) % ring.length; data.set([ring[i], ring[i + 1], ring[j], ring[j + 1], (x0 + x1) / 2, (y0 + y1) / 2], at * 6); at++; }
+      for (let i = 0; i < ring.length; i += 2) {
+        const j = (i + 2) % ring.length, step = [ring[i], ring[i + 1], ring[j], ring[j + 1], (x0 + x1) / 2, (y0 + y1) / 2].map(put);
+        for (let corner = 0; corner < 6; corner++) data.set(step, (at * 6 + corner) * 6);
+        at++;
+      }
     }
     ranges.push([first, at - first]);
   }
   const buffer = gl.createBuffer(), vaos = ranges.map(([first]) => {
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    for (const slot of [0, 1, 2]) { gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, 2, gl.FLOAT, false, 24, first * 24 + slot * 8); gl.vertexAttribDivisor(slot, 1); }
+    for (const slot of [0, 1, 2]) { gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, 2, whole ? gl.UNSIGNED_SHORT : gl.FLOAT, false, 6 * size, (first * 36 + slot * 2) * size); }
     return vao;
   });
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.bindVertexArray(null);
-  return {land:{vao:vaos[0], count:ranges[0][1]}, districts:districts.map((d, i) => ({name:d.name, vao:vaos[i + 1], count:ranges[i + 1][1]}))};
+  // `count` is corners: six a step.
+  return {grid, land:{vao:vaos[0], count:ranges[0][1] * 6}, districts:districts.map((d, i) => ({name:d.name, vao:vaos[i + 1], count:ranges[i + 1][1] * 6}))};
 }
 
 /* ---------- Building blocks ---------- */
@@ -1133,10 +1152,30 @@ function map3dEdges(gl) {
 // roof). Kept for the visit, so coming back to 3D does not build it again. 3D starts without waiting for it.
 let map3dBlockLoad = null;
 const map3dBlockCorner = [192, 192];
+// The file is ours, but it is read as data from the network, and its numbers size a buffer and drive loops: one ring
+// count of 400,000,000 held the page for two minutes (SEC27-01). A block is used only if it is what build-blocks.py
+// writes: an even number of whole steps (three points or more), roof corners in threes that each name a point, and,
+// when rings are given, whole positive lengths that add up to the points. A block that is not is left out. A file with
+// more blocks or corners than could be real is not used at all, and 3D carries on without blocks.
+const map3dBlockMost = {blocks:20000, points:4096, corners:1200000};
+function map3dBlockOk(block) {
+  if (!Array.isArray(block)) return false;
+  const [steps, roof, rings] = block, points = Array.isArray(steps) ? steps.length / 2 : 0;
+  if (!Number.isInteger(points) || points < 3 || points > map3dBlockMost.points || !steps.every(Number.isInteger)) return false;
+  if (!Array.isArray(roof) || !roof.length || roof.length % 3 || roof.length > points * 9 || !roof.every(i => Number.isInteger(i) && i >= 0 && i < points)) return false;
+  if (rings === undefined) return true;
+  if (!Array.isArray(rings) || !rings.length || rings.length > points / 3) return false;
+  let sum = 0;
+  for (const count of rings) { if (!Number.isInteger(count) || count < 3 || count > points) return false; sum += count; }
+  return sum === points;
+}
 function map3dBlockData() {
-  return map3dBlockLoad ||= fetch(ASSETS+'discovery/blocks.json').then(response => { if (!response.ok) throw Error('Blocks unavailable'); return response.json(); }).then(({blocks}) => {
+  return map3dBlockLoad ||= fetch(ASSETS+'discovery/blocks.json').then(response => { if (!response.ok) throw Error('Blocks unavailable'); return response.json(); }).then(data => {
+    if (!Array.isArray(data?.blocks) || data.blocks.length > map3dBlockMost.blocks) throw Error('Blocks unreadable');
+    const blocks = data.blocks.filter(map3dBlockOk);
     let corners = 0;
     for (const [steps, roof] of blocks) corners += steps.length * 3 + roof.length;
+    if (!blocks.length || corners > map3dBlockMost.corners) throw Error('Blocks unreadable');
     const bytes = new ArrayBuffer(corners * 8), place = new Uint16Array(bytes), side = new Int8Array(bytes), xs = [], ys = [];
     let at = 0;
     const put = (x, y, nx, ny, up, roof) => { place[at * 4] = x; place[at * 4 + 1] = y; side[at * 8 + 4] = nx; side[at * 8 + 5] = ny; side[at * 8 + 6] = up; side[at * 8 + 7] = roof; at++; };
@@ -1728,20 +1767,29 @@ function map3dPaceWatch(drawn) {
 }
 // The middle one of thirty decides, so one slow download does not. Where frames take so long that thirty would be many
 // seconds, four are enough, and three of them have to be slow. If it then runs smoothly for a good while it may go back
-// up, twice in a visit at most.
+// up, twice in a visit at most. Under four frames a second (graphics drawn in software) a step at a time would take
+// half a minute, so it goes straight to the lowest; if that still crawls, the flat map is offered.
 function map3dPaceCheck(pace, gap) {
   if (pace.skip > 0) { pace.skip -= gap > 250 ? 3 : 1; return; }
   pace.gaps.push(gap);
   const count = pace.gaps.length;
   if (count < 30 && (count < 4 || pace.gaps.reduce((sum, one) => sum + one, 0) < 2000)) return;
-  const middle = pace.gaps.sort((a, b) => a - b)[(count - 1) >> 1];
+  const middle = pace.gaps.sort((a, b) => a - b)[(count - 1) >> 1], crawl = middle > 250;
   pace.gaps = [];
   map3d.smooth = middle < 18.5 ? (map3d.smooth || 0) + 1 : 0;
-  const to = middle > 26 && map3d.step > 0 ? map3d.step - 1 : map3d.smooth > 5 && map3d.step < map3dStartStep() && map3d.raised < 2 ? map3d.step + 1 : map3d.step;
+  if (crawl && map3d.step === 0) map3dOfferFlat();
+  const to = crawl ? 0 : middle > 26 && map3d.step > 0 ? map3d.step - 1 : map3d.smooth > 5 && map3d.step < map3dStartStep() && map3d.raised < 2 ? map3d.step + 1 : map3d.step;
   if (to === map3d.step) return;
   if (to > map3d.step) map3d.raised++;
   map3d.step = to; map3d.smooth = 0; map3d.pace = null;
   map3dSharpness();
+}
+// The lowest quality and still under four frames a second. Said once in a visit, with a button: the flat map is drawn
+// another way and is quick on such a device. Nothing is switched for the player, and a flight is left alone.
+function map3dOfferFlat() {
+  if (map3d.offered || map3d.tour || !map3dLive()) return;
+  map3d.offered = true;
+  notifyUser('3D is slow on this device. The flat map is quicker.', () => { if (map3d.want) map3dLeave(false); }, 'Use the flat map', 12000);
 }
 function map3dUse(gl, name, cam, light) {
   const {program, at} = map3d.programs[name], {mood, sea, grade, style} = light;
@@ -1801,9 +1849,9 @@ function map3dGroundPass(gl, cam, light) {
   sheet(true);
   const fan = (edge, bit, move) => {
     const at = map3dUse(gl, 'edge', cam, light);
-    gl.uniform1i(at.uPart, 0); gl.uniform3fv(at.uMove, move);
+    gl.uniform1i(at.uPart, 0); gl.uniform3fv(at.uMove, move); gl.uniform3fv(at.uGrid, map3d.edges.grid);
     gl.enable(gl.STENCIL_TEST); gl.stencilMask(bit); gl.stencilFunc(gl.ALWAYS, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INVERT); gl.colorMask(false, false, false, false);
-    gl.bindVertexArray(edge.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, edge.count);
+    gl.bindVertexArray(edge.vao); gl.drawArrays(gl.TRIANGLES, 0, edge.count);
     gl.colorMask(true, true, true, true);
   };
   const wash = (ink, bits, clear, z) => {
@@ -1824,18 +1872,18 @@ function map3dGroundPass(gl, cam, light) {
   }
   const edge = part => {
     const at = map3dUse(gl, 'edge', cam, light);
-    gl.uniform1i(at.uPart, part); gl.uniform3fv(at.uBank, mood.bank); gl.uniform3fv(at.uRim, mood.rim); gl.uniform1f(at.uFade, mood.rimFade * light.lean * cam.edge);
+    gl.uniform1i(at.uPart, part); gl.uniform3fv(at.uGrid, map3d.edges.grid); gl.uniform3fv(at.uBank, mood.bank); gl.uniform3fv(at.uRim, mood.rim); gl.uniform1f(at.uFade, mood.rimFade * light.lean * cam.edge);
     gl.bindVertexArray(land.vao);
   };
   gl.disable(gl.STENCIL_TEST);
-  edge(1); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, land.count);
+  edge(1); gl.drawArrays(gl.TRIANGLES, 0, land.count);
   fan(land, 1, [0, 0, 0]);
   light.landed = true;
   gl.stencilMask(0); gl.stencilFunc(gl.EQUAL, 1, 1);
   sheet(false);
   gl.disable(gl.STENCIL_TEST);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  edge(2); gl.drawArraysInstanced(gl.LINES, 0, 2, land.count);
+  edge(2); gl.drawArrays(gl.LINES, 0, land.count);
   gl.disable(gl.BLEND);
   map3dOverlays(gl, cam, light);
 }

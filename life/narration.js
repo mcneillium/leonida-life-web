@@ -76,6 +76,7 @@ function mountVoicePanel(){
     if(!script.value.trim()){status.textContent='Enter a line to save.';script.focus();return;}
     const previous=state.voiceScripts,key=draftKey==='page'?'custom/'+character.value:draftKey;
     const value=script.value;state.voiceScripts={...previous,[key]:value};
+    if(!textFits(previous?.[key],value)){state.voiceScripts=previous;status.textContent=playthroughFullText;return;}
     if(!save()){state.voiceScripts=previous;status.textContent='This script could not be saved.';return;}
     drafts.set(key,value);
     if(draftKey==='page'){scene.value='custom';syncScene(true);}

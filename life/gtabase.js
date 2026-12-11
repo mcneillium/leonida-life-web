@@ -64,7 +64,9 @@ const storyPlain=text=>storyFlat(text).replace(/[‘’]/g,"'").replace(/[“”
 // A Chapter 4 mission shares its name with the neighbourhood, and a biker gang is called Final Chapter: neither gives anything away.
 const storyPlaceNames=new Set(['Ocean Beach']),storyGangName=/\bFinal Chapter\b/g;
 // Streets, shop signs, players on trading cards and paint jobs that share a word with a later name and are something else.
-const storyOtherNames=/\b(?:Sunset (?:Blvd|Boulevard|Dr|Drive|RV Park|Sanchez|Baller)|Neon Sunset|(?:Elias|Christian) Delgado|Delgado & Sons|Noah Marcus|Kyle Lewicki|Bill Norton|Lori Scott|Brian Bradley|Hampton Social|Pizza Pete|Brian's Boat Works|Dunk's Bar|Randy's Big Gas Mart|Coffee Break Cafe|(?:Police|Car) Chase|Ernesto's Pawn|Ernesto Ferro|Dante Fresh's mansion|Karim Denz)\b/g;
+// The last three are the names of things: two vehicles and a place called after a group, and a motorcycle called after a person.
+// A name stays a name; a sentence that says who the group or the person is waits for the chapter (storyLaterPattern).
+const storyOtherNames=/\b(?:Sunset (?:Blvd|Boulevard|Dr|Drive|RV Park|Sanchez|Baller)|Neon Sunset|(?:Elias|Christian) Delgado|Delgado & Sons|Noah Marcus|Kyle Lewicki|Bill Norton|Lori Scott|Brian Bradley|Hampton Social|Pizza Pete|Brian's Boat Works|Dunk's Bar|Randy's Big Gas Mart|Coffee Break Cafe|(?:Police|Car) Chase|Ernesto's Pawn|Ernesto Ferro|Karim Denz|Cellerica (?:Caddy|Shamal)|Chateau Cellerica|KD's SFB 1000)\b/g;
 // Homes under the names that only a home has. A hotel or a tower is also a public place, so its plain name counts only
 // when it is all the text there is: that is how a home is listed. Two garages are also known by their street alone.
 const storyHomeNames={2:['Starlet Motel Safehouse'],3:['Bayside Apartment','Bayside apartment','Bayside Apartments',"Lucia's Apartment","Lucia's apartment"],4:['Room 701','room 701','Thompson Court'],5:['NE 15th Street']};
@@ -76,7 +78,8 @@ function storyLaterPattern(limit){
     if(storyRecordChapter('')===null && !storyChapterById)return null;
     const early=new Set(),late=new Set();
     for(const row of gtaBaseRows){
-      if(row[2]!=='en' || row[3]!=='GTA VI' || !['Missions','Strangers','Side Missions','Characters','Properties'].includes(row[4]))continue;
+      // A group with a chapter (Cellerica, Dodos Rising) waits like a person does, under its whole name.
+      if(row[2]!=='en' || row[3]!=='GTA VI' || !['Missions','Strangers','Side Missions','Characters','Properties','Gangs'].includes(row[4]))continue;
       const chapter=storyRecordChapter(row[0]);if(chapter===null)continue;
       if(storyLeads.has(row[1]) || Object.values(storyHomeAlone).flat().includes(row[1]))continue;
       const title=storyPlain(row[1]),names=[title,title.replace(/\s*\(.*\)/,'')];
@@ -93,7 +96,8 @@ function storyLaterPattern(limit){
     }
     const later=table=>Object.entries(table).flatMap(([chapter,names])=>chapter>limit?names:[]);
     for(const name of later(storyHomeNames))late.add(name);
-    const list=[...late].filter(name=>name.length>2 && !early.has(name) && !storyPlaceNames.has(name)).sort((a,b)=>b.length-a.length);
+    // Two capitals are a name too ("KD"); two other letters are not.
+    const list=[...late].filter(name=>(name.length>2 || /^\p{Lu}{2}$/u.test(name)) && !early.has(name) && !storyPlaceNames.has(name)).sort((a,b)=>b.length-a.length);
     storyLaterNames.set(limit,list.length?RegExp('(?:^|[^\\p{L}\\d])(?:'+list.map(storyEscape).join('|')+')(?![\\p{L}\\d])'+
       later(storyHomeAlone).map(name=>'|^\\s*'+storyEscape(name)+'\\s*$').join(''),'u'):/(?!)/);
   }

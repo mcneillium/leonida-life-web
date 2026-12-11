@@ -1498,11 +1498,60 @@ body[data-form='phone'][data-view='discover']:has(.map-immersive[data-sheet='ful
     display: none;
   }
 }
+/* The 1.x migration's note (showMigrationNote(), interface.js): the "Update ready" notice's place and colours, with room
+   for its two or three lines. It waits while "Update ready" is shown. */
+.migration-note {
+  padding: 0 0 0 12px;
+  line-height: 1.3;
+}
+/* The Download button has the same 44 px tap area as the close button. */
+.migration-note .migration-download {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--ll-bone);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* It waits while the launcher or a map fills the screen, where it would cover icons or the map, and shows
+   on the next other screen; on a wide screen the bar has room for it on every screen. */
+/* The bar has no room for it (with its Download button it covered the title on a wide screen): the note is in the page
+   under the bar, at the page's width, and scrolls away with the page in place of covering it (QA-H3). */
+body[data-form] .migration-note {
+  padding-block: 4px;
+  position: relative;
+  inset: auto;
+  z-index: 1;
+  margin: 8px max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  max-width: none;
+  min-width: 0;
+}
+body[data-form][data-map-chrome] .migration-note {
+  top: auto;
+}
+body:has(#update-notice) .migration-note,
+body:is([data-view='phone'], [data-view='discover'], [data-view='atlas']) .migration-note {
+  display: none;
+}
+/* "Not saved" under a note box while the playthrough is full (noteFull(), secondary.js). */
+.note-full {
+  margin: 6px 0 0;
+  font-size: 0.86rem;
+  color: var(--ll-bone);
+}
+/* It stays while storage is refused, so it must not take taps or lie over the phone's bottom bar: it sits above the
+   bar (and the radio bar), and a tap goes through it to what is underneath. */
 #storage-warning:not(:empty) {
   position: fixed;
   z-index: 28;
   left: 12px;
-  bottom: 8px;
+  bottom: calc(var(--nav-height, 0px) + var(--radio-safe, 0px) + 8px);
+  pointer-events: none;
   background: #33271F;
   border: 1px solid var(--ll-danger);
   padding: 9px;
@@ -2443,4 +2492,8 @@ thead th {
     animation-duration: 0ms !important;
     transition-duration: 0ms !important;
   }
+}
+/* The session import preview puts each thing it says on its own line (previewImport(), secondary.js). */
+#transfer-preview {
+  white-space: pre-line;
 }

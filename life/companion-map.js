@@ -1,7 +1,8 @@
-// Open a recorded pin without unmounting the originating search, shop or guide.
+// Open a recorded pin without unmounting the originating search, shop or guide. A pin the story setting leaves out
+// gets no preview, whoever asks (SECFIX27-10): the preview names and pictures it.
 function pinPreviewButton(path,title) {
   const pin=/^#discover\/([\w-]+)(?:\/style\/[\w-]+)?$/.exec(path || '')?.[1];
-  if (!pin || !discoveryRecords().byId.has(pin)) return '';
+  if (!pin || !discoveryRecords().byId.has(pin) || !storyPinShown(discoveryRecords().byId.get(pin))) return '';
   return '<button type="button" class="pin-preview-trigger" aria-haspopup="dialog" data-preview-path="'+esc(path)+
     '" aria-label="Preview map for '+esc(title || discoveryName(discoveryRecords().byId.get(pin)))+'">'+icon('waypoint')+'Preview map</button>';
 }

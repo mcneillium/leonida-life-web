@@ -299,8 +299,10 @@ function reminderNearlyDone(found, lines) {
 }
 // One suggestion a day: a map layer with unticked pins near where the map was last left. The layers are put in an
 // order seeded by the date, so the lead is the same all day and needs no network.
-function reminderLead(found) {
-  const memory = mapMemory()?.view;
+// Before the map has been used there is no such position: the Reminders screen then offers one place to start, counted
+// the same way from where the map opens, its middle (`start`). It names only pins the story setting shows, and it is not
+// a reminder: the home strip, the badge and the count leave it out, so a new player's home screen is as it was.
+function reminderLead(found, memory = mapMemory()?.view, start = false) {
   if (!memory || !validDiscoveryPoint(memory.x, memory.y)) return null;
   const today = reminderToday(), pins = completionPins(), byId = discoveryRecords().byId;
   const layers = [...new Set(phoneApps.flatMap(app => (app.sets || []).filter(set => set[0] === 'layer').map(set => set[1])))]
@@ -309,8 +311,10 @@ function reminderLead(found) {
   for (const layer of layers) {
     const count = (pins.layer.get(layer) || []).reduce((sum, id) => {
       const row = byId.get(id);
-      return sum + (!found.has(id) && !discoveryHeld(row) && Math.hypot(row.x - memory.x, row.y - memory.y) <= reminderRadius ? 1 : 0);
+      return sum + (!found.has(id) && !discoveryHeld(row) && (!start || storyPinShown(row)) && Math.hypot(row.x - memory.x, row.y - memory.y) <= reminderRadius ? 1 : 0);
     }, 0);
+    if (count && start) return {id:'start', kind:'start', brow:'A place to start', title:layer, note:completionNumber(count)+' near the middle of the map',
+      href:'#discover/view/'+new URLSearchParams({x:String(memory.x), y:String(memory.y), z:'4', layer}), glyph:'pin'};
     if (count) return {id:'lead', kind:'lead', brow:'Today’s lead', title:layer, note:completionNumber(count)+' not ticked near your last map position',
       href:'#discover/view/'+new URLSearchParams({x:String(memory.x), y:String(memory.y), z:'4', layer}), glyph:'pin'};
   }
@@ -333,7 +337,8 @@ function reminderData() {
   const open = entry => entry && !dismissed.has(entry.id);
   const head = [gate, guide, trail].filter(open), tail = open(lead) ? [lead] : [];
   const items = [...head, ...near.filter(open).slice(0, Math.max(0, reminderLimit - head.length - tail.length)), ...tail];
-  const data = {items, dismissed:[gate, guide, trail, lead, ...near].filter(entry => entry && dismissed.has(entry.id)).length,
+  const start = memory || items.length ? null : reminderLead(found, hubWorldCentre(), true);
+  const data = {items, start:open(start) ? start : null, dismissed:[gate, guide, trail, lead, start, ...near].filter(entry => entry && dismissed.has(entry.id)).length,
     guide:Boolean(guide), route:Boolean(trail), nearLines:lines.filter(line => !line.done && line.share >= completionNear).length};
   reminderCache = {state, today, memory, data};
   return data;
@@ -353,9 +358,11 @@ function renderReminders(app, focus) {
     '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p><h1>'+esc(app.name)+'</h1><p>'+esc(app.description)+'</p></div>' +
     '<div class="hub-progress"><strong>'+count+'</strong><span>'+(count === 1 ? 'reminder' : 'reminders')+' today</span></div></header>' +
     (count ? '<ol class="rem-list" aria-label="Reminders">'+data.items.map(reminderRow).join('')+'</ol>'
-      : '<p class="rem-empty" tabindex="-1">No reminders right now. One appears when you are part-way through a guide, have an active route with stops left, or are close to finishing a map set or a 100% line.</p>') +
+      : '<p class="rem-empty" tabindex="-1">No reminders right now. One appears when you are part-way through a guide, have an active route with stops left, or are close to finishing a map set or a 100% line.' +
+        (data.start ? ' Until then, here is a place to start.' : '')+'</p>' +
+        (data.start ? '<ol class="rem-list" aria-label="A place to start">'+reminderRow(data.start)+'</ol>' : '')) +
     (data.dismissed ? '<p class="rem-put-away"><span>'+data.dismissed+' dismissed for today.</span><button type="button" class="button ghost" data-rem-restore>Show again</button></p>' : '') +
-    '<p class="hub-note">Reminders are worked out on this device from your saved progress, five at most. Today’s lead is one suggestion a day near where you last left the map. ' +
+    '<p class="hub-note">Reminders are worked out on this device from your saved progress, five at most. Today’s lead is one suggestion a day near where you last left the map; before you have used the map, a place to start is offered from its middle. ' +
     'A dismissed reminder stays away until tomorrow.</p></article>';
   const page = main.querySelector('.rem');
   page.addEventListener('click', event => {
@@ -372,7 +379,8 @@ function renderReminders(app, focus) {
   });
   if (focus === undefined) return;
   // After a dismissal, focus moves to the neighbouring reminder, or to the message when none is left.
-  const next = focus && [...page.querySelectorAll('[data-reminder]')].find(row => row.dataset.reminder === focus);
+  // (`focus` is '' when the last one went: that must not be asked for its row.)
+  const next = focus ? [...page.querySelectorAll('[data-reminder]')].find(row => row.dataset.reminder === focus) : null;
   (next?.querySelector('.rem-row') || page.querySelector('.rem-row') || page.querySelector('.rem-empty'))?.focus({preventScroll:true});
 }
 hubScreens.reminders = app => renderReminders(app);

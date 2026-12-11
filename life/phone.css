@@ -46,7 +46,7 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 
 /* Launcher */
 .phone-status{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;font:650 calc(.86rem*var(--sh-unzoom))/1 var(--ll-body);color:#fff;text-shadow:0 1px 3px #0009}
-.phone-carrier{font:700 calc(.7rem*var(--sh-unzoom))/1 var(--ll-body);letter-spacing:calc(.2em/var(--sh-unzoom));text-transform:uppercase;opacity:.9}
+.phone-carrier{font:700 calc(.75rem*var(--sh-unzoom))/1 var(--ll-body);letter-spacing:calc(.16em/var(--sh-unzoom));text-transform:uppercase;opacity:.9}
 .phone-status-icons{display:flex;align-items:center;gap:7px}
 .phone-status-icons .glyph{width:17px;height:17px}
 .phone-battery{width:25px;height:12px;border:1.5px solid currentColor;border-radius:4px;padding:1.5px;position:relative;display:block}
@@ -190,12 +190,15 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
   .phone-home-view .phone-home{padding-top:calc(40px + var(--sh-safe-top))}
   #phone-nav{position:fixed;inset:auto 0 0 0;z-index:20;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:var(--nav-height);padding:0 max(6px,env(safe-area-inset-right)) var(--sh-safe-bottom) max(6px,env(safe-area-inset-left));
     background:#0d0a14f2;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid var(--sh-line)}
-  #phone-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--sh-dim);font:600 calc(.66rem*var(--sh-unzoom))/1 var(--ll-body);cursor:pointer;border-radius:14px;-webkit-tap-highlight-color:transparent;transition:color .15s,transform .12s}
+  #phone-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--sh-dim);font:600 calc(.75rem*var(--sh-unzoom))/1 var(--ll-body);cursor:pointer;border-radius:14px;-webkit-tap-highlight-color:transparent;transition:color .15s,transform .12s}
   #phone-nav button[hidden]{display:none}
   #phone-nav button:active{transform:scale(.92)}
   #phone-nav button[aria-current=page]{color:#fff}
   #phone-nav button[aria-current=page] .glyph{color:var(--sh-accent);filter:drop-shadow(0 0 8px #ff7ab099)}
   body[data-map-chrome=hidden] #phone-nav{display:none}
+  /* The bottom bar is fixed over the page: a control the keyboard reaches must stop above it, and below the top bar,
+     so that its focus ring can be seen. Screens with a bar of their own above this one set a larger figure (app-intel.css). */
+  html{scroll-padding-block:calc(var(--sh-bar) + var(--sh-safe-top) + 12px) calc(var(--nav-height) + var(--radio-safe,0px) + 12px)}
 }
 /* The page container takes focus on navigation for screen readers; it is not a control, so it draws no ring. */
 body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{outline:none}
@@ -223,7 +226,7 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
   .phone-dock{display:none}
   .phone-home{gap:8px}.phone-searchbar{height:40px}.phone-dots button{height:14px}.phone-name{height:24px;font-size:calc(.8rem*var(--sh-unzoom))}
   body[data-shell=phone]{--nav-height:calc(46px + var(--sh-safe-bottom))}
-  #phone-nav button{flex-direction:row;gap:8px;font-size:calc(.74rem*var(--sh-unzoom))}
+  #phone-nav button{flex-direction:row;gap:8px;font-size:calc(.75rem*var(--sh-unzoom))}
   .phone-dock{max-width:440px;margin-inline:auto}
 }
 /* Touch screens have no keyboard shortcut to show. */
@@ -288,8 +291,9 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 .hub-map:hover{background:color-mix(in srgb,var(--a) 42%,#ffffff0f)}
 .shell-notice{clear:both;margin:28px auto 0;padding:14px 18px 6px;max-width:80ch;text-align:center;font:400 .76rem/1.5 var(--ll-body);color:var(--sh-dim,#b9b3c6)}
 .hub-note{margin:18px 2px 0;font:400 .78rem/1.5 var(--ll-body);color:var(--sh-dim);max-width:80ch}
+.hub-absent a{color:var(--sh-text);text-decoration:underline;text-underline-offset:3px}
 .hub-list-head{position:sticky;top:calc(var(--sh-bar) + var(--sh-safe-top));z-index:3;margin:0 calc(var(--pad) * -1) 12px;padding:12px var(--pad) 12px;background:#0d0a14f2;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--sh-line)}
-.hub-up{display:inline-flex;align-items:center;gap:4px;min-height:36px;color:var(--sh-dim);text-decoration:none;font:600 .84rem/1 var(--ll-body)}
+.hub-up{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--sh-dim);text-decoration:none;font:600 .84rem/1 var(--ll-body)}
 .hub-up .glyph{width:18px;height:18px}.hub-up:hover{color:var(--sh-text)}
 .hub-list h1{font-size:clamp(1.9rem,5vw,3rem)}
 .hub-list-progress{display:grid;gap:6px;max-width:420px;margin:8px 0 12px}.hub-list-progress strong{font:600 .84rem/1 var(--ll-body);color:var(--sh-dim)}
@@ -327,9 +331,10 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 .set-row>span{display:grid;gap:3px;min-width:0}
 .set-row strong{font:650 .98rem/1.25 var(--ll-body)}.set-row small{font:400 .8rem/1.4 var(--ll-body);color:var(--sh-dim);max-width:60ch}
 .set-stack{flex-direction:column;align-items:stretch}
-.set-switch{position:relative;flex:none;width:52px;height:32px;cursor:pointer}
+/* The switch is drawn 52x32; its label, which takes the tap, is 44px high. */
+.set-switch{position:relative;flex:none;width:52px;height:44px;cursor:pointer}
 .set-switch input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-.set-switch i{position:absolute;inset:0;border-radius:16px;background:#ffffff2e;transition:background .2s}
+.set-switch i{position:absolute;inset:6px 0;border-radius:16px;background:#ffffff2e;transition:background .2s}
 .set-switch i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px #0006;transition:transform .2s var(--sh-ease)}
 .set-switch input:checked+i{background:linear-gradient(90deg,var(--sh-accent),var(--sh-accent-2))}
 .set-switch input:checked+i::after{transform:translateX(20px)}
@@ -351,7 +356,7 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 .set-dock{display:flex;flex-wrap:wrap;gap:8px}
 .set-dock label{position:relative;cursor:pointer}
 .set-dock input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.set-dock span{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:18px;background:#ffffff12;border:1px solid var(--sh-line);font:600 .8rem/1 var(--ll-body);color:var(--sh-dim);transition:background .15s,color .15s}
+.set-dock span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;background:#ffffff12;border:1px solid var(--sh-line);font:600 .8rem/1 var(--ll-body);color:var(--sh-dim);transition:background .15s,color .15s}
 .set-dock input:checked+span{background:linear-gradient(140deg,var(--sh-accent),var(--sh-accent-2));color:#1d0f1c;border-color:transparent}
 .set-dock input:focus-visible+span{outline:2px solid var(--ll-focus);outline-offset:2px}
 @media (max-width:640px){
@@ -360,7 +365,9 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
   .hub-progress .phone-meter{grid-column:1/-1}
   .hub-hero p:last-child{font-size:.9rem}
   .set-group{padding-inline:14px}
-  .set-row{flex-wrap:wrap}
+  /* A row's words take what is left beside its control and wrap inside that; the control drops to a line of its own only
+     when the words would have less than 11rem. Before, a long note pushed a switch under its row and a short one did not. */
+  .set-row{flex-wrap:wrap}.set-row:not(.set-stack)>span{flex:1 1 11rem}
 }
 @media (prefers-reduced-motion:reduce){
   #phone-device,.phone-icon,.phone-icon::after,.shell-round,.hub-link,.set-switch i::after{transition:none!important}

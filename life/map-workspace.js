@@ -159,7 +159,10 @@ function mapWorkspaceSync(pane) {
   // A newly selected place opens at the top of its record, not wherever the last one was scrolled to.
   const fresh = row !== ws.row;
   if (fresh) { ws.row = row; if (row) ws.sheet.querySelector('.mw-body').scrollTop = 0; }
-  ws.sheet.querySelector('[data-mw-tab=results] b').textContent = count > 999 ? '999+' : String(count);
+  // One count on screen. The heading gives it when no place, point, itinerary or run has the heading; then the tab does.
+  const tally = ws.sheet.querySelector('[data-mw-tab=results] b');
+  tally.textContent = count > 999 ? '999+' : String(count);
+  tally.hidden = !(row || view.previewTrail || view.point || run.length);
   const active = [view.district, view.hide, view.photosOnly, view.legend].filter(Boolean).length;
   const badge = ws.page.querySelector('.mw-filter-count');
   badge.textContent = active || ''; badge.hidden = !active;
@@ -246,10 +249,18 @@ function mountMapWorkspace(view) {
   panel('filters').append(styleGroup);
   panel('filters').insertAdjacentHTML('beforeend', map3dPanel());
   panel('filters').append(filterTitle, extra);
-  const links = document.createElement('p');
-  links.className = 'mw-links';
-  links.innerHTML = '<a href="#atlas" data-action="nav" data-id="atlas">Regional atlas</a><a href="#hd/maps">Full-resolution map editions</a>';
-  panel('more').append(q('#discovery-trails'), q('.map-checklist'), q('#street-legend'), q('.discovery-credit'), links);
+  // More: what the 1.x page had as small links under the map, as rows. One link to the map editions, not two.
+  const credit = q('.discovery-credit');
+  for (const old of credit.querySelectorAll('.discovery-link')) old.remove();
+  const links = document.createElement('nav');
+  links.className = 'mw-rows';
+  links.setAttribute('aria-label', 'More about the map');
+  const more = (glyph, title, note) => phoneGlyph(glyph)+'<span><strong>'+title+'</strong><small>'+note+'</small></span>'+phoneGlyph('chevron');
+  links.innerHTML = '<button type="button" data-discovery="copy-view">'+more('share', 'Copy this map view', 'A link to this place, zoom, style and filters')+'</button>' +
+    '<a href="#hd/maps">'+more('layers', 'Full-resolution map editions', 'The printed map and community editions, whole')+'</a>' +
+    '<a href="#atlas" data-action="nav" data-id="atlas">'+more('map', 'Regional atlas', 'The older atlas, region by region')+'</a>' +
+    '<a href="#credits">'+more('info', 'Map data and credits', 'Where the pins and pictures come from')+'</a>';
+  panel('more').append(q('#discovery-trails'), q('.map-checklist'), q('#street-legend'), links, credit);
   const toggle = document.createElement('button');
   toggle.type = 'button'; toggle.className = 'mw-panel-toggle'; toggle.dataset.mw = 'panel';
   toggle.setAttribute('aria-label', 'Show or hide the map panel'); toggle.setAttribute('aria-pressed', 'true');

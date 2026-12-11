@@ -47,10 +47,16 @@ function heatAnswerMarkup() {
     '<p class="heat-src">'+heatSourceNote(item.source)+'</p></section>').join('') +
     (origin ? '<p class="hub-note">Nearest is a straight line from where your map was last centred, not a road distance. Positions are community-reported.</p>' : '');
 }
+// The kinds of place the cards above send a player to, as the map's "lose the heat" search shows them all at once.
+function heatPlaces() {
+  const labels = [...new Map(heatFacts.known.flatMap(item => item.near)).values()];
+  return labels.length > 1 ? labels.slice(0, -1).join(', ')+' and '+labels.at(-1)+' pins, in one view' : labels.join('');
+}
 hubScreens.heat = app => {
   const date = new Date(heatFacts.checked+'T12:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'});
   main.innerHTML = '<article class="hub heat" style="'+appPaint(app)+'">' +
     '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p><h1>'+esc(app.name)+'</h1><p>'+esc(heatFacts.intro)+'</p></div></header>' +
+    '<a class="heat-map" href="'+esc(discoveryPresetHash('lose the heat'))+'">'+phoneGlyph('map')+'<span><strong>Lose the heat: every place on the map</strong><small>'+esc(heatPlaces())+'</small></span></a>' +
     '<section class="heat-pick" aria-labelledby="heat-pick-title"><h2 id="heat-pick-title">What do the police know?</h2>' +
     '<div class="heat-chips" role="group" aria-label="Marks under your stars">'+heatFacts.known.map(item =>
       '<button type="button" class="heat-chip" data-heat="'+item.id+'" aria-pressed="'+heatPicked.has(item.id)+'">'+heatGlyph(item.glyph)+'<span>'+esc(item.name)+'</span></button>').join('')+'</div>' +

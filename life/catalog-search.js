@@ -368,7 +368,8 @@ function catalogWordSearch(query,group='') {
     const doc=index.docs[id];
     const style=doc.data.style;
     const shoppingDetail=style ? Number(Number.isFinite(style.price))+Number(Boolean(meowStylePhotos[style.id])) : 0;
-    const named=doc.name===phrase?180:doc.name.startsWith(phrase)?28:corePhrase && doc.name===corePhrase?40:corePhrase && doc.name.startsWith(corePhrase)?14:0;
+    // A title typed in full is that title, also when some of its words are ones the search leaves out ("Prison Tower (6)", "How to get money").
+    const named=doc.name===phrase || doc.name===queryText?180:doc.name.startsWith(phrase)?28:corePhrase && doc.name===corePhrase?40:corePhrase && doc.name.startsWith(corePhrase)?14:0;
     return [doc,score+named+catalogPrior(doc)+shoppingDetail];
   }).sort((a,b)=>b[1]-a[1] || a[0].title.localeCompare(b[0].title));
   return {pairs,words:words.length,strict,phrase:catalogFold(query)};
@@ -435,8 +436,9 @@ function catalogGlyph(doc) {
   const glyph=app?app.glyph || app.id:pin?'pin':doc.meta==='Radio station'?'radio':item?{guide:'guides',mission:'missions',station:'radio',place:'map',region:'map'}[item.type] || 'field':base?catalogBaseGlyphs[base[4]] || 'guides':catalogGlyphs[doc.group] || 'field';
   return '<span class="shop-match-thumb search-glyph" aria-hidden="true"'+(app?' style="'+appPaint(app)+'"':'')+'>'+phoneGlyph(glyph)+'</span>';
 }
-function catalogRow(doc) {
-  let preview=doc.data.pin?pinPreviewButton(doc.path,doc.title):'';
+// `twin` is the map pin of the same name that this row stands for as well (catalogPick).
+function catalogRow(doc,twin) {
+  let preview=doc.data.pin?pinPreviewButton(doc.path,doc.title):twin?pinPreviewButton(twin.path,twin.title):'';
   if(doc.data.style) {
     const pins=styleShopTargets(doc.data.style);
     if(pins?.size===1) {
@@ -529,7 +531,9 @@ function catalogAnswerShow() {
 }
 // The rows of the search box: the best of the list, whatever kind they are. A name comes once, and a street with eight shops does not fill
 // it: after four map pins, two of them in the first five rows, the next ones wait until everything else has had a turn.
-function catalogPick(matches,most) {
+// A page that keeps the name of the one map pin called the same (a shop's guide entry, a vehicle and where it is parked) is noted in
+// `twins`, a Map the caller gives, so that its row can offer that pin's map preview: one row, both destinations.
+function catalogPick(matches,most,twins) {
   const picked=[],later=[],names=new Map(),paths=new Set();let pins=0;
   for(const doc of matches.slice(0,200)) {
     if(picked.length===most)break;
@@ -540,16 +544,29 @@ function catalogPick(matches,most) {
     if(doc.data.pin)pins++;
     names.set(doc.name,same+1);picked.push(doc);
   }
-  return [...picked,...later.slice(0,most-picked.length)];
+  const rows=[...picked,...later.slice(0,most-picked.length)];
+  if(twins) {
+    const pinned=new Map();
+    for(const doc of matches.slice(0,200))if(doc.data.pin)pinned.set(doc.name,pinned.has(doc.name)?null:doc); // null: more than one pin has the name
+    // A row that stands for many places (a list such as "Pay 'n' Spray", an app, a region) is not the one pin of its name.
+    const many=doc=>doc.data.list || ['Lists','Apps','App destinations'].includes(doc.group) || doc.data.item?.type==='region';
+    for(const doc of rows) {
+      const pin=pinned.get(doc.name);
+      if(pin && !doc.data.pin && !doc.data.style && !many(doc) && !rows.includes(pin))twins.set(doc,pin);
+    }
+  }
+  return rows;
 }
 function catalogGlobal(query,save) {
   const matches=catalogSearch(query),aside=catalogClose?[]:catalogSetAside,terms=finderTerms(query);
   catalogAsked=terms;
-  const rows=catalogPick(matches,12);
+  const twins=new Map(),rows=catalogPick(matches,12,twins);
+  // A walkthrough or a mission keeps its row with the Add to session button; any other page with a pin of its name has the row with the map preview.
+  const saved=doc=>save && doc.data.item && !(twins.has(doc) && !['guide','mission'].includes(doc.data.item.type));
   const note=catalogClose?'<p class="search-aside">Found by meaning. Your exact words may not be in them.</p>':
     aside.length?'<p class="search-aside">Nothing matches '+aside.map(word=>'“'+esc(word)+'”').join(', ')+'. Showing results for the other words.</p>':'';
   const list=rows.length?'<section class="map-search-matches search-ranked"><h3>'+(catalogClose?'Closest matches':'Best matches')+'</h3>'+note+'<ul>'+
-    rows.map(doc=>save && doc.data.item?'<li class="search-saved">'+resultRow(doc.data.item,save)+'</li>':catalogRow(doc)).join('')+'</ul></section>':'';
+    rows.map(doc=>saved(doc)?'<li class="search-saved">'+resultRow(doc.data.item,save)+'</li>':catalogRow(doc,twins.get(doc))).join('')+'</ul></section>':'';
   const help='<p class="search-none">No catalog matches. Try a name, district or shorter spelling'+(meaningReady()?', or say what you want to do in a few plain words':'')+'.</p>'+
     '<nav class="search-help" aria-label="Other ways to look">'+[['#assistant/ask/'+encodeURIComponent(query.trim()),'Ask Intel'],['#catalog','Browse everything'],['#guides','Guides and missions']]
       .map(([path,label])=>catalogAnchor(path,label,'class="button" data-action="discovery-search"')).join(' ')+'</nav>';

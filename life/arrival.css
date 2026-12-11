@@ -9,6 +9,8 @@
 .cinematic-opening .hero-deck{margin:12px 0 18px;color:#fff4e5;font:600 clamp(1rem,1.5vw,1.3rem)/1.3 var(--ll-body,system-ui)}
 .cinematic-opening .hero-actions{display:flex;flex-wrap:wrap;gap:8px}
 .cinematic-opening .opening-meta .button{background:#181421bb;color:#ffefdc;border:1px solid #ffe2bf73}
+/* Skip intro and Replay the opening stand on one line: the second has a symbol, and as inline boxes they sat 4px apart. */
+.cinematic-opening .intro-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px}
 @media(max-width:700px){
  .cinematic-opening{min-height:clamp(510px,calc(100svh - var(--bar-actual,64px) - 64px),810px)}
  .cinematic-opening .opening-inner{padding:14px var(--pad) 22px}

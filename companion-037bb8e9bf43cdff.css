@@ -1515,11 +1515,60 @@ body[data-form='phone'][data-view='discover']:has(.map-immersive[data-sheet='ful
     display: none;
   }
 }
+/* The 1.x migration's note (showMigrationNote(), interface.js): the "Update ready" notice's place and colours, with room
+   for its two or three lines. It waits while "Update ready" is shown. */
+.migration-note {
+  padding: 0 0 0 12px;
+  line-height: 1.3;
+}
+/* The Download button has the same 44 px tap area as the close button. */
+.migration-note .migration-download {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--ll-bone);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* It waits while the launcher or a map fills the screen, where it would cover icons or the map, and shows
+   on the next other screen; on a wide screen the bar has room for it on every screen. */
+/* The bar has no room for it (with its Download button it covered the title on a wide screen): the note is in the page
+   under the bar, at the page's width, and scrolls away with the page in place of covering it (QA-H3). */
+body[data-form] .migration-note {
+  padding-block: 4px;
+  position: relative;
+  inset: auto;
+  z-index: 1;
+  margin: 8px max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  max-width: none;
+  min-width: 0;
+}
+body[data-form][data-map-chrome] .migration-note {
+  top: auto;
+}
+body:has(#update-notice) .migration-note,
+body:is([data-view='phone'], [data-view='discover'], [data-view='atlas']) .migration-note {
+  display: none;
+}
+/* "Not saved" under a note box while the playthrough is full (noteFull(), secondary.js). */
+.note-full {
+  margin: 6px 0 0;
+  font-size: 0.86rem;
+  color: var(--ll-bone);
+}
+/* It stays while storage is refused, so it must not take taps or lie over the phone's bottom bar: it sits above the
+   bar (and the radio bar), and a tap goes through it to what is underneath. */
 #storage-warning:not(:empty) {
   position: fixed;
   z-index: 28;
   left: 12px;
-  bottom: 8px;
+  bottom: calc(var(--nav-height, 0px) + var(--radio-safe, 0px) + 8px);
+  pointer-events: none;
   background: #33271F;
   border: 1px solid var(--ll-danger);
   padding: 9px;
@@ -2461,6 +2510,10 @@ thead th {
     transition-duration: 0ms !important;
   }
 }
+/* The session import preview puts each thing it says on its own line (previewImport(), secondary.js). */
+#transfer-preview {
+  white-space: pre-line;
+}
 
 .field-page {
   display: grid;
@@ -2691,6 +2744,13 @@ body[data-view='wardrobe'] .edition-hero > img {
   }
   .edition-hero:before {
     background: linear-gradient(0deg, rgba(16, 14, 22, 0.95), rgba(16, 14, 22, 0.25));
+  }
+  /* On a phone the words fill most of the picture, and the kicker at their top stood on the lightest part of the
+     gradient (2.7:1 over the Garage's photograph). The words carry their own ground: it starts in the padding above the
+     kicker, so a hero with few words keeps its picture clear above them. */
+  .edition-hero > div {
+    flex: 1;
+    background: linear-gradient(0deg, rgba(16, 14, 22, 0.74) calc(100% - 18px), transparent);
   }
   .field-page {
     gap: 14px;
@@ -4343,6 +4403,8 @@ dialog[data-utility="capture"] { width:min(94vw,1250px); max-width:96vw; }
 .pin-note-editor label { display:grid; gap:.35rem; margin-block:.3rem; }
 .pin-note-editor textarea { width:100%; min-width:0; min-height:5rem; box-sizing:border-box; padding:.6rem; resize:vertical; font:inherit; }
 .pin-note-editor > p, .pin-note-editor small { color:var(--ll-muted); font-size:.85rem; }
+.pin-note-editor > small:empty { display:none; }
+.pin-note-editor > small { display:block; }
 .pin-note-editor > div { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-bottom:.65rem; }
 .pin-note-evidence p, .private-map-notebook li p { white-space:pre-wrap; overflow-wrap:anywhere; margin:.25rem 0 .55rem; }
 .mission-scenes { margin-block:24px; scroll-margin-block-start:70px; }
@@ -5152,6 +5214,8 @@ dialog[data-utility="capture"] { width:min(94vw,1250px); max-width:96vw; }
 .cinematic-opening .hero-deck{margin:12px 0 18px;color:#fff4e5;font:600 clamp(1rem,1.5vw,1.3rem)/1.3 var(--ll-body,system-ui)}
 .cinematic-opening .hero-actions{display:flex;flex-wrap:wrap;gap:8px}
 .cinematic-opening .opening-meta .button{background:#181421bb;color:#ffefdc;border:1px solid #ffe2bf73}
+/* Skip intro and Replay the opening stand on one line: the second has a symbol, and as inline boxes they sat 4px apart. */
+.cinematic-opening .intro-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px}
 @media(max-width:700px){
  .cinematic-opening{min-height:clamp(510px,calc(100svh - var(--bar-actual,64px) - 64px),810px)}
  .cinematic-opening .opening-inner{padding:14px var(--pad) 22px}
@@ -5551,7 +5615,7 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 
 /* Launcher */
 .phone-status{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;font:650 calc(.86rem*var(--sh-unzoom))/1 var(--ll-body);color:#fff;text-shadow:0 1px 3px #0009}
-.phone-carrier{font:700 calc(.7rem*var(--sh-unzoom))/1 var(--ll-body);letter-spacing:calc(.2em/var(--sh-unzoom));text-transform:uppercase;opacity:.9}
+.phone-carrier{font:700 calc(.75rem*var(--sh-unzoom))/1 var(--ll-body);letter-spacing:calc(.16em/var(--sh-unzoom));text-transform:uppercase;opacity:.9}
 .phone-status-icons{display:flex;align-items:center;gap:7px}
 .phone-status-icons .glyph{width:17px;height:17px}
 .phone-battery{width:25px;height:12px;border:1.5px solid currentColor;border-radius:4px;padding:1.5px;position:relative;display:block}
@@ -5695,12 +5759,15 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
   .phone-home-view .phone-home{padding-top:calc(40px + var(--sh-safe-top))}
   #phone-nav{position:fixed;inset:auto 0 0 0;z-index:20;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:var(--nav-height);padding:0 max(6px,env(safe-area-inset-right)) var(--sh-safe-bottom) max(6px,env(safe-area-inset-left));
     background:#0d0a14f2;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid var(--sh-line)}
-  #phone-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--sh-dim);font:600 calc(.66rem*var(--sh-unzoom))/1 var(--ll-body);cursor:pointer;border-radius:14px;-webkit-tap-highlight-color:transparent;transition:color .15s,transform .12s}
+  #phone-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--sh-dim);font:600 calc(.75rem*var(--sh-unzoom))/1 var(--ll-body);cursor:pointer;border-radius:14px;-webkit-tap-highlight-color:transparent;transition:color .15s,transform .12s}
   #phone-nav button[hidden]{display:none}
   #phone-nav button:active{transform:scale(.92)}
   #phone-nav button[aria-current=page]{color:#fff}
   #phone-nav button[aria-current=page] .glyph{color:var(--sh-accent);filter:drop-shadow(0 0 8px #ff7ab099)}
   body[data-map-chrome=hidden] #phone-nav{display:none}
+  /* The bottom bar is fixed over the page: a control the keyboard reaches must stop above it, and below the top bar,
+     so that its focus ring can be seen. Screens with a bar of their own above this one set a larger figure (app-intel.css). */
+  html{scroll-padding-block:calc(var(--sh-bar) + var(--sh-safe-top) + 12px) calc(var(--nav-height) + var(--radio-safe,0px) + 12px)}
 }
 /* The page container takes focus on navigation for screen readers; it is not a control, so it draws no ring. */
 body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{outline:none}
@@ -5728,7 +5795,7 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
   .phone-dock{display:none}
   .phone-home{gap:8px}.phone-searchbar{height:40px}.phone-dots button{height:14px}.phone-name{height:24px;font-size:calc(.8rem*var(--sh-unzoom))}
   body[data-shell=phone]{--nav-height:calc(46px + var(--sh-safe-bottom))}
-  #phone-nav button{flex-direction:row;gap:8px;font-size:calc(.74rem*var(--sh-unzoom))}
+  #phone-nav button{flex-direction:row;gap:8px;font-size:calc(.75rem*var(--sh-unzoom))}
   .phone-dock{max-width:440px;margin-inline:auto}
 }
 /* Touch screens have no keyboard shortcut to show. */
@@ -5793,8 +5860,9 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 .hub-map:hover{background:color-mix(in srgb,var(--a) 42%,#ffffff0f)}
 .shell-notice{clear:both;margin:28px auto 0;padding:14px 18px 6px;max-width:80ch;text-align:center;font:400 .76rem/1.5 var(--ll-body);color:var(--sh-dim,#b9b3c6)}
 .hub-note{margin:18px 2px 0;font:400 .78rem/1.5 var(--ll-body);color:var(--sh-dim);max-width:80ch}
+.hub-absent a{color:var(--sh-text);text-decoration:underline;text-underline-offset:3px}
 .hub-list-head{position:sticky;top:calc(var(--sh-bar) + var(--sh-safe-top));z-index:3;margin:0 calc(var(--pad) * -1) 12px;padding:12px var(--pad) 12px;background:#0d0a14f2;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--sh-line)}
-.hub-up{display:inline-flex;align-items:center;gap:4px;min-height:36px;color:var(--sh-dim);text-decoration:none;font:600 .84rem/1 var(--ll-body)}
+.hub-up{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--sh-dim);text-decoration:none;font:600 .84rem/1 var(--ll-body)}
 .hub-up .glyph{width:18px;height:18px}.hub-up:hover{color:var(--sh-text)}
 .hub-list h1{font-size:clamp(1.9rem,5vw,3rem)}
 .hub-list-progress{display:grid;gap:6px;max-width:420px;margin:8px 0 12px}.hub-list-progress strong{font:600 .84rem/1 var(--ll-body);color:var(--sh-dim)}
@@ -5832,9 +5900,10 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 .set-row>span{display:grid;gap:3px;min-width:0}
 .set-row strong{font:650 .98rem/1.25 var(--ll-body)}.set-row small{font:400 .8rem/1.4 var(--ll-body);color:var(--sh-dim);max-width:60ch}
 .set-stack{flex-direction:column;align-items:stretch}
-.set-switch{position:relative;flex:none;width:52px;height:32px;cursor:pointer}
+/* The switch is drawn 52x32; its label, which takes the tap, is 44px high. */
+.set-switch{position:relative;flex:none;width:52px;height:44px;cursor:pointer}
 .set-switch input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-.set-switch i{position:absolute;inset:0;border-radius:16px;background:#ffffff2e;transition:background .2s}
+.set-switch i{position:absolute;inset:6px 0;border-radius:16px;background:#ffffff2e;transition:background .2s}
 .set-switch i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px #0006;transition:transform .2s var(--sh-ease)}
 .set-switch input:checked+i{background:linear-gradient(90deg,var(--sh-accent),var(--sh-accent-2))}
 .set-switch input:checked+i::after{transform:translateX(20px)}
@@ -5856,7 +5925,7 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 .set-dock{display:flex;flex-wrap:wrap;gap:8px}
 .set-dock label{position:relative;cursor:pointer}
 .set-dock input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.set-dock span{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:18px;background:#ffffff12;border:1px solid var(--sh-line);font:600 .8rem/1 var(--ll-body);color:var(--sh-dim);transition:background .15s,color .15s}
+.set-dock span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;background:#ffffff12;border:1px solid var(--sh-line);font:600 .8rem/1 var(--ll-body);color:var(--sh-dim);transition:background .15s,color .15s}
 .set-dock input:checked+span{background:linear-gradient(140deg,var(--sh-accent),var(--sh-accent-2));color:#1d0f1c;border-color:transparent}
 .set-dock input:focus-visible+span{outline:2px solid var(--ll-focus);outline-offset:2px}
 @media (max-width:640px){
@@ -5865,7 +5934,9 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
   .hub-progress .phone-meter{grid-column:1/-1}
   .hub-hero p:last-child{font-size:.9rem}
   .set-group{padding-inline:14px}
-  .set-row{flex-wrap:wrap}
+  /* A row's words take what is left beside its control and wrap inside that; the control drops to a line of its own only
+     when the words would have less than 11rem. Before, a long note pushed a switch under its row and a short one did not. */
+  .set-row{flex-wrap:wrap}.set-row:not(.set-stack)>span{flex:1 1 11rem}
 }
 @media (prefers-reduced-motion:reduce){
   #phone-device,.phone-icon,.phone-icon::after,.shell-round,.hub-link,.set-switch i::after{transition:none!important}
@@ -5988,12 +6059,19 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
 .heat-near-pin em{font:600 .76rem/1.2 var(--ll-mono);font-style:normal;color:var(--sh-dim)}
 .heat-near-all{display:grid;place-items:center;min-width:56px;padding:0 12px;border-radius:8px 16px 16px 8px;background:#ffffff0f;border:1px solid var(--sh-line);color:var(--sh-text);font:700 .78rem/1 var(--ll-body);letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
 .heat-near-pin:hover,.heat-near-all:hover{filter:brightness(1.2)}
+/* One tap to the map with every kind of place that clears heat switched on. */
+.heat-map{display:flex;align-items:center;gap:12px;min-height:56px;margin:0 0 18px;padding:10px 14px;border-radius:16px;background:#ffffff0f;border:1px solid var(--sh-line);color:var(--sh-text);text-decoration:none}
+.heat-map .glyph{flex:none;width:22px;height:22px}
+.heat-map span{display:grid;gap:3px;min-width:0}
+.heat-map strong{font:700 .92rem/1.2 var(--ll-body)}
+.heat-map small{font:400 .8rem/1.3 var(--ll-body);color:var(--sh-dim)}
+.heat-map:hover{filter:brightness(1.2)}
 .heat-near-note,.heat-src{margin:0;font:400 .78rem/1.4 var(--ll-body);color:var(--sh-dim)}
 .heat-state{border-radius:16px;background:#ffffff0a;border:1px solid var(--sh-line);margin-bottom:6px}
 .heat-state summary{min-height:48px;display:flex;align-items:center;padding:6px 16px;font:700 .96rem/1.2 var(--ll-body);cursor:pointer}
 .heat-state p{margin:0;padding:0 16px 12px;font:400 .92rem/1.5 var(--ll-body)}
 .heat-tips ul{margin:0;padding-left:1.2em;display:grid;gap:6px;font:400 .92rem/1.5 var(--ll-body)}
-.heat :is(.heat-chip,.heat-near-pin,.heat-near-all,summary):focus-visible{outline:2px solid #fff;outline-offset:2px}
+.heat :is(.heat-chip,.heat-near-pin,.heat-near-all,.heat-map,summary):focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 .map-nearest{margin-top:16px;padding-top:14px;border-top:1px solid #ffffff1f}
 .map-nearest h3{margin:0 0 8px;font:700 .72rem/1.2 var(--ll-body);letter-spacing:.14em;text-transform:uppercase;opacity:.75}
@@ -7180,7 +7258,11 @@ body[data-phone=open] #toast{z-index:31}
   .lens-result:has(.lens-yesno){--room:calc(100dvh - 350px - var(--radio-safe,0px))}.lens-result:has(.lens-yesno):has(.lens-asked>.lens-quiet){--room:calc(100dvh - 416px - var(--radio-safe,0px))}
   .lens-result:has(.lens-yesno) .lens-own canvas{max-height:max(90px,var(--room)*.44);object-fit:contain}
   .lens-result:has(.lens-yesno) .lens-large :is(img,.lens-blank){max-height:max(110px,var(--room)*.56);object-fit:contain}
-  .lens-result{scroll-margin-top:calc(var(--bar-actual,var(--sh-bar)) + 14px)}
+  /* The result is scrolled to the top of the page, just under the top bar. The page's own scroll padding (phone.css) already
+     keeps the bar clear, and a margin here would be added to it: the result would stop a bar's height too low and the
+     name would run under the answer buttons on a short screen. So Lens sets the page's figure and the result adds nothing. */
+  html:has(.lens){scroll-padding-top:calc(var(--bar-actual,var(--sh-bar)) + 14px)}
+  .lens-result{scroll-margin-top:0}
   .lens-three .lens-choice{grid-template-columns:minmax(0,10fr) minmax(0,11fr)}
   .lens-three.lens-small .lens-choice{grid-template-columns:minmax(0,1fr)}
 }
@@ -7526,8 +7608,17 @@ body[data-map-chrome=hidden] .map3d-tour{bottom:calc(76px + var(--sh-safe-bottom
 .mw-styles i[data-style=street]{background:repeating-linear-gradient(45deg,#232b33 0 9px,#e9b85a 9px 11px),#232b33}
 .mw-styles i[data-style=gtadb-day]{background:linear-gradient(135deg,#dfe7df 0 45%,#f4c95d 45% 52%,#a9d3ea 52%)}
 .mw-styles button[aria-checked=true]{color:#fff}.mw-styles button[aria-checked=true] i{border-color:var(--sh-accent)}
-.mw-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0}
-.mw-links a{color:var(--sh-text);font:600 .86rem/1 var(--ll-body);text-underline-offset:.25em}
+.mw-rows{display:grid;margin:0 0 4px}
+.mw-rows>:is(a,button){display:grid;grid-template-columns:22px minmax(0,1fr) 16px;align-items:center;gap:12px;min-height:56px;padding:8px 4px;border:0;border-bottom:1px solid #ffffff1c;border-radius:0;background:none;color:var(--sh-text);text-align:left;text-decoration:none;font:inherit;cursor:pointer}
+.mw-rows>:is(a,button):hover{background:#ffffff0f}
+.mw-rows .glyph{width:20px;height:20px;color:var(--sh-dim)}.mw-rows .glyph:last-child{width:14px;height:14px}
+.mw-rows span{display:grid;gap:3px;min-width:0}
+.mw-rows strong{font:650 .92rem/1.2 var(--ll-body)}
+.mw-rows small{color:var(--sh-dim);font:400 .76rem/1.3 var(--ll-body)}
+.mw-rows input{grid-column:1/-1;min-height:44px;margin:6px 0;padding:0 10px;border-radius:10px;border:1px solid var(--sh-line);background:#1c1726;color:var(--sh-text);font:500 .82rem/1 var(--ll-mono)}
+.mw-tabs b[hidden]{display:none}
+/* The count is in the panel's heading or on the Results tab; here it stays for screen readers, which hear it change. */
+.map-immersive .discovery-list-title span[role=status]{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .mw-panel-toggle,.mw-exit{display:none}
 
 /* A phone on its side has little height to spare, so it is laid out like a small desktop: the search and the panel at the
@@ -7568,7 +7659,8 @@ body[data-map-chrome=hidden] .map3d-tour{bottom:calc(76px + var(--sh-safe-bottom
 .map-immersive .discovery-filter select,.map-immersive .coordinate-tool select,.map-immersive .coordinate-tool input{width:100%;min-height:46px;padding:0 12px;border-radius:14px;background:#1c1726;border:1px solid var(--sh-line);color:var(--sh-text);font:500 .95rem/1 var(--ll-body)}
 .map-immersive .discovery-check{font-size:.9rem!important;min-height:44px}
 .map-immersive .map-in-view,.map-immersive .map-checklist,.map-immersive #discovery-trails,.map-immersive .discovery-credit{padding:.6rem 0;border-color:#ffffff1c}
-.map-immersive .discovery-credit{border-top:0;font-size:.7rem}
+.map-immersive .discovery-credit{border:0;padding-top:.9rem;font-size:.7rem}
+.map-immersive .discovery-credit .discovery-unofficial{margin:0}
 .map-immersive :is(.map-in-view,.map-checklist)>summary{padding-block:12px}
 .map-immersive .coordinate-tool>summary{min-height:44px;padding-block:12px;box-sizing:border-box}
 .map-immersive .legend-clear:not([hidden]){margin:0 0 10px;border-radius:18px;border-color:var(--sh-line);background:#ffffff14}

@@ -694,6 +694,9 @@ const stations = [
   chapter: null,
   type: 'station',
   source: MUSIC_SOURCE,
+  // Rockstar Games' own station previews, played in the app again by the owner's decision of 11 December 2026
+  // (KNOWN_ISSUES.md, "Radio previews"). The web build and Android fetch them from a host of their own (mcneillium/leonida-life-radio), never the package.
+  stream: 'https://mcneillium.github.io/leonida-life-radio/life/assets/radio/' + id + '.mp3',
   art: KIT + 'radio/' + id + '.webp',
   aliases: id === 'afrobank-fm' ? ['Afro Bank FM'] : [],
 }));

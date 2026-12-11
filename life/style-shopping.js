@@ -219,6 +219,8 @@ function styleQuickMap(item) {
   if(!pins) return '<button type="button" class="button shop-jump">View sellers and map pins</button>';
   if(pins.size!==1) return '<button type="button" class="button shop-jump">Choose a shop on the map</button>';
   const [pin]=pins.values();
+  // A seller the story setting leaves out is not named on the button (SECFIX27-10); the list below still has the shop.
+  if(!storyPinShown(pin)) return '<button type="button" class="button shop-jump">View sellers and map pins</button>';
   const path=discoveryPinHref(pin.id)+'/style/'+item.id;
   return catalogAnchor(path,'Map · '+pin.name,'class="button primary shop-direct"')+pinPreviewButton(path,pin.name);
 }

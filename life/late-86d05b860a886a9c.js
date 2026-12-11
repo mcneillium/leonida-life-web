@@ -1140,7 +1140,7 @@ function intelDecide(read, plain, prior) {
 
   // 12. A place or pin by its own name.
   const named = plain.match(/^(?:(?:do you know )?(?:wheres|where)(?: is| are| can i find| do i find| do you find| to find| do i get to)?|find|locate|show me|directions to|how do (?:i|you) get to|take me to|go to|whats|what is)? ?(?:the )?(.+?)(?: located| at| on the map| in (?:gta|the game).*)?$/)?.[1]?.replace(/^(state )?(prison|jail|penitentiary)$/, 'leonida penitentiary').replace(/^(military|army|air|airforce|air force) base$/, 'mile zero air station');
-  if (named && state.spoilers && !asked.measure && !asked.limits && (named.includes(' ') || /\b(where|wheres|locate)\b/.test(plain))) { intelRecordPins({name:'', make:''}); if (intelPinsByName.get(named)?.length && !intelPinNames(named).length) return intelHiddenAnswer(); }
+  if (named && state.spoilers && !asked.measure && !asked.limits && (named.includes(' ') || /\b(where|wheres|locate)\b/.test(plain))) { intelRecordPins({name:'', make:''}); if (intelPinsByName.get(named)?.length && !intelPinNames(named).length) return {...intelHiddenAnswer(), pinName:named}; }
   if (named && !asked.measure && !asked.limits) {
     let spots = intelPinNames(named).concat(intelPinNames('the '+named)), part = '';
     if (!spots.length && /^(where|wheres|find|locate|how do (i|you) get to|directions|take me)\b/.test(plain) && named.length > 2 && !rows.length && !read.kinds.length && !asked.pins && !intelWeak.has(named)) { // "where is the zoo": the one landmark with that in its name
@@ -1262,6 +1262,7 @@ var intelPageHeads = new Set(['', 'How to start', 'Walkthrough', 'Choices', 'Goo
 var intelTasks = new Set(['Missions', 'Strangers', 'Strangers Missions']), intelThings = new Set(['Vehicles', 'Weapons']);
 function intelPassageList(data) {
   const list = [], pages = intelPages = new Map();
+  const dates = new Map(Object.entries(data.dated || {}).flatMap(([date, ids]) => ids.map(id => [id, date]))); // records taken in on another day than the rest
   const add = (doc, heading, lines) => {
     for (let at = 0; at < lines.length;) { // a long section is searched in parts of about 900 characters
       const part = []; let size = 0;
@@ -1270,7 +1271,7 @@ function intelPassageList(data) {
     }
   };
   for (const [id, title, group, before, fields, sections, chapter] of data.docs) {
-    const doc = {id, title, group, before, chapter, sections, date:data.checked, source:'a community guide', flat:intelFlat(title+(group === 'Animals' ? ' animal wildlife hunt hunting' : '')), whole:[title, ...fields.flat(), ...sections.flat(2)].join(' ')};
+    const doc = {id, title, group, before, chapter, sections, date:dates.get(id) || data.checked, source:'a community guide', flat:intelFlat(title+(group === 'Animals' ? ' animal wildlife hunt hunting' : '')), whole:[title, ...fields.flat(), ...sections.flat(2)].join(' ')};
     doc.index = ['Animals', 'Characters', 'Gangs', 'Properties', 'Radio Stations', 'Vehicles', 'Weapons', 'Strangers Missions'].includes(group) && !fields.length && sections.some(([heading]) => !intelPageHeads.has(heading));
     pages.set(id, doc);
     if (intelThings.has(group) && !doc.index) continue; // one car or gun answers only a question that names it (intelPageAnswer)
@@ -2180,6 +2181,8 @@ async function intelAnswer(question, options = {}) {
   await intelPassages().catch(() => null);
   return intelVeiled(String(question || '').slice(0, 700)) ? intelLost(String(question).trim().slice(0, 700)) : answer;
 }
+var intelPlaceAsk = /\b(where|wheres|find|locate|located|location|show me|directions|get to|take me|go to|on the map)\b/;
+var intelOpenTitle = name => gtaBaseRows.some(row => row[2] === 'en' && row[3] === 'GTA VI' && normalise(row[1]) === name && gtaBaseVisible(row));
 async function intelAnswerOpen(question, {prior = null, ids = ['vi'], context = null, older = false} = {}) {
   question = String(question || '').trim().slice(0, 700);
   const mine = ids.includes('vi') && !older && !context, plain = intelPlainWords(question), asks = intelAsks(plain);
@@ -2193,6 +2196,10 @@ async function intelAnswerOpen(question, {prior = null, ids = ['vi'], context = 
   const page = mine && await intelPageAnswer(question, plain, asks); if (page) return page;
   let answer = older ? null : mine && /\bgta online\b/.test(plain) && intelStatusAnswer(plain) || intelEngine(question, prior), spare = null;
   if (answer && mine && (answer.known === false && !answer.hiddenAll && !answer.checked && (!answer.query || answer.part) || answer.soft || !intelFits(answer, asks, plain))) { spare = answer; answer = null; }
+  // A hidden pin shares its name with a record the library shows at this setting ("what is Dodos Rising", "festive poodle"): unless the
+  // question asks where, it is about the record, and the record's own rules decide what is told. With nothing to tell, it stays closed.
+  let held = null;
+  if (mine && answer?.pinName && asks !== 'where' && !intelPlaceAsk.test(plain) && intelOpenTitle(answer.pinName)) { held = answer; answer = null; }
   const pins = answer?.intent === 'pins' && !answer.query.place && !answer.query.near;
   const shop = ['rank', 'list'].includes(answer?.intent) && /\bbuy(ing)?\b/.test(plain); // the best rated are often variants that you find, not buy
   if (mine && (!answer || answer.known === false || answer.hiddenAll || pins || shop || ['leads', 'trophy'].includes(answer.intent))) {
@@ -2232,7 +2239,7 @@ async function intelAnswerOpen(question, {prior = null, ids = ['vi'], context = 
     if (spare && ['how', 'what'].includes(asks) && ['pins', 'pin'].includes(spare.intent) && !/\bwhat (do|will|would|can) (i|you|we) (get|earn|win|unlock) (for|from|if|when|by)\b|\brewards?\b/.test(plain)) return spare; // "how do I get a tattoo": the parlours
     if (spare && spare.known === false && !spare.soft && !spare.weak) return spare;
   }
-  return intelLost(question, {spare:spare && (spare.known !== false || spare.weak) ? spare : null});
+  return held || intelLost(question, {spare:spare && (spare.known !== false || spare.weak) ? spare : null});
 }
 
 // ---------------------------------------------------------------- outside sources
@@ -2240,7 +2247,10 @@ async function intelAnswerOpen(question, {prior = null, ids = ['vi'], context = 
 // Outside sources are named on the Credits page and nowhere else. The texts here are written without names; this is the net for
 // what comes from other tables. A name becomes "one guide", so that a doubt or a disagreement stays in the text. A sentence that
 // only sends the player to a site goes, and so does one with a web address.
-var intelOutside = '(?:Yanis|DuPz0r|GTA ?B(?:ase|ASE)(?:\\.com)?|GTADB(?:\\.(?:ORG|org))?|Nia ?(?:Meow)?DB|MeowDB|Power[Pp]yx|Hint ?Atlas|(?:GTA|Grand Theft)(?: 6)? (?:Wiki|Fandom)|FandomWire|Map ?Heist|Broughy|Vice[Dd]ex|Viced\.gg|Dexerto|PC Gamer|Push Square|Rockstar Intel|Grind ?Coast|Open GTA (?:6|VI) Map|KeenGamer|GamerTagMythras|GTA6Map|Beebom|GAMES\\.GG|GamerBlurb|VGC|Game ?Rant|TposeGaming|eGamers|XboxPlay|GTA BOOM|Rosenberry Rooms|GamesBeat|Inven Global|Digital Foundry|Kotaku|Game Informer|Famitsu|IGN|Games[Rr]adar|GameSpot|Eurogamer|GameRiv|GuruGamer|Reddit)';
+var intelOutside = '(?:Yanis|DuPz0r|GTA ?B(?:ase|ASE)(?:\\.com)?|GTADB(?:\\.(?:ORG|org))?|Nia ?(?:Meow)?DB|MeowDB|Power[Pp]yx|Hint ?Atlas|(?:GTA|Grand Theft)(?: 6)? (?:Wiki|Fandom)|FandomWire|Map ?Heist|Broughy|Vice[Dd]ex|Viced\.gg|Dexerto|PC Gamer|Push Square|Rockstar Intel|Grind ?Coast|Open GTA (?:6|VI) Map|KeenGamer|GamerTagMythras|GTA6Map|Beebom|GAMES\\.GG|GamerBlurb|VGC|Game ?Rant|TposeGaming|eGamers|XboxPlay|GTA BOOM|Rosenberry Rooms|GamesBeat|Inven Global|Digital Foundry|Kotaku|Game Informer|Famitsu|IGN|Games[Rr]adar|GameSpot|Eurogamer|GameRiv|Guru ?Gamer|Reddit' +
+  // The rest of the Credits page (life/credits.js), without the names that are also plain words in a text about the game
+  // ("Final Boss", "Hundo", "The Leonida", "Leonida Atlas", "GTA 6 Guide", "Red Bull", "VICE"): review/check-intel.py compares the two lists.
+  '|All Things How|Conquest Capped|Framecourt|Gamer Blurb|Gaming ProMax|Gamertag Mythras|grandsix\\.gg|GTA 6 Walk|GTA Addict|GTA Boss|GTA How To|GTA Sauce|GTA Series Videos|GTA Stash|GTA Town|GTA Vice Guides|GTA6 Compass|GTA6Data|gtadb\\.net|How To Video Game|Leonidata|Lootfinder|NoManPlay|Of Zen and Computing|OP\\.GG|OpenVI|TheoBIET|lmdatech|Player\\.One|Roonby|SaveRift|The Droid Guy|T-Pose Gaming|Vice Keys|Windows Central|xGarbett|games\\.gg)';
 var intelOuter = RegExp('\\b'+intelOutside+'\\b'), intelOuters = RegExp('\\b(?:[Tt]he )?'+intelOutside+'\\b(?:(?:, | and |, and )'+intelOutside+'\\b)*', 'g'), intelAddress = /\bhttps?:|\bwww\./i;
 var intelSend = RegExp('\\b(?:on|at|[Ss]ee|[Vv]isit|over to|section of|page of) (?:the )?'+intelOutside+'\\b');
 function intelNameless(text) {

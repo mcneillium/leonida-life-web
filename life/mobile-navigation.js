@@ -5,6 +5,27 @@ let drawerOrigin='';
 // A page chosen inside a pause menu group waits until Back has left the group's own entry, so that it
 // takes the place of the menu's entry as before (navigate() in interface.js).
 let drawerPending=null;
+// Closing a panel that has an entry steps back off it, and that step lands a few milliseconds after it is asked
+// for. A page asked for in that moment (by code: no finger is that quick) used to be undone by the step (D-03).
+// Now it is put back when the step lands. navigate() gives the panel's entry to the new page, so the way forward
+// to it is taken again, which adds nothing to the history. An address or a link puts the new page above the
+// panel's entry, and the browser drops that page when the step lands, so it is opened again from where the step
+// landed, as a page chosen in a pause menu group is (drawerPending): one entry for the one that was asked for.
+// Either way Back from the new page reaches the page that was under the panel.
+let drawerLeaving=null; // {steps, from, aside, asideMeta} while that step is on its way; aside: the address asked for meanwhile
+// (by an address, or by navigate() from a pause menu group's entry, with its meta)
+let drawerReturning=0; // performance.now() when the way forward was taken again; it lands within a moment
+function drawerAside() {
+  if (!drawerLeaving || location.href===drawerLeaving.from) return false;
+  drawerLeaving.aside=location.hash;
+  drawerOrigin='';
+  return true;
+}
+window.addEventListener('hashchange',event=>{
+  // The address passed on the way back and forward again is not a page to draw.
+  if (drawerReturning && performance.now()-drawerReturning<1000) event.stopImmediatePropagation();
+  else drawerAside();
+},true);
 // A group of the pause menu opened by a tap gets an entry of its own above the menu's, so that Back
 // returns to the menu's first list. It is added only on a tap: a browser's Back button skips pages that
 // add history entries without one.
@@ -37,9 +58,42 @@ window.addEventListener('popstate',event=>{
   if (drawerPending) {
     const [hash,meta]=drawerPending;
     drawerPending=null;
+    drawerLeaving=null;
     event.stopImmediatePropagation();
     navigate(hash,false,meta);
     return;
+  }
+  if (drawerReturning) {
+    const lately=performance.now()-drawerReturning<1000;
+    drawerReturning=0;
+    if (lately) {
+      // Back on the page that was asked for. It is drawn here only if it has not been drawn already.
+      drawerOrigin='';
+      if (renderedRouteHash===location.hash) event.stopImmediatePropagation();
+      return;
+    }
+  }
+  // A new address while the step back is on its way (this browser tells of it at once). It is drawn when the
+  // step has landed.
+  if (drawerAside()) {
+    event.stopImmediatePropagation();
+    return;
+  }
+  if (drawerLeaving) {
+    const {steps,aside,asideMeta}=drawerLeaving;
+    drawerLeaving=null;
+    if (aside) {
+      event.stopImmediatePropagation();
+      drawerOrigin='';
+      navigate(aside,false,asideMeta);
+      return;
+    }
+    if (!drawerOrigin) {
+      event.stopImmediatePropagation();
+      drawerReturning=performance.now();
+      history.go(steps);
+      return;
+    }
   }
   if (drawerUnwind) {
     // Leaving the entries a reloaded Search left behind: its own, and the map preview's above it.
@@ -89,8 +143,11 @@ function showPauseEntry(group) {
 }
 utilityDialog.addEventListener('close',()=>{
   if (utilityDialog.open) return;
-  if (history.state?.studioDrawer && drawerOrigin===location.href) history.go(history.state.pauseGroup ? -2 : -1);
-  else drawerOrigin='';
+  if (history.state?.studioDrawer && drawerOrigin===location.href) {
+    const steps=history.state.pauseGroup ? 2 : 1;
+    drawerLeaving={steps,from:location.href,aside:''};
+    history.go(-steps);
+  } else drawerOrigin='';
 });
 // A reload keeps history.state, so the page can start on a panel's own entry. The menu comes back as
 // it was. Search cannot: what was typed is gone, and it would open empty over the screen. Step back

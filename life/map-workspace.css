@@ -79,8 +79,17 @@
 .mw-styles i[data-style=street]{background:repeating-linear-gradient(45deg,#232b33 0 9px,#e9b85a 9px 11px),#232b33}
 .mw-styles i[data-style=gtadb-day]{background:linear-gradient(135deg,#dfe7df 0 45%,#f4c95d 45% 52%,#a9d3ea 52%)}
 .mw-styles button[aria-checked=true]{color:#fff}.mw-styles button[aria-checked=true] i{border-color:var(--sh-accent)}
-.mw-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0}
-.mw-links a{color:var(--sh-text);font:600 .86rem/1 var(--ll-body);text-underline-offset:.25em}
+.mw-rows{display:grid;margin:0 0 4px}
+.mw-rows>:is(a,button){display:grid;grid-template-columns:22px minmax(0,1fr) 16px;align-items:center;gap:12px;min-height:56px;padding:8px 4px;border:0;border-bottom:1px solid #ffffff1c;border-radius:0;background:none;color:var(--sh-text);text-align:left;text-decoration:none;font:inherit;cursor:pointer}
+.mw-rows>:is(a,button):hover{background:#ffffff0f}
+.mw-rows .glyph{width:20px;height:20px;color:var(--sh-dim)}.mw-rows .glyph:last-child{width:14px;height:14px}
+.mw-rows span{display:grid;gap:3px;min-width:0}
+.mw-rows strong{font:650 .92rem/1.2 var(--ll-body)}
+.mw-rows small{color:var(--sh-dim);font:400 .76rem/1.3 var(--ll-body)}
+.mw-rows input{grid-column:1/-1;min-height:44px;margin:6px 0;padding:0 10px;border-radius:10px;border:1px solid var(--sh-line);background:#1c1726;color:var(--sh-text);font:500 .82rem/1 var(--ll-mono)}
+.mw-tabs b[hidden]{display:none}
+/* The count is in the panel's heading or on the Results tab; here it stays for screen readers, which hear it change. */
+.map-immersive .discovery-list-title span[role=status]{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .mw-panel-toggle,.mw-exit{display:none}
 
 /* A phone on its side has little height to spare, so it is laid out like a small desktop: the search and the panel at the
@@ -121,7 +130,8 @@
 .map-immersive .discovery-filter select,.map-immersive .coordinate-tool select,.map-immersive .coordinate-tool input{width:100%;min-height:46px;padding:0 12px;border-radius:14px;background:#1c1726;border:1px solid var(--sh-line);color:var(--sh-text);font:500 .95rem/1 var(--ll-body)}
 .map-immersive .discovery-check{font-size:.9rem!important;min-height:44px}
 .map-immersive .map-in-view,.map-immersive .map-checklist,.map-immersive #discovery-trails,.map-immersive .discovery-credit{padding:.6rem 0;border-color:#ffffff1c}
-.map-immersive .discovery-credit{border-top:0;font-size:.7rem}
+.map-immersive .discovery-credit{border:0;padding-top:.9rem;font-size:.7rem}
+.map-immersive .discovery-credit .discovery-unofficial{margin:0}
 .map-immersive :is(.map-in-view,.map-checklist)>summary{padding-block:12px}
 .map-immersive .coordinate-tool>summary{min-height:44px;padding-block:12px;box-sizing:border-box}
 .map-immersive .legend-clear:not([hidden]){margin:0 0 10px;border-radius:18px;border-color:var(--sh-line);background:#ffffff14}

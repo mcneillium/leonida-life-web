@@ -94,12 +94,49 @@ function deviceBundle() {
 // dropped: anything of the wrong shape is left as it is, for validatePlaythrough() to refuse. lastPruned counts what was
 // left out, for the import preview to say so.
 let lastPruned = 0;
+// Runs and journal rows over their limits (and runs dated in the future) are counted apart from lastPruned, so the
+// preview can say what they are (QA-B3-3). Set by validatePlaythrough().
+let lastTrimmed = { runs: 0, future: 0, rows: 0 };
+// The heaviest playthrough measured for 2.7 is about 930,000 characters of JSON and 28,000 values (SECFIX27-06, 11). The
+// size limit is above the most the app can write (SECFIX27-13): every list at its limit at once (listsAtMost, about
+// 2,020,000 measured) and free text up to the rest (textFits() in state.js). The nodes of that playthrough, about
+// 174,000 with an archive as dense as JSON allows, are well under the node limit.
+const playthroughSizeLimit = 3000000, playthroughNodeLimit = 300000, lookLimit = 500;
 function prunePlaythrough(input) {
   // The copy below would take seconds on a crafted file of millions of empty rows, so the lists are measured first.
   const lists = [...Object.values(input), input.discoveryTrails?.routes].filter(Array.isArray);
   if (lists.some(list => list.length > 50000)) throw Error('This file is too large to be a Leonida Life playthrough.');
+  // So are the fields of objects (SECFIX27-11): a file of millions of unknown fields held the page for seconds. Every
+  // value at every depth is counted before the copy, and a file with more than any playthrough holds is refused. The
+  // heaviest playthrough measured for 2.7 (every guide, pin, objective and trophy, 700 notes, 3,000 journal rows) has
+  // about 28,000.
+  let nodes = 0;
+  for (const pile = [input]; pile.length;) {
+    const node = pile.pop();
+    if (Array.isArray(node)) {
+      if ((nodes += node.length) > playthroughNodeLimit) throw Error('This file is too large to be a Leonida Life playthrough.');
+      for (const value of node) if (value && typeof value === 'object') pile.push(value);
+      continue;
+    }
+    for (const key in node) {
+      if (!Object.hasOwn(node, key)) continue;
+      if (++nodes > playthroughNodeLimit) throw Error('This file is too large to be a Leonida Life playthrough.');
+      if (node[key] && typeof node[key] === 'object') pile.push(node[key]);
+    }
+  }
   const s = structuredClone(input), fresh = freshState();
   let dropped = 0;
+  // JSON can give an object a field of its own called "__proto__", "constructor" or "prototype". No playthrough has one
+  // at any depth, and a later copy or merge could mistake one for the real thing, so they go first, wherever they are.
+  // A loop and not a function that calls itself: a crafted file can be nested deeper than the stack allows.
+  for (const pile = [s]; pile.length;) {
+    const node = pile.pop();
+    if (Array.isArray(node)) { for (const value of node) if (value && typeof value === 'object') pile.push(value); continue; }
+    for (const key of Object.keys(node)) {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') { delete node[key]; dropped++; }
+      else if (node[key] && typeof node[key] === 'object') pile.push(node[key]);
+    }
+  }
   // Lists are cleaned only where they are present: a field an older copy does not have stays absent, for the defaults.
   // Only unknown text ids are dropped and counted. Anything else in a list, a repeated id included, is left for the strict
   // checks to refuse. A list far longer than any playthrough could make is refused first, so a crafted file cannot hold
@@ -129,9 +166,9 @@ function prunePlaythrough(input) {
       return true;
     });
   const stops = new Set();
-  if (Object.hasOwn(s, 'queue')) s.queue = keepRows(s.queue, stop => { if (typeof stop.key !== 'string' || byKey(stop.key)) { stops.add(stop.key); return true; } return false; });
+  if (Object.hasOwn(s, 'queue')) s.queue = keepRows(s.queue, stop => { if (typeof stop.key !== 'string' || exactKey(stop.key)) { stops.add(stop.key); return true; } return false; });
   if (typeof s.active === 'string' && s.active && !stops.has(s.active)) s.active = '';
-  keepKeys(s.notes, key => key.startsWith('pin/') ? discoveryRecords().byId.has(key.slice(4)) : Boolean(byKey(key)));
+  keepKeys(s.notes, key => key.startsWith('pin/') ? discoveryRecords().byId.has(key.slice(4)) : exactKey(key));
   if (Object.hasOwn(s, 'earnedTrophies')) s.earnedTrophies = keep(s.earnedTrophies, id => trophyArchive.some(t => t.id === id));
   if (Object.hasOwn(s, 'vehicleScans')) s.vehicleScans = keep(s.vehicleScans, id => vehicleModels.has(id));
   keepKeys(s.missionObjectives, (id, keys) => {
@@ -158,17 +195,76 @@ function prunePlaythrough(input) {
     if (typeof s.legacy.current === 'string' && !legacyGames.some(g => g.id === s.legacy.current)) { s.legacy.current = fresh.legacy.current; dropped++; }
   }
   if (Object.hasOwn(s, 'owned')) s.owned = keep(s.owned, id => Boolean(wardrobeItem(id)));
-  if (Object.hasOwn(s, 'journal')) s.journal = keepRows(s.journal, entry => typeof entry.key !== 'string' || Boolean(byKey(entry.key)));
+  if (Object.hasOwn(s, 'journal')) s.journal = keepRows(s.journal, entry => typeof entry.key !== 'string' || exactKey(entry.key));
   if (Array.isArray(s.looks))
     for (const look of s.looks) if (plain(look) && Object.hasOwn(look, 'pieces')) look.pieces = keep(look.pieces, id => wardrobeItem(id)?.character === look.character);
   keepKeys(s.mysteries, id => Boolean(findItem('entry', id)?.mystery));
   keepKeys(s.milestones, key => milestones.some(([label]) => slug(label) === key));
   if (plain(s.identity) && typeof s.identity.region === 'string' && !findItem('region', s.identity.region)) { s.identity.region = fresh.identity.region; dropped++; }
   if (typeof s.lastView === 'string' && !entryViews.has(s.lastView)) s.lastView = fresh.lastView;
+  // A file can carry fields this version has never had, and text where a switch or a number belongs, in the places the
+  // strict checks do not look (security review, 5 December 2026). Nothing shows them unescaped today; so that it stays
+  // true, an import keeps only the fields a playthrough has: those of freshState() and the Voice studio's scripts, at every level.
+  // A known field of the wrong kind in one of those places goes back to its default. Every one left out is counted.
+  // Only the copy being imported is cleaned: a save already on the device is never rewritten (saved data is a contract),
+  // and a file from a newer version loses only what this version could not have used.
+  for (const key of Object.keys(s)) if (!Object.hasOwn(fresh, key) && key !== 'voiceScripts') { delete s[key]; dropped++; }
+  // One script that is too long, or is not text, is left out on its own: the others in the file are the player's work.
+  if (Object.hasOwn(s, 'voiceScripts') && !plain(s.voiceScripts)) { delete s.voiceScripts; dropped++; }
+  else if (Object.hasOwn(s, 'voiceScripts')) {
+    let room = 400, cut = 0;
+    for (const [key, text] of Object.entries(s.voiceScripts))
+      if (room-- <= 0 || key.length > 160 || typeof text !== 'string' || text.length > 2000) { delete s.voiceScripts[key]; dropped++; cut++; }
+    if (cut && !Object.keys(s.voiceScripts).length) delete s.voiceScripts;
+  }
+  const short = value => typeof value === 'string' && value.length <= 200;
+  // The same one level down (security review SECFIX27-01, 10 December 2026): each of these holds only the fields the app
+  // writes there. identity: edition.js. legacy: legacy.js. Itineraries: discoveryCreateTrail(). Routes: addTrip().
+  // Looks: newLook(). Journal: secondary.js. A personal map position: atlas-legend.js.
+  const only = (book, keys) => { if (plain(book)) for (const key of Object.keys(book)) if (!keys.includes(key)) { delete book[key]; dropped++; } };
+  const rowsOnly = (list, keys) => { if (Array.isArray(list)) for (const row of list) only(row, keys); };
+  only(s.identity, ['name', 'region']);
+  only(s.legacy, ['current', 'stamps']);
+  only(s.discoveryTrails, ['active', 'routes']);
+  if (plain(s.discoveryTrails)) rowsOnly(s.discoveryTrails.routes, ['id', 'name', 'stops']);
+  rowsOnly(s.trips, ['id', 'name', 'stops', 'visited']);
+  rowsOnly(s.looks, ['id', 'character', 'name', 'pieces']);
+  rowsOnly(s.journal, ['id', 'key', 'date']);
+  if (plain(s.atlasMarks)) rowsOnly(Object.values(s.atlasMarks), ['x', 'y']);
+  // Free text and ids have the length the app's own fields give them. A look's name is cut to the 60 its box allows; a
+  // journal row whose date is not a short piece of text goes, and an id of the wrong kind is taken off its row.
+  if (Array.isArray(s.looks))
+    for (const look of s.looks) if (plain(look) && typeof look.name === 'string' && look.name.length > 60) { look.name = look.name.slice(0, 60); dropped++; }
+  if (Array.isArray(s.journal)) {
+    s.journal = s.journal.filter(row => { const kept = !plain(row) || (typeof row.date === 'string' && row.date.length <= 40); if (!kept) dropped++; return kept; });
+    // A journal id is what secondary.js writes, crypto.randomUUID() (SECFIX27-09).
+    for (const row of s.journal) if (plain(row) && Object.hasOwn(row, 'id') && !(typeof row.id === 'string' && /^[a-zA-Z0-9-]{1,80}$/.test(row.id))) { delete row.id; dropped++; }
+  }
+  // Each of these three holds ids of one kind, and only once (SECFIX27-06): a reveal is the key of a library item
+  // (secondary.js, 'reveal'), a favourite an entry's id (edition.js, 'favourite'), a followed region a region's id.
+  const once = ok => { const seen = new Set(); return id => !seen.has(id) && ok(id) && Boolean(seen.add(id)); };
+  if (Object.hasOwn(s, 'reveals')) s.reveals = keep(s.reveals, once(exactKey));
+  if (Object.hasOwn(s, 'favourites')) s.favourites = keep(s.favourites, once(id => Boolean(findItem('entry', id))));
+  if (Object.hasOwn(s, 'followed')) s.followed = keep(s.followed, once(id => Boolean(findItem('region', id))));
+  // The archive is kept by size, by the same rule as a session import (cleanArchive() in state.js).
+  if (plain(s.archive)) { const clean = cleanArchive(s.archive); s.archive = clean.archive; dropped += clean.dropped; }
+  const tidy = (book, base, key, ok) => { if (Object.hasOwn(book, key) && !ok(book[key])) { book[key] = base[key]; dropped++; } };
+  for (const part of ['map', 'audio', 'appearance']) if (plain(s[part]))
+    for (const key of Object.keys(s[part])) if (!Object.hasOwn(fresh[part], key)) { delete s[part][key]; dropped++; }
+  if (plain(s.map)) for (const key of ['region', 'category', 'selected', 'query']) tidy(s.map, fresh.map, key, short);
+  if (plain(s.audio)) {
+    for (const key of ['effects', 'mute']) tidy(s.audio, fresh.audio, key, value => typeof value === 'boolean');
+    tidy(s.audio, fresh.audio, 'station', id => stations.some(station => station.id === id));
+  }
+  if (plain(s.appearance)) for (const key of ['palette', 'typeface']) tidy(s.appearance, fresh.appearance, key, value => typeof value === 'string' && /^[a-z0-9-]{1,40}$/.test(value));
+  else if (Object.hasOwn(s, 'appearance')) { s.appearance = fresh.appearance; dropped++; }
+  for (const key of ['goal', 'lastGuide', 'activeLook']) tidy(s, fresh, key, short);
+  for (const key of ['intro', 'migrated']) tidy(s, fresh, key, value => typeof value === 'boolean');
+  tidy(s, fresh, 'minutes', value => Number.isFinite(value) && value >= 0 && value <= 1440);
   lastPruned = dropped;
   return s;
 }
-function validatePlaythrough(input) {
+function validatePlaythrough(input, options) {
   if (!plain(input) || input.version !== 2 || !plain(input.records) || !Array.isArray(input.queue))
     throw Error('Choose a Leonida Life playthrough export.');
   const s = { ...freshState(), ...prunePlaythrough(input) };
@@ -183,10 +279,11 @@ function validatePlaythrough(input) {
   if (!validAtlasMarks(s.atlasMarks)) throw Error('Invalid personal map positions.');
   if (!validDiscoveryFound(s.discoveryFound)) throw Error('Invalid discovery checklist.');
   if (!validDiscoveryTrailBook(s.discoveryTrails)) throw Error('Invalid discovery itineraries.');
-  const core = validateImport({ ...s, format: 'leonida-life-session', version: 2 });
+  const core = validateImport({ ...s, format: 'leonida-life-session', version: 2 }, options);
   s.earnedTrophies = core.earnedTrophies;
   s.story = core.story;
   for (const key of ['records', 'repeats', 'queue', 'notes']) s[key] = core[key];
+  lastTrimmed = { runs: core.runsLeftOut, future: core.runsFuture, rows: 0 };
   if (
     s.mode !== 'story' ||
     !plain(s.identity) ||
@@ -229,7 +326,7 @@ function validatePlaythrough(input) {
     !s.owned.every((id) => wardrobeItem(id)) ||
     !plain(s.mysteries) ||
     !Array.isArray(s.journal) ||
-    !s.journal.every((j) => plain(j) && byKey(j.key) && Number.isFinite(Date.parse(j.date))) ||
+    !s.journal.every((j) => plain(j) && exactKey(j.key) && Number.isFinite(Date.parse(j.date))) ||
     !Array.isArray(s.looks) ||
     !s.looks.every(
       (l) =>
@@ -243,6 +340,17 @@ function validatePlaythrough(input) {
     )
   )
     throw Error('This playthrough contains invalid fields.');
+  // Every list above is checked for what is in it; these say how much (SECFIX27-06). A list longer than a player could
+  // make, or a playthrough larger in all than the heaviest one measured, is refused whole and the player is told, so
+  // one file cannot fill the browser's storage and nothing is cut without a word.
+  // The app never writes more than these: it keeps the newest journalLimit rows and refuses a look past lookLimit
+  // (SECFIX27-13). A journal from before that limit keeps its newest rows, and the rest are counted.
+  if (s.journal.length > journalLimit) {
+    lastTrimmed.rows = s.journal.length - journalLimit;
+    s.journal = keepNewest(s.journal, journalLimit, (row) => row.date);
+  }
+  if (s.looks.length > lookLimit) throw Error('This playthrough has more saved looks than Leonida Life keeps. Nothing was imported.');
+  if (JSON.stringify(s).length > playthroughSizeLimit) throw Error('This playthrough is larger than Leonida Life keeps. Nothing was imported.');
   return s;
 }
 function installBundle(bundle) {
@@ -253,20 +361,40 @@ function installBundle(bundle) {
     !Object.keys(bundle.profiles).length
   )
     throw Error('Invalid account save.');
+  // A sync brings back this device's own saves with the account's. validatePlaythrough() cleans a copy; writing that copy
+  // over a save already here would rewrite it (saved data is a contract, SECFIX27-13). So a save the bundle carries
+  // exactly as it is stored here is left alone, and one changed elsewhere keeps this device's archive when it carries
+  // that archive unchanged (an archive from before the limits is never cut). Everything else is checked as an import.
+  // Returns what the limits left out of the saves written, for the caller to tell the player (SECFIX27-16).
+  const cut = { runs: 0, future: 0, rows: 0 };
   const records = Object.entries(bundle.profiles).map(([id, p]) => {
     if (!/^[a-zA-Z0-9-]{1,80}$/.test(id) || !plain(p) || typeof p.name !== 'string')
       throw Error('Invalid playthrough.');
-    return { id, name: p.name, key: saveKey(owner, id), save: validatePlaythrough(p.save) };
+    const key = saveKey(owner, id);
+    let stored = null;
+    try { stored = JSON.parse(localStorage.getItem(key)); } catch {}
+    if (plain(stored) && equalSave(stored, p.save)) return { id, name: p.name, key, save: null };
+    const save = validatePlaythrough(p.save, { keepFuture: true });
+    for (const part of ['runs', 'future', 'rows']) cut[part] += lastTrimmed[part];
+    if (plain(stored) && plain(p.save) && plain(stored.archive) && equalSave(stored.archive, p.save.archive)) save.archive = stored.archive;
+    return { id, name: p.name, key, save };
   });
   const before = records.map((p) => [p.key, localStorage.getItem(p.key)]);
   try {
-    for (const p of records) localStorage.setItem(p.key, JSON.stringify(p.save));
+    for (const p of records) if (p.save) localStorage.setItem(p.key, JSON.stringify(p.save));
     writeRoster(records.map(({ id, name, key }) => ({ id, name, key })));
   } catch (error) {
     for (const [key, raw] of before) if (raw === null) localStorage.removeItem(key);
     for (const [key, raw] of before) if (raw !== null) localStorage.setItem(key, raw);
     throw error;
   }
+  return cut;
+}
+// What a sync or a sign-in says when the limits shortened a save it brought to this device (SECFIX27-16).
+function syncCutNote(cut) {
+  const lines = trimmedText(cut, true);
+  if (lines.length) notifyUser('Your account copy was brought to this device. ' + lines.join(' '), null, null, 12000);
+  return lines.join(' ');
 }
 async function api(path, data, expectedOwner = account?.uid) {
   const response = await fetch('/api/' + path, {
@@ -360,6 +488,7 @@ async function syncAccount() {
   }
   syncBusy = true;
   const who = owner;
+  let cutNote = '';
   try {
     const current = deviceBundle();
     let meta = (await replica(who)) || { revision: 0, base: null };
@@ -385,7 +514,7 @@ async function syncAccount() {
     const result = equalSave(now, current) ? payload : mergeBundles(current, now, payload);
     if (!equalSave(now, result)) {
       const active = activeProfile()?.id;
-      installBundle(result);
+      cutNote = syncCutNote(installBundle(result));
       const profile = roster().find((p) => p.id === active) || roster()[0];
       STATE_KEY = profile.key;
       state = loadState();
@@ -399,7 +528,7 @@ async function syncAccount() {
     await replica(who, { revision: version, base: payload });
     if (owner !== who) return;
     if (!equalSave(result, payload)) syncAgain = true;
-    syncMessage('Saved to your local account.');
+    syncMessage('Saved to your local account.' + (cutNote ? ' ' + cutNote : ''));
   } catch (err) {
     if (owner !== who) return;
     if (err.status === 409) syncAgain = true;
@@ -424,7 +553,7 @@ async function enterAccount(user) {
   owner = user.uid;
   try {
     if (!roster().length) {
-      if (latest.body) installBundle(latest.body);
+      if (latest.body) syncCutNote(installBundle(latest.body));
       else {
         const p = { id: uid(), name: 'My story', key: '' };
         p.key = saveKey(owner, p.id);

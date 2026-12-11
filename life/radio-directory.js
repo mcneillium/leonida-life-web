@@ -168,7 +168,7 @@ function mountRadioDirectory() {
     const tracks = row.tracks || [], hosts = row.hosts || [];
     panel.innerHTML = '<div class="air-station">'+(sample?picture(sample.art,'','air-cover',false):'<div class="air-wordmark" aria-hidden="true">'+esc(dialTitle)+'</div>')+
       '<div class="air-copy"><h2>'+esc(dialTitle)+'</h2>'+(hosts.length?'<p>'+esc(hosts.join(' · '))+'</p>':'')+
-      (sample?outLink(MUSIC_SOURCE,'Hear the preview on Rockstar Games','button primary'):'')+
+      (sample?action('tune',sample.id===currentStation().id && radioPhase!=='idle'?stationAction():'Play preview','primary',sample.id,'play'):'')+
       (playlist && webRadio?'<button type="button" id="load-playlist" class="button">'+(editorial?'Spotify editorial playlist':'Community station playlist')+'</button>':'')+
       '</div></div>'+
       (tracks.length?'<details class="air-tracks"><summary>Track list ('+tracks.length+')</summary><ol>'+tracks.map(([title,artist])=>'<li><strong>'+esc(title)+'</strong><span>'+esc(artist||'')+'</span></li>').join('')+'</ol></details>':'')+

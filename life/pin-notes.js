@@ -14,9 +14,11 @@ function privatePinEditor(pin) {
   return '<details class="pin-note-editor" data-pin-note="' + esc(pin.id) + '"><summary>My private pin note' +
     (text ? ' · saved' : '') + '</summary><label>Note for ' + esc(discoveryName(pin)) +
     '<textarea maxlength="600" rows="3" placeholder="What do you want to remember?" aria-describedby="pin-note-privacy">' +
-    esc(text) + '</textarea></label><p id="pin-note-privacy">Saved to this playthrough and included in your backups. Shared map links omit your note.</p>' +
+    esc(text) + '</textarea></label><small role="status"></small>' +
+    // The status sits directly under the box, so "Not saved" is seen while typing (QA-H1); the line below says what happens to a note, not that this one was saved.
+    '<p id="pin-note-privacy">Notes are kept in this playthrough and included in your backups. Shared map links leave your note out.</p>' +
     '<div><button type="button" class="button quiet" data-note-delete' + (text ? '' : ' disabled') + '>Delete note</button>' +
-    '<button type="button" class="button" data-note-retry hidden>Retry save</button><small role="status"></small></div></details>';
+    '<button type="button" class="button" data-note-retry hidden>Retry save</button></div></details>';
 }
 // Called only from HTML renderers. Keep player text out of model evidence, reports and shared URLs.
 function privatePinNoteEvidence(id) {
@@ -59,6 +61,15 @@ function persistPinEditor(editor) {
   else delete next[key];
   if (next[key] !== previous[key]) {
     state.notes = next;
+    // Full (QA-B3-6): the text stays in the box, and the summary does not say "saved" over text that is not.
+    if (!textFits(previous[key], next[key])) {
+      state.notes = previous;
+      status.textContent = playthroughFullText;
+      editor.querySelector('summary').textContent = 'My private pin note · not saved';
+      // On a phone the box can sit at the foot of the panel: bring the line into view without moving focus (QA-H1).
+      status.scrollIntoView({block:'nearest'});
+      return false;
+    }
     if (!save()) {
       state.notes = previous;
       retry.hidden = false;

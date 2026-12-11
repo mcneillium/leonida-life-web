@@ -49,10 +49,14 @@ function phoneTime() {
   return {clock: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}),
     date: now.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'})};
 }
+// The middle of a phone's status bar is where the home screen says what the app is: the home screen is a fixed layout
+// with no page to end, so the unofficial line of the content screens (shellNotice) has no place there. Sighted users get
+// the short form; a screen reader gets the rest of the sentence. The desktop device has its camera island there and shows
+// no carrier: it stands over the map or a content screen, and both carry the line.
 function phoneStatusMarkup() {
   const {clock} = phoneTime(), battery = phoneShell.battery;
   const level = battery ? Math.round(battery.level * 100) : null;
-  return '<div class="phone-status"><time data-phone-clock>'+clock+'</time><span class="phone-carrier">Leonida Life</span>' +
+  return '<div class="phone-status"><time data-phone-clock>'+clock+'</time><span class="phone-carrier">Unofficial fan app<span class="sr-only">. Not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive.</span></span>' +
     '<span class="phone-status-icons"><span data-phone-network title="'+(navigator.onLine ? 'Online' : 'Offline: saved content only')+'">'+phoneGlyph(navigator.onLine ? 'signal' : 'offline')+'</span>' +
     (level === null ? '' : '<span class="phone-battery" title="Device battery '+level+'%"><i style="width:'+level+'%"></i></span>') + '</span></div>';
 }
@@ -60,8 +64,12 @@ function phoneAppIcon(app, extra = '') {
   const current = phoneAppForRoute()?.id === app.id && route?.view !== 'phone';
   // A count, "New" or an in-progress dot from app-progress.js: drawn on the icon, read out after the name.
   const badge = typeof phoneAppBadge === 'function' ? phoneAppBadge(app) : null;
-  // No caption is drawn: .phone-label is the link's name for screen readers, and wirePhoneNames() shows it in .phone-name.
+  // No caption is drawn: .phone-label is the link's name, and wirePhoneNames() shows it in .phone-name. A flag or a badge
+  // is said after the name, so the link carries the whole name itself ("Online, preview", "100%, new"): read from its
+  // parts it came out as "Preview Online" and "100% , new".
+  const said = [app.name, ...(app.flag ? [app.flag.toLowerCase()] : []), ...(badge ? [badge.text] : [])];
   return '<a class="phone-app'+extra+'" href="'+esc(app.route)+'" data-action="phone-launch" data-id="'+app.id+'" draggable="false" style="'+appPaint(app)+'"' +
+    (said.length > 1 ? ' aria-label="'+esc(said.join(', '))+'"' : '') +
     (current ? ' aria-current="page"' : '')+' title="'+esc(app.description)+'"><span class="phone-icon">'+phoneGlyph(app.icon) +
     (app.flag ? '<b class="phone-flag">'+esc(app.flag)+'</b>' : '')+(badge ? badge.mark : '')+'</span><span class="phone-label">'+esc(app.name)+'</span>' +
     (badge ? '<span class="sr-only">, '+esc(badge.text)+'</span>' : '')+'</a>';
@@ -233,7 +241,8 @@ function renderPhoneHome() {
 }
 
 // The top bar. On a phone it is the status bar (home) or an app bar; on wide screens a slim title bar.
-const shellBaseTitle = document.title;
+// On the hosted site the instant-load cheat reader may have renamed the tab before this file runs; it leaves the plain title here.
+const shellBaseTitle = window.leonidaBaseTitle || document.title;
 // Every content screen ends with the unofficial line. The home screen, the map and the opening are fixed layouts with
 // no page to end; the opening, Settings and About carry the notice for those. Screens redraw #main themselves, so the
 // line is put back whenever it goes missing.

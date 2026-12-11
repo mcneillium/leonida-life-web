@@ -112,6 +112,14 @@ function readRoute() {
 let searchTaken = 0;
 function navigate(hash, replace = false, meta = {}) {
   if (location.hash === hash && !replace) return;
+  if (history.state?.pauseGroup && !replace && drawerLeaving) {
+    // The menu has closed and its step back off both entries is on its way (D-A). A second step would land too
+    // far back, so the page waits for that one and is opened where it lands (mobile-navigation.js).
+    drawerOrigin = '';
+    drawerLeaving.aside = hash;
+    drawerLeaving.asideMeta = meta;
+    return;
+  }
   if (history.state?.pauseGroup && !replace) {
     // Leave the pause menu group's entry first; the page then takes the place of the menu's entry (mobile-navigation.js).
     drawerOrigin = '';
@@ -317,7 +325,7 @@ function renderStudioAbout() {
   main.innerHTML='<article class="studio-about"><header><img class="about-signature" src="life/assets/studio-signature.svg" alt="ELPABLO Studios">'+
     '<h1>Behind the studio</h1><p>I built Leonida Life for the way I play GTA. My console runs the game. My phone keeps the map open, remembers the next stop and lets me tick things off as I go.</p>'+
     '<p class="unofficial-notice">Leonida Life is an unofficial fan companion by ELPABLO Studios. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive.</p>'+
-    '<a class="button ghost" href="#welcome" data-action="studio-open">Replay character opening</a> <a class="button ghost" href="#credits">Credits and licences</a></header>'+
+    '<a class="button ghost" href="#welcome" data-action="studio-open">Replay character opening</a> <a class="button ghost" href="#credits">Credits and licences</a> <a class="button ghost" href="life/privacy.html">Privacy policy</a></header>'+
     '<div class="studio-portraits" role="group" aria-label="Personal illustration from ELPABLO Studios">'+
     illustration('shore','A surfer in a wetsuit beside a stone wall at the shoreline',960)+'</div></article>';
 }
@@ -711,7 +719,7 @@ function renderDetail(item, resume = false) {
       encounterDirections(item) +
       (item.repeatable
         ? '<p class="fine">Earlier runs: ' +
-          (recordFor(item).runs?.length || 0) +
+          (recordFor(item).runs?.length || 0).toLocaleString('en-GB') +
           '</p>' +
           (done === total ? action('restart-activity', 'Start another run', '', item.id) : '')
         : '') +
@@ -975,8 +983,61 @@ document.addEventListener(
   },
   true,
 );
+// The 1.x migration's note (QA-B3-4): a notice in the top bar's row, like "Update ready" (route-book.js), in the panel's
+// own colours, until the player dismisses it. It is kept as migrationNote in leonida.shell.v1 until then, so it is
+// there again after a reload, and once dismissed it does not come back. #storage-warning is for storage problems only.
+let migrationNoteWait = 0;
+function showMigrationNote() {
+  // Only a positive whole number is a count; anything else in device storage shows nothing.
+  const stored = Number(shellPrefs().migrationNote);
+  const count = Number.isSafeInteger(stored) && stored > 0 ? stored : 0;
+  if (!count || document.querySelector('#migration-note')) return;
+  if (updateNoticeBlocked()) {
+    migrationNoteWait ||= setInterval(() => {
+      if (updateNoticeBlocked()) return;
+      clearInterval(migrationNoteWait);
+      migrationNoteWait = 0;
+      showMigrationNote();
+    }, 400);
+    return;
+  }
+  const notice = document.createElement('div');
+  notice.id = 'migration-note';
+  notice.className = 'toast update-notice migration-note';
+  notice.setAttribute('role', 'region');
+  notice.setAttribute('aria-label', 'Your earlier save');
+  notice.innerHTML = '<span role="status"></span>' + (legacyBackupBlob() ? '<button type="button" class="migration-download">Download it</button>' : '') +
+    '<button type="button" class="icon-button" aria-label="Dismiss this note">×</button>';
+  notice.querySelector('.migration-download')?.addEventListener('click', () => {
+    const blob = legacyBackupBlob();
+    if (blob) saveDocument(blob, 'Leonida Life 1.x save.json');
+  });
+  let cameFrom = null;
+  notice.addEventListener('focusin', (event) => {
+    if (event.relatedTarget && !notice.contains(event.relatedTarget)) cameFrom = event.relatedTarget;
+  });
+  const dismiss = () => {
+    const held = notice.contains(document.activeElement);
+    setShellPref('migrationNote', 0);
+    notice.remove();
+    if (held && cameFrom?.isConnected) cameFrom.focus();
+  };
+  notice.querySelector('.icon-button').onclick = dismiss;
+  notice.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') dismiss();
+  });
+  // After the bar: on a phone it sits in the page under the bar and scrolls with it, covering nothing (QA-H3); on a wide
+  // screen it is fixed in the bar's row, as "Update ready" is.
+  const bar = document.querySelector('#topbar');
+  if (bar) bar.after(notice);
+  else document.body.prepend(notice);
+  // Text that arrives after the live region exists is announced.
+  setTimeout(() => (notice.querySelector('[role=status]').textContent = legacyArchiveNote(count)), 60);
+}
 function initialise() {
   document.querySelector('#storage-warning').textContent = storageProblem;
+  if (legacyArchiveCut) setShellPref('migrationNote', legacyArchiveCut);
+  showMigrationNote();
   if (!location.hash || location.hash === '#main') {
     const view = readRoute().view;
     showLeonidaArrival();

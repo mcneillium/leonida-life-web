@@ -428,7 +428,14 @@ function doneStop(key) {
   const previousActive = state.active;
   stop.done = !stop.done;
   const journalBefore = state.journal.slice();
-  if (stop.done) state.journal.push({id:crypto.randomUUID(),key,date:new Date().toISOString()});
+  let removed = 0;
+  if (stop.done) {
+    state.journal.push({id:crypto.randomUUID(),key,date:new Date().toISOString()});
+    // The newest 5,000 rows, the most an import takes (SECFIX27-13). A save from before that limit loses its oldest
+    // here, and the player is told (QA-B3-5); Undo below puts back the list as it was.
+    removed = Math.max(0, state.journal.length - journalLimit);
+    if (removed) state.journal.splice(0, removed);
+  }
   else {
     const index=state.journal.findLastIndex(entry=>entry.key===key);
     if(index>=0)state.journal.splice(index,1);
@@ -437,7 +444,8 @@ function doneStop(key) {
   save();
   renderSession();
   cue('done');
-  notifyUser(stop.done ? 'Marked stop done.' : 'Restored stop.', () => {
+  notifyUser((stop.done ? 'Marked stop done.' : 'Restored stop.') +
+    (removed ? ' The oldest ' + removed.toLocaleString('en-GB') + (removed === 1 ? ' journal entry was' : ' journal entries were') + ' removed.' : ''), () => {
     stop.done = !stop.done;
     state.journal = journalBefore;
     if (previousActive === key && !state.active) state.active = key;
@@ -464,16 +472,24 @@ async function previewImport(input) {
       0,
     );
     pendingImport = data;
-    output.textContent =
+    const lost = mergeRunsLost(data);
+    // The counts on one line, then each thing the merge leaves out on a line of its own, as the playthrough preview does.
+    output.textContent = [
       data.queue.length +
-      ' stops · ' +
+      (data.queue.length === 1 ? ' stop · ' : ' stops · ') +
       count +
       ' completed objectives · ' + data.discoveryFound.length + ' found locations · ' +
       Object.keys(data.notes).length +
       ' map notes · ' +
       Object.keys(data.archive).length +
-      ' archive entries.' +
-      (data.story.level && !storyChosen() ? ' Story setting in the file: ' + storyLevelText[data.story.level][0] + ', ' + storyPlaceText[data.story.at ?? 1] + '.' : '');
+      ' archive entries.',
+      data.archiveLeftOut ? data.archiveLeftOut.toLocaleString('en-GB') + (data.archiveLeftOut === 1 ? ' archive entry is' : ' archive entries are') +
+        ' larger than Leonida Life keeps and will be left out.' : '',
+      ...trimmedText({ runs: data.runsLeftOut, future: data.runsFuture }),
+      lost ? lost.toLocaleString('en-GB') + (lost === 1 ? ' run' : ' runs') +
+        ' from this file will be left out: your own runs are kept, and an activity keeps at most 2,000.' : '',
+      data.story.level && !storyChosen() ? 'Story setting in the file: ' + storyLevelText[data.story.level][0] + ', ' + storyPlaceText[data.story.at ?? 1] + '.' : '',
+    ].filter(Boolean).join('\n');
     button.disabled = false;
   } catch (error) {
     output.textContent =
@@ -505,10 +521,11 @@ function updateVolume() {
   if (state.audio.mute) cuePlayer?.pause();
   save();
 }
-// Station previews are Rockstar Games' recordings. They play on Rockstar's music page, not in the app.
+// Station previews are Rockstar Games' recordings, played as published (the owner's decision, 11 December 2026).
 function stationToggle(id) {
   const station = findItem('station', id) || currentStation();
-  if (['loading', 'playing'].includes(radioPhase)) {
+  const current = station.id === state.audio.station;
+  if (current && ['loading', 'playing'].includes(radioPhase)) {
     radioRequest++;
     clearTimeout(radioTimer);
     radioPhase = 'paused';
@@ -516,9 +533,28 @@ function stationToggle(id) {
     updateRadioUI();
     return;
   }
-  state.audio.station = station.id;
-  save();
-  window.open(MUSIC_SOURCE, '_blank', 'noopener');
+  if (fullRadio) stopFullRadio();
+  const request = ++radioRequest;
+  if (!current || !player.getAttribute('src') || radioPhase === 'error') {
+    player.pause();
+    state.audio.station = station.id;
+    player.src = station.stream;
+    save();
+  }
+  radioPhase = 'loading';
+  updateVolume();
+  updateRadioUI();
+  clearTimeout(radioTimer);
+  radioTimer = setTimeout(() => failRadio(request), 9500);
+  player
+    .play()
+    .then(() => {
+      if (request !== radioRequest) return;
+      clearTimeout(radioTimer);
+      radioPhase = 'playing';
+      updateRadioUI();
+    })
+    .catch(() => failRadio(request));
 }
 function failRadio(request) {
   if (request !== radioRequest) return;
@@ -560,7 +596,7 @@ const stationAction = () =>
 function renderRadio() {
   main.innerHTML='<div class="page-shell radio-page">'+pageHeading('LEONIDA AIRWAVES','Radio','23 stations across Leonida.')+
     '<div class="air-dial"><label for="station-dial">Tune to a station</label><select id="station-dial"></select></div><section id="station-panel"></section>'+
-    '<p class="radio-source">Station previews are Rockstar Games’ recordings. '+outLink(MUSIC_SOURCE,'Hear them on Rockstar Games’ music page','')+'.</p>'+broadcastTabs()+'</div>';
+    '<p class="radio-source">Station previews are Rockstar Games’ recordings, played as published. More on '+outLink(MUSIC_SOURCE,'Rockstar Games’ music page','')+'.</p>'+broadcastTabs()+'</div>';
   mountRadioDirectory();
 }
 function updateRadioUI() {
@@ -590,6 +626,11 @@ function updateRadioUI() {
       icon('volume') +
       '</button>' +
       (radioPhase === 'paused' || radioPhase === 'error' ? closeButton('radio-dismiss').replace('aria-label="Close"', 'aria-label="Close the radio bar"') : '');
+  // A preview button on the Radio page or a station's record says what pressing it now does (Pause, Resume preview).
+  for (const button of document.querySelectorAll(':is(main, #detail-dialog) [data-action="tune"][data-id]:not([data-id=""])')) {
+    const live = button.dataset.id === station.id && radioPhase !== 'idle';
+    button.innerHTML = icon(live && ['playing', 'loading'].includes(radioPhase) ? 'pause' : 'play') + esc(live ? stationAction() : 'Play preview');
+  }
 }
 const gallery = [
   [ASSETS + 'vice-dusk.webp', 'Vice City at dusk', ASSETS + 'vice-dusk-small.webp'],
@@ -689,7 +730,7 @@ function renderStyleGuide() {
     '<span>' +
     esc(currentStation().title) +
     '<small>Radio preview</small></span>' +
-    outLink(MUSIC_SOURCE, 'Hear previews on Rockstar Games') +
+    action('tune', 'Play preview', '', '', 'play') +
     '</div><p class="radio-status">Connecting…</p><p class="radio-status">Preview unavailable. Station credits.</p>' +
     '<table><thead><tr><th>Action</th><th>Kenney cue</th></tr></thead><tbody>' +
     Object.entries(cueFiles)
@@ -1010,10 +1051,14 @@ const clickActions = {
     const stop = sessionStop(guide);
     const previousDone = stop?.done;
     if (stop) stop.done = false;
-    updateRecord(guide, { steps: [], runs: [...(previous.runs || []), new Date().toISOString()] });
+    // The newest 2,000 runs, the most an import takes (SECFIX27-13). A save from before that limit loses its oldest
+    // here, and the player is told (QA-B3-5); Undo puts back the list as it was.
+    const runs = [...(previous.runs || []), new Date().toISOString()], removed = Math.max(0, runs.length - runLimit);
+    updateRecord(guide, { steps: [], runs: runs.slice(removed) });
     save();
     renderDetail(guide, true);
-    notifyUser('Started another run.', () => {
+    notifyUser('Started another run.' +
+      (removed ? ' The oldest ' + removed.toLocaleString('en-GB') + (removed === 1 ? ' run' : ' runs') + ' of this activity ' + (removed === 1 ? 'was' : 'were') + ' removed.' : ''), () => {
       updateRecord(guide, { ...previous, runs: previous.runs || [] });
       if (stop) stop.done = previousDone;
       save();
@@ -1044,7 +1089,7 @@ const clickActions = {
       renderSession();
       notifyUser('Merged session.');
     } catch (error) {
-      utilityDialog.querySelector('#transfer-preview').textContent = error.message;
+      utilityDialog.querySelector('#transfer-preview').textContent = storageErrorText(error);
     }
   },
   tune: (_, id) => stationToggle(id),
@@ -1115,6 +1160,18 @@ document.addEventListener('click', (event) => {
     cue('click');
   clickActions[button.dataset.action]?.(button, button.dataset.id);
 });
+// The lasting "Not saved" line under a note box while the playthrough is full (QA-B3-6). A status, so it is read out.
+function noteFull(input, full) {
+  let line = input.nextElementSibling?.classList.contains('note-full') ? input.nextElementSibling : null;
+  if (!full) { line?.remove(); return; }
+  if (!line) {
+    line = document.createElement('p');
+    line.className = 'note-full';
+    line.setAttribute('role', 'status');
+    input.after(line);
+  }
+  line.textContent = playthroughFullText;
+}
 document.addEventListener('input', (event) => {
   const input = event.target;
   const field = input.dataset.field;
@@ -1138,11 +1195,29 @@ document.addEventListener('input', (event) => {
   }
   if (field === 'stop-note') {
     const stop = state.queue.find((stop) => stop.key === input.dataset.id);
-    if (stop) stop.note = input.value;
+    if (stop) {
+      const before = stop.note;
+      stop.note = input.value;
+      // Full (QA-B3-6): the typed text stays in the box, the save keeps the note it had, and the reason stays beside it.
+      if (!textFits(before, stop.note)) {
+        stop.note = before;
+        noteFull(input, true);
+        return;
+      }
+      noteFull(input, false);
+    }
     save();
   }
   if (field === 'place-note') {
+    const before = state.notes[input.dataset.id];
     state.notes[input.dataset.id] = input.value;
+    if (!textFits(before, input.value)) {
+      if (before === undefined) delete state.notes[input.dataset.id];
+      else state.notes[input.dataset.id] = before;
+      noteFull(input, true);
+      return;
+    }
+    noteFull(input, false);
     save();
     paintMap();
   }

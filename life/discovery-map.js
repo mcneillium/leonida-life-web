@@ -255,7 +255,8 @@ function unmountDiscoveryMap() {
   cancelAnimationFrame(discoveryView.frame);
   cancelAnimationFrame(discoveryView.motion);
   clearTimeout(discoveryView.rememberTimer);
-  clearTimeout(discoveryView.pressTimer);
+  discoveryHoldOff(discoveryView);
+  clearTimeout(discoveryView.sayTimer);
   clearTimeout(discoveryView.stillTimer);
   dropGround(discoveryView);
   discoveryView = null;
@@ -292,6 +293,8 @@ function renderDiscoveryMap() {
   const view = discoveryView = {...discoveryDefaults(),source,layers:discoveryLayers(),page,canvas,ctx:canvas.getContext('2d'),active:null,
     matches:[],hits:[],images:new Map(),rasters:new Map(),pointers:new Map(),frame:0,rememberTimer:0,abort:new AbortController()};
   const on=(node,type,fn,options={})=>node.addEventListener(type,fn,{signal:view.abort.signal,...options});
+  // Outside the stage: the legend's dialog takes the stage in while it is open, and has a status line of its own.
+  page.insertAdjacentHTML('beforeend','<p class="sr-only" id="discovery-said" role="status"></p>');
   mountAtlasLegend(view);
   on(page.querySelector('.legend-clear'),'click',()=>{view.legend='';discoveryFilterChanged();page.querySelector('#discovery-search').focus();});
   on(page,'click',discoveryClick);
@@ -366,12 +369,12 @@ function renderDiscoveryMap() {
   on(canvas,'pointerup',discoveryUp);
   // Pointer handlers select the marker. A second, synthetic tap can land on a newly opened result.
   on(canvas,'touchend',event=>{if(event.cancelable)event.preventDefault();},{passive:false});
-  for(const event of ['pointercancel','lostpointercapture']) on(canvas,event,e=>{clearTimeout(view.pressTimer);if(view.pointers.delete(e.pointerId))map3d.pair=null;});
+  for(const event of ['pointercancel','lostpointercapture']) on(canvas,event,e=>{discoveryHoldOff(view);if(view.pointers.delete(e.pointerId))map3d.pair=null;});
   on(canvas,'contextmenu',e=>{
     e.preventDefault();
     // In 3D the right button also turns the map; map3dUp() opens the spot if the mouse did not move.
     if(map3dLive() && e.button===2 && e.pointerType!=='touch') return;
-    clearTimeout(view.pressTimer);discoveryInspect(discoveryPixel(e));
+    discoveryHoldOff(view);discoveryInspect(discoveryPixel(e));
   });
   // Wheel notches, trackpad scrolls and trackpad pinches (reported with ctrlKey) all zoom in proportion.
   on(canvas,'wheel',e=>{
@@ -432,7 +435,8 @@ function syncDiscoveryRoute() {
   }
   if (view.active && !stored && !route.camera) {
     view.query=''; view.layer=discoveryLayer(view.active); view.picked=false; view.hide=false;
-    view.x=view.active.x; view.y=view.active.y; view.zoom=13;
+    view.x=view.active.x; view.y=view.active.y; view.zoom=discoveryCloseUp(view.active);
+    discoveryCloseUpLater(view,view.active);
   }
   discoveryPane(route.camera || view.active || view.point || !view.query?'map':'list');
   view.stack=null;
@@ -473,7 +477,7 @@ function discoveryRefresh() {
   view.page.querySelector('#discovery-district').value=view.district;
   view.page.querySelector('#discovery-hide').checked=view.hide;
   view.page.querySelector('#discovery-photos').checked=view.photosOnly;
-  const query=discoveryQuery(view.query),exactType=discoveryExactType(view.source,query);
+  const query=discoveryQuery(view.query),exactType=discoveryExactType(view.source,query) || discoveryPreset(query);
   let candidates=discoveryRows();
   view.fuzzy=false;
   if(query && !exactType) {
@@ -524,6 +528,15 @@ function discoveryPane(pane) {
 }
 // "Hospital" and "hospitals" are a kind of place: the map shows all of that kind and nothing else.
 const discoveryExactType=(source,query)=>source.types.get(query) || source.types.get(query.replace(/s$/,''));
+// A search that stands for several types at once. "lose the heat": every kind of place the Heat card sends a player to
+// (the `near` types of heat-data.js, so the two cannot disagree). The Heat app links here; it is typed like any search.
+const discoveryPresetNames={'lose the heat':()=>typeof heatFacts==='undefined'?[]:heatFacts.known.flatMap(item=>item.near.map(([type])=>type))};
+const discoveryPresetHash=name=>'#discover/search/'+encodeURIComponent(name);
+function discoveryPreset(query) {
+  // Own names only: "constructor" or "toString" typed into the search box is a word, not a preset.
+  const types=Object.hasOwn(discoveryPresetNames,query) ? discoveryPresetNames[query]() : null;
+  return types?.length ? new Set(types) : null;
+}
 // "haircut" on the map means the hair salons. The app's search knows such words (search-meaning.js); its lists are sets of pins.
 let discoveryMeaning=['',''];
 function discoveryMeant(text) {
@@ -560,13 +573,63 @@ function discoveryResults() {
   mapWorkspaceSync();
 }
 
+// Choosing a place comes in to zoom 13. For a pin out at sea that showed dark water and nothing else, so there the zoom
+// stops where the nearest land is still in the picture, about a third of the free map's shorter side away. Land is read
+// from the overview picture the map already has (one unit in two is enough): everything that is not one of its two
+// colours of water. Until that picture is here, and on land, it is 13 as before. It never zooms out.
+function discoveryLand() {
+  const v=discoveryView;
+  if(v.land!==undefined) return v.land;
+  const picture=discoveryImage('overview.webp');
+  if(!picture.naturalWidth) return null;
+  const w=Math.round(discoveryWorld.w/2),h=Math.round(discoveryWorld.h/2),canvas=document.createElement('canvas');
+  canvas.width=w;canvas.height=h;
+  try {
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(picture,0,0,w,h);
+    const data=ctx.getImageData(0,0,w,h).data,land=new Uint8Array(w*h),near=(i,r,g,b)=>Math.abs(data[i]-r)<12 && Math.abs(data[i+1]-g)<12 && Math.abs(data[i+2]-b)<12;
+    for(let i=0;i<w*h;i++) land[i]=near(i*4,16,35,44) || near(i*4,25,52,64)?0:1;
+    v.land={w,h,land};
+  } catch { v.land=null; }
+  return v.land;
+}
+// How far the nearest land is from a place, in map units; 0 on land, Infinity when it cannot be told.
+function discoveryOffshore(row) {
+  const mask=discoveryLand();
+  if(!mask) return Infinity;
+  const {w,h,land}=mask,cx=Math.round((row.x-discoveryWorld.x)/2),cy=Math.round((row.y-discoveryWorld.y)/2);
+  let best=Infinity;
+  for(let reach=0;reach<Math.max(w,h) && reach-1<=best;reach++)
+    for(let dy=-reach;dy<=reach;dy++) for(let dx=-reach;dx<=reach;dx+=Math.abs(dy)===reach?1:2*reach || 1) {
+      const x=cx+dx,y=cy+dy;
+      if(x>=0 && y>=0 && x<w && y<h && land[y*w+x]) best=Math.min(best,Math.hypot(dx,dy));
+    }
+  return best*2;
+}
+function discoveryCloseUp(row) {
+  const away=discoveryOffshore(row),g=discoveryGeometry();
+  if(!g.scale || !Number.isFinite(away) || away<4) return 13;
+  return clamp(.3*Math.min(g.fw,g.fh)/(g.scale/discoveryView.zoom)/away,1.5,13);
+}
+// A link to a pin can be opened before the overview picture is here. If the map has not been zoomed by then, a pin out
+// at sea is given its coast when the picture arrives.
+function discoveryCloseUpLater(view,row) {
+  if(view.land!==undefined) return;
+  const picture=loadDiscoveryImage(view.images,'overview.webp',()=>{if(discoveryView===view) discoveryPaintSoon();});
+  const settle=()=>{
+    if(discoveryView!==view || view.active!==row || view.zoom!==13 || view.pointers.size || view.motion) return;
+    const zoom=discoveryCloseUp(row);
+    if(zoom<13){view.zoom=zoom;discoveryCameraChanged();}
+  };
+  if(picture.naturalWidth) requestAnimationFrame(settle); else picture.addEventListener('load',()=>requestAnimationFrame(settle),{once:true,signal:view.abort.signal});
+}
 function discoverySelect(row) {
   const view=discoveryView;
   if (!row) return;
   view.closeLegend?.();
   rememberDiscovery();
   const foundHidden=view.hide && view.found.has(row.id), again=view.active===row;
-  const next={...history.state?.discovery,x:row.x,y:row.y,zoom:Math.max(view.zoom,13),
+  const next={...history.state?.discovery,x:row.x,y:row.y,zoom:Math.max(view.zoom,discoveryCloseUp(row)),
     hide:foundHidden?false:view.hide};
   if (!view.matches.includes(row)) { next.legend=''; next.query=''; if(row.district!==next.district) next.district=''; next.layer=discoveryLayer(row); next.picked=false; if (!row.shot) next.photosOnly=false; }
   if (location.hash===discoveryPinHref(row.id)) {
@@ -1036,6 +1099,28 @@ function discoveryFit(rows,clear) {
 function discoveryPixel(event) {
   const rect=discoveryView.canvas.getBoundingClientRect();return [event.clientX-rect.left,event.clientY-rect.top];
 }
+// A finger held still for 600 ms opens the spot under it (REL27-04). Two things decide "still". The finger has not left
+// a small circle round where it came down: 8 px for a finger or a pen, the usual touch slop, and 4 px for a mouse; the
+// same distance starts a drag, and a touch that has dragged can never become a hold. And the page has heard all of the
+// finger's movements: a browser hands those over with the next frame, so where a frame takes a second (software
+// graphics) the 600 ms used to be up before the first movement of a slow drag had arrived, and the drag opened Map
+// point. So when the time is up the answer waits for one frame, which brings the movements with it.
+const discoverySlop=e=>e.pointerType==='mouse'?4:8;
+function discoveryHoldOff(v) {
+  clearTimeout(v.pressTimer);cancelAnimationFrame(v.pressFrame);v.pressFrame=0;
+}
+function discoveryHold(e,finger) {
+  const v=discoveryView;
+  discoveryHoldOff(v);
+  if(e.pointerType!=='touch' || v.pointers.size!==1) return;
+  v.pressTimer=setTimeout(()=>{
+    v.pressFrame=requestAnimationFrame(()=>{
+      v.pressFrame=0;
+      if(discoveryView!==v || v.pointers.size!==1 || v.pointers.get(e.pointerId)!==finger || finger.drag) return;
+      finger.drag=true;discoveryInspect(finger.start);
+    });
+  },600);
+}
 function discoveryDown(e) {
   if(e.button===0||e.button===2&&map3dLive()) discoveryStopMotion();
   if(map3dLive()) return map3dDown(e);
@@ -1043,12 +1128,9 @@ function discoveryDown(e) {
   discoveryView.fitRows=null;
   discoveryStopMotion();
   const v=discoveryView,p=discoveryPixel(e);v.canvas.setPointerCapture(e.pointerId);
-  v.pointers.set(e.pointerId,{p,start:p,drag:false,trace:[[e.timeStamp,p[0],p[1]]]});
-  clearTimeout(v.pressTimer);
-  if(e.pointerType==='touch' && v.pointers.size===1) v.pressTimer=setTimeout(()=>{
-    const finger=v.pointers.get(e.pointerId);
-    if(finger && !finger.drag){finger.drag=true;discoveryInspect(p);}
-  },600);
+  const finger={p,start:p,drag:false,slop:discoverySlop(e),trace:[[e.timeStamp,p[0],p[1]]]};
+  v.pointers.set(e.pointerId,finger);
+  discoveryHold(e,finger);
   if(v.pointers.size>1) for(const finger of v.pointers.values()) finger.drag=true;
 }
 function discoveryMove(e) {
@@ -1065,7 +1147,8 @@ function discoveryMove(e) {
     discoveryZoom(now/Math.max(1,prior),[cx,cy]);
     const s=discoveryGeometry().scale;v.x-=(p[0]-before[0])/(2*s);v.y-=(p[1]-before[1])/(2*s);
   } else {
-    if(!f.drag && Math.hypot(p[0]-f.start[0],p[1]-f.start[1])<4) return;
+    if(!f.drag && Math.hypot(p[0]-f.start[0],p[1]-f.start[1])<f.slop) return;
+    discoveryHoldOff(v);
     const origin=f.drag ? before : f.start;f.drag=true;
     v.x-=(p[0]-origin[0])/g.scale; v.y-=(p[1]-origin[1])/g.scale;
     f.trace.push([e.timeStamp,p[0],p[1]]);
@@ -1076,7 +1159,7 @@ function discoveryMove(e) {
 function discoveryUp(e) {
   if(map3dLive()) return map3dUp(e);
   const v=discoveryView,f=v.pointers.get(e.pointerId);if(!f) return;
-  clearTimeout(v.pressTimer);
+  discoveryHoldOff(v);
   v.pointers.delete(e.pointerId);
   if(f.drag) {
     const first=f.trace[0],span=e.timeStamp-first[0];
@@ -1106,18 +1189,44 @@ function discoveryUp(e) {
     const g=discoveryGeometry();v.x=(hit.px-g.left)/g.scale;v.y=(hit.py-g.top)/g.scale;v.zoom*=2.8;discoveryCameraChanged();
   }
 }
+// The keys are the screen reader's drag: arrows move the map, plus and minus zoom, Home shows everything, Enter looks up
+// the centre. A picture that has moved says nothing, so a moment after the last key the new place is put into words in
+// a quiet live region: what is nearest the centre, which way and how far, and how many of the results are in view.
+// Names go through discoveryName(), so a place the story setting holds back is not named here either.
+function discoverySaid() {
+  const v=discoveryView,rows=v.matches;
+  let nearest=null,best=Infinity;
+  for(const row of rows){const d=Math.hypot(row.x-v.x,row.y-v.y);if(d<best){best=d;nearest=row;}}
+  const seen=new Set(v.hits.flatMap(hit=>hit.rows)).size;
+  if(!nearest) return 'No results on the map. The centre is at '+Math.round(v.x)+', '+Math.round(v.y)+'.';
+  const way=['north','north-east','east','south-east','south','south-west','west','north-west'][discoveryHeading(v.x-nearest.x,v.y-nearest.y)];
+  const area=discoveryArea(nearest);
+  return 'Centre of the map: '+(best<.02?'at ':'about '+discoveryLength(best)+' '+way+' of ')+discoveryName(nearest)+(area?', '+area:'')+'. '+
+    seen.toLocaleString('en-GB')+' of '+rows.length.toLocaleString('en-GB')+' '+(rows.length===1?'result':'results')+' in view.';
+}
+function discoverySaySoon() {
+  const v=discoveryView;
+  clearTimeout(v.sayTimer);
+  v.sayTimer=setTimeout(()=>{
+    if(discoveryView!==v) return;
+    // Not while it is still moving or waiting to be drawn: the count of what is in view comes from the last picture.
+    if(v.motion || v.frame) return discoverySaySoon();
+    const said=v.page.querySelector('#discovery-said'),text=discoverySaid();
+    if(said) said.textContent=said.textContent===text?text+'\u00a0':text;
+  },700);
+}
 function discoveryKey(e) {
   if(map3d.settle) discoveryStopMotion();
-  if(map3dLive() && map3dKey(e)) {e.preventDefault();return;}
+  if(map3dLive() && map3dKey(e)) {e.preventDefault();discoverySaySoon();return;}
   const v=discoveryView,g=discoveryGeometry(),step=(e.shiftKey?140:50)/g.scale;
   switch(e.key) {
     case 'ArrowLeft':v.x-=step;break;case 'ArrowRight':v.x+=step;break;
     case 'ArrowUp':v.y-=step;break;case 'ArrowDown':v.y+=step;break;
-    case '+':case '=':discoveryZoomTo(1.8);e.preventDefault();return;case '-':discoveryZoomTo(1/1.8);e.preventDefault();return;
+    case '+':case '=':discoveryZoomTo(1.8);e.preventDefault();discoverySaySoon();return;case '-':discoveryZoomTo(1/1.8);e.preventDefault();discoverySaySoon();return;
     case 'Enter':discoveryInspect([g.cx,g.cy]);e.preventDefault();return;
     case 'Home':discoveryFit(v.matches);break;default:return;
   }
-  e.preventDefault();discoveryCameraChanged();
+  e.preventDefault();discoveryCameraChanged();discoverySaySoon();
 }
 function discoveryPaintSoon() {
   const v=discoveryView;if(!v||v.frame)return;

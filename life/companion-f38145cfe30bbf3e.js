@@ -1871,6 +1871,9 @@ const stations = [
   chapter: null,
   type: 'station',
   source: MUSIC_SOURCE,
+  // Rockstar Games' own station previews, played in the app again by the owner's decision of 11 December 2026
+  // (KNOWN_ISSUES.md, "Radio previews"). The web build and Android fetch them from a host of their own (mcneillium/leonida-life-radio), never the package.
+  stream: 'https://mcneillium.github.io/leonida-life-radio/life/assets/radio/' + id + '.mp3',
   art: KIT + 'radio/' + id + '.webp',
   aliases: id === 'afrobank-fm' ? ['Afro Bank FM'] : [],
 }));
@@ -6313,6 +6316,7 @@ function mountVoicePanel(){
     if(!script.value.trim()){status.textContent='Enter a line to save.';script.focus();return;}
     const previous=state.voiceScripts,key=draftKey==='page'?'custom/'+character.value:draftKey;
     const value=script.value;state.voiceScripts={...previous,[key]:value};
+    if(!textFits(previous?.[key],value)){state.voiceScripts=previous;status.textContent=playthroughFullText;return;}
     if(!save()){state.voiceScripts=previous;status.textContent='This script could not be saved.';return;}
     drafts.set(key,value);
     if(draftKey==='page'){scene.value='custom';syncScene(true);}
@@ -6680,6 +6684,8 @@ function styleQuickMap(item) {
   if(!pins) return '<button type="button" class="button shop-jump">View sellers and map pins</button>';
   if(pins.size!==1) return '<button type="button" class="button shop-jump">Choose a shop on the map</button>';
   const [pin]=pins.values();
+  // A seller the story setting leaves out is not named on the button (SECFIX27-10); the list below still has the shop.
+  if(!storyPinShown(pin)) return '<button type="button" class="button shop-jump">View sellers and map pins</button>';
   const path=discoveryPinHref(pin.id)+'/style/'+item.id;
   return catalogAnchor(path,'Map · '+pin.name,'class="button primary shop-direct"')+pinPreviewButton(path,pin.name);
 }
@@ -6827,6 +6833,57 @@ function setStory(level, at = storyChapter(), target = state) {
   target.spoilers = level !== 'all';
   target.chapter = level === 'strict' || level === 'gameplay' ? 0 : Math.min(at, 5);
 }
+// The archive is what a 1.x save held that this version could not place (readLegacy() below). Nothing shows it and it
+// has no fixed fields, so it is kept by size: 400 entries, a title of 200 characters, a value no longer than 4,000
+// characters of JSON and 200,000 in all, with no field called __proto__, constructor or prototype at any depth
+// (SECFIX27-01 and 08). Entries over a limit, and those that would take the archive past 200,000 in all, are left out
+// and counted (SECFIX27-13): the archive is a 1.x leftover, so an export with a large one is the player's own and is cut,
+// not refused. Both imports and the 1.x migration use it; an archive already in a save on the device is never cut.
+// Returns a new object and the number left out.
+const archiveLimits = { entries: 400, title: 200, value: 4000, total: 200000 };
+const unsafeKey = (key) => key === '__proto__' || key === 'constructor' || key === 'prototype';
+function cleanArchive(archive) {
+  const kept = {};
+  let room = archiveLimits.entries, total = 2, dropped = 0;
+  for (const key of Object.keys(archive)) {
+    let text = null;
+    try { text = JSON.stringify(archive[key]); } catch {}
+    if (room <= 0 || unsafeKey(key) || key.length > archiveLimits.title || typeof text !== 'string' || text.length > archiveLimits.value) {
+      dropped++;
+      continue;
+    }
+    const value = JSON.parse(text);
+    // A loop and not a function that calls itself: a value can be nested deeper than the stack allows.
+    for (const pile = [value]; pile.length;) {
+      const node = pile.pop();
+      if (!node || typeof node !== 'object') continue;
+      for (const inner of Object.keys(node)) {
+        if (unsafeKey(inner)) { delete node[inner]; dropped++; }
+        else pile.push(node[inner]);
+      }
+    }
+    // Measured as JSON.stringify() of the whole archive measures it: the key, its colon, the value and a comma.
+    const size = JSON.stringify(key).length + JSON.stringify(value).length + 2;
+    if (total + size - 1 > archiveLimits.total) { dropped++; continue; }
+    room--;
+    kept[key] = value;
+    total += size;
+  }
+  return { archive: kept, dropped };
+}
+// What the 1.x migration left out of the archive, for the note shown when the app opens (SECFIX27-13). The 1.x save
+// itself stays in this browser under BACKUP_KEY.
+// initialise() (interface.js) keeps the count in leonida.shell.v1 as migrationNote until the player dismisses the note,
+// so a note missed on the first opening is still there on the next (QA-B3-4).
+let legacyArchiveCut = 0;
+// Says what was left (items of the 1.x save's lists and notes) and that the whole 1.x save can still be downloaded (QA-H4).
+const legacyArchiveNote = (count = legacyArchiveCut) => !count ? '' : count.toLocaleString('en-GB') +
+  (count === 1 ? ' item from your 1.x save was' : ' items from your 1.x save were') + ' too large to bring over. The full 1.x save is still in this browser.';
+// The 1.x save as it was, for the notice's Download button. Null when this browser holds none.
+function legacyBackupBlob() {
+  const raw = localStorage.getItem(BACKUP_KEY);
+  return raw ? new Blob([raw], { type: 'application/json' }) : null;
+}
 function readLegacy(target, raw, oldSound) {
   const original = JSON.parse(raw || '{}');
   if (!plain(original)) throw Error('Legacy save must contain an object.');
@@ -6862,6 +6919,10 @@ function readLegacy(target, raw, oldSound) {
     target.intro = true;
     target.lastView = 'guides';
   }
+  // The archive is kept by the same limits as an import, so a 1.x save cannot become a playthrough its export refuses.
+  const clean = cleanArchive(target.archive);
+  target.archive = clean.archive;
+  legacyArchiveCut = clean.dropped;
   if (oldSound === 'on') target.audio.effects = true;
   target.migrated = true;
   return target;
@@ -6926,6 +6987,18 @@ function save() {
     return false;
   }
 }
+// Free text (a note, a stop's note, a Voice studio script) is the one thing a player can add to without end: a note on
+// every pin would be over 5 million characters. Everything else has a limit, and with every list at its limit at once a
+// playthrough is about 2,020,000 characters (built and measured, 10 December 2026). So free text has the rest of
+// playthroughSizeLimit (profiles.js) less a margin, and the app never writes a playthrough its import refuses
+// (SECFIX27-13). Call after the change is made to `state`, with the text before and after; false means undo it.
+const listsAtMost = 2100000;
+const playthroughFullText = 'Not saved: this playthrough is full. Shorten or delete other notes first.';
+const freeTextSize = (s = state) =>
+  JSON.stringify([s.notes, s.queue.map((stop) => stop?.note), s.voiceScripts ?? {}]).length;
+const freeTextShare = () => playthroughSizeLimit - listsAtMost;
+const textFits = (before, after) =>
+  String(after ?? '').length <= String(before ?? '').length || freeTextSize() <= freeTextShare();
 const progressStore = (guide) => (guide.repeatable ? state.repeats : state.records);
 const recordFor = (guide) => progressStore(guide)[guide.id] || { saved: false, steps: [] };
 function updateRecord(guide, changes) {
@@ -6939,7 +7012,58 @@ function sessionExport() {
     story: { level: storyChosen() ? storyLevel() : '', at: storyChosen() ? storyChapter() : null, ticks: state.story.ticks } };
 }
 
-function validateImport(data) {
+// What a player is told when the browser has no room left for a save (SECFIX27-07). The browser's own text names a
+// storage key and a quota, which means nothing to a player.
+function storageErrorText(error) {
+  return error?.name === 'QuotaExceededError' || error?.code === 22
+    ? 'This browser has no room left to save that. Delete a playthrough you no longer need, then try again.'
+    : error?.message || String(error);
+}
+// A stop, a note or a journal row names one library item as "type/id", exactly as itemKey() writes it. byKey() reads
+// only the first two parts of whatever it is given, so a one-item list or "guide/<id>/<more>" would pass it on its own
+// (SECFIX27-09).
+const exactKey = (key) => typeof key === 'string' && Boolean(byKey(key)) && itemKey(byKey(key)) === key;
+// How much a repeat's history may hold: a run is an ISO date (24 characters), and 2,000 is more than five years of
+// one a day (SECFIX27-06).
+// The app keeps the newest 2,000 when it adds one (secondary.js, 'restart-activity'), so it never writes more than an
+// import takes (SECFIX27-13). The same for the journal: the newest 5,000 rows (doneStop() in secondary.js).
+// A save from before these limits can hold more; an import keeps its newest and counts the rest (keepNewest()).
+const runLimit = 2000, journalLimit = 5000;
+// The newest `limit` of a list, by date(row), in the list's own order. A date that cannot be read counts as the oldest
+// (SECFIX27-14); of two the same, the later in the list is the newer.
+function keepNewest(list, limit, date) {
+  if (list.length <= limit) return list;
+  const when = (row) => { const time = Date.parse(date(row)); return Number.isNaN(time) ? -Infinity : time; };
+  const newest = new Set(list.map((row, i) => [when(row), i])
+    .sort((a, b) => (b[0] > a[0]) - (b[0] < a[0]) || b[1] - a[1]).slice(0, limit).map(([, i]) => i));
+  return list.filter((row, i) => newest.has(i));
+}
+// A session merge keeps every run already here and fills only the room left, up to runLimit, with the newest from the
+// file (SECFIX27-14): a file cannot push out a player's own history. Gives the runs, by date, and how many of the
+// file's new runs did not fit.
+function mergeRuns(local = [], incoming = []) {
+  const have = new Set(local), fresh = [...new Set(incoming)].filter((run) => !have.has(run));
+  const taken = keepNewest(fresh, Math.max(0, runLimit - local.length), (run) => run);
+  const runs = [...local, ...taken].map((run, i) => [Date.parse(run), i, run]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, , run]) => run);
+  return { runs, lost: fresh.length - taken.length };
+}
+// What an import leaves out of the run history and the journal, in the words both previews use (QA-B3-3). done: the
+// past tense, for a sync that has already written the save (SECFIX27-16).
+function trimmedText({ runs = 0, future = 0, rows = 0 }, done = false) {
+  const n = (count) => count.toLocaleString('en-GB');
+  const out = (count) => (done ? (count === 1 ? ' was' : ' were') : ' will be') + ' left out';
+  return [
+    runs ? 'The oldest ' + n(runs) + (runs === 1 ? ' activity run' : ' activity runs') + out(runs) + ': Leonida Life keeps the newest 2,000 of each.' : '',
+    future ? n(future) + (future === 1 ? ' activity run is' : ' activity runs are') + ' dated in the future and' + out(future) + '.' : '',
+    rows ? 'The oldest ' + n(rows) + (rows === 1 ? ' journal entry' : ' journal entries') + out(rows) + ': Leonida Life keeps the newest 5,000.' : '',
+  ].filter(Boolean);
+}
+// How many runs in a session file a merge into this playthrough would leave out, for the preview.
+const mergeRunsLost = (data) =>
+  Object.entries(data.repeats).reduce((sum, [id, incoming]) => sum + mergeRuns(state.repeats[id]?.runs, incoming.runs).lost, 0);
+const validRuns = (runs) => Array.isArray(runs) &&
+  runs.every((run) => typeof run === 'string' && run.length <= 40 && !Number.isNaN(Date.parse(run)));
+function validateImport(data, { keepFuture = false } = {}) {
   if (
     !plain(data) ||
     data.format !== 'leonida-life-session' ||
@@ -6952,6 +7076,9 @@ function validateImport(data) {
   ) {
     throw Error('Choose a Leonida Life version 2 session export.');
   }
+  // runsLeftOut: the oldest runs over runLimit. runsFuture: runs dated more than a day from now, or not a date the app
+  // can write. Each is worded on its own in the previews (QA-B3-3).
+  let runsLeftOut = 0, runsFuture = 0;
   function recordsFrom(value, repeatable) {
     if (!plain(value)) throw Error('This file contains an invalid progress list.');
     return Object.fromEntries(
@@ -6967,12 +7094,24 @@ function validateImport(data) {
         ) {
           throw Error('This file contains an unknown guide or checklist step.');
         }
-        const runs = record.runs ?? [];
-        if (
-          !Array.isArray(runs) ||
-          runs.some((run) => typeof run !== 'string' || Number.isNaN(Date.parse(run)))
-        )
-          throw Error('This file contains an invalid activity history.');
+        let runs = record.runs ?? [];
+        if (!validRuns(runs)) throw Error('This file contains an invalid activity history.');
+        // Every run is written back as the app writes it, an ISO date, so runs order by date wherever they are compared.
+        // One dated more than a day from now cannot be a run the player made: it is left out and counted (SECFIX27-14).
+        // A sync keeps one up to a year ahead (SECFIX27-16): the account copy is the player's own, and another device's
+        // clock may be wrong. Never without a bound: runs dated far ahead would count as the newest and push the player's
+        // real runs out of the limit (R3-01).
+        const latest = Date.now() + (keepFuture ? 366 : 1) * 86400000;
+        runs = runs.flatMap((run) => {
+          const time = Date.parse(run);
+          if (time > latest) { runsFuture++; return []; }
+          try { return [new Date(time).toISOString()]; } catch { runsFuture++; return []; }
+        });
+        // A save from before the limit: the newest 2,000 are kept, as the app keeps them, and the rest counted.
+        if (runs.length > runLimit) {
+          runsLeftOut += runs.length - runLimit;
+          runs = keepNewest(runs, runLimit, (run) => run);
+        }
         return [
           id,
           { saved: record.saved, steps: [...new Set(record.steps)], ...(repeatable ? { runs } : {}) },
@@ -6996,7 +7135,7 @@ function validateImport(data) {
   const queue = data.queue.map((stop) => {
     if (
       !plain(stop) ||
-      !byKey(stop.key) ||
+      !exactKey(stop.key) ||
       typeof stop.done !== 'boolean' ||
       typeof stop.note !== 'string' ||
       stop.note.length > 600 ||
@@ -7008,12 +7147,20 @@ function validateImport(data) {
     return { key: stop.key, done: stop.done, note: stop.note };
   });
   const notes = Object.entries(data.notes);
+  // A note belongs to one pin or one library item, so there can be no more notes than there are of those (SECFIX27-12).
+  if (notes.length > discoveryRecords().rows.length + library.length)
+    throw Error('This file holds more notes than Leonida Life keeps. Your session was kept.');
   if (notes.some(([key, value]) =>
     typeof value !== 'string' || value.length > 600 ||
-    !(key.startsWith('pin/') ? discoveryRecords().byId.has(key.slice(4)) : byKey(key))))
+    !(key.startsWith('pin/') ? discoveryRecords().byId.has(key.slice(4)) : exactKey(key))))
     throw Error('This file contains an invalid note.');
   if (data.active && !seen.has(data.active)) throw Error('The active stop is missing from this file.');
-  return { ...data, records, repeats, queue, vehicleScans, story: { level: story.level, at: story.at, ticks: [...new Set(story.ticks)] }, earnedTrophies:[...new Set(earnedTrophies)], missionObjectives, discoveryFound:discoveries, notes: Object.fromEntries(notes) };
+  // Free text has the share of the size limit the app keeps it to (textFits()), so that nothing the app then adds can
+  // make a playthrough its own import refuses (SECFIX27-15). A file over it is refused whole; no note is cut.
+  if (freeTextSize({ notes: data.notes, queue, voiceScripts: data.voiceScripts }) > freeTextShare())
+    throw Error('The notes in this file are longer in all than Leonida Life keeps. Nothing was imported.');
+  const { archive, dropped: archiveLeftOut } = cleanArchive(data.archive);
+  return { ...data, archive, archiveLeftOut, runsLeftOut, runsFuture, records, repeats, queue, vehicleScans, story: { level: story.level, at: story.at, ticks: [...new Set(story.ticks)] }, earnedTrophies:[...new Set(earnedTrophies)], missionObjectives, discoveryFound:discoveries, notes: Object.fromEntries(notes) };
 }
 function mergeImport(data) {
   const current = structuredClone(state);
@@ -7024,8 +7171,11 @@ function mergeImport(data) {
         saved: local.saved || incoming.saved,
         steps: [...new Set([...local.steps, ...incoming.steps])],
       };
-      if (group === 'repeats')
-        current[group][id].runs = [...new Set([...(local.runs || []), ...incoming.runs])].sort();
+      if (group === 'repeats') {
+        // Every run here is kept, and the file's fill only the room left (SECFIX27-14). Runs already here beyond the limit
+        // (a save from before it) are never cut: they only take no more.
+        current[group][id].runs = mergeRuns(local.runs || [], incoming.runs).runs;
+      }
     }
   }
   for (const incoming of data.queue) {
@@ -7042,7 +7192,12 @@ function mergeImport(data) {
   current.vehicleScans = [...new Set([...current.vehicleScans, ...data.vehicleScans])];
   current.earnedTrophies = [...new Set([...current.earnedTrophies, ...data.earnedTrophies])];
   current.discoveryFound = [...new Set([...current.discoveryFound, ...data.discoveryFound])];
+  // The file's archive was cleaned by validateImport(). What it adds must still fit beside what is here (SECFIX27-08); an
+  // archive already over the limits (a large 1.x save) is never cut, it only takes no more.
+  const added = Object.keys(data.archive).filter((key) => !own(current.archive, key));
   current.archive = { ...data.archive, ...current.archive };
+  if (added.length && (Object.keys(current.archive).length > archiveLimits.entries || JSON.stringify(current.archive).length > archiveLimits.total))
+    throw Error('The archive in this file does not fit beside the one already in this playthrough. Your session was kept.');
   // A file never overrules a story setting already chosen here; it only fills one in. Ticks are added together.
   if (data.story.level && !storyChosen()) setStory(data.story.level, data.story.at ?? 1, current);
   current.story = { ...current.story, ticks: [...new Set([...current.story.ticks, ...data.story.ticks])] };
@@ -7051,7 +7206,17 @@ function mergeImport(data) {
       current.queue.some((stop) => stop.key === key && !stop.done),
     ) || '';
   if (!allowWrites) throw Error('Browser storage is unavailable. Your current session was kept.');
-  localStorage.setItem(STATE_KEY, JSON.stringify(current));
+  // The playthrough import refuses a playthrough larger in all than playthroughSizeLimit (profiles.js), so a merge may not
+  // make one (SECFIX27-12): thousands of full notes would otherwise fill the browser's storage. A playthrough already
+  // over the limit is never cut; it only takes no more.
+  // The same for free text and its share (SECFIX27-15): a playthrough already over it is never cut.
+  const words = freeTextSize(current);
+  if (words > freeTextShare() && words > freeTextSize(state))
+    throw Error('This file would make the notes in this playthrough longer in all than Leonida Life keeps. Your session was kept.');
+  const text = JSON.stringify(current);
+  if (text.length > playthroughSizeLimit && text.length > JSON.stringify(state).length)
+    throw Error('This file would make this playthrough larger than Leonida Life keeps. Your session was kept.');
+  localStorage.setItem(STATE_KEY, text);
   state = current;
   save();
 }
@@ -9125,7 +9290,7 @@ function setSheet(sheet) {
 //   page     launcher page (1, 2 or 3)
 //   screen   the app draws its own screen at #app/<id> through hubScreens[id] (set `hub:true` as well)
 // Shown in Settings. Keep in step with versionName in android/build.gradle and the CHANGELOG entry.
-const leonidaVersion = '2.7.0 beta';
+const leonidaVersion = '2.7.1 beta';
 const phoneGlyphs = {
   map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14"/>',
   vehicles:'<path d="M5.200 17H4a1.500 1.500 0 0 1-1.500-1.500V13a1.500 1.500 0 0 1 1.100-1.450l2.900-.850 2.200-4A1.500 1.500 0 0 1 10 6h4.600a1.500 1.500 0 0 1 1.200.600l2.900 4 1.700.450a1.500 1.500 0 0 1 1.100 1.450v3A1.500 1.500 0 0 1 20 17h-1.200m-9 0h4.400M6.500 10.700h12.200"/><circle cx="7.500" cy="17" r="2.300"/><circle cx="16.500" cy="17" r="2.300"/>',
@@ -9501,7 +9666,10 @@ function mapWorkspaceSync(pane) {
   // A newly selected place opens at the top of its record, not wherever the last one was scrolled to.
   const fresh = row !== ws.row;
   if (fresh) { ws.row = row; if (row) ws.sheet.querySelector('.mw-body').scrollTop = 0; }
-  ws.sheet.querySelector('[data-mw-tab=results] b').textContent = count > 999 ? '999+' : String(count);
+  // One count on screen. The heading gives it when no place, point, itinerary or run has the heading; then the tab does.
+  const tally = ws.sheet.querySelector('[data-mw-tab=results] b');
+  tally.textContent = count > 999 ? '999+' : String(count);
+  tally.hidden = !(row || view.previewTrail || view.point || run.length);
   const active = [view.district, view.hide, view.photosOnly, view.legend].filter(Boolean).length;
   const badge = ws.page.querySelector('.mw-filter-count');
   badge.textContent = active || ''; badge.hidden = !active;
@@ -9588,10 +9756,18 @@ function mountMapWorkspace(view) {
   panel('filters').append(styleGroup);
   panel('filters').insertAdjacentHTML('beforeend', map3dPanel());
   panel('filters').append(filterTitle, extra);
-  const links = document.createElement('p');
-  links.className = 'mw-links';
-  links.innerHTML = '<a href="#atlas" data-action="nav" data-id="atlas">Regional atlas</a><a href="#hd/maps">Full-resolution map editions</a>';
-  panel('more').append(q('#discovery-trails'), q('.map-checklist'), q('#street-legend'), q('.discovery-credit'), links);
+  // More: what the 1.x page had as small links under the map, as rows. One link to the map editions, not two.
+  const credit = q('.discovery-credit');
+  for (const old of credit.querySelectorAll('.discovery-link')) old.remove();
+  const links = document.createElement('nav');
+  links.className = 'mw-rows';
+  links.setAttribute('aria-label', 'More about the map');
+  const more = (glyph, title, note) => phoneGlyph(glyph)+'<span><strong>'+title+'</strong><small>'+note+'</small></span>'+phoneGlyph('chevron');
+  links.innerHTML = '<button type="button" data-discovery="copy-view">'+more('share', 'Copy this map view', 'A link to this place, zoom, style and filters')+'</button>' +
+    '<a href="#hd/maps">'+more('layers', 'Full-resolution map editions', 'The printed map and community editions, whole')+'</a>' +
+    '<a href="#atlas" data-action="nav" data-id="atlas">'+more('map', 'Regional atlas', 'The older atlas, region by region')+'</a>' +
+    '<a href="#credits">'+more('info', 'Map data and credits', 'Where the pins and pictures come from')+'</a>';
+  panel('more').append(q('#discovery-trails'), q('.map-checklist'), q('#street-legend'), links, credit);
   const toggle = document.createElement('button');
   toggle.type = 'button'; toggle.className = 'mw-panel-toggle'; toggle.dataset.mw = 'panel';
   toggle.setAttribute('aria-label', 'Show or hide the map panel'); toggle.setAttribute('aria-pressed', 'true');
@@ -10056,10 +10232,14 @@ function phoneTime() {
   return {clock: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}),
     date: now.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'})};
 }
+// The middle of a phone's status bar is where the home screen says what the app is: the home screen is a fixed layout
+// with no page to end, so the unofficial line of the content screens (shellNotice) has no place there. Sighted users get
+// the short form; a screen reader gets the rest of the sentence. The desktop device has its camera island there and shows
+// no carrier: it stands over the map or a content screen, and both carry the line.
 function phoneStatusMarkup() {
   const {clock} = phoneTime(), battery = phoneShell.battery;
   const level = battery ? Math.round(battery.level * 100) : null;
-  return '<div class="phone-status"><time data-phone-clock>'+clock+'</time><span class="phone-carrier">Leonida Life</span>' +
+  return '<div class="phone-status"><time data-phone-clock>'+clock+'</time><span class="phone-carrier">Unofficial fan app<span class="sr-only">. Not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive.</span></span>' +
     '<span class="phone-status-icons"><span data-phone-network title="'+(navigator.onLine ? 'Online' : 'Offline: saved content only')+'">'+phoneGlyph(navigator.onLine ? 'signal' : 'offline')+'</span>' +
     (level === null ? '' : '<span class="phone-battery" title="Device battery '+level+'%"><i style="width:'+level+'%"></i></span>') + '</span></div>';
 }
@@ -10067,8 +10247,12 @@ function phoneAppIcon(app, extra = '') {
   const current = phoneAppForRoute()?.id === app.id && route?.view !== 'phone';
   // A count, "New" or an in-progress dot from app-progress.js: drawn on the icon, read out after the name.
   const badge = typeof phoneAppBadge === 'function' ? phoneAppBadge(app) : null;
-  // No caption is drawn: .phone-label is the link's name for screen readers, and wirePhoneNames() shows it in .phone-name.
+  // No caption is drawn: .phone-label is the link's name, and wirePhoneNames() shows it in .phone-name. A flag or a badge
+  // is said after the name, so the link carries the whole name itself ("Online, preview", "100%, new"): read from its
+  // parts it came out as "Preview Online" and "100% , new".
+  const said = [app.name, ...(app.flag ? [app.flag.toLowerCase()] : []), ...(badge ? [badge.text] : [])];
   return '<a class="phone-app'+extra+'" href="'+esc(app.route)+'" data-action="phone-launch" data-id="'+app.id+'" draggable="false" style="'+appPaint(app)+'"' +
+    (said.length > 1 ? ' aria-label="'+esc(said.join(', '))+'"' : '') +
     (current ? ' aria-current="page"' : '')+' title="'+esc(app.description)+'"><span class="phone-icon">'+phoneGlyph(app.icon) +
     (app.flag ? '<b class="phone-flag">'+esc(app.flag)+'</b>' : '')+(badge ? badge.mark : '')+'</span><span class="phone-label">'+esc(app.name)+'</span>' +
     (badge ? '<span class="sr-only">, '+esc(badge.text)+'</span>' : '')+'</a>';
@@ -10240,7 +10424,8 @@ function renderPhoneHome() {
 }
 
 // The top bar. On a phone it is the status bar (home) or an app bar; on wide screens a slim title bar.
-const shellBaseTitle = document.title;
+// On the hosted site the instant-load cheat reader may have renamed the tab before this file runs; it leaves the plain title here.
+const shellBaseTitle = window.leonidaBaseTitle || document.title;
 // Every content screen ends with the unofficial line. The home screen, the map and the opening are fixed layouts with
 // no page to end; the opening, Settings and About carry the notice for those. Screens redraw #main themselves, so the
 // line is put back whenever it goes missing.
@@ -10482,6 +10667,21 @@ function hubSets(app) {
     return {index, set, label:set[2] || set[1], rows, found:rows.filter(row => found.has(row.id)).length};
   }).filter(entry => entry.rows.length);
 }
+// Sets an app lists that the map data has no pin for at all (not ones the story setting is holding back): the hub names
+// them instead of leaving them out without a word, and points to the 100% screen where the game counts them. A name the
+// story setting holds back is not written: the note then says only that there is one more.
+function hubAbsentSets(app) {
+  const rows = discoveryRecords().rows;
+  return (app.sets || []).filter(([kind, value]) => !rows.some(row => kind === 'layer' ? discoveryLayer(row) === value : row.type === value)).map(set => set[2] || set[1]);
+}
+function hubAbsentNote(app) {
+  const absent = hubAbsentSets(app), named = absent.filter(label => storyTextOk(label)), held = absent.length - named.length;
+  if (!absent.length) return '';
+  const counted = named.filter(label => milestones.some(([line]) => line === label));
+  const list = [...named.map(esc), ...(held ? [(held === 1 ? 'one' : held)+(named.length ? ' more' : '')+(held === 1 ? ' set' : ' sets')+' named later in the story'] : [])];
+  return '<p class="hub-note hub-absent">Not on the map yet: '+list.join(', ')+'. No positions are recorded for '+(absent.length === 1 ? 'this set' : 'these sets')+'.' +
+    (counted.length ? ' You can still keep count of '+counted.map(esc).join(', ')+' on the <a href="#app/progress">100% screen</a>.' : '')+'</p>';
+}
 const hubMeter = (found, total) => '<span class="phone-meter" role="img" aria-label="'+found+' of '+total+' found"><i style="width:'+(total ? Math.max(found ? 2 : 0, found / total * 100) : 0).toFixed(1)+'%"></i></span>';
 const hubLibraryCount = hash => {
   if (!hash.startsWith('#catalog/gtabase?') || typeof gtaBaseRows === 'undefined') return '';
@@ -10531,6 +10731,7 @@ function renderAppHub() {
       '<li><a class="hub-set" href="#app/'+app.id+'/'+entry.index+'"><span class="hub-set-name"><strong>'+esc(entry.label)+'</strong><small>'+entry.found+' of '+entry.rows.length.toLocaleString('en-GB')+' found</small>'+hubMeter(entry.found, entry.rows.length)+hubSetCovers(entry)+'</span></a>' +
       '<a class="hub-map" href="'+esc(hubSetMapHash(entry.set))+'" aria-label="Show '+esc(entry.label)+' on the map">'+phoneGlyph('pin')+'<span>Map</span></a></li>').join('')+'</ul>' +
       '<p class="hub-note">Positions are community-reported and credited in the map. Check individual reports in game.</p></section>' : '') +
+    hubAbsentNote(app) +
     (!sets.length && !links.length ? '<p class="hub-note">Nothing is recorded for this app in the current edition.</p>' : '') + '</article>';
 }
 function renderHubList(app, entry) {
@@ -10595,11 +10796,11 @@ function renderSettings() {
     row('Interface sounds and radio', 'Volume for taps, cues and station previews.', open('Sound settings', 'data-preferences="sound"')) + '</section>' +
     '<section class="set-group" aria-labelledby="set-phone"><h2 id="set-phone">Phone</h2>' +
     '<div class="set-row set-stack"><span><strong>Wallpaper</strong></span><div class="set-walls" role="radiogroup" aria-label="Wallpaper">'+phoneWallpapers.map(([id, name]) =>
-      '<button type="button" role="radio" aria-checked="'+(phoneWallpaper() === id)+'" data-wallpaper="'+id+'" data-shell-wall="'+id+'"><i aria-hidden="true"></i><span>'+esc(name)+'</span></button>').join('')+'</div></div>' +
+      '<button type="button" role="radio" aria-checked="'+(phoneWallpaper() === id)+'" tabindex="'+(phoneWallpaper() === id ? 0 : -1)+'" data-wallpaper="'+id+'" data-shell-wall="'+id+'"><i aria-hidden="true"></i><span>'+esc(name)+'</span></button>').join('')+'</div></div>' +
     '<div class="set-row set-stack"><span><strong>Dock</strong><small>Choose up to four apps to keep at the bottom of the home screen.</small></span><div class="set-dock">'+phoneApps.map(app =>
       '<label><input type="checkbox" data-shell-dock="'+app.id+'"'+(dock.includes(app.id) ? ' checked' : '')+'><span>'+esc(app.name)+'</span></label>').join('')+'</div></div>' +
     '<div class="set-row set-stack"><span><strong>Icon shape</strong><small>The outline of every app icon, here and across the app.</small></span><div class="set-shapes" role="radiogroup" aria-label="Icon shape">'+phoneIconShapes.map(([id, name]) =>
-      '<button type="button" role="radio" aria-checked="'+(phoneIconShape() === id)+'" data-shell-shape="'+id+'"><i class="shell-chip" data-icon-shape="'+id+'" aria-hidden="true">'+phoneGlyph('settings')+'</i><span>'+esc(name)+'</span></button>').join('')+'</div></div>' +
+      '<button type="button" role="radio" aria-checked="'+(phoneIconShape() === id)+'" tabindex="'+(phoneIconShape() === id ? 0 : -1)+'" data-shell-shape="'+id+'"><i class="shell-chip" data-icon-shape="'+id+'" aria-hidden="true">'+phoneGlyph('settings')+'</i><span>'+esc(name)+'</span></button>').join('')+'</div></div>' +
     row('Show app names', 'Smaller icons with each app’s name underneath.', toggle('appNames', prefs.appNames === true, 'Show app names')) +
     ('vibrate' in navigator || phoneHapticBridge() ? row('Haptic feedback', 'A short vibration on taps, where the device supports it.', toggle('haptics', prefs.haptics, 'Haptic feedback')) : '') +
     ('wakeLock' in navigator ? row('Keep the screen awake', 'Handy while the phone sits beside your controller.', toggle('wake', prefs.wake, 'Keep the screen awake')) : '') +
@@ -10644,7 +10845,8 @@ function renderSettings() {
     setShellPref('musicVolume', volume);
     leonidaScore.setVolume(volume);
   });
-  // Arrow keys step through a group of choices (wallpaper, icon shape), as they do through radio buttons.
+  // Arrow keys step through a group of choices (wallpaper, icon shape), as they do through radio buttons, and Tab stops
+  // once at each group, on the choice that is on (the others carry tabindex -1).
   page.addEventListener('keydown', event => {
     const radio = event.target.closest?.('[role=radio]'), step = {ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1}[event.key];
     if (!radio || !step || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -10658,13 +10860,13 @@ function renderSettings() {
     const shape = event.target.closest('[data-shell-shape]');
     if (shape) {
       setShellPref('iconShape', shape.dataset.shellShape);
-      for (const button of page.querySelectorAll('[data-shell-shape]')) button.setAttribute('aria-checked', String(button === shape));
+      for (const button of page.querySelectorAll('[data-shell-shape]')) { button.setAttribute('aria-checked', String(button === shape)); button.tabIndex = button === shape ? 0 : -1; }
       return;
     }
     const wall = event.target.closest('[data-shell-wall]');
     if (wall) {
       setShellPref('wallpaper', wall.dataset.shellWall);
-      for (const button of page.querySelectorAll('[data-shell-wall]')) button.setAttribute('aria-checked', String(button === wall));
+      for (const button of page.querySelectorAll('[data-shell-wall]')) { button.setAttribute('aria-checked', String(button === wall)); button.tabIndex = button === wall ? 0 : -1; }
       return;
     }
     if (!event.target.closest('[data-shell-share]')) return;
@@ -11306,6 +11508,14 @@ function readRoute() {
 let searchTaken = 0;
 function navigate(hash, replace = false, meta = {}) {
   if (location.hash === hash && !replace) return;
+  if (history.state?.pauseGroup && !replace && drawerLeaving) {
+    // The menu has closed and its step back off both entries is on its way (D-A). A second step would land too
+    // far back, so the page waits for that one and is opened where it lands (mobile-navigation.js).
+    drawerOrigin = '';
+    drawerLeaving.aside = hash;
+    drawerLeaving.asideMeta = meta;
+    return;
+  }
   if (history.state?.pauseGroup && !replace) {
     // Leave the pause menu group's entry first; the page then takes the place of the menu's entry (mobile-navigation.js).
     drawerOrigin = '';
@@ -11511,7 +11721,7 @@ function renderStudioAbout() {
   main.innerHTML='<article class="studio-about"><header><img class="about-signature" src="life/assets/studio-signature.svg" alt="ELPABLO Studios">'+
     '<h1>Behind the studio</h1><p>I built Leonida Life for the way I play GTA. My console runs the game. My phone keeps the map open, remembers the next stop and lets me tick things off as I go.</p>'+
     '<p class="unofficial-notice">Leonida Life is an unofficial fan companion by ELPABLO Studios. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive.</p>'+
-    '<a class="button ghost" href="#welcome" data-action="studio-open">Replay character opening</a> <a class="button ghost" href="#credits">Credits and licences</a></header>'+
+    '<a class="button ghost" href="#welcome" data-action="studio-open">Replay character opening</a> <a class="button ghost" href="#credits">Credits and licences</a> <a class="button ghost" href="life/privacy.html">Privacy policy</a></header>'+
     '<div class="studio-portraits" role="group" aria-label="Personal illustration from ELPABLO Studios">'+
     illustration('shore','A surfer in a wetsuit beside a stone wall at the shoreline',960)+'</div></article>';
 }
@@ -11905,7 +12115,7 @@ function renderDetail(item, resume = false) {
       encounterDirections(item) +
       (item.repeatable
         ? '<p class="fine">Earlier runs: ' +
-          (recordFor(item).runs?.length || 0) +
+          (recordFor(item).runs?.length || 0).toLocaleString('en-GB') +
           '</p>' +
           (done === total ? action('restart-activity', 'Start another run', '', item.id) : '')
         : '') +
@@ -12169,8 +12379,61 @@ document.addEventListener(
   },
   true,
 );
+// The 1.x migration's note (QA-B3-4): a notice in the top bar's row, like "Update ready" (route-book.js), in the panel's
+// own colours, until the player dismisses it. It is kept as migrationNote in leonida.shell.v1 until then, so it is
+// there again after a reload, and once dismissed it does not come back. #storage-warning is for storage problems only.
+let migrationNoteWait = 0;
+function showMigrationNote() {
+  // Only a positive whole number is a count; anything else in device storage shows nothing.
+  const stored = Number(shellPrefs().migrationNote);
+  const count = Number.isSafeInteger(stored) && stored > 0 ? stored : 0;
+  if (!count || document.querySelector('#migration-note')) return;
+  if (updateNoticeBlocked()) {
+    migrationNoteWait ||= setInterval(() => {
+      if (updateNoticeBlocked()) return;
+      clearInterval(migrationNoteWait);
+      migrationNoteWait = 0;
+      showMigrationNote();
+    }, 400);
+    return;
+  }
+  const notice = document.createElement('div');
+  notice.id = 'migration-note';
+  notice.className = 'toast update-notice migration-note';
+  notice.setAttribute('role', 'region');
+  notice.setAttribute('aria-label', 'Your earlier save');
+  notice.innerHTML = '<span role="status"></span>' + (legacyBackupBlob() ? '<button type="button" class="migration-download">Download it</button>' : '') +
+    '<button type="button" class="icon-button" aria-label="Dismiss this note">×</button>';
+  notice.querySelector('.migration-download')?.addEventListener('click', () => {
+    const blob = legacyBackupBlob();
+    if (blob) saveDocument(blob, 'Leonida Life 1.x save.json');
+  });
+  let cameFrom = null;
+  notice.addEventListener('focusin', (event) => {
+    if (event.relatedTarget && !notice.contains(event.relatedTarget)) cameFrom = event.relatedTarget;
+  });
+  const dismiss = () => {
+    const held = notice.contains(document.activeElement);
+    setShellPref('migrationNote', 0);
+    notice.remove();
+    if (held && cameFrom?.isConnected) cameFrom.focus();
+  };
+  notice.querySelector('.icon-button').onclick = dismiss;
+  notice.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') dismiss();
+  });
+  // After the bar: on a phone it sits in the page under the bar and scrolls with it, covering nothing (QA-H3); on a wide
+  // screen it is fixed in the bar's row, as "Update ready" is.
+  const bar = document.querySelector('#topbar');
+  if (bar) bar.after(notice);
+  else document.body.prepend(notice);
+  // Text that arrives after the live region exists is announced.
+  setTimeout(() => (notice.querySelector('[role=status]').textContent = legacyArchiveNote(count)), 60);
+}
 function initialise() {
   document.querySelector('#storage-warning').textContent = storageProblem;
+  if (legacyArchiveCut) setShellPref('migrationNote', legacyArchiveCut);
+  showMigrationNote();
   if (!location.hash || location.hash === '#main') {
     const view = readRoute().view;
     showLeonidaArrival();
@@ -12330,12 +12593,49 @@ function deviceBundle() {
 // dropped: anything of the wrong shape is left as it is, for validatePlaythrough() to refuse. lastPruned counts what was
 // left out, for the import preview to say so.
 let lastPruned = 0;
+// Runs and journal rows over their limits (and runs dated in the future) are counted apart from lastPruned, so the
+// preview can say what they are (QA-B3-3). Set by validatePlaythrough().
+let lastTrimmed = { runs: 0, future: 0, rows: 0 };
+// The heaviest playthrough measured for 2.7 is about 930,000 characters of JSON and 28,000 values (SECFIX27-06, 11). The
+// size limit is above the most the app can write (SECFIX27-13): every list at its limit at once (listsAtMost, about
+// 2,020,000 measured) and free text up to the rest (textFits() in state.js). The nodes of that playthrough, about
+// 174,000 with an archive as dense as JSON allows, are well under the node limit.
+const playthroughSizeLimit = 3000000, playthroughNodeLimit = 300000, lookLimit = 500;
 function prunePlaythrough(input) {
   // The copy below would take seconds on a crafted file of millions of empty rows, so the lists are measured first.
   const lists = [...Object.values(input), input.discoveryTrails?.routes].filter(Array.isArray);
   if (lists.some(list => list.length > 50000)) throw Error('This file is too large to be a Leonida Life playthrough.');
+  // So are the fields of objects (SECFIX27-11): a file of millions of unknown fields held the page for seconds. Every
+  // value at every depth is counted before the copy, and a file with more than any playthrough holds is refused. The
+  // heaviest playthrough measured for 2.7 (every guide, pin, objective and trophy, 700 notes, 3,000 journal rows) has
+  // about 28,000.
+  let nodes = 0;
+  for (const pile = [input]; pile.length;) {
+    const node = pile.pop();
+    if (Array.isArray(node)) {
+      if ((nodes += node.length) > playthroughNodeLimit) throw Error('This file is too large to be a Leonida Life playthrough.');
+      for (const value of node) if (value && typeof value === 'object') pile.push(value);
+      continue;
+    }
+    for (const key in node) {
+      if (!Object.hasOwn(node, key)) continue;
+      if (++nodes > playthroughNodeLimit) throw Error('This file is too large to be a Leonida Life playthrough.');
+      if (node[key] && typeof node[key] === 'object') pile.push(node[key]);
+    }
+  }
   const s = structuredClone(input), fresh = freshState();
   let dropped = 0;
+  // JSON can give an object a field of its own called "__proto__", "constructor" or "prototype". No playthrough has one
+  // at any depth, and a later copy or merge could mistake one for the real thing, so they go first, wherever they are.
+  // A loop and not a function that calls itself: a crafted file can be nested deeper than the stack allows.
+  for (const pile = [s]; pile.length;) {
+    const node = pile.pop();
+    if (Array.isArray(node)) { for (const value of node) if (value && typeof value === 'object') pile.push(value); continue; }
+    for (const key of Object.keys(node)) {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') { delete node[key]; dropped++; }
+      else if (node[key] && typeof node[key] === 'object') pile.push(node[key]);
+    }
+  }
   // Lists are cleaned only where they are present: a field an older copy does not have stays absent, for the defaults.
   // Only unknown text ids are dropped and counted. Anything else in a list, a repeated id included, is left for the strict
   // checks to refuse. A list far longer than any playthrough could make is refused first, so a crafted file cannot hold
@@ -12365,9 +12665,9 @@ function prunePlaythrough(input) {
       return true;
     });
   const stops = new Set();
-  if (Object.hasOwn(s, 'queue')) s.queue = keepRows(s.queue, stop => { if (typeof stop.key !== 'string' || byKey(stop.key)) { stops.add(stop.key); return true; } return false; });
+  if (Object.hasOwn(s, 'queue')) s.queue = keepRows(s.queue, stop => { if (typeof stop.key !== 'string' || exactKey(stop.key)) { stops.add(stop.key); return true; } return false; });
   if (typeof s.active === 'string' && s.active && !stops.has(s.active)) s.active = '';
-  keepKeys(s.notes, key => key.startsWith('pin/') ? discoveryRecords().byId.has(key.slice(4)) : Boolean(byKey(key)));
+  keepKeys(s.notes, key => key.startsWith('pin/') ? discoveryRecords().byId.has(key.slice(4)) : exactKey(key));
   if (Object.hasOwn(s, 'earnedTrophies')) s.earnedTrophies = keep(s.earnedTrophies, id => trophyArchive.some(t => t.id === id));
   if (Object.hasOwn(s, 'vehicleScans')) s.vehicleScans = keep(s.vehicleScans, id => vehicleModels.has(id));
   keepKeys(s.missionObjectives, (id, keys) => {
@@ -12394,17 +12694,76 @@ function prunePlaythrough(input) {
     if (typeof s.legacy.current === 'string' && !legacyGames.some(g => g.id === s.legacy.current)) { s.legacy.current = fresh.legacy.current; dropped++; }
   }
   if (Object.hasOwn(s, 'owned')) s.owned = keep(s.owned, id => Boolean(wardrobeItem(id)));
-  if (Object.hasOwn(s, 'journal')) s.journal = keepRows(s.journal, entry => typeof entry.key !== 'string' || Boolean(byKey(entry.key)));
+  if (Object.hasOwn(s, 'journal')) s.journal = keepRows(s.journal, entry => typeof entry.key !== 'string' || exactKey(entry.key));
   if (Array.isArray(s.looks))
     for (const look of s.looks) if (plain(look) && Object.hasOwn(look, 'pieces')) look.pieces = keep(look.pieces, id => wardrobeItem(id)?.character === look.character);
   keepKeys(s.mysteries, id => Boolean(findItem('entry', id)?.mystery));
   keepKeys(s.milestones, key => milestones.some(([label]) => slug(label) === key));
   if (plain(s.identity) && typeof s.identity.region === 'string' && !findItem('region', s.identity.region)) { s.identity.region = fresh.identity.region; dropped++; }
   if (typeof s.lastView === 'string' && !entryViews.has(s.lastView)) s.lastView = fresh.lastView;
+  // A file can carry fields this version has never had, and text where a switch or a number belongs, in the places the
+  // strict checks do not look (security review, 5 December 2026). Nothing shows them unescaped today; so that it stays
+  // true, an import keeps only the fields a playthrough has: those of freshState() and the Voice studio's scripts, at every level.
+  // A known field of the wrong kind in one of those places goes back to its default. Every one left out is counted.
+  // Only the copy being imported is cleaned: a save already on the device is never rewritten (saved data is a contract),
+  // and a file from a newer version loses only what this version could not have used.
+  for (const key of Object.keys(s)) if (!Object.hasOwn(fresh, key) && key !== 'voiceScripts') { delete s[key]; dropped++; }
+  // One script that is too long, or is not text, is left out on its own: the others in the file are the player's work.
+  if (Object.hasOwn(s, 'voiceScripts') && !plain(s.voiceScripts)) { delete s.voiceScripts; dropped++; }
+  else if (Object.hasOwn(s, 'voiceScripts')) {
+    let room = 400, cut = 0;
+    for (const [key, text] of Object.entries(s.voiceScripts))
+      if (room-- <= 0 || key.length > 160 || typeof text !== 'string' || text.length > 2000) { delete s.voiceScripts[key]; dropped++; cut++; }
+    if (cut && !Object.keys(s.voiceScripts).length) delete s.voiceScripts;
+  }
+  const short = value => typeof value === 'string' && value.length <= 200;
+  // The same one level down (security review SECFIX27-01, 10 December 2026): each of these holds only the fields the app
+  // writes there. identity: edition.js. legacy: legacy.js. Itineraries: discoveryCreateTrail(). Routes: addTrip().
+  // Looks: newLook(). Journal: secondary.js. A personal map position: atlas-legend.js.
+  const only = (book, keys) => { if (plain(book)) for (const key of Object.keys(book)) if (!keys.includes(key)) { delete book[key]; dropped++; } };
+  const rowsOnly = (list, keys) => { if (Array.isArray(list)) for (const row of list) only(row, keys); };
+  only(s.identity, ['name', 'region']);
+  only(s.legacy, ['current', 'stamps']);
+  only(s.discoveryTrails, ['active', 'routes']);
+  if (plain(s.discoveryTrails)) rowsOnly(s.discoveryTrails.routes, ['id', 'name', 'stops']);
+  rowsOnly(s.trips, ['id', 'name', 'stops', 'visited']);
+  rowsOnly(s.looks, ['id', 'character', 'name', 'pieces']);
+  rowsOnly(s.journal, ['id', 'key', 'date']);
+  if (plain(s.atlasMarks)) rowsOnly(Object.values(s.atlasMarks), ['x', 'y']);
+  // Free text and ids have the length the app's own fields give them. A look's name is cut to the 60 its box allows; a
+  // journal row whose date is not a short piece of text goes, and an id of the wrong kind is taken off its row.
+  if (Array.isArray(s.looks))
+    for (const look of s.looks) if (plain(look) && typeof look.name === 'string' && look.name.length > 60) { look.name = look.name.slice(0, 60); dropped++; }
+  if (Array.isArray(s.journal)) {
+    s.journal = s.journal.filter(row => { const kept = !plain(row) || (typeof row.date === 'string' && row.date.length <= 40); if (!kept) dropped++; return kept; });
+    // A journal id is what secondary.js writes, crypto.randomUUID() (SECFIX27-09).
+    for (const row of s.journal) if (plain(row) && Object.hasOwn(row, 'id') && !(typeof row.id === 'string' && /^[a-zA-Z0-9-]{1,80}$/.test(row.id))) { delete row.id; dropped++; }
+  }
+  // Each of these three holds ids of one kind, and only once (SECFIX27-06): a reveal is the key of a library item
+  // (secondary.js, 'reveal'), a favourite an entry's id (edition.js, 'favourite'), a followed region a region's id.
+  const once = ok => { const seen = new Set(); return id => !seen.has(id) && ok(id) && Boolean(seen.add(id)); };
+  if (Object.hasOwn(s, 'reveals')) s.reveals = keep(s.reveals, once(exactKey));
+  if (Object.hasOwn(s, 'favourites')) s.favourites = keep(s.favourites, once(id => Boolean(findItem('entry', id))));
+  if (Object.hasOwn(s, 'followed')) s.followed = keep(s.followed, once(id => Boolean(findItem('region', id))));
+  // The archive is kept by size, by the same rule as a session import (cleanArchive() in state.js).
+  if (plain(s.archive)) { const clean = cleanArchive(s.archive); s.archive = clean.archive; dropped += clean.dropped; }
+  const tidy = (book, base, key, ok) => { if (Object.hasOwn(book, key) && !ok(book[key])) { book[key] = base[key]; dropped++; } };
+  for (const part of ['map', 'audio', 'appearance']) if (plain(s[part]))
+    for (const key of Object.keys(s[part])) if (!Object.hasOwn(fresh[part], key)) { delete s[part][key]; dropped++; }
+  if (plain(s.map)) for (const key of ['region', 'category', 'selected', 'query']) tidy(s.map, fresh.map, key, short);
+  if (plain(s.audio)) {
+    for (const key of ['effects', 'mute']) tidy(s.audio, fresh.audio, key, value => typeof value === 'boolean');
+    tidy(s.audio, fresh.audio, 'station', id => stations.some(station => station.id === id));
+  }
+  if (plain(s.appearance)) for (const key of ['palette', 'typeface']) tidy(s.appearance, fresh.appearance, key, value => typeof value === 'string' && /^[a-z0-9-]{1,40}$/.test(value));
+  else if (Object.hasOwn(s, 'appearance')) { s.appearance = fresh.appearance; dropped++; }
+  for (const key of ['goal', 'lastGuide', 'activeLook']) tidy(s, fresh, key, short);
+  for (const key of ['intro', 'migrated']) tidy(s, fresh, key, value => typeof value === 'boolean');
+  tidy(s, fresh, 'minutes', value => Number.isFinite(value) && value >= 0 && value <= 1440);
   lastPruned = dropped;
   return s;
 }
-function validatePlaythrough(input) {
+function validatePlaythrough(input, options) {
   if (!plain(input) || input.version !== 2 || !plain(input.records) || !Array.isArray(input.queue))
     throw Error('Choose a Leonida Life playthrough export.');
   const s = { ...freshState(), ...prunePlaythrough(input) };
@@ -12419,10 +12778,11 @@ function validatePlaythrough(input) {
   if (!validAtlasMarks(s.atlasMarks)) throw Error('Invalid personal map positions.');
   if (!validDiscoveryFound(s.discoveryFound)) throw Error('Invalid discovery checklist.');
   if (!validDiscoveryTrailBook(s.discoveryTrails)) throw Error('Invalid discovery itineraries.');
-  const core = validateImport({ ...s, format: 'leonida-life-session', version: 2 });
+  const core = validateImport({ ...s, format: 'leonida-life-session', version: 2 }, options);
   s.earnedTrophies = core.earnedTrophies;
   s.story = core.story;
   for (const key of ['records', 'repeats', 'queue', 'notes']) s[key] = core[key];
+  lastTrimmed = { runs: core.runsLeftOut, future: core.runsFuture, rows: 0 };
   if (
     s.mode !== 'story' ||
     !plain(s.identity) ||
@@ -12465,7 +12825,7 @@ function validatePlaythrough(input) {
     !s.owned.every((id) => wardrobeItem(id)) ||
     !plain(s.mysteries) ||
     !Array.isArray(s.journal) ||
-    !s.journal.every((j) => plain(j) && byKey(j.key) && Number.isFinite(Date.parse(j.date))) ||
+    !s.journal.every((j) => plain(j) && exactKey(j.key) && Number.isFinite(Date.parse(j.date))) ||
     !Array.isArray(s.looks) ||
     !s.looks.every(
       (l) =>
@@ -12479,6 +12839,17 @@ function validatePlaythrough(input) {
     )
   )
     throw Error('This playthrough contains invalid fields.');
+  // Every list above is checked for what is in it; these say how much (SECFIX27-06). A list longer than a player could
+  // make, or a playthrough larger in all than the heaviest one measured, is refused whole and the player is told, so
+  // one file cannot fill the browser's storage and nothing is cut without a word.
+  // The app never writes more than these: it keeps the newest journalLimit rows and refuses a look past lookLimit
+  // (SECFIX27-13). A journal from before that limit keeps its newest rows, and the rest are counted.
+  if (s.journal.length > journalLimit) {
+    lastTrimmed.rows = s.journal.length - journalLimit;
+    s.journal = keepNewest(s.journal, journalLimit, (row) => row.date);
+  }
+  if (s.looks.length > lookLimit) throw Error('This playthrough has more saved looks than Leonida Life keeps. Nothing was imported.');
+  if (JSON.stringify(s).length > playthroughSizeLimit) throw Error('This playthrough is larger than Leonida Life keeps. Nothing was imported.');
   return s;
 }
 function installBundle(bundle) {
@@ -12489,20 +12860,40 @@ function installBundle(bundle) {
     !Object.keys(bundle.profiles).length
   )
     throw Error('Invalid account save.');
+  // A sync brings back this device's own saves with the account's. validatePlaythrough() cleans a copy; writing that copy
+  // over a save already here would rewrite it (saved data is a contract, SECFIX27-13). So a save the bundle carries
+  // exactly as it is stored here is left alone, and one changed elsewhere keeps this device's archive when it carries
+  // that archive unchanged (an archive from before the limits is never cut). Everything else is checked as an import.
+  // Returns what the limits left out of the saves written, for the caller to tell the player (SECFIX27-16).
+  const cut = { runs: 0, future: 0, rows: 0 };
   const records = Object.entries(bundle.profiles).map(([id, p]) => {
     if (!/^[a-zA-Z0-9-]{1,80}$/.test(id) || !plain(p) || typeof p.name !== 'string')
       throw Error('Invalid playthrough.');
-    return { id, name: p.name, key: saveKey(owner, id), save: validatePlaythrough(p.save) };
+    const key = saveKey(owner, id);
+    let stored = null;
+    try { stored = JSON.parse(localStorage.getItem(key)); } catch {}
+    if (plain(stored) && equalSave(stored, p.save)) return { id, name: p.name, key, save: null };
+    const save = validatePlaythrough(p.save, { keepFuture: true });
+    for (const part of ['runs', 'future', 'rows']) cut[part] += lastTrimmed[part];
+    if (plain(stored) && plain(p.save) && plain(stored.archive) && equalSave(stored.archive, p.save.archive)) save.archive = stored.archive;
+    return { id, name: p.name, key, save };
   });
   const before = records.map((p) => [p.key, localStorage.getItem(p.key)]);
   try {
-    for (const p of records) localStorage.setItem(p.key, JSON.stringify(p.save));
+    for (const p of records) if (p.save) localStorage.setItem(p.key, JSON.stringify(p.save));
     writeRoster(records.map(({ id, name, key }) => ({ id, name, key })));
   } catch (error) {
     for (const [key, raw] of before) if (raw === null) localStorage.removeItem(key);
     for (const [key, raw] of before) if (raw !== null) localStorage.setItem(key, raw);
     throw error;
   }
+  return cut;
+}
+// What a sync or a sign-in says when the limits shortened a save it brought to this device (SECFIX27-16).
+function syncCutNote(cut) {
+  const lines = trimmedText(cut, true);
+  if (lines.length) notifyUser('Your account copy was brought to this device. ' + lines.join(' '), null, null, 12000);
+  return lines.join(' ');
 }
 async function api(path, data, expectedOwner = account?.uid) {
   const response = await fetch('/api/' + path, {
@@ -12596,6 +12987,7 @@ async function syncAccount() {
   }
   syncBusy = true;
   const who = owner;
+  let cutNote = '';
   try {
     const current = deviceBundle();
     let meta = (await replica(who)) || { revision: 0, base: null };
@@ -12621,7 +13013,7 @@ async function syncAccount() {
     const result = equalSave(now, current) ? payload : mergeBundles(current, now, payload);
     if (!equalSave(now, result)) {
       const active = activeProfile()?.id;
-      installBundle(result);
+      cutNote = syncCutNote(installBundle(result));
       const profile = roster().find((p) => p.id === active) || roster()[0];
       STATE_KEY = profile.key;
       state = loadState();
@@ -12635,7 +13027,7 @@ async function syncAccount() {
     await replica(who, { revision: version, base: payload });
     if (owner !== who) return;
     if (!equalSave(result, payload)) syncAgain = true;
-    syncMessage('Saved to your local account.');
+    syncMessage('Saved to your local account.' + (cutNote ? ' ' + cutNote : ''));
   } catch (err) {
     if (owner !== who) return;
     if (err.status === 409) syncAgain = true;
@@ -12660,7 +13052,7 @@ async function enterAccount(user) {
   owner = user.uid;
   try {
     if (!roster().length) {
-      if (latest.body) installBundle(latest.body);
+      if (latest.body) syncCutNote(installBundle(latest.body));
       else {
         const p = { id: uid(), name: 'My story', key: '' };
         p.key = saveKey(owner, p.id);
@@ -13040,6 +13432,9 @@ function persistLook() {
   const look = structuredClone(draft());
   look.name = look.name.trim() || look.character + '’s look';
   const existing = state.looks.findIndex((l) => l.id === look.id);
+  // An import takes at most lookLimit saved looks (profiles.js), so the app does not save more (SECFIX27-13).
+  if (existing < 0 && state.looks.length >= lookLimit)
+    throw Error('This playthrough has ' + lookLimit + ' saved looks, the most it keeps. Change one of them instead.');
   if (existing < 0) state.looks.push(look);
   else state.looks[existing] = look;
   state.activeLook = look.id;
@@ -13113,7 +13508,7 @@ function entryDetail(item) {
         action('entry', 'Where to buy', '', 'shop-' + wardrobeItem(item.garment).store) +
         '</div>'
       : '') +
-    (item.preview ? outLink(MUSIC_SOURCE, 'Hear the preview on Rockstar Games', 'button primary') : '') +
+    (item.preview ? action('tune', 'Play preview', 'primary', item.preview, 'play') : '') +
     (b?.hosts?.length ? '<h3>Microphone</h3><p>' + b.hosts.map(esc).join(' · ') + '</p>' : '') +
     (b?.tracks?.length
       ? '<details class="source-box"><summary>' +
@@ -13563,12 +13958,13 @@ const editionActions = {
     save();
     renderWardrobe();
   },
-  'save-look': () => {
-    persistLook();
-    renderWardrobe();
-    notifyUser('Look saved.');
-  },
-  'queue-look': queueLook,
+  'save-look': () =>
+    guarded(() => {
+      persistLook();
+      renderWardrobe();
+      notifyUser('Look saved.');
+    }),
+  'queue-look': () => guarded(queueLook),
   unseal: (_, id) => {
     state.mysteries[id] = Math.min(2, (state.mysteries[id] || 0) + 1);
     save();
@@ -13582,23 +13978,37 @@ const editionActions = {
     renderDetail(findItem('entry', id));
     if (route.view === 'field') renderFieldResults();
   },
-  sync: () => guarded(syncAccount),
-  signout: () => guarded(() => leaveAccount()),
-  'delete-account': () => guarded(() => leaveAccount(true)),
+  sync: () => guarded(syncAccount, true),
+  signout: () => guarded(() => leaveAccount(), true),
+  'delete-account': () => guarded(() => leaveAccount(true), true),
   'reset-code': () => {
     verifyingEmail = '';
     renderProfiles();
   },
-  'adopt-guest': () => {
-    const ps = localJSON(accountKey('profiles', 'guest'), [defaultProfile]),
-      selected = localStorage.getItem(accountKey('selected', 'guest'));
-    const p = ps.find((x) => x.id === selected) || ps[0];
-    newProfile(p.name + ' · guest copy', validatePlaythrough(localJSON(p.key, freshState())));
-  },
+  // A guest save the import refuses, or one that does not fit, is said in the notice like any other refusal (SECFIX27-13).
+  'adopt-guest': () =>
+    guarded(() => {
+      const ps = localJSON(accountKey('profiles', 'guest'), [defaultProfile]),
+        selected = localStorage.getItem(accountKey('selected', 'guest'));
+      const p = ps.find((x) => x.id === selected) || ps[0];
+      try {
+        newProfile(p.name + ' · guest copy', validatePlaythrough(localJSON(p.key, freshState())));
+      } catch (error) {
+        throw Error(error instanceof SyntaxError ? 'The guest playthrough could not be read.' : storageErrorText(error));
+      }
+    }),
   'export-profile': downloadProfile,
-  'apply-profile': () => {
-    if (profileImport) newProfile(profileImport.name, profileImport.save);
-  },
+  // A file that does not fit in the browser's storage is refused by newProfile(), which leaves nothing behind; the
+  // player is told why (SECFIX27-07).
+  'apply-profile': () =>
+    guarded(() => {
+      if (!profileImport) return;
+      try {
+        newProfile(profileImport.name, profileImport.save);
+      } catch (error) {
+        throw Error(importProblem(storageErrorText(error)));
+      }
+    }),
   pack: (_, id) => guarded(() => downloadPack(id)),
   'follow-region': (_, id) => {
     state.followed = state.followed.includes(id)
@@ -13609,13 +14019,27 @@ const editionActions = {
     if (utilityDialog.open) openUtility('regions');
   },
 };
-async function guarded(task) {
+// `account` is true only for the account's own actions: their errors also go beside "Account" (#sync-status), where any
+// other error would read as an account problem (QA-B2-2).
+async function guarded(task, account = false) {
   try {
     await task();
   } catch (err) {
-    syncMessage(err.message);
+    if (account) syncMessage(err.message);
     notifyUser(err.message);
   }
+}
+// Why a playthrough file was refused, said beside the import as well as in the notice, which goes after a few seconds
+// (SECFIX27-07, QA-B2-3). Set as text, never as markup. Gives the text back for the notice.
+function importProblem(text) {
+  const said = document.querySelector('#profile-preview');
+  if (said) {
+    const line = said.querySelector('.profile-import-problem') || said.appendChild(document.createElement('p'));
+    line.className = 'profile-import-problem';
+    line.setAttribute('role', 'alert');
+    line.textContent = text;
+  }
+  return text;
 }
 function initEdition() {
   const cachedOwner = isHosted ? localStorage.getItem('leonida-device-owner') : null;
@@ -13747,14 +14171,18 @@ document.addEventListener('change', (e) => {
       out.textContent = '';
       const file = el.files[0];
       if (!file) return;
-      if (file.size > playthroughFileLimit) throw Error('Choose an export of 32 MiB or less.');
-      const p = JSON.parse(await file.text());
-      if (p.format !== 'leonida-playthrough' || p.version !== 1)
-        throw Error('Choose a playthrough export. Session exports open in My Session.');
-      profileImport = {
-        name: String(p.name || 'Imported story').slice(0, 60),
-        save: validatePlaythrough(p.save),
-      };
+      try {
+        if (file.size > playthroughFileLimit) throw Error('Choose an export of 32 MiB or less.');
+        const p = JSON.parse(await file.text());
+        if (!plain(p) || p.format !== 'leonida-playthrough' || p.version !== 1)
+          throw Error('Choose a playthrough export. Session exports open in My Session.');
+        profileImport = {
+          name: String(p.name || 'Imported story').slice(0, 60),
+          save: validatePlaythrough(p.save),
+        };
+      } catch (error) {
+        throw Error(importProblem(error instanceof SyntaxError ? 'This file could not be read as a Leonida Life export. Nothing was imported.' : error.message));
+      }
       out.innerHTML =
         '<p>' +
         esc(profileImport.name) +
@@ -13763,6 +14191,7 @@ document.addEventListener('change', (e) => {
         (profileImport.save.queue.length === 1 ? ' stop · ' : ' stops · ') +
         (profileImport.save.looks || []).length +
         ((profileImport.save.looks || []).length === 1 ? ' look</p>' : ' looks</p>') +
+        trimmedText(lastTrimmed).map((line) => '<p>' + esc(line) + '</p>').join('') +
         (lastPruned ? '<p>' + lastPruned.toLocaleString('en-GB') + (lastPruned === 1 ? ' thing' : ' things') +
           ' this version no longer lists will be left out.</p>' : '') +
         action('apply-profile', 'Import as a new playthrough');
@@ -13806,7 +14235,7 @@ document.addEventListener('submit', (e) => {
     } finally {
       submit.disabled = false;
     }
-  });
+  }, f.id === 'auth-form');
 });
 
 ;
@@ -18505,9 +18934,11 @@ function privatePinEditor(pin) {
   return '<details class="pin-note-editor" data-pin-note="' + esc(pin.id) + '"><summary>My private pin note' +
     (text ? ' · saved' : '') + '</summary><label>Note for ' + esc(discoveryName(pin)) +
     '<textarea maxlength="600" rows="3" placeholder="What do you want to remember?" aria-describedby="pin-note-privacy">' +
-    esc(text) + '</textarea></label><p id="pin-note-privacy">Saved to this playthrough and included in your backups. Shared map links omit your note.</p>' +
+    esc(text) + '</textarea></label><small role="status"></small>' +
+    // The status sits directly under the box, so "Not saved" is seen while typing (QA-H1); the line below says what happens to a note, not that this one was saved.
+    '<p id="pin-note-privacy">Notes are kept in this playthrough and included in your backups. Shared map links leave your note out.</p>' +
     '<div><button type="button" class="button quiet" data-note-delete' + (text ? '' : ' disabled') + '>Delete note</button>' +
-    '<button type="button" class="button" data-note-retry hidden>Retry save</button><small role="status"></small></div></details>';
+    '<button type="button" class="button" data-note-retry hidden>Retry save</button></div></details>';
 }
 // Called only from HTML renderers. Keep player text out of model evidence, reports and shared URLs.
 function privatePinNoteEvidence(id) {
@@ -18550,6 +18981,15 @@ function persistPinEditor(editor) {
   else delete next[key];
   if (next[key] !== previous[key]) {
     state.notes = next;
+    // Full (QA-B3-6): the text stays in the box, and the summary does not say "saved" over text that is not.
+    if (!textFits(previous[key], next[key])) {
+      state.notes = previous;
+      status.textContent = playthroughFullText;
+      editor.querySelector('summary').textContent = 'My private pin note · not saved';
+      // On a phone the box can sit at the foot of the panel: bring the line into view without moving focus (QA-H1).
+      status.scrollIntoView({block:'nearest'});
+      return false;
+    }
     if (!save()) {
       state.notes = previous;
       retry.hidden = false;
@@ -18858,7 +19298,8 @@ function unmountDiscoveryMap() {
   cancelAnimationFrame(discoveryView.frame);
   cancelAnimationFrame(discoveryView.motion);
   clearTimeout(discoveryView.rememberTimer);
-  clearTimeout(discoveryView.pressTimer);
+  discoveryHoldOff(discoveryView);
+  clearTimeout(discoveryView.sayTimer);
   clearTimeout(discoveryView.stillTimer);
   dropGround(discoveryView);
   discoveryView = null;
@@ -18895,6 +19336,8 @@ function renderDiscoveryMap() {
   const view = discoveryView = {...discoveryDefaults(),source,layers:discoveryLayers(),page,canvas,ctx:canvas.getContext('2d'),active:null,
     matches:[],hits:[],images:new Map(),rasters:new Map(),pointers:new Map(),frame:0,rememberTimer:0,abort:new AbortController()};
   const on=(node,type,fn,options={})=>node.addEventListener(type,fn,{signal:view.abort.signal,...options});
+  // Outside the stage: the legend's dialog takes the stage in while it is open, and has a status line of its own.
+  page.insertAdjacentHTML('beforeend','<p class="sr-only" id="discovery-said" role="status"></p>');
   mountAtlasLegend(view);
   on(page.querySelector('.legend-clear'),'click',()=>{view.legend='';discoveryFilterChanged();page.querySelector('#discovery-search').focus();});
   on(page,'click',discoveryClick);
@@ -18969,12 +19412,12 @@ function renderDiscoveryMap() {
   on(canvas,'pointerup',discoveryUp);
   // Pointer handlers select the marker. A second, synthetic tap can land on a newly opened result.
   on(canvas,'touchend',event=>{if(event.cancelable)event.preventDefault();},{passive:false});
-  for(const event of ['pointercancel','lostpointercapture']) on(canvas,event,e=>{clearTimeout(view.pressTimer);if(view.pointers.delete(e.pointerId))map3d.pair=null;});
+  for(const event of ['pointercancel','lostpointercapture']) on(canvas,event,e=>{discoveryHoldOff(view);if(view.pointers.delete(e.pointerId))map3d.pair=null;});
   on(canvas,'contextmenu',e=>{
     e.preventDefault();
     // In 3D the right button also turns the map; map3dUp() opens the spot if the mouse did not move.
     if(map3dLive() && e.button===2 && e.pointerType!=='touch') return;
-    clearTimeout(view.pressTimer);discoveryInspect(discoveryPixel(e));
+    discoveryHoldOff(view);discoveryInspect(discoveryPixel(e));
   });
   // Wheel notches, trackpad scrolls and trackpad pinches (reported with ctrlKey) all zoom in proportion.
   on(canvas,'wheel',e=>{
@@ -19035,7 +19478,8 @@ function syncDiscoveryRoute() {
   }
   if (view.active && !stored && !route.camera) {
     view.query=''; view.layer=discoveryLayer(view.active); view.picked=false; view.hide=false;
-    view.x=view.active.x; view.y=view.active.y; view.zoom=13;
+    view.x=view.active.x; view.y=view.active.y; view.zoom=discoveryCloseUp(view.active);
+    discoveryCloseUpLater(view,view.active);
   }
   discoveryPane(route.camera || view.active || view.point || !view.query?'map':'list');
   view.stack=null;
@@ -19076,7 +19520,7 @@ function discoveryRefresh() {
   view.page.querySelector('#discovery-district').value=view.district;
   view.page.querySelector('#discovery-hide').checked=view.hide;
   view.page.querySelector('#discovery-photos').checked=view.photosOnly;
-  const query=discoveryQuery(view.query),exactType=discoveryExactType(view.source,query);
+  const query=discoveryQuery(view.query),exactType=discoveryExactType(view.source,query) || discoveryPreset(query);
   let candidates=discoveryRows();
   view.fuzzy=false;
   if(query && !exactType) {
@@ -19127,6 +19571,15 @@ function discoveryPane(pane) {
 }
 // "Hospital" and "hospitals" are a kind of place: the map shows all of that kind and nothing else.
 const discoveryExactType=(source,query)=>source.types.get(query) || source.types.get(query.replace(/s$/,''));
+// A search that stands for several types at once. "lose the heat": every kind of place the Heat card sends a player to
+// (the `near` types of heat-data.js, so the two cannot disagree). The Heat app links here; it is typed like any search.
+const discoveryPresetNames={'lose the heat':()=>typeof heatFacts==='undefined'?[]:heatFacts.known.flatMap(item=>item.near.map(([type])=>type))};
+const discoveryPresetHash=name=>'#discover/search/'+encodeURIComponent(name);
+function discoveryPreset(query) {
+  // Own names only: "constructor" or "toString" typed into the search box is a word, not a preset.
+  const types=Object.hasOwn(discoveryPresetNames,query) ? discoveryPresetNames[query]() : null;
+  return types?.length ? new Set(types) : null;
+}
 // "haircut" on the map means the hair salons. The app's search knows such words (search-meaning.js); its lists are sets of pins.
 let discoveryMeaning=['',''];
 function discoveryMeant(text) {
@@ -19163,13 +19616,63 @@ function discoveryResults() {
   mapWorkspaceSync();
 }
 
+// Choosing a place comes in to zoom 13. For a pin out at sea that showed dark water and nothing else, so there the zoom
+// stops where the nearest land is still in the picture, about a third of the free map's shorter side away. Land is read
+// from the overview picture the map already has (one unit in two is enough): everything that is not one of its two
+// colours of water. Until that picture is here, and on land, it is 13 as before. It never zooms out.
+function discoveryLand() {
+  const v=discoveryView;
+  if(v.land!==undefined) return v.land;
+  const picture=discoveryImage('overview.webp');
+  if(!picture.naturalWidth) return null;
+  const w=Math.round(discoveryWorld.w/2),h=Math.round(discoveryWorld.h/2),canvas=document.createElement('canvas');
+  canvas.width=w;canvas.height=h;
+  try {
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(picture,0,0,w,h);
+    const data=ctx.getImageData(0,0,w,h).data,land=new Uint8Array(w*h),near=(i,r,g,b)=>Math.abs(data[i]-r)<12 && Math.abs(data[i+1]-g)<12 && Math.abs(data[i+2]-b)<12;
+    for(let i=0;i<w*h;i++) land[i]=near(i*4,16,35,44) || near(i*4,25,52,64)?0:1;
+    v.land={w,h,land};
+  } catch { v.land=null; }
+  return v.land;
+}
+// How far the nearest land is from a place, in map units; 0 on land, Infinity when it cannot be told.
+function discoveryOffshore(row) {
+  const mask=discoveryLand();
+  if(!mask) return Infinity;
+  const {w,h,land}=mask,cx=Math.round((row.x-discoveryWorld.x)/2),cy=Math.round((row.y-discoveryWorld.y)/2);
+  let best=Infinity;
+  for(let reach=0;reach<Math.max(w,h) && reach-1<=best;reach++)
+    for(let dy=-reach;dy<=reach;dy++) for(let dx=-reach;dx<=reach;dx+=Math.abs(dy)===reach?1:2*reach || 1) {
+      const x=cx+dx,y=cy+dy;
+      if(x>=0 && y>=0 && x<w && y<h && land[y*w+x]) best=Math.min(best,Math.hypot(dx,dy));
+    }
+  return best*2;
+}
+function discoveryCloseUp(row) {
+  const away=discoveryOffshore(row),g=discoveryGeometry();
+  if(!g.scale || !Number.isFinite(away) || away<4) return 13;
+  return clamp(.3*Math.min(g.fw,g.fh)/(g.scale/discoveryView.zoom)/away,1.5,13);
+}
+// A link to a pin can be opened before the overview picture is here. If the map has not been zoomed by then, a pin out
+// at sea is given its coast when the picture arrives.
+function discoveryCloseUpLater(view,row) {
+  if(view.land!==undefined) return;
+  const picture=loadDiscoveryImage(view.images,'overview.webp',()=>{if(discoveryView===view) discoveryPaintSoon();});
+  const settle=()=>{
+    if(discoveryView!==view || view.active!==row || view.zoom!==13 || view.pointers.size || view.motion) return;
+    const zoom=discoveryCloseUp(row);
+    if(zoom<13){view.zoom=zoom;discoveryCameraChanged();}
+  };
+  if(picture.naturalWidth) requestAnimationFrame(settle); else picture.addEventListener('load',()=>requestAnimationFrame(settle),{once:true,signal:view.abort.signal});
+}
 function discoverySelect(row) {
   const view=discoveryView;
   if (!row) return;
   view.closeLegend?.();
   rememberDiscovery();
   const foundHidden=view.hide && view.found.has(row.id), again=view.active===row;
-  const next={...history.state?.discovery,x:row.x,y:row.y,zoom:Math.max(view.zoom,13),
+  const next={...history.state?.discovery,x:row.x,y:row.y,zoom:Math.max(view.zoom,discoveryCloseUp(row)),
     hide:foundHidden?false:view.hide};
   if (!view.matches.includes(row)) { next.legend=''; next.query=''; if(row.district!==next.district) next.district=''; next.layer=discoveryLayer(row); next.picked=false; if (!row.shot) next.photosOnly=false; }
   if (location.hash===discoveryPinHref(row.id)) {
@@ -19639,6 +20142,28 @@ function discoveryFit(rows,clear) {
 function discoveryPixel(event) {
   const rect=discoveryView.canvas.getBoundingClientRect();return [event.clientX-rect.left,event.clientY-rect.top];
 }
+// A finger held still for 600 ms opens the spot under it (REL27-04). Two things decide "still". The finger has not left
+// a small circle round where it came down: 8 px for a finger or a pen, the usual touch slop, and 4 px for a mouse; the
+// same distance starts a drag, and a touch that has dragged can never become a hold. And the page has heard all of the
+// finger's movements: a browser hands those over with the next frame, so where a frame takes a second (software
+// graphics) the 600 ms used to be up before the first movement of a slow drag had arrived, and the drag opened Map
+// point. So when the time is up the answer waits for one frame, which brings the movements with it.
+const discoverySlop=e=>e.pointerType==='mouse'?4:8;
+function discoveryHoldOff(v) {
+  clearTimeout(v.pressTimer);cancelAnimationFrame(v.pressFrame);v.pressFrame=0;
+}
+function discoveryHold(e,finger) {
+  const v=discoveryView;
+  discoveryHoldOff(v);
+  if(e.pointerType!=='touch' || v.pointers.size!==1) return;
+  v.pressTimer=setTimeout(()=>{
+    v.pressFrame=requestAnimationFrame(()=>{
+      v.pressFrame=0;
+      if(discoveryView!==v || v.pointers.size!==1 || v.pointers.get(e.pointerId)!==finger || finger.drag) return;
+      finger.drag=true;discoveryInspect(finger.start);
+    });
+  },600);
+}
 function discoveryDown(e) {
   if(e.button===0||e.button===2&&map3dLive()) discoveryStopMotion();
   if(map3dLive()) return map3dDown(e);
@@ -19646,12 +20171,9 @@ function discoveryDown(e) {
   discoveryView.fitRows=null;
   discoveryStopMotion();
   const v=discoveryView,p=discoveryPixel(e);v.canvas.setPointerCapture(e.pointerId);
-  v.pointers.set(e.pointerId,{p,start:p,drag:false,trace:[[e.timeStamp,p[0],p[1]]]});
-  clearTimeout(v.pressTimer);
-  if(e.pointerType==='touch' && v.pointers.size===1) v.pressTimer=setTimeout(()=>{
-    const finger=v.pointers.get(e.pointerId);
-    if(finger && !finger.drag){finger.drag=true;discoveryInspect(p);}
-  },600);
+  const finger={p,start:p,drag:false,slop:discoverySlop(e),trace:[[e.timeStamp,p[0],p[1]]]};
+  v.pointers.set(e.pointerId,finger);
+  discoveryHold(e,finger);
   if(v.pointers.size>1) for(const finger of v.pointers.values()) finger.drag=true;
 }
 function discoveryMove(e) {
@@ -19668,7 +20190,8 @@ function discoveryMove(e) {
     discoveryZoom(now/Math.max(1,prior),[cx,cy]);
     const s=discoveryGeometry().scale;v.x-=(p[0]-before[0])/(2*s);v.y-=(p[1]-before[1])/(2*s);
   } else {
-    if(!f.drag && Math.hypot(p[0]-f.start[0],p[1]-f.start[1])<4) return;
+    if(!f.drag && Math.hypot(p[0]-f.start[0],p[1]-f.start[1])<f.slop) return;
+    discoveryHoldOff(v);
     const origin=f.drag ? before : f.start;f.drag=true;
     v.x-=(p[0]-origin[0])/g.scale; v.y-=(p[1]-origin[1])/g.scale;
     f.trace.push([e.timeStamp,p[0],p[1]]);
@@ -19679,7 +20202,7 @@ function discoveryMove(e) {
 function discoveryUp(e) {
   if(map3dLive()) return map3dUp(e);
   const v=discoveryView,f=v.pointers.get(e.pointerId);if(!f) return;
-  clearTimeout(v.pressTimer);
+  discoveryHoldOff(v);
   v.pointers.delete(e.pointerId);
   if(f.drag) {
     const first=f.trace[0],span=e.timeStamp-first[0];
@@ -19709,18 +20232,44 @@ function discoveryUp(e) {
     const g=discoveryGeometry();v.x=(hit.px-g.left)/g.scale;v.y=(hit.py-g.top)/g.scale;v.zoom*=2.8;discoveryCameraChanged();
   }
 }
+// The keys are the screen reader's drag: arrows move the map, plus and minus zoom, Home shows everything, Enter looks up
+// the centre. A picture that has moved says nothing, so a moment after the last key the new place is put into words in
+// a quiet live region: what is nearest the centre, which way and how far, and how many of the results are in view.
+// Names go through discoveryName(), so a place the story setting holds back is not named here either.
+function discoverySaid() {
+  const v=discoveryView,rows=v.matches;
+  let nearest=null,best=Infinity;
+  for(const row of rows){const d=Math.hypot(row.x-v.x,row.y-v.y);if(d<best){best=d;nearest=row;}}
+  const seen=new Set(v.hits.flatMap(hit=>hit.rows)).size;
+  if(!nearest) return 'No results on the map. The centre is at '+Math.round(v.x)+', '+Math.round(v.y)+'.';
+  const way=['north','north-east','east','south-east','south','south-west','west','north-west'][discoveryHeading(v.x-nearest.x,v.y-nearest.y)];
+  const area=discoveryArea(nearest);
+  return 'Centre of the map: '+(best<.02?'at ':'about '+discoveryLength(best)+' '+way+' of ')+discoveryName(nearest)+(area?', '+area:'')+'. '+
+    seen.toLocaleString('en-GB')+' of '+rows.length.toLocaleString('en-GB')+' '+(rows.length===1?'result':'results')+' in view.';
+}
+function discoverySaySoon() {
+  const v=discoveryView;
+  clearTimeout(v.sayTimer);
+  v.sayTimer=setTimeout(()=>{
+    if(discoveryView!==v) return;
+    // Not while it is still moving or waiting to be drawn: the count of what is in view comes from the last picture.
+    if(v.motion || v.frame) return discoverySaySoon();
+    const said=v.page.querySelector('#discovery-said'),text=discoverySaid();
+    if(said) said.textContent=said.textContent===text?text+'\u00a0':text;
+  },700);
+}
 function discoveryKey(e) {
   if(map3d.settle) discoveryStopMotion();
-  if(map3dLive() && map3dKey(e)) {e.preventDefault();return;}
+  if(map3dLive() && map3dKey(e)) {e.preventDefault();discoverySaySoon();return;}
   const v=discoveryView,g=discoveryGeometry(),step=(e.shiftKey?140:50)/g.scale;
   switch(e.key) {
     case 'ArrowLeft':v.x-=step;break;case 'ArrowRight':v.x+=step;break;
     case 'ArrowUp':v.y-=step;break;case 'ArrowDown':v.y+=step;break;
-    case '+':case '=':discoveryZoomTo(1.8);e.preventDefault();return;case '-':discoveryZoomTo(1/1.8);e.preventDefault();return;
+    case '+':case '=':discoveryZoomTo(1.8);e.preventDefault();discoverySaySoon();return;case '-':discoveryZoomTo(1/1.8);e.preventDefault();discoverySaySoon();return;
     case 'Enter':discoveryInspect([g.cx,g.cy]);e.preventDefault();return;
     case 'Home':discoveryFit(v.matches);break;default:return;
   }
-  e.preventDefault();discoveryCameraChanged();
+  e.preventDefault();discoveryCameraChanged();discoverySaySoon();
 }
 function discoveryPaintSoon() {
   const v=discoveryView;if(!v||v.frame)return;
@@ -20129,10 +20678,11 @@ function paintDiscovery() {
 }
 
 ;
-// Open a recorded pin without unmounting the originating search, shop or guide.
+// Open a recorded pin without unmounting the originating search, shop or guide. A pin the story setting leaves out
+// gets no preview, whoever asks (SECFIX27-10): the preview names and pictures it.
 function pinPreviewButton(path,title) {
   const pin=/^#discover\/([\w-]+)(?:\/style\/[\w-]+)?$/.exec(path || '')?.[1];
-  if (!pin || !discoveryRecords().byId.has(pin)) return '';
+  if (!pin || !discoveryRecords().byId.has(pin) || !storyPinShown(discoveryRecords().byId.get(pin))) return '';
   return '<button type="button" class="pin-preview-trigger" aria-haspopup="dialog" data-preview-path="'+esc(path)+
     '" aria-label="Preview map for '+esc(title || discoveryName(discoveryRecords().byId.get(pin)))+'">'+icon('waypoint')+'Preview map</button>';
 }
@@ -21693,7 +22243,9 @@ const storyPlain=text=>storyFlat(text).replace(/[‘’]/g,"'").replace(/[“”
 // A Chapter 4 mission shares its name with the neighbourhood, and a biker gang is called Final Chapter: neither gives anything away.
 const storyPlaceNames=new Set(['Ocean Beach']),storyGangName=/\bFinal Chapter\b/g;
 // Streets, shop signs, players on trading cards and paint jobs that share a word with a later name and are something else.
-const storyOtherNames=/\b(?:Sunset (?:Blvd|Boulevard|Dr|Drive|RV Park|Sanchez|Baller)|Neon Sunset|(?:Elias|Christian) Delgado|Delgado & Sons|Noah Marcus|Kyle Lewicki|Bill Norton|Lori Scott|Brian Bradley|Hampton Social|Pizza Pete|Brian's Boat Works|Dunk's Bar|Randy's Big Gas Mart|Coffee Break Cafe|(?:Police|Car) Chase|Ernesto's Pawn|Ernesto Ferro|Dante Fresh's mansion|Karim Denz)\b/g;
+// The last three are the names of things: two vehicles and a place called after a group, and a motorcycle called after a person.
+// A name stays a name; a sentence that says who the group or the person is waits for the chapter (storyLaterPattern).
+const storyOtherNames=/\b(?:Sunset (?:Blvd|Boulevard|Dr|Drive|RV Park|Sanchez|Baller)|Neon Sunset|(?:Elias|Christian) Delgado|Delgado & Sons|Noah Marcus|Kyle Lewicki|Bill Norton|Lori Scott|Brian Bradley|Hampton Social|Pizza Pete|Brian's Boat Works|Dunk's Bar|Randy's Big Gas Mart|Coffee Break Cafe|(?:Police|Car) Chase|Ernesto's Pawn|Ernesto Ferro|Karim Denz|Cellerica (?:Caddy|Shamal)|Chateau Cellerica|KD's SFB 1000)\b/g;
 // Homes under the names that only a home has. A hotel or a tower is also a public place, so its plain name counts only
 // when it is all the text there is: that is how a home is listed. Two garages are also known by their street alone.
 const storyHomeNames={2:['Starlet Motel Safehouse'],3:['Bayside Apartment','Bayside apartment','Bayside Apartments',"Lucia's Apartment","Lucia's apartment"],4:['Room 701','room 701','Thompson Court'],5:['NE 15th Street']};
@@ -21705,7 +22257,8 @@ function storyLaterPattern(limit){
     if(storyRecordChapter('')===null && !storyChapterById)return null;
     const early=new Set(),late=new Set();
     for(const row of gtaBaseRows){
-      if(row[2]!=='en' || row[3]!=='GTA VI' || !['Missions','Strangers','Side Missions','Characters','Properties'].includes(row[4]))continue;
+      // A group with a chapter (Cellerica, Dodos Rising) waits like a person does, under its whole name.
+      if(row[2]!=='en' || row[3]!=='GTA VI' || !['Missions','Strangers','Side Missions','Characters','Properties','Gangs'].includes(row[4]))continue;
       const chapter=storyRecordChapter(row[0]);if(chapter===null)continue;
       if(storyLeads.has(row[1]) || Object.values(storyHomeAlone).flat().includes(row[1]))continue;
       const title=storyPlain(row[1]),names=[title,title.replace(/\s*\(.*\)/,'')];
@@ -21722,7 +22275,8 @@ function storyLaterPattern(limit){
     }
     const later=table=>Object.entries(table).flatMap(([chapter,names])=>chapter>limit?names:[]);
     for(const name of later(storyHomeNames))late.add(name);
-    const list=[...late].filter(name=>name.length>2 && !early.has(name) && !storyPlaceNames.has(name)).sort((a,b)=>b.length-a.length);
+    // Two capitals are a name too ("KD"); two other letters are not.
+    const list=[...late].filter(name=>(name.length>2 || /^\p{Lu}{2}$/u.test(name)) && !early.has(name) && !storyPlaceNames.has(name)).sort((a,b)=>b.length-a.length);
     storyLaterNames.set(limit,list.length?RegExp('(?:^|[^\\p{L}\\d])(?:'+list.map(storyEscape).join('|')+')(?![\\p{L}\\d])'+
       later(storyHomeAlone).map(name=>'|^\\s*'+storyEscape(name)+'\\s*$').join(''),'u'):/(?!)/);
   }
@@ -22748,7 +23302,8 @@ function catalogWordSearch(query,group='') {
     const doc=index.docs[id];
     const style=doc.data.style;
     const shoppingDetail=style ? Number(Number.isFinite(style.price))+Number(Boolean(meowStylePhotos[style.id])) : 0;
-    const named=doc.name===phrase?180:doc.name.startsWith(phrase)?28:corePhrase && doc.name===corePhrase?40:corePhrase && doc.name.startsWith(corePhrase)?14:0;
+    // A title typed in full is that title, also when some of its words are ones the search leaves out ("Prison Tower (6)", "How to get money").
+    const named=doc.name===phrase || doc.name===queryText?180:doc.name.startsWith(phrase)?28:corePhrase && doc.name===corePhrase?40:corePhrase && doc.name.startsWith(corePhrase)?14:0;
     return [doc,score+named+catalogPrior(doc)+shoppingDetail];
   }).sort((a,b)=>b[1]-a[1] || a[0].title.localeCompare(b[0].title));
   return {pairs,words:words.length,strict,phrase:catalogFold(query)};
@@ -22815,8 +23370,9 @@ function catalogGlyph(doc) {
   const glyph=app?app.glyph || app.id:pin?'pin':doc.meta==='Radio station'?'radio':item?{guide:'guides',mission:'missions',station:'radio',place:'map',region:'map'}[item.type] || 'field':base?catalogBaseGlyphs[base[4]] || 'guides':catalogGlyphs[doc.group] || 'field';
   return '<span class="shop-match-thumb search-glyph" aria-hidden="true"'+(app?' style="'+appPaint(app)+'"':'')+'>'+phoneGlyph(glyph)+'</span>';
 }
-function catalogRow(doc) {
-  let preview=doc.data.pin?pinPreviewButton(doc.path,doc.title):'';
+// `twin` is the map pin of the same name that this row stands for as well (catalogPick).
+function catalogRow(doc,twin) {
+  let preview=doc.data.pin?pinPreviewButton(doc.path,doc.title):twin?pinPreviewButton(twin.path,twin.title):'';
   if(doc.data.style) {
     const pins=styleShopTargets(doc.data.style);
     if(pins?.size===1) {
@@ -22909,7 +23465,9 @@ function catalogAnswerShow() {
 }
 // The rows of the search box: the best of the list, whatever kind they are. A name comes once, and a street with eight shops does not fill
 // it: after four map pins, two of them in the first five rows, the next ones wait until everything else has had a turn.
-function catalogPick(matches,most) {
+// A page that keeps the name of the one map pin called the same (a shop's guide entry, a vehicle and where it is parked) is noted in
+// `twins`, a Map the caller gives, so that its row can offer that pin's map preview: one row, both destinations.
+function catalogPick(matches,most,twins) {
   const picked=[],later=[],names=new Map(),paths=new Set();let pins=0;
   for(const doc of matches.slice(0,200)) {
     if(picked.length===most)break;
@@ -22920,16 +23478,29 @@ function catalogPick(matches,most) {
     if(doc.data.pin)pins++;
     names.set(doc.name,same+1);picked.push(doc);
   }
-  return [...picked,...later.slice(0,most-picked.length)];
+  const rows=[...picked,...later.slice(0,most-picked.length)];
+  if(twins) {
+    const pinned=new Map();
+    for(const doc of matches.slice(0,200))if(doc.data.pin)pinned.set(doc.name,pinned.has(doc.name)?null:doc); // null: more than one pin has the name
+    // A row that stands for many places (a list such as "Pay 'n' Spray", an app, a region) is not the one pin of its name.
+    const many=doc=>doc.data.list || ['Lists','Apps','App destinations'].includes(doc.group) || doc.data.item?.type==='region';
+    for(const doc of rows) {
+      const pin=pinned.get(doc.name);
+      if(pin && !doc.data.pin && !doc.data.style && !many(doc) && !rows.includes(pin))twins.set(doc,pin);
+    }
+  }
+  return rows;
 }
 function catalogGlobal(query,save) {
   const matches=catalogSearch(query),aside=catalogClose?[]:catalogSetAside,terms=finderTerms(query);
   catalogAsked=terms;
-  const rows=catalogPick(matches,12);
+  const twins=new Map(),rows=catalogPick(matches,12,twins);
+  // A walkthrough or a mission keeps its row with the Add to session button; any other page with a pin of its name has the row with the map preview.
+  const saved=doc=>save && doc.data.item && !(twins.has(doc) && !['guide','mission'].includes(doc.data.item.type));
   const note=catalogClose?'<p class="search-aside">Found by meaning. Your exact words may not be in them.</p>':
     aside.length?'<p class="search-aside">Nothing matches '+aside.map(word=>'“'+esc(word)+'”').join(', ')+'. Showing results for the other words.</p>':'';
   const list=rows.length?'<section class="map-search-matches search-ranked"><h3>'+(catalogClose?'Closest matches':'Best matches')+'</h3>'+note+'<ul>'+
-    rows.map(doc=>save && doc.data.item?'<li class="search-saved">'+resultRow(doc.data.item,save)+'</li>':catalogRow(doc)).join('')+'</ul></section>':'';
+    rows.map(doc=>saved(doc)?'<li class="search-saved">'+resultRow(doc.data.item,save)+'</li>':catalogRow(doc,twins.get(doc))).join('')+'</ul></section>':'';
   const help='<p class="search-none">No catalog matches. Try a name, district or shorter spelling'+(meaningReady()?', or say what you want to do in a few plain words':'')+'.</p>'+
     '<nav class="search-help" aria-label="Other ways to look">'+[['#assistant/ask/'+encodeURIComponent(query.trim()),'Ask Intel'],['#catalog','Browse everything'],['#guides','Guides and missions']]
       .map(([path,label])=>catalogAnchor(path,label,'class="button" data-action="discovery-search"')).join(' ')+'</nav>';
@@ -23488,7 +24059,7 @@ function meaningRank(query,hits,wanted,group='') {
 // portfolio/build.py reads this list: it publishes each file under a name made from its contents and changes the path here.
 // offline.js keeps all of them for offline use.
 const lateParts = {
-  intel:'life/late-0d232200a41dae49.js',
+  intel:'life/late-86d05b860a886a9c.js',
   showroom:'life/late-aa0c4f105f540556.js',
   lens:'life/late-af980bfae66a997b.js',
 };
@@ -23824,12 +24395,10 @@ function map3dDown(e) {
   map3d.canvasMoved = false;
   v.canvas.setPointerCapture(e.pointerId);
   const mode = e.pointerType === 'mouse' && (e.button === 2 || e.shiftKey || e.ctrlKey) ? e.ctrlKey && e.button === 0 ? 'tilt' : e.button === 2 ? 'orbit' : 'turn' : 'pan';
-  v.pointers.set(e.pointerId, {p, start:p, drag:false, mode, button:e.button, grab:map3dGround(map3dCamera(), p[0], p[1], 3), trace:[[e.timeStamp, v.x, v.y]]});
-  clearTimeout(v.pressTimer);
-  if (e.pointerType === 'touch' && v.pointers.size === 1) v.pressTimer = setTimeout(() => {
-    const finger = v.pointers.get(e.pointerId);
-    if (finger && !finger.drag) { finger.drag = true; discoveryInspect(p); }
-  }, 600);
+  const finger = {p, start:p, drag:false, slop:discoverySlop(e), mode, button:e.button, grab:map3dGround(map3dCamera(), p[0], p[1], 3), trace:[[e.timeStamp, v.x, v.y]]};
+  v.pointers.set(e.pointerId, finger);
+  // A finger held still opens the spot under it; discoveryHold() says what "still" is (REL27-04).
+  discoveryHold(e, finger);
   if (v.pointers.size === 2) {
     const [a, b] = [...v.pointers.values()];
     a.drag = b.drag = true; a.start = a.p; b.start = b.p;
@@ -23844,8 +24413,8 @@ function map3dMove(e) {
   finger.p = p;
   if (v.pointers.size === 2 && map3d.pair) { map3dPair(cam, finger, before); return; }
   if (v.pointers.size > 2) return;
-  if (!finger.drag && Math.hypot(p[0] - finger.start[0], p[1] - finger.start[1]) < 4) return;
-  clearTimeout(v.pressTimer);
+  if (!finger.drag && Math.hypot(p[0] - finger.start[0], p[1] - finger.start[1]) < finger.slop) return;
+  discoveryHoldOff(v);
   finger.drag = true;
   const dx = p[0] - before[0], dy = p[1] - before[1];
   if (finger.mode !== 'pan') {
@@ -23897,7 +24466,7 @@ function map3dPair(cam, finger, before) {
 function map3dUp(e) {
   const v = discoveryView, finger = v.pointers.get(e.pointerId);
   if (!finger) return;
-  clearTimeout(v.pressTimer);
+  discoveryHoldOff(v);
   v.pointers.delete(e.pointerId);
   if (map3d.pair) {
     // A finger is still down after a pinch: it carries on dragging from where it is.
@@ -24465,25 +25034,30 @@ void main() {
   if (uWet.x > 0.) c = water(c, vD, uDrop, 1. - smoothstep(uWet.y, uWet.z, distance(raw, uOcean)));
   ink = vec4(hazed(c, vD, vW), 1.);
 }`],
-  // One instance is one step of a coastline or a district outline. uPart: 0 fills (fan to a pivot), 1 the bank, 2 the rim.
+  // One step of a coastline or a district outline is six corners, all carrying the step's two ends and its ring's pivot;
+  // gl_VertexID says which corner this is (map3dEdges). uPart: 0 fills (a fan to the pivot, the last three corners an
+  // empty triangle), 1 the bank (two triangles), 2 the rim (a line of the first two corners; the others are sent out of
+  // the picture). uGrid: where the whole numbers in the buffer start, and their size.
   edge:[map3dLens+`
 layout(location=0) in vec2 aFrom; layout(location=1) in vec2 aTo; layout(location=2) in vec2 aPivot;
-uniform int uPart; uniform vec3 uMove; uniform float uDrop;
+uniform int uPart; uniform vec3 uMove, uGrid; uniform float uDrop;
 out vec2 vD; out float vW, vUp, vLit;
 uniform vec3 uSunV;
 void main() {
   vec3 p;
+  vec2 from = aFrom * uGrid.z + uGrid.xy, to = aTo * uGrid.z + uGrid.xy;
+  int i = gl_VertexID % 6;
   vUp = 1.; vLit = 0.;
-  if (uPart == 0) p = vec3(gl_VertexID == 0 ? aPivot : gl_VertexID == 1 ? aFrom : aTo, 0.) + uMove;
+  if (uPart == 0) p = vec3(i == 1 ? from : i == 2 ? to : aPivot * uGrid.z + uGrid.xy, 0.) + uMove;
   else if (uPart == 1) {
-    int i = gl_VertexID;
     vUp = i == 0 || i == 1 || i == 3 ? 1. : 0.;
-    p = vec3(i == 0 || i == 2 || i == 5 ? aFrom : aTo, (vUp - 1.) * uDrop);
-  } else p = vec3(gl_VertexID == 0 ? aFrom : aTo, 0.);
-  vec2 e = normalize(aTo - aFrom + 1e-6);
+    p = vec3(i == 0 || i == 2 || i == 5 ? from : to, (vUp - 1.) * uDrop);
+  } else p = vec3(i == 1 ? to : from, 0.);
+  vec2 e = normalize(to - from + 1e-6);
   vLit = max(dot(vec2(e.y, -e.x), normalize(uSunV.xy)), 0.);
   vD = p.xy - uView.zw;
   gl_Position = lens(p); vW = gl_Position.w;
+  if (uPart == 2 && i > 1) gl_Position = vec4(2., 2., 2., 1.);
 }`, map3dLight+`
 uniform int uPart; uniform vec3 uBank, uRim; uniform float uFade;
 in vec2 vD; in float vW, vUp, vLit;
@@ -24656,27 +25230,43 @@ function map3dGroundData() {
     return map3d.ground;
   }).catch(error => { map3dGroundLoad = null; throw error; });
 }
+// The outlines as the edge shader wants them: every step six times over, once for each corner of its bank. They used to be
+// one instance a step, drawn with drawArraysInstanced. Where the picture is drawn in software that costs by the
+// instance: the three draws of the coast (29,098 steps) took 160 to 200 ms each, nine tenths of a frame at the lowest
+// quality, against 8 ms for all the blocks' 162,357 corners in one plain draw. So: plain draws. The outlines are whole
+// hundredths of a unit (build-ground.py), which fit sixteen bits once the smallest is taken off, so six copies take
+// about 2.2 MB. Should an outline ever not fit, it is kept as floats.
 function map3dEdges(gl) {
   const {land, districts} = map3d.ground, groups = [land, ...districts.map(d => d.rings)], ranges = [];
-  const total = groups.reduce((sum, rings) => sum + rings.reduce((n, ring) => n + ring.length / 2, 0), 0), data = new Float32Array(total * 6);
+  const total = groups.reduce((sum, rings) => sum + rings.reduce((n, ring) => n + ring.length / 2, 0), 0);
+  let low = Infinity, high = -Infinity;
+  for (const rings of groups) for (const ring of rings) for (const value of ring) { low = Math.min(low, value); high = Math.max(high, value); }
+  const start = Math.floor(low), whole = total > 0 && (high - start) * 100 < 65535;
+  const grid = whole ? [start, start, .01] : [0, 0, 1], put = whole ? value => Math.round((value - start) * 100) : value => value;
+  const data = whole ? new Uint16Array(total * 36) : new Float32Array(total * 36), size = data.BYTES_PER_ELEMENT;
   let at = 0;
   for (const rings of groups) {
     const first = at;
     for (const ring of rings) {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (let i = 0; i < ring.length; i += 2) { x0 = Math.min(x0, ring[i]); x1 = Math.max(x1, ring[i]); y0 = Math.min(y0, ring[i + 1]); y1 = Math.max(y1, ring[i + 1]); }
-      for (let i = 0; i < ring.length; i += 2) { const j = (i + 2) % ring.length; data.set([ring[i], ring[i + 1], ring[j], ring[j + 1], (x0 + x1) / 2, (y0 + y1) / 2], at * 6); at++; }
+      for (let i = 0; i < ring.length; i += 2) {
+        const j = (i + 2) % ring.length, step = [ring[i], ring[i + 1], ring[j], ring[j + 1], (x0 + x1) / 2, (y0 + y1) / 2].map(put);
+        for (let corner = 0; corner < 6; corner++) data.set(step, (at * 6 + corner) * 6);
+        at++;
+      }
     }
     ranges.push([first, at - first]);
   }
   const buffer = gl.createBuffer(), vaos = ranges.map(([first]) => {
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    for (const slot of [0, 1, 2]) { gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, 2, gl.FLOAT, false, 24, first * 24 + slot * 8); gl.vertexAttribDivisor(slot, 1); }
+    for (const slot of [0, 1, 2]) { gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, 2, whole ? gl.UNSIGNED_SHORT : gl.FLOAT, false, 6 * size, (first * 36 + slot * 2) * size); }
     return vao;
   });
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.bindVertexArray(null);
-  return {land:{vao:vaos[0], count:ranges[0][1]}, districts:districts.map((d, i) => ({name:d.name, vao:vaos[i + 1], count:ranges[i + 1][1]}))};
+  // `count` is corners: six a step.
+  return {grid, land:{vao:vaos[0], count:ranges[0][1] * 6}, districts:districts.map((d, i) => ({name:d.name, vao:vaos[i + 1], count:ranges[i + 1][1] * 6}))};
 }
 
 /* ---------- Building blocks ---------- */
@@ -24686,10 +25276,30 @@ function map3dEdges(gl) {
 // roof). Kept for the visit, so coming back to 3D does not build it again. 3D starts without waiting for it.
 let map3dBlockLoad = null;
 const map3dBlockCorner = [192, 192];
+// The file is ours, but it is read as data from the network, and its numbers size a buffer and drive loops: one ring
+// count of 400,000,000 held the page for two minutes (SEC27-01). A block is used only if it is what build-blocks.py
+// writes: an even number of whole steps (three points or more), roof corners in threes that each name a point, and,
+// when rings are given, whole positive lengths that add up to the points. A block that is not is left out. A file with
+// more blocks or corners than could be real is not used at all, and 3D carries on without blocks.
+const map3dBlockMost = {blocks:20000, points:4096, corners:1200000};
+function map3dBlockOk(block) {
+  if (!Array.isArray(block)) return false;
+  const [steps, roof, rings] = block, points = Array.isArray(steps) ? steps.length / 2 : 0;
+  if (!Number.isInteger(points) || points < 3 || points > map3dBlockMost.points || !steps.every(Number.isInteger)) return false;
+  if (!Array.isArray(roof) || !roof.length || roof.length % 3 || roof.length > points * 9 || !roof.every(i => Number.isInteger(i) && i >= 0 && i < points)) return false;
+  if (rings === undefined) return true;
+  if (!Array.isArray(rings) || !rings.length || rings.length > points / 3) return false;
+  let sum = 0;
+  for (const count of rings) { if (!Number.isInteger(count) || count < 3 || count > points) return false; sum += count; }
+  return sum === points;
+}
 function map3dBlockData() {
-  return map3dBlockLoad ||= fetch(ASSETS+'discovery/blocks.json').then(response => { if (!response.ok) throw Error('Blocks unavailable'); return response.json(); }).then(({blocks}) => {
+  return map3dBlockLoad ||= fetch(ASSETS+'discovery/blocks.json').then(response => { if (!response.ok) throw Error('Blocks unavailable'); return response.json(); }).then(data => {
+    if (!Array.isArray(data?.blocks) || data.blocks.length > map3dBlockMost.blocks) throw Error('Blocks unreadable');
+    const blocks = data.blocks.filter(map3dBlockOk);
     let corners = 0;
     for (const [steps, roof] of blocks) corners += steps.length * 3 + roof.length;
+    if (!blocks.length || corners > map3dBlockMost.corners) throw Error('Blocks unreadable');
     const bytes = new ArrayBuffer(corners * 8), place = new Uint16Array(bytes), side = new Int8Array(bytes), xs = [], ys = [];
     let at = 0;
     const put = (x, y, nx, ny, up, roof) => { place[at * 4] = x; place[at * 4 + 1] = y; side[at * 8 + 4] = nx; side[at * 8 + 5] = ny; side[at * 8 + 6] = up; side[at * 8 + 7] = roof; at++; };
@@ -25281,20 +25891,29 @@ function map3dPaceWatch(drawn) {
 }
 // The middle one of thirty decides, so one slow download does not. Where frames take so long that thirty would be many
 // seconds, four are enough, and three of them have to be slow. If it then runs smoothly for a good while it may go back
-// up, twice in a visit at most.
+// up, twice in a visit at most. Under four frames a second (graphics drawn in software) a step at a time would take
+// half a minute, so it goes straight to the lowest; if that still crawls, the flat map is offered.
 function map3dPaceCheck(pace, gap) {
   if (pace.skip > 0) { pace.skip -= gap > 250 ? 3 : 1; return; }
   pace.gaps.push(gap);
   const count = pace.gaps.length;
   if (count < 30 && (count < 4 || pace.gaps.reduce((sum, one) => sum + one, 0) < 2000)) return;
-  const middle = pace.gaps.sort((a, b) => a - b)[(count - 1) >> 1];
+  const middle = pace.gaps.sort((a, b) => a - b)[(count - 1) >> 1], crawl = middle > 250;
   pace.gaps = [];
   map3d.smooth = middle < 18.5 ? (map3d.smooth || 0) + 1 : 0;
-  const to = middle > 26 && map3d.step > 0 ? map3d.step - 1 : map3d.smooth > 5 && map3d.step < map3dStartStep() && map3d.raised < 2 ? map3d.step + 1 : map3d.step;
+  if (crawl && map3d.step === 0) map3dOfferFlat();
+  const to = crawl ? 0 : middle > 26 && map3d.step > 0 ? map3d.step - 1 : map3d.smooth > 5 && map3d.step < map3dStartStep() && map3d.raised < 2 ? map3d.step + 1 : map3d.step;
   if (to === map3d.step) return;
   if (to > map3d.step) map3d.raised++;
   map3d.step = to; map3d.smooth = 0; map3d.pace = null;
   map3dSharpness();
+}
+// The lowest quality and still under four frames a second. Said once in a visit, with a button: the flat map is drawn
+// another way and is quick on such a device. Nothing is switched for the player, and a flight is left alone.
+function map3dOfferFlat() {
+  if (map3d.offered || map3d.tour || !map3dLive()) return;
+  map3d.offered = true;
+  notifyUser('3D is slow on this device. The flat map is quicker.', () => { if (map3d.want) map3dLeave(false); }, 'Use the flat map', 12000);
 }
 function map3dUse(gl, name, cam, light) {
   const {program, at} = map3d.programs[name], {mood, sea, grade, style} = light;
@@ -25354,9 +25973,9 @@ function map3dGroundPass(gl, cam, light) {
   sheet(true);
   const fan = (edge, bit, move) => {
     const at = map3dUse(gl, 'edge', cam, light);
-    gl.uniform1i(at.uPart, 0); gl.uniform3fv(at.uMove, move);
+    gl.uniform1i(at.uPart, 0); gl.uniform3fv(at.uMove, move); gl.uniform3fv(at.uGrid, map3d.edges.grid);
     gl.enable(gl.STENCIL_TEST); gl.stencilMask(bit); gl.stencilFunc(gl.ALWAYS, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INVERT); gl.colorMask(false, false, false, false);
-    gl.bindVertexArray(edge.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, edge.count);
+    gl.bindVertexArray(edge.vao); gl.drawArrays(gl.TRIANGLES, 0, edge.count);
     gl.colorMask(true, true, true, true);
   };
   const wash = (ink, bits, clear, z) => {
@@ -25377,18 +25996,18 @@ function map3dGroundPass(gl, cam, light) {
   }
   const edge = part => {
     const at = map3dUse(gl, 'edge', cam, light);
-    gl.uniform1i(at.uPart, part); gl.uniform3fv(at.uBank, mood.bank); gl.uniform3fv(at.uRim, mood.rim); gl.uniform1f(at.uFade, mood.rimFade * light.lean * cam.edge);
+    gl.uniform1i(at.uPart, part); gl.uniform3fv(at.uGrid, map3d.edges.grid); gl.uniform3fv(at.uBank, mood.bank); gl.uniform3fv(at.uRim, mood.rim); gl.uniform1f(at.uFade, mood.rimFade * light.lean * cam.edge);
     gl.bindVertexArray(land.vao);
   };
   gl.disable(gl.STENCIL_TEST);
-  edge(1); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, land.count);
+  edge(1); gl.drawArrays(gl.TRIANGLES, 0, land.count);
   fan(land, 1, [0, 0, 0]);
   light.landed = true;
   gl.stencilMask(0); gl.stencilFunc(gl.EQUAL, 1, 1);
   sheet(false);
   gl.disable(gl.STENCIL_TEST);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  edge(2); gl.drawArraysInstanced(gl.LINES, 0, 2, land.count);
+  edge(2); gl.drawArrays(gl.LINES, 0, land.count);
   gl.disable(gl.BLEND);
   map3dOverlays(gl, cam, light);
 }
@@ -25606,6 +26225,27 @@ let drawerOrigin='';
 // A page chosen inside a pause menu group waits until Back has left the group's own entry, so that it
 // takes the place of the menu's entry as before (navigate() in interface.js).
 let drawerPending=null;
+// Closing a panel that has an entry steps back off it, and that step lands a few milliseconds after it is asked
+// for. A page asked for in that moment (by code: no finger is that quick) used to be undone by the step (D-03).
+// Now it is put back when the step lands. navigate() gives the panel's entry to the new page, so the way forward
+// to it is taken again, which adds nothing to the history. An address or a link puts the new page above the
+// panel's entry, and the browser drops that page when the step lands, so it is opened again from where the step
+// landed, as a page chosen in a pause menu group is (drawerPending): one entry for the one that was asked for.
+// Either way Back from the new page reaches the page that was under the panel.
+let drawerLeaving=null; // {steps, from, aside, asideMeta} while that step is on its way; aside: the address asked for meanwhile
+// (by an address, or by navigate() from a pause menu group's entry, with its meta)
+let drawerReturning=0; // performance.now() when the way forward was taken again; it lands within a moment
+function drawerAside() {
+  if (!drawerLeaving || location.href===drawerLeaving.from) return false;
+  drawerLeaving.aside=location.hash;
+  drawerOrigin='';
+  return true;
+}
+window.addEventListener('hashchange',event=>{
+  // The address passed on the way back and forward again is not a page to draw.
+  if (drawerReturning && performance.now()-drawerReturning<1000) event.stopImmediatePropagation();
+  else drawerAside();
+},true);
 // A group of the pause menu opened by a tap gets an entry of its own above the menu's, so that Back
 // returns to the menu's first list. It is added only on a tap: a browser's Back button skips pages that
 // add history entries without one.
@@ -25638,9 +26278,42 @@ window.addEventListener('popstate',event=>{
   if (drawerPending) {
     const [hash,meta]=drawerPending;
     drawerPending=null;
+    drawerLeaving=null;
     event.stopImmediatePropagation();
     navigate(hash,false,meta);
     return;
+  }
+  if (drawerReturning) {
+    const lately=performance.now()-drawerReturning<1000;
+    drawerReturning=0;
+    if (lately) {
+      // Back on the page that was asked for. It is drawn here only if it has not been drawn already.
+      drawerOrigin='';
+      if (renderedRouteHash===location.hash) event.stopImmediatePropagation();
+      return;
+    }
+  }
+  // A new address while the step back is on its way (this browser tells of it at once). It is drawn when the
+  // step has landed.
+  if (drawerAside()) {
+    event.stopImmediatePropagation();
+    return;
+  }
+  if (drawerLeaving) {
+    const {steps,aside,asideMeta}=drawerLeaving;
+    drawerLeaving=null;
+    if (aside) {
+      event.stopImmediatePropagation();
+      drawerOrigin='';
+      navigate(aside,false,asideMeta);
+      return;
+    }
+    if (!drawerOrigin) {
+      event.stopImmediatePropagation();
+      drawerReturning=performance.now();
+      history.go(steps);
+      return;
+    }
   }
   if (drawerUnwind) {
     // Leaving the entries a reloaded Search left behind: its own, and the map preview's above it.
@@ -25690,8 +26363,11 @@ function showPauseEntry(group) {
 }
 utilityDialog.addEventListener('close',()=>{
   if (utilityDialog.open) return;
-  if (history.state?.studioDrawer && drawerOrigin===location.href) history.go(history.state.pauseGroup ? -2 : -1);
-  else drawerOrigin='';
+  if (history.state?.studioDrawer && drawerOrigin===location.href) {
+    const steps=history.state.pauseGroup ? 2 : 1;
+    drawerLeaving={steps,from:location.href,aside:''};
+    history.go(-steps);
+  } else drawerOrigin='';
 });
 // A reload keeps history.state, so the page can start on a panel's own entry. The menu comes back as
 // it was. Search cannot: what was typed is gone, and it would open empty over the screen. Step back
@@ -26080,7 +26756,7 @@ function mountRadioDirectory() {
     const tracks = row.tracks || [], hosts = row.hosts || [];
     panel.innerHTML = '<div class="air-station">'+(sample?picture(sample.art,'','air-cover',false):'<div class="air-wordmark" aria-hidden="true">'+esc(dialTitle)+'</div>')+
       '<div class="air-copy"><h2>'+esc(dialTitle)+'</h2>'+(hosts.length?'<p>'+esc(hosts.join(' · '))+'</p>':'')+
-      (sample?outLink(MUSIC_SOURCE,'Hear the preview on Rockstar Games','button primary'):'')+
+      (sample?action('tune',sample.id===currentStation().id && radioPhase!=='idle'?stationAction():'Play preview','primary',sample.id,'play'):'')+
       (playlist && webRadio?'<button type="button" id="load-playlist" class="button">'+(editorial?'Spotify editorial playlist':'Community station playlist')+'</button>':'')+
       '</div></div>'+
       (tracks.length?'<details class="air-tracks"><summary>Track list ('+tracks.length+')</summary><ol>'+tracks.map(([title,artist])=>'<li><strong>'+esc(title)+'</strong><span>'+esc(artist||'')+'</span></li>').join('')+'</ol></details>':'')+
@@ -26529,8 +27205,10 @@ function reminderNearlyDone(found, lines) {
 }
 // One suggestion a day: a map layer with unticked pins near where the map was last left. The layers are put in an
 // order seeded by the date, so the lead is the same all day and needs no network.
-function reminderLead(found) {
-  const memory = mapMemory()?.view;
+// Before the map has been used there is no such position: the Reminders screen then offers one place to start, counted
+// the same way from where the map opens, its middle (`start`). It names only pins the story setting shows, and it is not
+// a reminder: the home strip, the badge and the count leave it out, so a new player's home screen is as it was.
+function reminderLead(found, memory = mapMemory()?.view, start = false) {
   if (!memory || !validDiscoveryPoint(memory.x, memory.y)) return null;
   const today = reminderToday(), pins = completionPins(), byId = discoveryRecords().byId;
   const layers = [...new Set(phoneApps.flatMap(app => (app.sets || []).filter(set => set[0] === 'layer').map(set => set[1])))]
@@ -26539,8 +27217,10 @@ function reminderLead(found) {
   for (const layer of layers) {
     const count = (pins.layer.get(layer) || []).reduce((sum, id) => {
       const row = byId.get(id);
-      return sum + (!found.has(id) && !discoveryHeld(row) && Math.hypot(row.x - memory.x, row.y - memory.y) <= reminderRadius ? 1 : 0);
+      return sum + (!found.has(id) && !discoveryHeld(row) && (!start || storyPinShown(row)) && Math.hypot(row.x - memory.x, row.y - memory.y) <= reminderRadius ? 1 : 0);
     }, 0);
+    if (count && start) return {id:'start', kind:'start', brow:'A place to start', title:layer, note:completionNumber(count)+' near the middle of the map',
+      href:'#discover/view/'+new URLSearchParams({x:String(memory.x), y:String(memory.y), z:'4', layer}), glyph:'pin'};
     if (count) return {id:'lead', kind:'lead', brow:'Today’s lead', title:layer, note:completionNumber(count)+' not ticked near your last map position',
       href:'#discover/view/'+new URLSearchParams({x:String(memory.x), y:String(memory.y), z:'4', layer}), glyph:'pin'};
   }
@@ -26563,7 +27243,8 @@ function reminderData() {
   const open = entry => entry && !dismissed.has(entry.id);
   const head = [gate, guide, trail].filter(open), tail = open(lead) ? [lead] : [];
   const items = [...head, ...near.filter(open).slice(0, Math.max(0, reminderLimit - head.length - tail.length)), ...tail];
-  const data = {items, dismissed:[gate, guide, trail, lead, ...near].filter(entry => entry && dismissed.has(entry.id)).length,
+  const start = memory || items.length ? null : reminderLead(found, hubWorldCentre(), true);
+  const data = {items, start:open(start) ? start : null, dismissed:[gate, guide, trail, lead, start, ...near].filter(entry => entry && dismissed.has(entry.id)).length,
     guide:Boolean(guide), route:Boolean(trail), nearLines:lines.filter(line => !line.done && line.share >= completionNear).length};
   reminderCache = {state, today, memory, data};
   return data;
@@ -26583,9 +27264,11 @@ function renderReminders(app, focus) {
     '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p><h1>'+esc(app.name)+'</h1><p>'+esc(app.description)+'</p></div>' +
     '<div class="hub-progress"><strong>'+count+'</strong><span>'+(count === 1 ? 'reminder' : 'reminders')+' today</span></div></header>' +
     (count ? '<ol class="rem-list" aria-label="Reminders">'+data.items.map(reminderRow).join('')+'</ol>'
-      : '<p class="rem-empty" tabindex="-1">No reminders right now. One appears when you are part-way through a guide, have an active route with stops left, or are close to finishing a map set or a 100% line.</p>') +
+      : '<p class="rem-empty" tabindex="-1">No reminders right now. One appears when you are part-way through a guide, have an active route with stops left, or are close to finishing a map set or a 100% line.' +
+        (data.start ? ' Until then, here is a place to start.' : '')+'</p>' +
+        (data.start ? '<ol class="rem-list" aria-label="A place to start">'+reminderRow(data.start)+'</ol>' : '')) +
     (data.dismissed ? '<p class="rem-put-away"><span>'+data.dismissed+' dismissed for today.</span><button type="button" class="button ghost" data-rem-restore>Show again</button></p>' : '') +
-    '<p class="hub-note">Reminders are worked out on this device from your saved progress, five at most. Today’s lead is one suggestion a day near where you last left the map. ' +
+    '<p class="hub-note">Reminders are worked out on this device from your saved progress, five at most. Today’s lead is one suggestion a day near where you last left the map; before you have used the map, a place to start is offered from its middle. ' +
     'A dismissed reminder stays away until tomorrow.</p></article>';
   const page = main.querySelector('.rem');
   page.addEventListener('click', event => {
@@ -26602,7 +27285,8 @@ function renderReminders(app, focus) {
   });
   if (focus === undefined) return;
   // After a dismissal, focus moves to the neighbouring reminder, or to the message when none is left.
-  const next = focus && [...page.querySelectorAll('[data-reminder]')].find(row => row.dataset.reminder === focus);
+  // (`focus` is '' when the last one went: that must not be asked for its row.)
+  const next = focus ? [...page.querySelectorAll('[data-reminder]')].find(row => row.dataset.reminder === focus) : null;
   (next?.querySelector('.rem-row') || page.querySelector('.rem-row') || page.querySelector('.rem-empty'))?.focus({preventScroll:true});
 }
 hubScreens.reminders = app => renderReminders(app);
@@ -26695,10 +27379,16 @@ function heatAnswerMarkup() {
     '<p class="heat-src">'+heatSourceNote(item.source)+'</p></section>').join('') +
     (origin ? '<p class="hub-note">Nearest is a straight line from where your map was last centred, not a road distance. Positions are community-reported.</p>' : '');
 }
+// The kinds of place the cards above send a player to, as the map's "lose the heat" search shows them all at once.
+function heatPlaces() {
+  const labels = [...new Map(heatFacts.known.flatMap(item => item.near)).values()];
+  return labels.length > 1 ? labels.slice(0, -1).join(', ')+' and '+labels.at(-1)+' pins, in one view' : labels.join('');
+}
 hubScreens.heat = app => {
   const date = new Date(heatFacts.checked+'T12:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'});
   main.innerHTML = '<article class="hub heat" style="'+appPaint(app)+'">' +
     '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p><h1>'+esc(app.name)+'</h1><p>'+esc(heatFacts.intro)+'</p></div></header>' +
+    '<a class="heat-map" href="'+esc(discoveryPresetHash('lose the heat'))+'">'+phoneGlyph('map')+'<span><strong>Lose the heat: every place on the map</strong><small>'+esc(heatPlaces())+'</small></span></a>' +
     '<section class="heat-pick" aria-labelledby="heat-pick-title"><h2 id="heat-pick-title">What do the police know?</h2>' +
     '<div class="heat-chips" role="group" aria-label="Marks under your stars">'+heatFacts.known.map(item =>
       '<button type="button" class="heat-chip" data-heat="'+item.id+'" aria-pressed="'+heatPicked.has(item.id)+'">'+heatGlyph(item.glyph)+'<span>'+esc(item.name)+'</span></button>').join('')+'</div>' +
@@ -29489,7 +30179,14 @@ function doneStop(key) {
   const previousActive = state.active;
   stop.done = !stop.done;
   const journalBefore = state.journal.slice();
-  if (stop.done) state.journal.push({id:crypto.randomUUID(),key,date:new Date().toISOString()});
+  let removed = 0;
+  if (stop.done) {
+    state.journal.push({id:crypto.randomUUID(),key,date:new Date().toISOString()});
+    // The newest 5,000 rows, the most an import takes (SECFIX27-13). A save from before that limit loses its oldest
+    // here, and the player is told (QA-B3-5); Undo below puts back the list as it was.
+    removed = Math.max(0, state.journal.length - journalLimit);
+    if (removed) state.journal.splice(0, removed);
+  }
   else {
     const index=state.journal.findLastIndex(entry=>entry.key===key);
     if(index>=0)state.journal.splice(index,1);
@@ -29498,7 +30195,8 @@ function doneStop(key) {
   save();
   renderSession();
   cue('done');
-  notifyUser(stop.done ? 'Marked stop done.' : 'Restored stop.', () => {
+  notifyUser((stop.done ? 'Marked stop done.' : 'Restored stop.') +
+    (removed ? ' The oldest ' + removed.toLocaleString('en-GB') + (removed === 1 ? ' journal entry was' : ' journal entries were') + ' removed.' : ''), () => {
     stop.done = !stop.done;
     state.journal = journalBefore;
     if (previousActive === key && !state.active) state.active = key;
@@ -29525,16 +30223,24 @@ async function previewImport(input) {
       0,
     );
     pendingImport = data;
-    output.textContent =
+    const lost = mergeRunsLost(data);
+    // The counts on one line, then each thing the merge leaves out on a line of its own, as the playthrough preview does.
+    output.textContent = [
       data.queue.length +
-      ' stops · ' +
+      (data.queue.length === 1 ? ' stop · ' : ' stops · ') +
       count +
       ' completed objectives · ' + data.discoveryFound.length + ' found locations · ' +
       Object.keys(data.notes).length +
       ' map notes · ' +
       Object.keys(data.archive).length +
-      ' archive entries.' +
-      (data.story.level && !storyChosen() ? ' Story setting in the file: ' + storyLevelText[data.story.level][0] + ', ' + storyPlaceText[data.story.at ?? 1] + '.' : '');
+      ' archive entries.',
+      data.archiveLeftOut ? data.archiveLeftOut.toLocaleString('en-GB') + (data.archiveLeftOut === 1 ? ' archive entry is' : ' archive entries are') +
+        ' larger than Leonida Life keeps and will be left out.' : '',
+      ...trimmedText({ runs: data.runsLeftOut, future: data.runsFuture }),
+      lost ? lost.toLocaleString('en-GB') + (lost === 1 ? ' run' : ' runs') +
+        ' from this file will be left out: your own runs are kept, and an activity keeps at most 2,000.' : '',
+      data.story.level && !storyChosen() ? 'Story setting in the file: ' + storyLevelText[data.story.level][0] + ', ' + storyPlaceText[data.story.at ?? 1] + '.' : '',
+    ].filter(Boolean).join('\n');
     button.disabled = false;
   } catch (error) {
     output.textContent =
@@ -29566,10 +30272,11 @@ function updateVolume() {
   if (state.audio.mute) cuePlayer?.pause();
   save();
 }
-// Station previews are Rockstar Games' recordings. They play on Rockstar's music page, not in the app.
+// Station previews are Rockstar Games' recordings, played as published (the owner's decision, 11 December 2026).
 function stationToggle(id) {
   const station = findItem('station', id) || currentStation();
-  if (['loading', 'playing'].includes(radioPhase)) {
+  const current = station.id === state.audio.station;
+  if (current && ['loading', 'playing'].includes(radioPhase)) {
     radioRequest++;
     clearTimeout(radioTimer);
     radioPhase = 'paused';
@@ -29577,9 +30284,28 @@ function stationToggle(id) {
     updateRadioUI();
     return;
   }
-  state.audio.station = station.id;
-  save();
-  window.open(MUSIC_SOURCE, '_blank', 'noopener');
+  if (fullRadio) stopFullRadio();
+  const request = ++radioRequest;
+  if (!current || !player.getAttribute('src') || radioPhase === 'error') {
+    player.pause();
+    state.audio.station = station.id;
+    player.src = station.stream;
+    save();
+  }
+  radioPhase = 'loading';
+  updateVolume();
+  updateRadioUI();
+  clearTimeout(radioTimer);
+  radioTimer = setTimeout(() => failRadio(request), 9500);
+  player
+    .play()
+    .then(() => {
+      if (request !== radioRequest) return;
+      clearTimeout(radioTimer);
+      radioPhase = 'playing';
+      updateRadioUI();
+    })
+    .catch(() => failRadio(request));
 }
 function failRadio(request) {
   if (request !== radioRequest) return;
@@ -29621,7 +30347,7 @@ const stationAction = () =>
 function renderRadio() {
   main.innerHTML='<div class="page-shell radio-page">'+pageHeading('LEONIDA AIRWAVES','Radio','23 stations across Leonida.')+
     '<div class="air-dial"><label for="station-dial">Tune to a station</label><select id="station-dial"></select></div><section id="station-panel"></section>'+
-    '<p class="radio-source">Station previews are Rockstar Games’ recordings. '+outLink(MUSIC_SOURCE,'Hear them on Rockstar Games’ music page','')+'.</p>'+broadcastTabs()+'</div>';
+    '<p class="radio-source">Station previews are Rockstar Games’ recordings, played as published. More on '+outLink(MUSIC_SOURCE,'Rockstar Games’ music page','')+'.</p>'+broadcastTabs()+'</div>';
   mountRadioDirectory();
 }
 function updateRadioUI() {
@@ -29651,6 +30377,11 @@ function updateRadioUI() {
       icon('volume') +
       '</button>' +
       (radioPhase === 'paused' || radioPhase === 'error' ? closeButton('radio-dismiss').replace('aria-label="Close"', 'aria-label="Close the radio bar"') : '');
+  // A preview button on the Radio page or a station's record says what pressing it now does (Pause, Resume preview).
+  for (const button of document.querySelectorAll(':is(main, #detail-dialog) [data-action="tune"][data-id]:not([data-id=""])')) {
+    const live = button.dataset.id === station.id && radioPhase !== 'idle';
+    button.innerHTML = icon(live && ['playing', 'loading'].includes(radioPhase) ? 'pause' : 'play') + esc(live ? stationAction() : 'Play preview');
+  }
 }
 const gallery = [
   [ASSETS + 'vice-dusk.webp', 'Vice City at dusk', ASSETS + 'vice-dusk-small.webp'],
@@ -29750,7 +30481,7 @@ function renderStyleGuide() {
     '<span>' +
     esc(currentStation().title) +
     '<small>Radio preview</small></span>' +
-    outLink(MUSIC_SOURCE, 'Hear previews on Rockstar Games') +
+    action('tune', 'Play preview', '', '', 'play') +
     '</div><p class="radio-status">Connecting…</p><p class="radio-status">Preview unavailable. Station credits.</p>' +
     '<table><thead><tr><th>Action</th><th>Kenney cue</th></tr></thead><tbody>' +
     Object.entries(cueFiles)
@@ -30071,10 +30802,14 @@ const clickActions = {
     const stop = sessionStop(guide);
     const previousDone = stop?.done;
     if (stop) stop.done = false;
-    updateRecord(guide, { steps: [], runs: [...(previous.runs || []), new Date().toISOString()] });
+    // The newest 2,000 runs, the most an import takes (SECFIX27-13). A save from before that limit loses its oldest
+    // here, and the player is told (QA-B3-5); Undo puts back the list as it was.
+    const runs = [...(previous.runs || []), new Date().toISOString()], removed = Math.max(0, runs.length - runLimit);
+    updateRecord(guide, { steps: [], runs: runs.slice(removed) });
     save();
     renderDetail(guide, true);
-    notifyUser('Started another run.', () => {
+    notifyUser('Started another run.' +
+      (removed ? ' The oldest ' + removed.toLocaleString('en-GB') + (removed === 1 ? ' run' : ' runs') + ' of this activity ' + (removed === 1 ? 'was' : 'were') + ' removed.' : ''), () => {
       updateRecord(guide, { ...previous, runs: previous.runs || [] });
       if (stop) stop.done = previousDone;
       save();
@@ -30105,7 +30840,7 @@ const clickActions = {
       renderSession();
       notifyUser('Merged session.');
     } catch (error) {
-      utilityDialog.querySelector('#transfer-preview').textContent = error.message;
+      utilityDialog.querySelector('#transfer-preview').textContent = storageErrorText(error);
     }
   },
   tune: (_, id) => stationToggle(id),
@@ -30176,6 +30911,18 @@ document.addEventListener('click', (event) => {
     cue('click');
   clickActions[button.dataset.action]?.(button, button.dataset.id);
 });
+// The lasting "Not saved" line under a note box while the playthrough is full (QA-B3-6). A status, so it is read out.
+function noteFull(input, full) {
+  let line = input.nextElementSibling?.classList.contains('note-full') ? input.nextElementSibling : null;
+  if (!full) { line?.remove(); return; }
+  if (!line) {
+    line = document.createElement('p');
+    line.className = 'note-full';
+    line.setAttribute('role', 'status');
+    input.after(line);
+  }
+  line.textContent = playthroughFullText;
+}
 document.addEventListener('input', (event) => {
   const input = event.target;
   const field = input.dataset.field;
@@ -30199,11 +30946,29 @@ document.addEventListener('input', (event) => {
   }
   if (field === 'stop-note') {
     const stop = state.queue.find((stop) => stop.key === input.dataset.id);
-    if (stop) stop.note = input.value;
+    if (stop) {
+      const before = stop.note;
+      stop.note = input.value;
+      // Full (QA-B3-6): the typed text stays in the box, the save keeps the note it had, and the reason stays beside it.
+      if (!textFits(before, stop.note)) {
+        stop.note = before;
+        noteFull(input, true);
+        return;
+      }
+      noteFull(input, false);
+    }
     save();
   }
   if (field === 'place-note') {
+    const before = state.notes[input.dataset.id];
     state.notes[input.dataset.id] = input.value;
+    if (!textFits(before, input.value)) {
+      if (before === undefined) delete state.notes[input.dataset.id];
+      else state.notes[input.dataset.id] = before;
+      noteFull(input, true);
+      return;
+    }
+    noteFull(input, false);
     save();
     paintMap();
   }

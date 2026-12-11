@@ -314,6 +314,9 @@ function persistLook() {
   const look = structuredClone(draft());
   look.name = look.name.trim() || look.character + '’s look';
   const existing = state.looks.findIndex((l) => l.id === look.id);
+  // An import takes at most lookLimit saved looks (profiles.js), so the app does not save more (SECFIX27-13).
+  if (existing < 0 && state.looks.length >= lookLimit)
+    throw Error('This playthrough has ' + lookLimit + ' saved looks, the most it keeps. Change one of them instead.');
   if (existing < 0) state.looks.push(look);
   else state.looks[existing] = look;
   state.activeLook = look.id;
@@ -387,7 +390,7 @@ function entryDetail(item) {
         action('entry', 'Where to buy', '', 'shop-' + wardrobeItem(item.garment).store) +
         '</div>'
       : '') +
-    (item.preview ? outLink(MUSIC_SOURCE, 'Hear the preview on Rockstar Games', 'button primary') : '') +
+    (item.preview ? action('tune', 'Play preview', 'primary', item.preview, 'play') : '') +
     (b?.hosts?.length ? '<h3>Microphone</h3><p>' + b.hosts.map(esc).join(' · ') + '</p>' : '') +
     (b?.tracks?.length
       ? '<details class="source-box"><summary>' +
@@ -837,12 +840,13 @@ const editionActions = {
     save();
     renderWardrobe();
   },
-  'save-look': () => {
-    persistLook();
-    renderWardrobe();
-    notifyUser('Look saved.');
-  },
-  'queue-look': queueLook,
+  'save-look': () =>
+    guarded(() => {
+      persistLook();
+      renderWardrobe();
+      notifyUser('Look saved.');
+    }),
+  'queue-look': () => guarded(queueLook),
   unseal: (_, id) => {
     state.mysteries[id] = Math.min(2, (state.mysteries[id] || 0) + 1);
     save();
@@ -856,23 +860,37 @@ const editionActions = {
     renderDetail(findItem('entry', id));
     if (route.view === 'field') renderFieldResults();
   },
-  sync: () => guarded(syncAccount),
-  signout: () => guarded(() => leaveAccount()),
-  'delete-account': () => guarded(() => leaveAccount(true)),
+  sync: () => guarded(syncAccount, true),
+  signout: () => guarded(() => leaveAccount(), true),
+  'delete-account': () => guarded(() => leaveAccount(true), true),
   'reset-code': () => {
     verifyingEmail = '';
     renderProfiles();
   },
-  'adopt-guest': () => {
-    const ps = localJSON(accountKey('profiles', 'guest'), [defaultProfile]),
-      selected = localStorage.getItem(accountKey('selected', 'guest'));
-    const p = ps.find((x) => x.id === selected) || ps[0];
-    newProfile(p.name + ' · guest copy', validatePlaythrough(localJSON(p.key, freshState())));
-  },
+  // A guest save the import refuses, or one that does not fit, is said in the notice like any other refusal (SECFIX27-13).
+  'adopt-guest': () =>
+    guarded(() => {
+      const ps = localJSON(accountKey('profiles', 'guest'), [defaultProfile]),
+        selected = localStorage.getItem(accountKey('selected', 'guest'));
+      const p = ps.find((x) => x.id === selected) || ps[0];
+      try {
+        newProfile(p.name + ' · guest copy', validatePlaythrough(localJSON(p.key, freshState())));
+      } catch (error) {
+        throw Error(error instanceof SyntaxError ? 'The guest playthrough could not be read.' : storageErrorText(error));
+      }
+    }),
   'export-profile': downloadProfile,
-  'apply-profile': () => {
-    if (profileImport) newProfile(profileImport.name, profileImport.save);
-  },
+  // A file that does not fit in the browser's storage is refused by newProfile(), which leaves nothing behind; the
+  // player is told why (SECFIX27-07).
+  'apply-profile': () =>
+    guarded(() => {
+      if (!profileImport) return;
+      try {
+        newProfile(profileImport.name, profileImport.save);
+      } catch (error) {
+        throw Error(importProblem(storageErrorText(error)));
+      }
+    }),
   pack: (_, id) => guarded(() => downloadPack(id)),
   'follow-region': (_, id) => {
     state.followed = state.followed.includes(id)
@@ -883,13 +901,27 @@ const editionActions = {
     if (utilityDialog.open) openUtility('regions');
   },
 };
-async function guarded(task) {
+// `account` is true only for the account's own actions: their errors also go beside "Account" (#sync-status), where any
+// other error would read as an account problem (QA-B2-2).
+async function guarded(task, account = false) {
   try {
     await task();
   } catch (err) {
-    syncMessage(err.message);
+    if (account) syncMessage(err.message);
     notifyUser(err.message);
   }
+}
+// Why a playthrough file was refused, said beside the import as well as in the notice, which goes after a few seconds
+// (SECFIX27-07, QA-B2-3). Set as text, never as markup. Gives the text back for the notice.
+function importProblem(text) {
+  const said = document.querySelector('#profile-preview');
+  if (said) {
+    const line = said.querySelector('.profile-import-problem') || said.appendChild(document.createElement('p'));
+    line.className = 'profile-import-problem';
+    line.setAttribute('role', 'alert');
+    line.textContent = text;
+  }
+  return text;
 }
 function initEdition() {
   const cachedOwner = isHosted ? localStorage.getItem('leonida-device-owner') : null;
@@ -1021,14 +1053,18 @@ document.addEventListener('change', (e) => {
       out.textContent = '';
       const file = el.files[0];
       if (!file) return;
-      if (file.size > playthroughFileLimit) throw Error('Choose an export of 32 MiB or less.');
-      const p = JSON.parse(await file.text());
-      if (p.format !== 'leonida-playthrough' || p.version !== 1)
-        throw Error('Choose a playthrough export. Session exports open in My Session.');
-      profileImport = {
-        name: String(p.name || 'Imported story').slice(0, 60),
-        save: validatePlaythrough(p.save),
-      };
+      try {
+        if (file.size > playthroughFileLimit) throw Error('Choose an export of 32 MiB or less.');
+        const p = JSON.parse(await file.text());
+        if (!plain(p) || p.format !== 'leonida-playthrough' || p.version !== 1)
+          throw Error('Choose a playthrough export. Session exports open in My Session.');
+        profileImport = {
+          name: String(p.name || 'Imported story').slice(0, 60),
+          save: validatePlaythrough(p.save),
+        };
+      } catch (error) {
+        throw Error(importProblem(error instanceof SyntaxError ? 'This file could not be read as a Leonida Life export. Nothing was imported.' : error.message));
+      }
       out.innerHTML =
         '<p>' +
         esc(profileImport.name) +
@@ -1037,6 +1073,7 @@ document.addEventListener('change', (e) => {
         (profileImport.save.queue.length === 1 ? ' stop · ' : ' stops · ') +
         (profileImport.save.looks || []).length +
         ((profileImport.save.looks || []).length === 1 ? ' look</p>' : ' looks</p>') +
+        trimmedText(lastTrimmed).map((line) => '<p>' + esc(line) + '</p>').join('') +
         (lastPruned ? '<p>' + lastPruned.toLocaleString('en-GB') + (lastPruned === 1 ? ' thing' : ' things') +
           ' this version no longer lists will be left out.</p>' : '') +
         action('apply-profile', 'Import as a new playthrough');
@@ -1080,5 +1117,5 @@ document.addEventListener('submit', (e) => {
     } finally {
       submit.disabled = false;
     }
-  });
+  }, f.id === 'auth-form');
 });

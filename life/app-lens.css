@@ -141,7 +141,11 @@
   .lens-result:has(.lens-yesno){--room:calc(100dvh - 350px - var(--radio-safe,0px))}.lens-result:has(.lens-yesno):has(.lens-asked>.lens-quiet){--room:calc(100dvh - 416px - var(--radio-safe,0px))}
   .lens-result:has(.lens-yesno) .lens-own canvas{max-height:max(90px,var(--room)*.44);object-fit:contain}
   .lens-result:has(.lens-yesno) .lens-large :is(img,.lens-blank){max-height:max(110px,var(--room)*.56);object-fit:contain}
-  .lens-result{scroll-margin-top:calc(var(--bar-actual,var(--sh-bar)) + 14px)}
+  /* The result is scrolled to the top of the page, just under the top bar. The page's own scroll padding (phone.css) already
+     keeps the bar clear, and a margin here would be added to it: the result would stop a bar's height too low and the
+     name would run under the answer buttons on a short screen. So Lens sets the page's figure and the result adds nothing. */
+  html:has(.lens){scroll-padding-top:calc(var(--bar-actual,var(--sh-bar)) + 14px)}
+  .lens-result{scroll-margin-top:0}
   .lens-three .lens-choice{grid-template-columns:minmax(0,10fr) minmax(0,11fr)}
   .lens-three.lens-small .lens-choice{grid-template-columns:minmax(0,1fr)}
 }
