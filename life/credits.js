@@ -49,6 +49,8 @@ const creditGroups = [
     ['ElevenLabs', 'https://elevenlabs.io/', 'The computer-generated library voice that reads the Briefing. It is not an actor or a character from the game.'],
     ['DINOv2, by Meta', 'https://github.com/facebookresearch/dinov2', 'The network that Lens was trained from.', 'Apache 2.0', 'life/lens/LICENCES.txt'],
     ['ONNX Runtime, by Microsoft', 'https://github.com/microsoft/onnxruntime', 'Runs Lens on your device.', 'MIT', 'life/lens/LICENCES.txt'],
+    ['Tesseract.js-core, by the Tesseract.js contributors', 'https://github.com/naptha/tesseract.js-core', 'The text reader for photographs in Lens.', 'Apache 2.0', 'life/lens/OCR-LICENCES.txt'],
+    ['Tesseract English, by the Tesseract OCR contributors', 'https://github.com/tesseract-ocr/tessdata_fast', 'The English recognition model for reading objectives on your device.', 'Apache 2.0', 'life/lens/OCR-LICENCES.txt'],
     ['BiRefNet, by Zheng Peng and others', 'https://huggingface.co/ZhengPeng7/BiRefNet', 'Used while making Showroom, to cut vehicles out of their photographs. It is not in the app.', 'MIT'],
     ['Depth Anything V2 Small', 'https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf', 'Used while making Showroom, to estimate depth. It is not in the app.', 'Apache 2.0'],
     ['potion-base-8M, by the Minish Lab, made from bge-base-en-v1.5 by BAAI', 'https://huggingface.co/minishlab/potion-base-8M', 'The small language model that lets search match meaning on your device. Nothing you type is sent anywhere.', 'MIT', 'life/assets/search/LICENCES.txt'],
@@ -100,7 +102,7 @@ function renderCredits() {
   const licenceText = (title, text) => '<details class="source-box"><summary>'+esc(title)+'</summary><pre class="reference-license">'+esc(text)+'</pre></details>';
   // Pictures whose licence asks for the person, the title or a link back, one by one.
   const florida = Object.values(landmarkCounterparts).map(pair => [pair.source, pair.title+', '+pair.city, pair.credit || pair.author, pair.licenseName, pair.license, [pair.referenceTitle, pair.reference]]);
-  florida.push(['https://www.flickr.com/photos/southbeachcars/53633246122/', 'Kaseya Center, Miami', 'Phillip Pessar', 'CC BY 2.0', 'https://creativecommons.org/licenses/by/2.0/']);
+  for (const photo of floridaPhotos) florida.push([photo.source, photo.sourceTitle, photo.author, photo.license, photo.licenseUrl]);
   const orbit = hdPhotos.find(photo => /^NASA/.test(photo.author));
   if (orbit) florida.push([orbit.source, orbit.title, orbit.author, 'Public domain']);
   const wildlife = wildlifeResearch.filter(item => item.photo?.observation).map(item => ['https://www.inaturalist.org/observations/'+item.photo.observation, item.name, item.photo.credit]);
@@ -123,7 +125,7 @@ function renderCredits() {
     creditGroups.map(([title, rows]) => '<section><h2>'+esc(title)+'</h2><ul>'+rows.map(row).join('')+'</ul></section>').join('') +
     '<section><h2>Also read</h2><p>Guides, press and player projects read for a fact or two, or to compare guides with one another.</p><ul class="credit-reading">'+creditReading.map(row).join('')+'</ul></section></div>' +
     '<h2>Pictures, one by one</h2>' +
-    listed('Photographs of Florida', 'Smaller previews were made for the app.', florida) +
+    listed('Photographs of Florida', 'The photographs were resized and converted for the app. Each copy keeps the licence of its original.', florida) +
     listed('Wildlife photographs, from iNaturalist', 'Real animals, not the game’s. All are CC0.', wildlife) +
     listed('Animal photographs in the library', 'Real animals, not the game’s. Reduced for the app, and some cropped. The reduced copies keep the licence of the original.', animalPhotos.credits) +
     listed('Vehicle pictures from the wiki', 'In-game images. The name is the person who added the picture.', [...wiki.values()]) +

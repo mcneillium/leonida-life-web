@@ -218,6 +218,13 @@ const discoveryAliases = [
   [/\bfood trucks?\b/g,'street food'],
 ];
 const discoveryQuery = text => discoveryAliases.reduce((query,[said,meant])=>query.replace(said,meant),normalise(text));
+// "Nearest ATM" and "gas stations near me" refer to the map centre. The app never asks the device where it is.
+function mapDistanceQuery(text) {
+  const query=normalise(text);
+  const stripped=query.replace(/^(?:(?:where (?:is|are)|find me|find|show me) )?(?:the )?(?:nearest|closest|nearby) /,'')
+    .replace(/ (?:near me|near here|nearby|closest to me)$/,'');
+  return stripped && stripped!==query ? stripped : '';
+}
 // "Hidden packages" inside a sentence, leaving names such as WAiNK and Ahol as they are written.
 const discoverySetName = layer => /^(?:[A-Z][a-z]+ [a-z]|[A-Z][a-z]+$|[A-Z][a-z]+, )/.test(layer) && !/^(?:Bret|Kenton|Ahol)/.test(layer) ? layer[0].toLowerCase()+layer.slice(1) : layer;
 // One map unit is 32 game units. Players' own notes on three dive pins give distances in metres that come out close to
@@ -242,8 +249,8 @@ function discoveryDefaults() {
 function rememberDiscovery() {
   const view = discoveryView;
   if (!view || !location.hash.startsWith('#discover')) return;
-  const {theme,district,query,layer,picked,legend,shade,hide,photosOnly,limit,x,y,zoom} = view;
-  history.replaceState({...history.state,discovery:{theme,district,query,layer,picked,legend,shade,hide,photosOnly,limit,x,y,zoom}},'');
+  const {theme,district,query,layer,picked,legend,shade,hide,photosOnly,limit,x,y,zoom,nearFrom} = view;
+  history.replaceState({...history.state,discovery:{theme,district,query,layer,picked,legend,shade,hide,photosOnly,limit,x,y,zoom,nearFrom}},'');
   rememberMapMemory();
 }
 
@@ -313,7 +320,7 @@ function renderDiscoveryMap() {
     const results=[...page.querySelectorAll('#discovery-results .discovery-result')];
     const index=results.indexOf(event.target);
     if(event.target!==search && index<0) return;
-    if(event.key==='Escape'){search.value='';view.query='';discoveryFilterChanged();search.focus();}
+    if(event.key==='Escape'){search.value='';view.query='';view.nearFrom=null;discoveryFilterChanged();search.focus();}
     else if(event.key==='Enter' && event.target===search && results[0]) results[0].click();
     else if(event.key==='ArrowDown') results[Math.min(index+1,results.length-1)]?.focus();
     else if(event.key==='ArrowUp' && index>=0) (results[index-1] || search).focus();
@@ -337,7 +344,11 @@ function renderDiscoveryMap() {
   });
   on(page.querySelector('#discovery-search'),'input',e=>{
     discoveryPane(e.target.value?'list':'map');
+    const wasDistanceQuery=mapDistanceQuery(view.query);
     view.query=e.target.value; view.legend='';
+    // A manually chosen sort survives typing a place or category. Removing a typed distance request clears it.
+    if(mapDistanceQuery(view.query))view.nearFrom ||= {x:view.x,y:view.y};
+    else if(wasDistanceQuery || !view.query)view.nearFrom=null;
     if(!view.picked) view.layer='';
     discoveryFilterChanged();
   });
@@ -438,10 +449,13 @@ function syncDiscoveryRoute() {
     view.x=view.active.x; view.y=view.active.y; view.zoom=discoveryCloseUp(view.active);
     discoveryCloseUpLater(view,view.active);
   }
+  const from=stored?.nearFrom;
+  view.nearFrom=validDiscoveryPoint(from?.x,from?.y)?from:mapDistanceQuery(view.query)?{x:view.x,y:view.y}:null;
   discoveryPane(route.camera || view.active || view.point || !view.query?'map':'list');
   view.stack=null;
   if (view.previewTrail) { view.layer='';view.query='';view.hide=false;view.photosOnly=false; }
   discoveryRefresh();
+  if (stored?.resultsReturn) discoveryRestoreResults(view, stored.resultsReturn);
   if(!stored && route.district && view.matches.length) discoveryFit(view.matches);
   if (view.previewTrail && !stored) discoveryFit(view.previewTrail.stops.map(id=>view.source.byId.get(id)));
   if (route.id && !view.active) view.page.querySelector('#discovery-detail').insertAdjacentHTML('afterbegin','<p role="status">This pin is not on the current map.</p>');
@@ -452,6 +466,7 @@ function syncDiscoveryRoute() {
 
 function discoveryFilterChanged() {
   const view=discoveryView;
+  if(view.page.dataset.tab==='results') view.page.querySelector('.mw-body').scrollTop=0;
   view.limit=28; view.stack=null; view.active=null;view.pendingFit=null;
   view.previewTrail=null;view.invalidTrail=false;view.point=null;
   view.sharedChecklist=undefined;
@@ -477,7 +492,7 @@ function discoveryRefresh() {
   view.page.querySelector('#discovery-district').value=view.district;
   view.page.querySelector('#discovery-hide').checked=view.hide;
   view.page.querySelector('#discovery-photos').checked=view.photosOnly;
-  const query=discoveryQuery(view.query),exactType=discoveryExactType(view.source,query) || discoveryPreset(query);
+  const query=discoveryQuery(mapDistanceQuery(view.query) || view.query),exactType=discoveryExactType(view.source,query) || discoveryPreset(query);
   let candidates=discoveryRows();
   view.fuzzy=false;
   if(query && !exactType) {
@@ -551,24 +566,29 @@ function discoveryMeant(text) {
   return links;
 }
 function discoveryResults() {
-  const view=discoveryView, rows=view.stack || view.matches;
+  const view=discoveryView;
+  // Only sort the list. The original order determines how map markers are grouped and shared stops are numbered.
+  const origin=!view.stack && !view.previewTrail && view.nearFrom;
+  const rows=origin ? view.matches.map(row=>({row, distance:(row.x-origin.x)**2+(row.y-origin.y)**2}))
+    .sort((a,b)=>a.distance-b.distance).map(entry=>entry.row) : view.stack || view.matches;
   const displayed=rows.slice(0,view.limit);
-  if (view.active && !view.stack && rows.includes(view.active) && !displayed.includes(view.active)) displayed.unshift(view.active);
+  if (view.active && !origin && !view.stack && rows.includes(view.active) && !displayed.includes(view.active)) displayed.unshift(view.active);
   const list=view.page.querySelector('#discovery-results');
   const count=rows.length.toLocaleString('en-GB');
   view.page.querySelector('[data-pane-choice=list]').textContent='Results ('+count+')';
   const heading=view.stack ? 'Pins at this point' : view.fuzzy?'Closest spelling matches':'Results';
-  list.innerHTML='<div class="discovery-list-title"><h2>'+heading+'</h2><span role="status">'+count+' '+(rows.length===1?'result':'results')+'</span></div>'+
+  list.innerHTML='<div class="discovery-list-title"><h2'+(view.stack || view.fuzzy?'':' class="sr-only"')+'>'+heading+'</h2><span role="status">'+count+' '+(rows.length===1?'result':'results')+'</span></div>'+
     (view.stack?'<button class="discovery-link" data-discovery="all">Back to results</button>':mapResultsTools(view))+
     (view.stack || view.previewTrail?'':discoveryMeant(view.query))+
     (view.stack || !normalise(view.query)?'':'<button type="button" class="discovery-link discovery-everywhere" data-action="search" data-search="'+esc(view.query)+'">Search the whole app for “'+esc(view.query)+'”</button>')+
     discoveryHiddenNote(displayed,row=>!view.previewTrail && (!view.layer || discoveryInLayer(row,view.layer)) && (!view.district || row.district===view.district))+
     (rows.length?'<ol>'+displayed.map(row=>{
-      const active=row.id===view.active?.id;
-      return '<li><a class="discovery-result" href="'+discoveryPinHref(row.id)+'" data-discovery="pin" data-pin="'+esc(row.id)+'"'+(active?' aria-current="location"':'')+'>'+
-        '<span class="discovery-result-mark" aria-hidden="true">'+(view.found.has(row.id)?'✓':'◆')+'</span><span><strong>'+esc(discoveryName(row))+'</strong><small>'+
-        esc([discoveryType(row),discoveryArea(row)].filter(Boolean).join(' · '))+'</small></span>'+discoveryThumb(row,'discovery-result-thumb')+'</a></li>';
-    }).join('')+'</ol>':'<p class="discovery-empty">Nothing matches. Try a shorter search, another layer or another district.</p>')+
+      const active=row.id===view.active?.id, found=view.found.has(row.id);
+      return '<li><a class="discovery-result'+(found?' is-found':'')+'" href="'+discoveryPinHref(row.id)+'" data-discovery="pin" data-pin="'+esc(row.id)+'"'+(active?' aria-current="location"':'')+'>'+
+        '<span class="discovery-result-mark">'+(found?phoneGlyph('check')+'<span class="sr-only">Found </span>':phoneGlyph('pin'))+'</span><span><strong>'+esc(discoveryName(row))+'</strong><small>'+
+        esc([discoveryType(row),discoveryArea(row)].filter(Boolean).join(' · '))+'</small>'+
+        (origin?'<small class="mw-distance">'+esc(discoveryDirections(origin,row))+'</small>':'')+'</span>'+discoveryThumb(row,'discovery-result-thumb')+'</a></li>';
+    }).join('')+'</ol>':'<div class="discovery-empty"><p>Nothing matches. Try a shorter search or clear the filters.</p><button type="button" class="mw-reset" data-mw="reset">Clear filters</button></div>')+
     (rows.length>view.limit?'<button type="button" class="discovery-more" data-discovery="more">Show more</button>':'');
   mapWorkspaceSync();
 }
@@ -623,7 +643,25 @@ function discoveryCloseUpLater(view,row) {
   };
   if(picture.naturalWidth) requestAnimationFrame(settle); else picture.addEventListener('load',()=>requestAnimationFrame(settle),{once:true,signal:view.abort.signal});
 }
-function discoverySelect(row) {
+// A result can be several pages down, or one of a group of pins at the same point.
+// Keep its place on the list's own history entry so Back reopens the list as it was.
+function discoveryRestoreResults(view, saved) {
+  if (Array.isArray(saved.stack)) {
+    const available = new Set(view.matches);
+    const rows = saved.stack.map(id => view.source.byId.get(id)).filter(row => available.has(row));
+    if (rows.length) { view.stack = rows; discoveryResults(); }
+  }
+  mapSheet(saved.full ? 'full' : 'half', 'results');
+  const links = [...view.page.querySelectorAll('#discovery-results .discovery-result')];
+  const link = links.find(item => item.dataset.pin === saved.pin) || links[Math.min(saved.index, links.length - 1)];
+  const body = view.page.querySelector('.mw-body');
+  if (link) {
+    body.scrollTop += link.getBoundingClientRect().top - body.getBoundingClientRect().top - saved.offset;
+    link.focus({preventScroll:true});
+  } else view.page.querySelector('[data-mw-tab=results]').focus({preventScroll:true});
+}
+
+function discoverySelect(row, resultLink) {
   const view=discoveryView;
   if (!row) return;
   view.closeLegend?.();
@@ -635,7 +673,17 @@ function discoverySelect(row) {
   if (location.hash===discoveryPinHref(row.id)) {
     history.replaceState({...history.state,discovery:next},'');
     syncDiscoveryRoute();
-  } else navigate(discoveryPinHref(row.id),false,{discovery:next});
+  } else {
+    if (resultLink) {
+      const body = view.page.querySelector('.mw-body');
+      const resultsReturn = {pin:row.id, full:view.page.dataset.sheet === 'full',
+        index:[...resultLink.closest('ol').children].indexOf(resultLink.parentElement),
+        offset:resultLink.getBoundingClientRect().top - body.getBoundingClientRect().top,
+        stack:view.stack?.map(item => item.id)};
+      history.replaceState({...history.state, discovery:{...history.state.discovery, resultsReturn}}, '');
+    }
+    navigate(discoveryPinHref(row.id),false,{discovery:next});
+  }
   discoveryPane('map');
   // Pressing the chosen pin once more opens its details, where the panel rests low.
   if (again && !phoneDesktop()) mapSheet('half','info');
@@ -746,12 +794,18 @@ function discoveryDetails() {
     return;
   }
   const direct=discoveryPinHref(row.id), later=discoveryLater(row), held=discoveryHeld(row), shown=discoveryShown(row);
-  const nearby=later?[]:discoveryRows().filter(other=> other.id!==row.id && (!view.district || view.district===other.district) && discoveryLayer(other)===discoveryLayer(row) && !view.found.has(other.id)).
+  const nearby=later?[]:view.matches.filter(other=>other.id!==row.id && !discoveryLater(other) && discoveryLayer(other)===discoveryLayer(row) && !view.found.has(other.id)).
     sort((a,b)=>((a.x-row.x)**2+(a.y-row.y)**2)-((b.x-row.x)**2+(b.y-row.y)**2)).slice(0,3);
+  const next=nearby[0];
   const guideLinks=later?[]:companionGuides.filter(g=>allowed(g,state) && g.encounter?.discoveryStops?.some(stop=>stop.id===row.id));
   const confidence=row.confidence==='press'?'From press coverage':row.confidence==='unverified'?'Reported by a player, not confirmed':'Reported by players';
   panel.innerHTML='<article class="discovery-record"><div class="discovery-record-title"><div><p class="discovery-brow">'+esc(discoveryType(row) || 'Map pin')+'</p>'+
     '<h2 id="discovery-record-heading" tabindex="-1">'+esc(discoveryName(row))+'</h2></div></div>'+(held?'':discoveryFoundMarkup(view,row))+
+    (next && view.found.has(row.id)?'<a class="mw-next" href="'+discoveryPinHref(next.id)+'" data-discovery="pin" data-pin="'+esc(next.id)+'">'+phoneGlyph('pin')+
+      '<span><small>Nearest unfound · '+esc(discoveryDirections(row,next))+'</small><strong>'+esc(discoveryName(next))+'</strong></span>'+phoneGlyph('chevron')+'</a>':'')+
+    '<div class="discovery-sources">'+discoveryAddButton(row.id)+
+    (!later && catalogVisible({data:{pin:row}})?'<a href="#assistant/pin/'+esc(encodeURIComponent(row.id))+'">Ask Intel</a>':'')+
+    '<a href="'+esc(direct)+'" data-discovery="copy">Copy pin link</a></div>'+
     '<p class="discovery-area">'+esc(discoveryArea(row) || 'Leonida')+' · '+confidence+'</p>'+
     (shown!==row?'<p class="discovery-clue">'+(later?'This one gives away something from later than where you are, so its details are hidden.':'The description of this one gives away something from later than where you are, so it is hidden.')+' <a href="#app/story">Change where you are in the story</a></p>':
     (row.counterpart?'<p class="discovery-reference"><strong>Real-life place</strong> '+esc(row.counterpart)+(Number.isFinite(row.latitude)?'<br>'+esc(row.latitude)+'°, '+esc(row.longitude)+'°':'')+'</p>':'')+
@@ -761,10 +815,7 @@ function discoveryDetails() {
     (guideLinks.length?'<div class="discovery-related">'+guideLinks.map(g=>'<a href="#guides/guide/'+esc(g.id)+'">'+esc(g.title)+' ↗</a>').join('')+'</div>':'')+
     (shown.shot?'<div class="discovery-media"><button type="button" class="discovery-link" data-discovery="photo">Show the photo</button><div class="discovery-photo"></div></div>':'')+
     (held?'':discoveryReference(row)+nearbyLandmarkPhoto(row))+
-    '<div class="discovery-sources">'+
-    '<a href="'+esc(direct)+'" data-discovery="copy">Copy pin link</a>'+
-    (!later && catalogVisible({data:{pin:row}})?'<a href="#assistant/pin/'+esc(encodeURIComponent(row.id))+'">Ask Intel</a>':'')+
-    discoveryAddButton(row.id)+'</div>'+privatePinEditor({id:row.id,name:discoveryName(row)})+discoveryReportForm(false)+
+    privatePinEditor({id:row.id,name:discoveryName(row)})+discoveryReportForm(false)+
     (nearby.length?'<details class="discovery-near"><summary>Closest ones you have not found</summary><ul>'+nearby.map(other=>'<li><a href="'+discoveryPinHref(other.id)+'" data-discovery="pin" data-pin="'+esc(other.id)+'">'+esc(discoveryName(other))+'</a><small>'+discoveryDirections(row,other)+'</small></li>').join('')+'</ul></details>':'')+
     '<details class="map-coordinates"><summary>Coordinates</summary><div class="discovery-facts"><span><small>Map X / Y</small>'+row.x+' / '+row.y+'</span>'+
     '<span><small>Game X / Y</small>'+discoveryNumber(row.x*32-16384)+' / '+discoveryNumber(16384-row.y*32)+'</span></div>'+
@@ -962,7 +1013,7 @@ async function discoveryClick(event) {
       view.sharedChecklist=undefined;history.replaceState(history.state,'','#discover');
       discoveryRefresh();notifyUser('Map finds added to this playthrough.');break;
     }
-    case 'pin': discoverySelect(view.source.byId.get(target.dataset.pin)); break;
+    case 'pin': discoverySelect(view.source.byId.get(target.dataset.pin), target.closest('.discovery-result')); break;
     case 'found': {
       const id=view.active.id,found=target.checked,layer=discoveryLayer(view.active);
       const saved=discoverySetFound(id,found);
@@ -1106,6 +1157,7 @@ function discoveryPixel(event) {
 // graphics) the 600 ms used to be up before the first movement of a slow drag had arrived, and the drag opened Map
 // point. So when the time is up the answer waits for one frame, which brings the movements with it.
 const discoverySlop=e=>e.pointerType==='mouse'?4:8;
+const discoveryHoldMs=600;
 function discoveryHoldOff(v) {
   clearTimeout(v.pressTimer);cancelAnimationFrame(v.pressFrame);v.pressFrame=0;
 }
@@ -1119,7 +1171,7 @@ function discoveryHold(e,finger) {
       if(discoveryView!==v || v.pointers.size!==1 || v.pointers.get(e.pointerId)!==finger || finger.drag) return;
       finger.drag=true;discoveryInspect(finger.start);
     });
-  },600);
+  },discoveryHoldMs);
 }
 function discoveryDown(e) {
   if(e.button===0||e.button===2&&map3dLive()) discoveryStopMotion();
@@ -1157,8 +1209,19 @@ function discoveryMove(e) {
   discoveryCameraChanged();
 }
 function discoveryUp(e) {
-  if(map3dLive()) return map3dUp(e);
   const v=discoveryView,f=v.pointers.get(e.pointerId);if(!f) return;
+  // On very slow graphics the hold timer can expire but its frame can arrive after pointerup.
+  // The release supplies the final coordinates. A drag or second finger has already cancelled the hold.
+  if(v.pressFrame && !f.drag && e.pointerType==='touch' && v.pointers.size===1 && e.timeStamp-f.trace[0][0]>=discoveryHoldMs) {
+    const [x,y]=discoveryPixel(e);
+    if(Math.hypot(x-f.start[0],y-f.start[1])<f.slop) {
+      discoveryHoldOff(v);
+      v.pointers.delete(e.pointerId);
+      discoveryInspect(f.start);
+      return;
+    }
+  }
+  if(map3dLive()) return map3dUp(e);
   discoveryHoldOff(v);
   v.pointers.delete(e.pointerId);
   if(f.drag) {
@@ -1346,11 +1409,16 @@ function drawGroundBoards(ctx,g,view,look,{has,ready,paint,island,strips=0,strip
 function drawFieldAtlasTiles(ctx,g,imageFor,repaint,gameColours,view,time) {
   if(!gameColours && g.scale<=1.25) {dropGround(view);return;}
   const step=discoveryData.tile;
+  // The first pinch can uncover dozens of SVGs at once. Spread their parsing over several frames.
+  // Each new tile requests another paint when ready. Cached tiles and pin previews need no delay.
+  let requests=0;
+  const spreading=view===discoveryView && !gameColours && !view.still && typeof Path2D==='function';
   drawGroundBoards(ctx,g,view,gameColours?'game':'field',{
     has:(x,y)=>discoveryTileSet.has(x+'-'+y),
     ready:(x,y)=>{
       const name=x+'-'+y;
       if(fieldGeometryCache.get(name)?.layers)return 'ready';
+      if(spreading && !fieldGeometryCache.has(name) && ++requests>2)return 'waiting';
       // Asks for the tile. It draws nothing until the tile is here, and says no if it cannot be had.
       if(paintFieldTile(null,name,x,y,step,g,repaint,gameColours))return 'waiting';
       const image=imageFor(name+'.svg');
@@ -1365,6 +1433,8 @@ function drawFieldAtlasTiles(ctx,g,imageFor,repaint,gameColours,view,time) {
   },repaint,time);
 }
 
+// Districts name an area. At overview scale a short offset can keep their names clear of the clustered pins.
+const districtOffsets=[[0,0],[0,-15],[0,15],[0,-23],[0,23],[-18,0],[18,0],[-18,-18],[18,-18],[-18,18],[18,18],[0,-32],[0,32]];
 function drawDiscoveryLabels(c,g,active,showRoutes,showPlaces,preview=false,boxes=[]) {
   c.save();c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
   const px=x=>g.left+x*g.scale,py=y=>g.top+y*g.scale;
@@ -1372,17 +1442,28 @@ function drawDiscoveryLabels(c,g,active,showRoutes,showPlaces,preview=false,boxe
   function label(name,x,y,kind){
     if(x<0 || y<0 || x>g.w || y>g.h)return;
     const shield=kind==='route',place=kind==='place';
-    c.font=shield?'700 10px system-ui':place?'500 11px system-ui':'650 11px system-ui';
-    const half=c.measureText(name).width/2+5,offset=place?13:0,cy=y+offset;
-    const box=[x-half,cy-9,x+half,cy+9];
-    if(box[0]<3 || box[1]<3 || box[2]>g.w-3 || box[3]>g.h-3 ||
-      boxes.some(b=>box[0]<b[2] && box[2]>b[0] && box[1]<b[3] && box[3]>b[1]))return;
+    c.font=shield?'700 11px system-ui':place?'550 12px system-ui':'750 11px system-ui';
+    const half=c.measureText(name).width/2+4;
+    // Try just above or below a cluster before dropping a district name. Route shields stay on their roads.
+    // At street level allow the marker's radius (up to 15px) plus half a line of text.
+    const offsets=place?[[0,24],[0,-24],[half+16,0],[-half-16,0],[0,36],[0,-36]]:shield || preview?[[0,0]]:districtOffsets;
+    let box,cy;
+    for(const [dx,dy] of offsets) {
+      cy=y+dy;
+      const left=x+dx-half, right=x+dx+half, top=cy-8, bottom=cy+8;
+      if(left<3 || top<3 || right>g.w-3 || bottom>g.h-3 ||
+        boxes.some(b=>left<b[2] && right>b[0] && top<b[3] && bottom>b[1]))continue;
+      box=[left,top,right,bottom];
+      x+=dx;
+      break;
+    }
+    if(!box)return;
     boxes.push(box);
     if(shield){
       c.fillStyle='#27383d';c.strokeStyle='#e5c690';c.lineWidth=1;
       c.beginPath();c.roundRect(box[0],cy-7,2*half,14,3);c.fill();c.stroke();
     }else{
-      c.lineWidth=3;c.strokeStyle='#1a272a';c.strokeText(name,x,cy);
+      c.lineWidth=3.5;c.strokeStyle='#10202a';c.strokeText(name,x,cy);
       if(place && preview){
         c.beginPath();c.arc(x,y,2.5,0,2*Math.PI);c.fillStyle='#e4dec7';c.fill();c.lineWidth=1;c.stroke();
       }
@@ -1400,7 +1481,7 @@ function drawDiscoveryLabels(c,g,active,showRoutes,showPlaces,preview=false,boxe
     const minX=Math.floor(-g.left/g.scale/32),minY=Math.floor(-g.top/g.scale/32);
     const maxX=Math.floor((g.w-g.left)/g.scale/32),maxY=Math.floor((g.h-g.top)/g.scale/32);
     for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++)
-      for(const place of cells.get(x+','+y)||[])if(place!==active && !discoveryHeld(place))visible.push(place);
+      for(const place of cells.get(x+','+y)||[])if(place!==active && place.name!==active?.name && !discoveryHeld(place))visible.push(place);
     const distance=p=>Math.hypot(px(p.x)-g.w/2,py(p.y)-g.h/2);
     visible.sort((a,b)=>distance(a)-distance(b));
     for(const place of visible)label(discoveryName(place),px(place.x),py(place.y),'place');
@@ -1539,10 +1620,10 @@ function paintDiscovery() {
   // Pins close together are drawn as one disc with a count. The squares that decide which pins go together are fixed to
   // the map, not to the screen: squares fixed to the screen made every pin cross from one to the next as the map was
   // dragged, so the discs split, merged and changed their numbers on every frame. A square's size changes only in
-  // half-zoom steps (band), so it is 36px to 51px across on screen (12px to 17px close in) and the groups also hold still
+  // half-zoom steps (band), so it is 36px to 51px across on screen (52px to 74px on the overview, 12px to 17px close in) and the groups also hold still
   // while a pinch or the wheel stays within a step. Pins a little way off the screen are counted too, so a disc at the
   // edge has its full number before it comes into view; a disc is drawn where its own pins are, on the map.
-  const bins=new Map(),res=v.zoom>=80?12:36,band=2**(Math.floor(Math.log2(g.scale)*2)/2),cell=res/band,edge=res*2;
+  const bins=new Map(),res=v.zoom>=80?12:v.zoom<2?52:36,band=2**(Math.floor(Math.log2(g.scale)*2)/2),cell=res/band,edge=res*2;
   const rows=v.matches;
   for(const row of rows) {
     if(row===v.active || trailSet.has(row))continue;
@@ -1552,7 +1633,7 @@ function paintDiscovery() {
     bin.px+=row.x;bin.py+=row.y;bin.rows.push(row);
   }
   // Two squares side by side can each hold a few pins at their shared edge: their discs would then touch. A disc closer than
-  // 26px to one kept in a neighbouring square is put into it, unless the joined disc would then stand more than 36px from
+  // 26px (35px on the overview) to one kept in a neighbouring square joins it, unless it would then stand over 36px (52px on the overview) from
   // one of its own pins. Distances are taken at the step's own scale (band), and only the eight neighbouring squares are
   // looked at, so this too holds still while the map moves or a pinch stays within a step, and it stays quick with every
   // location shown.
@@ -1562,21 +1643,26 @@ function paintDiscovery() {
     let into=null;
     for(let dx=-1;dx<=1 && !into;dx++)for(let dy=-1;dy<=1 && !into;dy++){
       const k=kept.get((cx+dx)+'/'+(cy+dy));if(!k)continue;
-      const m=k.rows.length;if(Math.hypot(k.px/m-x,k.py/m-y)*band>=26)continue;
+      const m=k.rows.length;if(Math.hypot(k.px/m-x,k.py/m-y)*band>=(v.zoom<2?35:26))continue;
       const tx=(k.px+bin.px)/(m+n),ty=(k.py+bin.py)/(m+n);
-      if(k.rows.every(r=>Math.hypot(r.x-tx,r.y-ty)*band<=36) && bin.rows.every(r=>Math.hypot(r.x-tx,r.y-ty)*band<=36))into=k;
+      const reach=Math.max(36,res);
+      if(k.rows.every(r=>Math.hypot(r.x-tx,r.y-ty)*band<=reach) && bin.rows.every(r=>Math.hypot(r.x-tx,r.y-ty)*band<=reach))into=k;
     }
     if(into){into.px+=bin.px;into.py+=bin.py;into.rows.push(...bin.rows);}
     kept.set(id,into||bin);
   }
-  const hits=[];
+  const hits=[], occupied=mapButtonBoxes().slice();
   for(const bin of new Set(kept.values())){
     const n=bin.rows.length;bin.px=px(bin.px/n);bin.py=py(bin.py/n);
     if(bin.px< -12||bin.px>g.w+12||bin.py< -12||bin.py>g.h+12)continue;
     hits.push(bin);
-    const x=bin.px,y=bin.py,done=n===1&&v.found.has(bin.rows[0].id);
-    c.beginPath();c.arc(x,y,n>1?12:5.5,0,2*Math.PI);c.fillStyle=n>1?'#1b303a':done?'#a4d6c6':'#f5c69f';
-    c.fill();c.strokeStyle=n>1?(gameColours?'#edeadf':'#e89a63'):'#132026';c.lineWidth=2;c.stroke();
+    const x=bin.px,y=bin.py,done=v.found.size && bin.rows.every(row=>v.found.has(row.id));
+    const radius=n>99?14:n>1?12:done?8:6;
+    const space=n===1 && (v.zoom>=8 || gameColours)?11:radius+1;
+    occupied.push([x-space,y-space,x+space,y+space]);
+    c.beginPath();c.arc(x,y,radius,0,2*Math.PI);
+    c.fillStyle=done?'#7bf0c6':n>1?'#16172b':'#ffbd82';
+    c.fill();c.strokeStyle=n>1 && !done?(gameColours?'#edeadf':'#ffac83'):'#0e1722';c.lineWidth=2;c.stroke();
     if(n===1 && !done && (v.zoom>=8 || gameColours)) {
       const key=bin.rows[0].id.replace(/-\d+$/,'');
       if(discoveryIconNames.has(key)) {
@@ -1584,12 +1670,20 @@ function paintDiscovery() {
         if(pin.complete && pin.naturalWidth) c.drawImage(pin,x-10,y-10,20,20);
       }
     }
-    if(n>1){c.fillStyle='#f7eee2';c.font='bold 10px system-ui';c.fillText(n>999?'999+':String(n),x,y+.5);}
+    if(n>1){c.fillStyle=done?'#102733':'#fff8ed';c.font='700 11px system-ui';c.fillText(n>999?'999+':String(n),x,y+.5);}
+    else if(done){
+      c.beginPath();c.moveTo(x-3.5,y);c.lineTo(x-1,y+2.5);c.lineTo(x+4,y-3);
+      c.strokeStyle='#0e2530';c.lineWidth=2;c.stroke();
+    }
   }
-  // Names go over the pins and clusters so a region name is never hidden by them; the trail, the
-  // selected pin and personal marks are drawn last, over the names.
+  // Reserve the numbered stops and the selected callout before fitting the map labels.
+  for (const stop of trailLine) occupied.push([px(stop.x)-13,py(stop.y)-13,px(stop.x)+13,py(stop.y)+13]);
+  if(v.active) {
+    const x=px(v.active.x),y=py(v.active.y);
+    occupied.push([x-15,y-15,x+15,y+15],[x-126,y-47,x+126,y-14]);
+  }
   c.textAlign='center';c.textBaseline='middle';
-  drawDiscoveryLabels(c,g,v.active,v.zoom>3,v.zoom>=9);
+  drawDiscoveryLabels(c,g,v.active,v.zoom>3,v.zoom>=9,false,occupied);
   if(trailStart){
     const x=px(trailStart.x),y=py(trailStart.y);
     c.beginPath();c.arc(x,y,5.5,0,Math.PI*2);c.fillStyle='#fff3e2';c.fill();c.strokeStyle='#142029';c.lineWidth=2;c.stroke();
@@ -1607,13 +1701,14 @@ function paintDiscovery() {
     const row=v.active,x=px(row.x),y=py(row.y);
     if(x>=0&&x<=g.w&&y>=0&&y<=g.h){
       c.beginPath();c.arc(x,y,13,0,Math.PI*2);c.fillStyle='#111b20';c.fill();
-      c.strokeStyle='#ff712c';c.lineWidth=2.5;c.stroke();
-      c.beginPath();c.arc(x,y,4,0,Math.PI*2);c.fillStyle='#ff712c';c.fill();
-      c.font='600 12px system-ui';
+      c.strokeStyle='#ff89ae';c.lineWidth=3;c.stroke();
+      c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fillStyle='#ffb88d';c.fill();
+      c.font='650 13px system-ui';
       const known=discoveryName(row),name=known.length>38 ? known.slice(0,36)+'…' : known;
-      const width=c.measureText(name).width+16, labelX=clamp(x,width/2+4,g.w-width/2-4), labelY=y>45?y-27:y+27;
-      c.fillStyle='#10191ef0';c.fillRect(labelX-width/2,labelY-10,width,21);
-      c.fillStyle='#ffe5c9';c.fillText(name,labelX,labelY);
+      const width=Math.min(c.measureText(name).width+24,g.fw-8), labelX=clamp(x,width/2+4,g.w-width/2-4), labelY=y>47?y-32:y+32;
+      c.fillStyle='#181425';c.beginPath();c.roundRect(labelX-width/2,labelY-14,width,28,10);c.fill();
+      c.lineWidth=1.5;c.strokeStyle='#ff9f9a';c.stroke();
+      c.fillStyle='#fff7ed';c.fillText(name,labelX,labelY,width-16);
       hits.unshift({px:x,py:y,rows:[row]});
     }
   }

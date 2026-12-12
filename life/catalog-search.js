@@ -608,8 +608,9 @@ function catalogArticle(doc) {
     const gameMap=pin && (!state.spoilers || pin.kind!=='safehouse')
       ? pinPreviewButton(discoveryPinHref(pin.id),pin.name)+' '+catalogAnchor(discoveryPinHref(pin.id),'Open full game map','class="button"')
       : catalogAnchor('#atlas/'+region.id,'Explore '+region.title,'class="button"');
-    const photo=place.photo?'<figure class="catalog-figure">'+picture(ASSETS+'florida/'+place.photo+'.webp','Exterior of the Kaseya Center in Miami')+
-      '<figcaption>Kaseya Center, Miami · Photograph by Phillip Pessar</figcaption></figure>':'';
+    const real=floridaPhotoFor(place);
+    const photo=real?'<figure class="catalog-figure"><a href="'+hdImagePath(real)+'" aria-label="Enlarge '+esc(real.title)+'">'+
+      picture(hdImageFile(real,'screen'),real.caption)+'</a><figcaption>Real Florida · '+esc(real.title)+' · Tap to enlarge</figcaption></figure>':'';
     const gameImage=place.frame?KIT+'screenshots/'+place.frame+'.webp':
       pin?.shot?discoveryCaptureBase+encodeURIComponent(pin.shot):'';
     const frame=gameImage?'<figure class="catalog-figure">'+picture(gameImage,place.name+' in GTA VI')+
@@ -617,7 +618,8 @@ function catalogArticle(doc) {
     const coordinates=Number.isFinite(place.latitude) && Number.isFinite(place.longitude)?
       '<dt>Real-world coordinates</dt><dd>'+esc(place.latitude.toFixed(5)+'°, '+place.longitude.toFixed(5)+'°')+'</dd>':'';
     const confidence={press:'Press reporting',community:'Community identification',official:'Official material',unverified:'Unverified identification'};
-    return '<h2>'+(place.sighting?'Leonida sighting':'Florida counterpart')+'</h2><p>'+esc(place.place || 'A Florida counterpart has yet to be identified.')+'</p><dl>'+coordinates+'<dt>How it was identified</dt><dd>'+
+    const description=place.place || (real?'A real-world view of '+real.title+' for comparison.':'A Florida counterpart has yet to be identified.');
+    return '<h2>'+(place.sighting?'Leonida sighting':'Florida counterpart')+'</h2><p>'+esc(description)+'</p><dl>'+coordinates+'<dt>How it was identified</dt><dd>'+
       esc(confidence[place.confidence] || place.confidence)+'</dd></dl>'+gameMap+
       (frame || photo?'<div class="landmark-images">'+frame+photo+'</div>':'')+
       (coordinates?'<p class="fine">Game pins use the Leonida atlas. The coordinates above locate the Florida site.</p>':'');
@@ -662,7 +664,10 @@ function catalogImage(doc,who) {
     if(sketch) return [sketch,'Studio illustration'];
   }
   if(florida?.frame) return [KIT+'screenshots/'+florida.frame+'.webp','Regional still'];
-  if(florida?.photo) return [ASSETS+'florida/'+florida.photo+'.webp','Florida landmark photograph'];
+  if(florida) {
+    const real=floridaPhotoFor(florida);
+    if(real) return [hdImageFile(real,'thumb'),'Real Florida photograph'];
+  }
   return null;
 }
 async function renderMediaIndex() {
@@ -734,6 +739,9 @@ function browseCovers() {
 }
 function renderCatalog() {
   const parts=location.hash.slice(1).split('/');
+  const local = parts[1] === 'gtabase' && gtaBaseById.get(parts[2]) ||
+    ['plate','card','record','style','florida','study','control'].includes(parts[1]);
+  if (!baseComplete && !local) return baseWait(renderCatalog);
   if(parts[1]?.split('?')[0]==='gtabase')return parts[2]?renderBaseRecord(parts[2],parts[3]==='heatmap'):renderBaseLibrary();
   if(parts[1]==='assets') return renderMediaIndex();
   const decode=value=>{try{return decodeURIComponent(value||'').slice(0,160);}catch{return '';}};

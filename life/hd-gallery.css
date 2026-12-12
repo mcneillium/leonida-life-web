@@ -120,14 +120,17 @@ dialog[data-utility='hd'] {
 }
 .hd-collections {
   display: flex;
-  flex-wrap: wrap;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
   align-items: stretch;
-  gap: 4px 20px;
+  gap: 4px 12px;
   margin: 1rem 0 1.5rem;
   border-bottom: 1px solid var(--edge);
 }
 .hd-collections a {
   display: inline-flex;
+  flex: none;
   align-items: center;
   min-height: 44px;
   padding: 5px 2px;
@@ -144,6 +147,16 @@ dialog[data-utility='hd'] {
   outline: 2px solid var(--ll-tide);
   outline-offset: 2px;
 }
+.hd-collections a:focus-visible { outline-offset: -3px; }
+@media (min-width: 821px) {
+  .hd-collections { flex-wrap: wrap; }
+}
+.hd-florida .hd-tile {
+  grid-template-rows: auto 1fr;
+  align-items: start;
+}
+.hd-florida .hd-tile img { aspect-ratio: 3 / 2; }
+.hd-florida .hd-tile[data-id='ocean-drive'] img { object-position: center bottom; }
 .hd-map-grid {
   grid-template-columns: repeat(2,minmax(0,1fr));
 }
@@ -378,7 +391,10 @@ dialog[data-utility='hd'] {
     max-height: 44dvh;
   }
   .hd-filters { grid-template-columns: 1fr; gap: 8px; }
-  .hd-collections { gap: 0 12px; }
+  .hd-florida .hd-filters { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: end; }
+  .hd-florida .hd-filters :is(label, input, select) { min-width: 0; width: 100%; }
+  .hd-florida .hd-tile em { display: none; }
+  .hd-collections { margin: .6rem 0 1rem; }
   .hd-field-view #hd-stage { height: clamp(200px, 40dvh, 420px); }
   .hd-field-view #hd-stage.landscape-photo { height: auto; aspect-ratio: var(--hd-preview-aspect); max-height: 42dvh; }
   .hd-scale-tools { gap: 4px; }

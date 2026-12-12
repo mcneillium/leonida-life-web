@@ -2,7 +2,7 @@
 // this module rearranges its controls into a floating search bar, a control stack and one
 // sheet (bottom sheet on phones, side panel on wide screens), and remembers the map between apps.
 const MAP_MEMORY_KEY = 'leonida.map.v1';
-const mapQuickLayers = ['Collectibles','Buildings and landmarks','Easter eggs','Hidden packages','Collectible cards','Standout vehicles','Weapon pickups','Races','Stunts and stunt jumps','Safehouses','Shops and services','Food, bars and clubs','Random events','Treasures'];
+const mapQuickLayers = ['Buildings and landmarks','Collectibles','Easter eggs','Hidden packages','Collectible cards','Standout vehicles','Weapon pickups','Races','Stunts and stunt jumps','Safehouses','Shops and services','Food, bars and clubs','Random events','Treasures'];
 const mapStyles = [['field','Atlas'],['day','Daylight'],['night','After dark'],['street','Streets'],['gtadb-day','Road map']];
 const MAP_ZERO_PAD = Object.freeze({top:0, right:0, bottom:0, left:0});
 // A phone on its side: the panel stands at the left, under the search, and the map keeps the full height beside it.
@@ -47,7 +47,7 @@ function mapPadTarget() {
   const ws = mapWorkspace, page = ws.page;
   if (document.body.dataset.mapChrome === 'hidden') return MAP_ZERO_PAD;
   if (phoneDesktop()) {
-    const panel = page.dataset.sheet === 'closed' ? 0 : ws.sheet.offsetWidth + 32;
+    const panel = page.dataset.sheet === 'closed' ? 0 : ws.sheet.offsetLeft + ws.sheet.offsetWidth + ws.toggle.offsetWidth;
     return {top:0, bottom:0, left:panel, right:phoneOpen() ? phoneShell.device.offsetWidth + 40 : 0};
   }
   if (mapLowLandscape.matches) return page.dataset.sheet === 'peek' ? {top:56, right:0, bottom:58, left:0} : {top:0, right:0, bottom:0, left:ws.sheet.offsetLeft + ws.sheet.offsetWidth};
@@ -67,7 +67,7 @@ function mapPadAhead(work) {
 function mapControlRoom() {
   const ws = mapWorkspace, full = document.body.dataset.mapChrome === 'hidden';
   if (!ws || discoveryView.legendDialog?.open) return {top:0, right:0, bottom:0};
-  if (phoneDesktop()) return {top:68, right:70, bottom:0};
+  if (phoneDesktop()) return {top:full ? 68 : ws.chips.offsetTop + ws.chips.offsetHeight - ws.stage.offsetTop, right:70, bottom:0};
   const chips = full || getComputedStyle(ws.chips).display === 'none' ? 0 : ws.chips.offsetTop + ws.chips.offsetHeight - 8;
   return {top:Math.max(0, chips - mapFocusPad().top), right:ws.stage.clientWidth - ws.stage.querySelector('.discovery-map-buttons').offsetLeft, bottom:full ? 66 : 0};
 }
@@ -114,6 +114,7 @@ function mapSheet(state, tab) {
   if (!ws) return;
   const page = ws.page;
   if (tab) {
+    if (page.dataset.tab !== tab) ws.sheet.querySelector('.mw-body').scrollTop = 0;
     page.dataset.tab = tab;
     for (const button of ws.sheet.querySelectorAll('[role=tab]')) {
       const on = button.dataset.mwTab === tab;
@@ -144,12 +145,14 @@ function mapWorkspaceSync(pane) {
   // A place's set count stays in sight under its name ("1 of 547 found"), not only in the notice after a tap.
   const setRows = row && view.found && !discoveryHeld(row) ? discoveryRows().filter(other => discoveryLayer(other) === discoveryLayer(row)) : [];
   const setCount = setRows.length ? setRows.filter(other => view.found.has(other.id)).length.toLocaleString('en-GB')+' of '+setRows.length.toLocaleString('en-GB')+' found' : '';
-  peek.innerHTML = row ? '<strong>'+esc(discoveryName(row))+'</strong><small>'+esc([discoveryType(row), discoveryArea(row), setCount].filter(Boolean).join(' · '))+'</small>' :
+  peek.innerHTML = row ? '<strong>'+esc(discoveryName(row))+'</strong><small>'+esc([setCount, discoveryType(row), discoveryArea(row)].filter(Boolean).join(' · '))+'</small>' :
     view.previewTrail ? '<strong>'+esc(view.previewTrail.name)+'</strong><small>Shared itinerary</small>' :
     view.point ? '<strong>Map point</strong><small>'+esc(view.point.x)+' / '+esc(view.point.y)+'</small>' :
     run.length ? '<strong>Your run: '+run.length+' '+(run.length === 1 ? 'stop' : 'stops')+'</strong><small>About '+discoveryLength(mapRunLength(view.run.from, run))+' in straight lines</small>' :
     '<strong>'+count.toLocaleString('en-GB')+' '+(count === 1 ? 'location' : 'locations')+'</strong><small>'+esc(layerName || 'All locations')+(view.district ? ' · '+esc(view.district) : '')+'</small>';
   ws.sheet.querySelector('.mw-clear').hidden = !(row || view.point);
+  ws.sheet.querySelector('.mw-near').hidden = !!(row || view.point || view.previewTrail || view.stack || run.length || !count);
+  ws.sheet.querySelector('.mw-filter-head .mw-reset').hidden = !(view.district || view.hide || view.photosOnly || view.query || view.layer || view.legend);
   // Marking a place found is the main thing to do with it, so the folded panel offers it too, next to its name: folded,
   // the panel is too short to show the record's own button. It ticks that button, so the count and Undo are the same.
   const foundButton = ws.sheet.querySelector('.mw-found'), foundNow = Boolean(row && view.found?.has(row.id));
@@ -216,7 +219,7 @@ function mountMapWorkspace(view) {
   chips.innerHTML = '<label class="mw-district"><span aria-hidden="true">District</span>'+phoneGlyph('chevron')+'<select aria-label="District"><option value="">All districts</option>' +
     [...q('#discovery-district').options].slice(1).map(option => '<option>'+esc(option.value)+'</option>').join('')+'</select></label>' +
     '<button type="button" data-mw-layer="" aria-pressed="false">All</button>' +
-    mapQuickLayers.filter(layer => view.layers.includes(layer)).map(layer => '<button type="button" data-mw-layer="'+esc(layer)+'" aria-pressed="false">'+esc(layer)+'</button>').join('');
+    mapQuickLayers.filter(layer => view.layers.includes(layer)).map(layer => '<button type="button" data-mw-layer="'+esc(layer)+'" aria-pressed="false">'+esc(layer === 'Buildings and landmarks' ? 'Landmarks' : layer)+'</button>').join('');
 
   const controls = q('.discovery-map-buttons');
   controls.innerHTML = map3dCompassButton() +
@@ -232,7 +235,9 @@ function mountMapWorkspace(view) {
   sheet.setAttribute('aria-label', 'Map panel');
   const tabs = [['info','Info','info'],['results','Results','list'],['filters','Filters','filter'],['more','More','more']];
   sheet.innerHTML = '<div class="mw-head"><button type="button" class="mw-grip" data-mw="peek" aria-label="Resize the map panel" aria-expanded="false"><i aria-hidden="true"></i></button>' +
-    '<div class="mw-peek"><button type="button" class="mw-peek-text" data-mw="peek"></button><button type="button" class="mw-found" data-mw="found" aria-label="Found" aria-pressed="false" hidden></button><button type="button" class="mw-icon mw-clear" data-mw="clear" aria-label="Clear selection" hidden>'+phoneGlyph('close')+'</button></div>' +
+    '<div class="mw-peek"><button type="button" class="mw-peek-text" data-mw="peek"></button>' +
+    '<button type="button" class="mw-near" data-mw="nearby" aria-label="Nearest to map centre" hidden>'+phoneGlyph('fit')+'Nearest</button>' +
+    '<button type="button" class="mw-found" data-mw="found" aria-label="Found" aria-pressed="false" hidden></button><button type="button" class="mw-icon mw-clear" data-mw="clear" aria-label="Clear selection" hidden>'+phoneGlyph('close')+'</button></div>' +
     '<div class="mw-tabs" role="tablist" aria-label="Map panel sections">'+tabs.map(([id, label, glyph]) =>
       '<button type="button" role="tab" id="mw-tab-'+id+'" data-mw-tab="'+id+'" aria-controls="mw-panel-'+id+'" aria-selected="false" tabindex="-1">'+phoneGlyph(glyph)+'<span>'+label+'</span>'+(id === 'results' ? '<b></b>' : '')+'</button>').join('')+'</div></div>' +
     '<div class="mw-body">'+tabs.map(([id]) => '<div role="tabpanel" id="mw-panel-'+id+'" data-mw-panel="'+id+'" aria-labelledby="mw-tab-'+id+'" tabindex="-1" hidden></div>').join('')+'</div>';
@@ -245,10 +250,9 @@ function mountMapWorkspace(view) {
   styleGroup.innerHTML = '<h3>Map style</h3><div>'+mapStyles.map(([id, label]) => '<button type="button" role="radio" aria-checked="false" data-mw-style="'+id+'"><i data-style="'+id+'" aria-hidden="true"></i><span>'+label+'</span></button>').join('')+'</div>';
   const extra = q('.discovery-extra');
   extra.open = true;
-  const filterTitle = document.createElement('h3'); filterTitle.textContent = 'Filters';
-  panel('filters').append(styleGroup);
+  panel('filters').innerHTML = '<div class="mw-filter-head"><h3>Show on map</h3><button class="mw-reset" type="button" data-mw="reset">Clear filters</button></div>';
+  panel('filters').append(extra, styleGroup);
   panel('filters').insertAdjacentHTML('beforeend', map3dPanel());
-  panel('filters').append(filterTitle, extra);
   // More: what the 1.x page had as small links under the map, as rows. One link to the map editions, not two.
   const credit = q('.discovery-credit');
   for (const old of credit.querySelectorAll('.discovery-link')) old.remove();
@@ -270,11 +274,29 @@ function mountMapWorkspace(view) {
   exit.innerHTML = phoneGlyph('contract')+'<span>Exit full screen</span>';
   page.append(bar, chips, sheet, toggle, exit);
 
-  const ws = mapWorkspace = {page, stage, sheet, chips, pad:null, padFrame:0};
+  const ws = mapWorkspace = {page, stage, sheet, chips, toggle, pad:null, padFrame:0};
   page.dataset.sheet = phoneDesktop() ? 'half' : 'peek';
   mapSheet(null, 'results');
   const on = (node, type, fn, options = {}) => node.addEventListener(type, fn, {signal:view.abort.signal, ...options});
   const setLayer = value => { const select = q('#discovery-layer'); select.value = value; select.dispatchEvent(new Event('change', {bubbles:true})); };
+  // A distance sort is a snapshot. Dragging under an open list must never move a result out from under a tap.
+  function sortNearby(enabled) {
+    view.nearFrom = enabled ? {x:view.x, y:view.y} : null;
+    view.limit = 28;
+    // On a short phone the half sheet fits the sort controls but no actual result.
+    if (enabled && innerHeight < 760) mapSheet('full', 'results');
+    else mapWorkspaceReveal('results');
+    const stripped = !enabled && mapDistanceQuery(view.query);
+    if (stripped) {
+      view.query = stripped;
+      discoveryFilterChanged();
+    } else {
+      discoveryResults();
+      rememberDiscovery();
+    }
+    sheet.querySelector('.mw-body').scrollTop = 0;
+    q('[data-mw="distance"]')?.focus({preventScroll:true});
+  }
   const setImmersive = hidden => {
     // If all the results were in view, they are again once the map has its new size.
     const run = mapRunShown(view), rows = mapWhole(view, true);
@@ -306,7 +328,18 @@ function mountMapWorkspace(view) {
     const run = event.target.closest('[data-mw-run]');
     if (run) { mapRunAction(view, run.dataset.mwRun, run); return; }
     const command = event.target.closest('[data-mw]')?.dataset.mw;
-    if (command === '3d') { phoneTap(); map3dToggle(); }
+    if (command === 'nearby' || command === 'distance') sortNearby(command === 'nearby' || !view.nearFrom);
+    else if (command === 'unfound') {
+      q('#discovery-hide').click();
+      q('[data-mw="unfound"]')?.focus({preventScroll:true});
+    }
+    else if (command === 'reset') {
+      Object.assign(view, {query:'', layer:'', picked:false, district:'', legend:'', hide:false, photosOnly:false, nearFrom:null});
+      discoveryFilterChanged();
+      mapWorkspaceReveal('results');
+      q('[data-mw-tab=results]').focus({preventScroll:true});
+    }
+    else if (command === '3d') { phoneTap(); map3dToggle(); }
     else if (command === 'filters') mapSheet(page.dataset.sheet === 'full' ? 'full' : 'half', 'filters');
     else if (command === 'legend') q('.legend-launch')?.click();
     else if (command === 'immersive') setImmersive(document.body.dataset.mapChrome !== 'hidden');
@@ -321,6 +354,12 @@ function mountMapWorkspace(view) {
     }
   });
   on(chips.querySelector('select'), 'change', event => { const select = q('#discovery-district'); select.value = event.target.value; select.dispatchEvent(new Event('change', {bubbles:true})); });
+  // A mouse wheel can reach the same off-screen layers as a horizontal swipe.
+  on(chips, 'wheel', event => {
+    if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    chips.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 32 : 1);
+    event.preventDefault();
+  }, {passive:false});
   on(page, 'change', event => {
     if (event.target.matches('[data-mw-shade]')) { view.shade = event.target.checked; rememberDiscovery(); discoveryPaintSoon(); }
     else if (event.target.closest('.map-run-form')) mapRunForm(view, event.target);
@@ -427,8 +466,13 @@ const mapCanFly = () => (map3d.supported ?? map3dLikely()) && !reduced.matches;
 function mapResultsTools(view) {
   const scope = view.widened ? '<p class="map-scope">Nothing in '+esc(view.layer)+' for this search, so every layer is shown.</p>'
     : view.query && view.layer ? '<p class="map-scope">Searching '+esc(view.layer)+' only. <button type="button" class="discovery-link" data-mw-layer="">Search every layer</button></p>' : '';
-  if (view.previewTrail || !view.matches.length && !view.plan) return scope;
-  return scope+'<div class="map-tools"><button type="button" data-mw-run="open" aria-expanded="'+!!(view.plan && (view.plan.open || mapRunCurrent(view)))+'">'+phoneGlyph('routes')+'Plan a run</button></div>'+(view.plan ? mapRunMarkup(view) : '');
+  if (view.previewTrail) return scope;
+  const plan = view.matches.length || view.plan ? '<button type="button" data-mw-run="open" aria-expanded="'+!!(view.plan && (view.plan.open || mapRunCurrent(view)))+'">'+phoneGlyph('routes')+'Plan a run</button>' : '';
+  return scope+'<div class="map-tools">' +
+    '<button type="button" data-mw="distance" aria-pressed="'+!!view.nearFrom+'" aria-label="Nearest to map centre">'+phoneGlyph('fit')+'Nearest</button>' +
+    '<button type="button" data-mw="unfound" aria-pressed="'+view.hide+'">'+phoneGlyph('check')+'Hide found</button>'+plan+'</div>' +
+    (view.nearFrom ? '<div class="mw-origin">From the last map centre<button type="button" data-mw="nearby">Update here</button></div>' : '') +
+    (view.plan ? mapRunMarkup(view) : '');
 }
 
 // Plan a run: pick the closest of the current results and put them in a short order. There is no road network with

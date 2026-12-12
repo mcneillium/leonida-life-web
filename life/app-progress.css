@@ -3,6 +3,19 @@
    .phone-meter) and use the shell tokens (--sh-*). The home-screen strip and icon badges are in phone.css. */
 
 /* 100% */
+.prog-tools,.prog-tools>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prog-tools{margin:20px 0 8px;gap:12px}
+.prog-tools button,.prog-tools select,.prog-tools a,.prog-overview summary{min-height:44px;padding:10px 14px;font:650 .94rem/1.35 var(--ll-body);cursor:pointer;color:var(--sh-text)}
+.prog-tools button,.prog-tools select{border-radius:14px;background:#272334;border:1px solid var(--sh-line);max-width:100%}
+.prog-tools button[aria-pressed=true]{background:var(--a);border-color:var(--a);color:#231605}
+.prog-tools button span{font-size:.82rem;font-variant-numeric:tabular-nums}
+.prog-tools a{display:inline-flex;align-items:center;color:var(--a);padding-inline:0;margin-left:auto}
+.prog-overview summary{padding-inline:0}
+.prog-overview{border-bottom:1px solid var(--sh-line);padding-bottom:6px}
+.prog-left{margin-left:auto;font-weight:700;color:var(--a)}
+.prog-status{color:var(--sh-dim);margin:12px 0;font:500 .92rem/1.4 var(--ll-body)}
+.prog-results .prog-section:first-child{margin-top:12px}
+@media(max-width:520px){.prog-tools>div{width:100%}.prog-tools button{flex:1;padding-inline:5px}.prog-tools select{padding-inline:6px}}
 .prog .hub-progress strong small{font-size:.5em}
 .prog-how{margin:14px 2px 0;max-width:80ch;font:400 .84rem/1.55 var(--ll-body);color:var(--sh-dim)}
 .prog-groups{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}

@@ -51,7 +51,28 @@
 
 /* What Lens says */
 .lens-side{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:clamp(22px,3.4vh,42px) clamp(20px,2vw,34px) 34px;display:flex;flex-direction:column;gap:16px;background:#0e0b16}
-.lens[data-phase=empty] .lens-side,.lens[data-phase=framed] .lens-side,.lens[data-phase=busy] .lens-side{justify-content:center}
+.lens:is([data-phase=empty],[data-phase=framed],[data-phase=busy]) .lens-side{justify-content:safe center}
+.lens:not([data-phase=done]) .lens-side>*{flex-shrink:0}
+.lens-modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid #ffffff26;border-radius:16px;background:#06060d}
+.lens-modes a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;text-decoration:none;color:#fff6ead6;border-radius:12px;font:650 .94rem/1.2 var(--ll-body)}
+.lens-modes a[aria-current]{background:#1a3440;color:var(--ink)}
+.lens-modes a:hover{color:var(--ink)}
+.lens-modes .glyph{width:19px;height:19px}
+.lens-objective .lens-mark{inset:63% 7% 11%;display:grid;place-items:center;background:#08070dbd}
+.lens-objective .lens-mark span{font:650 clamp(.86rem,4.4cqw,2.2rem)/1 var(--ll-body);color:white;text-align:center}
+.lens-objective .lens-mark i{width:clamp(10px,4cqw,28px)}
+.lens-words{display:grid;gap:9px;font:600 .92rem/1.35 var(--ll-body)}
+.lens-objective :is(.lens-words,.lens-error){scroll-margin-bottom:calc(12px + var(--nav-height,0px) + var(--radio-safe,0px))}
+.lens-words label{display:grid;gap:8px}
+.lens-words textarea{display:block;width:100%;resize:vertical;min-height:72px;border-radius:12px;border:1px solid #ffffff47;background:#17131f;color:var(--sh-text);font:500 16px/1.4 var(--ll-body);padding:12px}
+.lens-words button:disabled{opacity:.46;cursor:default}
+.lens .lens-crops button{flex:1 1 auto;padding:8px;font-size:.88rem}
+.lens-scene-tools,.lens-scene{display:grid;gap:10px;overflow-wrap:anywhere}
+.lens-scene-tools small{font-size:.88rem;line-height:1.4;color:var(--sh-dim)}
+.lens-scene{background:#72e3ff12;padding:14px;border-radius:14px}
+.lens-scene p{margin:0;color:var(--a)}
+.lens-objective .lens-side{gap:12px}
+.lens-objective .lens-side h2{font-size:clamp(1.8rem,3.1vw,2.7rem)}
 .lens h2{font:700 clamp(2.1rem,3.1vw,3.3rem)/.94 var(--ll-display);text-wrap:balance;overflow-wrap:break-word;letter-spacing:0;text-transform:none;color:var(--sh-text)}
 .lens h3{font:650 .95rem/1.3 var(--ll-body);color:var(--sh-text)}
 .lens-lede{font:400 1.05rem/1.5 var(--ll-body);color:#fff6ead1;max-width:40ch}
@@ -129,10 +150,20 @@
   .lens{display:block;height:auto;min-height:calc(100dvh - var(--bar-actual,var(--sh-bar)));overflow:visible}
   .lens-finder{height:auto;container-type:inline-size;padding:0}
   .lens-plate{width:min(100cqw,calc(54dvh*var(--ratio)))}
-  .lens[data-phase=empty] .lens-plate{width:min(100cqw,calc(max(120px,100dvh - 458px)*var(--ratio)))}   /* the buttons below stay in view on a short phone */
+  .lens[data-phase=empty] .lens-plate{width:min(100cqw,calc(max(108px,100dvh - 540px)*var(--ratio)))}
+  .lens-objective[data-phase=empty] .lens-plate{width:100cqw;aspect-ratio:2.7}
+  .lens-objective .lens-mark{inset:51% 7% 10%}
   .lens-picture,.lens-shade{border-radius:0}
   .lens-side{overflow:visible;padding:20px 18px 34px;background:none}
   .lens h2{font-size:clamp(2.1rem,10vw,2.9rem)}
+  .lens[data-phase=empty] .lens-side{gap:12px;padding-top:14px}
+  .lens[data-phase=empty] .lens-lede{order:1;font-size:.94rem}
+  .lens[data-phase=empty] .lens-promise,.lens[data-phase=empty] .lens-link{order:2}
+  .lens[data-phase=empty] .lens-top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+  .lens[data-phase=empty] .lens-top h2{font-size:clamp(1.5rem,7vw,2.2rem)}
+  .lens[data-phase=empty] .lens-say{font-size:.85rem}
+  .lens[data-phase=empty] .lens-start label{flex-basis:122px;min-height:46px;padding:7px;font-size:.88rem}
+  .lens[data-phase=empty] .lens-start .lens-main{min-height:50px}
   .lens-own{display:block}
   .lens-own canvas{aspect-ratio:16/9}
   .lens[data-phase=done] .lens-tools{order:1;padding-top:6px}
@@ -159,6 +190,14 @@
   .lens[data-phase=empty] .lens-side{gap:8px}.lens-top{display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:baseline;gap:10px}.lens-top h2{font-size:1.5rem}
   .lens[data-phase=empty] .lens-lede{font-size:.9rem;line-height:1.35}.lens-start label,.lens-start .lens-scan{min-height:46px!important;padding:6px 10px}.lens-promise{font-size:.84rem;line-height:1.35}
   .lens[data-phase=done] .lens-tools{order:1}
+  .lens[data-phase=empty] .lens-lede{order:1}
+  .lens[data-phase=empty] .lens-promise,.lens[data-phase=empty] .lens-link{order:2}
+  .lens[data-phase=empty] .lens-start label{flex-basis:118px;font-size:.84rem}
+  .lens:not([data-phase=done]) .lens-side{padding-bottom:calc(20px + var(--nav-height,0px) + var(--radio-safe,0px))}
+}
+@media(max-width:360px) {
+  .lens-modes .glyph{display:none}
+  .lens[data-phase=empty] .lens-start label .glyph{display:none}
 }
 /* The live view: the camera over the whole screen, brackets in the middle, two prompts at the bottom right, and the card. */
 .lens-live{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;overflow:hidden;background:#000;color:var(--sh-text);font-family:var(--ll-body)}

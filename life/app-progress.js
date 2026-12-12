@@ -99,7 +99,8 @@ function completionLink(line) {
 function completionFigures(line) {
   const hint = line.ticked === null ? '' : line.id === completionScanLine ? completionNumber(line.ticked)+' marked scanned in the Garage' : completionNumber(line.ticked)+' ticked on the map';
   return '<span class="prog-count"><b>'+completionNumber(line.value)+'</b> / '+completionNumber(line.target) +
-    (line.done ? '<span class="prog-done">'+phoneGlyph('check')+'Target reached</span>' : '')+'</span>' +
+    (line.done ? '<span class="prog-done">'+phoneGlyph('check')+'Target reached</span>' :
+      '<span class="prog-left">'+(line.target > 1000 ? '$' : '')+completionNumber(line.target - line.value)+' left</span>')+'</span>' +
     completionMeter(line.share, completionNumber(line.value)+' of '+completionNumber(line.target)) +
     (hint ? '<small class="prog-hint">'+hint+(line.ticked > line.saved ? ', counted here' : '')+'</small>' : '');
 }
@@ -122,7 +123,7 @@ function completionHeadline(estimate) {
 }
 function completionGroupMarkup(entry) {
   return '<li class="prog-group"><strong>'+esc(entry.name)+'</strong><b>'+completionPercent(entry.earned)+'<small> of '+entry.weight+'%</small></b>' +
-    '<small>'+entry.done+' of '+entry.total+' lines at target</small>'+completionMeter(entry.weight ? entry.earned / entry.weight : 0, completionPercent(entry.earned)+' of '+entry.weight+'%')+'</li>';
+    '<small>'+entry.done+' of '+entry.total+' goals done</small>'+completionMeter(entry.weight ? entry.earned / entry.weight : 0, completionPercent(entry.earned)+' of '+entry.weight+'%')+'</li>';
 }
 // Writes a counter the way the Story 100% checklist does: same key, same clamp, then save().
 function completionWrite(id, value) {
@@ -135,13 +136,43 @@ function completionWrite(id, value) {
   notifyUser('Could not save this on this device.');
   return false;
 }
-// Redraws the figures in place so the field being used keeps focus.
+function completionList(page, lines) {
+  const filter = page.querySelector('[data-progress-filter][aria-pressed=true]').dataset.progressFilter;
+  const closest = page.querySelector('#prog-order').value === 'closest';
+  const shown = lines.filter(line => filter === 'all' || line.done === (filter === 'done'));
+  const list = page.querySelector('.prog-results');
+  const active = document.activeElement, current = active?.closest('[data-line]');
+  const oldIndex = current ? [...list.querySelectorAll('[data-line]')].indexOf(current) : -1;
+  const done = lines.filter(line => line.done).length;
+  for (const button of page.querySelectorAll('[data-progress-filter]')) {
+    const counts = {all:lines.length, todo:lines.length - done, done};
+    button.querySelector('span').textContent = counts[button.dataset.progressFilter];
+  }
+  if (closest) shown.sort((a,b) => Number(a.done) - Number(b.done) || b.share - a.share || b.weight - a.weight);
+  const key = (closest ? 'closest' : 'groups')+'-'+shown.map(line => line.index).join('-');
+  if (list.dataset.order === key) return;
+  list.dataset.order = key;
+  const section = (title, rows) => rows.length ? '<section class="prog-section"><h2>'+esc(title)+'</h2><ol class="prog-lines">'+
+    rows.map(completionLineMarkup).join('')+'</ol></section>' : '';
+  list.innerHTML = closest ? section(filter === 'done' ? 'Completed goals' : 'Closest to done', shown) :
+    completionGroups.map((entry, index) => section(entry.name, shown.filter(line => line.group === index))).join('');
+  page.querySelector('.prog-status').textContent = shown.length ? shown.length+(shown.length === 1 ? ' goal' : ' goals') :
+    filter === 'done' ? 'No goals completed yet. Choose To do to see what’s left.' : 'All goals complete.';
+  if (oldIndex < 0) return;
+  const row = list.querySelector('[data-line="'+current.dataset.line+'"]');
+  const control = active.dataset.progStep ? '[data-prog-step="'+active.dataset.progStep+'"]' : 'input';
+  const remaining = list.querySelectorAll('[data-line]');
+  const next = row?.querySelector(control) || remaining[Math.min(oldIndex, remaining.length - 1)]?.querySelector('input');
+  (next || page.querySelector('[data-progress-filter][aria-pressed=true]')).focus();
+}
+// Preserve the active field unless a changed count actually moves or removes its row.
 function completionRefresh() {
   const page = main.querySelector('.prog');
   if (!page) return;
   const lines = completionLines(), estimate = completionEstimate(lines);
   page.querySelector('.hub-progress').innerHTML = completionHeadline(estimate);
   page.querySelector('.prog-groups').innerHTML = estimate.groups.map(completionGroupMarkup).join('');
+  completionList(page, lines);
   for (const line of lines) {
     const row = page.querySelector('[data-line="'+line.id+'"]');
     if (!row) continue;
@@ -152,26 +183,37 @@ function completionRefresh() {
     row.querySelector('[data-prog-step="1"]').setAttribute('aria-disabled', String(line.done));
   }
 }
-function renderCompletion(app) {
+function renderCompletion(app, parts) {
   const lines = completionLines(), estimate = completionEstimate(lines);
+  const filter = ['todo','done'].includes(parts?.[0]) ? parts[0] : 'all';
   main.innerHTML = '<article class="hub prog" style="'+appPaint(app)+'">' +
     '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p><h1>'+esc(app.name)+'</h1><p>'+esc(app.description)+'</p></div>' +
     '<div class="hub-progress">'+completionHeadline(estimate)+'</div></header>' +
-    '<p class="prog-how">Each line is worth the share shown beside it, as listed in a community 100% guide (checked 6 December 2026). ' +
-    'A part-finished line counts in proportion here. That is this app’s assumption: the game may only credit a line once it is finished, so treat the figure as an estimate.</p>' +
-    '<p class="prog-how"><a class="button ghost" href="#app/story">What can I miss?</a></p>' +
+    '<div class="prog-tools"><div role="group" aria-label="Filter goals">'+
+    [['all','All'],['todo','To do'],['done','Done']].map(([key,name]) => '<button type="button" data-progress-filter="'+key+'" aria-pressed="'+(filter === key)+'">'+name+' <span></span></button>').join('')+
+    '</div><select id="prog-order" aria-label="Goal order"><option value="groups">By category</option><option value="closest"'+(filter === 'todo' ? ' selected' : '')+'>Closest to done</option></select>'+
+    '<a href="#app/story">What can I miss?</a></div>'+
+    '<details class="prog-overview"><summary>Progress by category</summary>'+
     '<ul class="prog-groups" aria-label="Estimate by group">'+estimate.groups.map(completionGroupMarkup).join('')+'</ul>' +
-    completionGroups.map((entry, index) => '<section class="prog-section" aria-labelledby="prog-group-'+index+'"><h2 id="prog-group-'+index+'">'+esc(entry.name)+' · '+estimate.groups[index].weight+'%</h2>' +
-      '<ol class="prog-lines">'+lines.filter(line => line.group === index).map(completionLineMarkup).join('')+'</ol></section>').join('') +
+    '<p class="prog-how">The estimate gives partial credit for unfinished goals. The game may count only finished goals. The percentages come from a community guide checked on 6 December 2026.</p></details>'+
+    '<p class="prog-status" role="status"></p><div class="prog-results"></div>'+
     '<p class="hub-note">Targets are the ones in the Story 100% checklist. Counts marked “ticked on the map” come from pins you have ticked and are used when they are higher than your own count. ' +
     'Leonida Life is unofficial and cannot read your game: check each line against Progress in the game.</p></article>';
   const page = main.querySelector('.prog');
+  completionList(page, lines);
   page.addEventListener('change', event => {
+    if (event.target.id === 'prog-order') return completionList(page, completionLines());
     const id = event.target.dataset.progLine;
     if (!id) return;
     if (!completionWrite(id, event.target.value)) completionRefresh();
   });
   page.addEventListener('click', event => {
+    const choice = event.target.closest('[data-progress-filter]');
+    if (choice) {
+      for (const item of page.querySelectorAll('[data-progress-filter]')) item.setAttribute('aria-pressed', String(item === choice));
+      completionList(page, completionLines());
+      return;
+    }
     const button = event.target.closest('[data-prog-step]');
     if (!button || button.getAttribute('aria-disabled') === 'true') return;
     const line = completionLines().find(entry => entry.id === button.closest('[data-line]').dataset.line), up = button.dataset.progStep === '1';

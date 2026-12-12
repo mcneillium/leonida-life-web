@@ -5317,5 +5317,763 @@
     "usage": "Search by meaning, on the device. MIT licence, see LICENCES.txt beside it",
     "sha256": "5e56ca14176fe8489978497d09fda9fa79bdb2499674bc572ede1264fb533b03",
     "bytes": 2536399
+  },
+  {
+    "local": "life/assets/florida/seven-mile.webp",
+    "author": "United States Department of Transportation",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "origin": "https://commons.wikimedia.org/wiki/File:Seven_Mile_Bridge,_Florida_Keys_aerial_(2003).jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Seven_Mile_Bridge%2C_Florida_Keys_aerial_%282003%29.jpg",
+    "title": "Seven Mile Bridge, Florida Keys aerial (2003)",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1800,
+      1200
+    ],
+    "sha256": "3e4268c2da7426ed03f7c8e68f42e4c73b921091074e6d7db3b1c00526091006",
+    "bytes": 190916,
+    "sourceSha256": "5f1002c4abd112cb2cd1b59eca2bd92e2caa5ba299624acd2e2469090aea8a71",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/seven-mile-thumb.webp",
+    "author": "United States Department of Transportation",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "origin": "https://commons.wikimedia.org/wiki/File:Seven_Mile_Bridge,_Florida_Keys_aerial_(2003).jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Seven_Mile_Bridge%2C_Florida_Keys_aerial_%282003%29.jpg",
+    "title": "Seven Mile Bridge, Florida Keys aerial (2003)",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      320
+    ],
+    "sha256": "f1096896d5497485b34ab772a75953552094eb3d02ff8a64e1655f18a287debc",
+    "bytes": 7402,
+    "sourceSha256": "5f1002c4abd112cb2cd1b59eca2bd92e2caa5ba299624acd2e2469090aea8a71",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/little-haiti.webp",
+    "author": "Averette",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Little_Haiti_south.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Little_Haiti_south.jpg",
+    "title": "Little Haiti south",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1800,
+      1012
+    ],
+    "sha256": "d041222ca8ef239f4a2c61e419ddfe456ba29b844728f9c81ac283bd27bef149",
+    "bytes": 256292,
+    "sourceSha256": "2908cd1c8f8f7bdd8104495d3b8ba64cdf683877183f7736f762d492ffd52045",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/little-haiti-thumb.webp",
+    "author": "Averette",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Little_Haiti_south.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Little_Haiti_south.jpg",
+    "title": "Little Haiti south",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      270
+    ],
+    "sha256": "34c738ee8b44d8d99ad8fa08db0f4c65e1345b9ddc5a5d6d1dd96fb1557e20ea",
+    "bytes": 15888,
+    "sourceSha256": "2908cd1c8f8f7bdd8104495d3b8ba64cdf683877183f7736f762d492ffd52045",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/lummus.webp",
+    "author": "P. Hughes",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Miami_Beach_-_Lummus_Park_and_hotels.jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Miami_Beach_-_Lummus_Park_and_hotels.jpg/1280px-Miami_Beach_-_Lummus_Park_and_hotels.jpg",
+    "title": "Miami Beach - Lummus Park and hotels",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1280,
+      850
+    ],
+    "sha256": "38f717d7fd39d8571abb1fe1d8c3a8073379bdcbfc9c711c1a5b07f8c573d383",
+    "bytes": 473184,
+    "sourceSha256": "00eac1e3c97d04c9730bdd69ff0a28e53799b1e171278ba5ce890f90c0b4911e",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/lummus-thumb.webp",
+    "author": "P. Hughes",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Miami_Beach_-_Lummus_Park_and_hotels.jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Miami_Beach_-_Lummus_Park_and_hotels.jpg/1280px-Miami_Beach_-_Lummus_Park_and_hotels.jpg",
+    "title": "Miami Beach - Lummus Park and hotels",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      318
+    ],
+    "sha256": "69668283c8aba67124b55d8209cc4582ff4e6c5ea39e4afdd6681bf0db9de9fa",
+    "bytes": 45508,
+    "sourceSha256": "00eac1e3c97d04c9730bdd69ff0a28e53799b1e171278ba5ce890f90c0b4911e",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/ocean-drive.webp",
+    "author": "© Radomianin / Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "origin": "https://commons.wikimedia.org/wiki/File:The_Carlyle_(neon_sign),_Miami_Beach,_east_view_up,_2018-08-21.jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/The_Carlyle_%28neon_sign%29%2C_Miami_Beach%2C_east_view_up%2C_2018-08-21.jpg/1280px-The_Carlyle_%28neon_sign%29%2C_Miami_Beach%2C_east_view_up%2C_2018-08-21.jpg",
+    "title": "The Carlyle (neon sign), Miami Beach, east view up, 2018-08-21",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1280,
+      858
+    ],
+    "sha256": "d3b72c5b329a1f3548d0664bb2beef9179e1c572fb896abdef84bbe9092b894d",
+    "bytes": 82228,
+    "sourceSha256": "2e6ab439654b9080ba5ec70d443181a9daaedc456d02c0b51ad25d5093bb34e7",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/ocean-drive-thumb.webp",
+    "author": "© Radomianin / Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "origin": "https://commons.wikimedia.org/wiki/File:The_Carlyle_(neon_sign),_Miami_Beach,_east_view_up,_2018-08-21.jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/The_Carlyle_%28neon_sign%29%2C_Miami_Beach%2C_east_view_up%2C_2018-08-21.jpg/1280px-The_Carlyle_%28neon_sign%29%2C_Miami_Beach%2C_east_view_up%2C_2018-08-21.jpg",
+    "title": "The Carlyle (neon sign), Miami Beach, east view up, 2018-08-21",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      322
+    ],
+    "sha256": "57716f45dc83ffd6a64f69348f829778b5198ef8972f38ba1e09f9e147c3f626",
+    "bytes": 13290,
+    "sourceSha256": "2e6ab439654b9080ba5ec70d443181a9daaedc456d02c0b51ad25d5093bb34e7",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/espanola-way.webp",
+    "author": "Phillip Pessar",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Espanola_Way_South_Beach,_Miami_Beach_Florida_January_2026_-_04.jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Espanola_Way_South_Beach%2C_Miami_Beach_Florida_January_2026_-_04.jpg/1280px-Espanola_Way_South_Beach%2C_Miami_Beach_Florida_January_2026_-_04.jpg",
+    "original": "https://www.flickr.com/photos/25955895@N03/55025510834/",
+    "title": "Espanola Way South Beach, Miami Beach Florida January 2026 - 04",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1280,
+      960
+    ],
+    "sha256": "7ae46389bebca9b3093262ac057d1b3f501cc34b9eb1a702cc971a3e0e44e549",
+    "bytes": 480490,
+    "sourceSha256": "3c8c5a388454576395a734aa8cbceb714ca14ddae7236f91aa6cbf8bb041d665",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/espanola-way-thumb.webp",
+    "author": "Phillip Pessar",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Espanola_Way_South_Beach,_Miami_Beach_Florida_January_2026_-_04.jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Espanola_Way_South_Beach%2C_Miami_Beach_Florida_January_2026_-_04.jpg/1280px-Espanola_Way_South_Beach%2C_Miami_Beach_Florida_January_2026_-_04.jpg",
+    "original": "https://www.flickr.com/photos/25955895@N03/55025510834/",
+    "title": "Espanola Way South Beach, Miami Beach Florida January 2026 - 04",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      360
+    ],
+    "sha256": "26a64de0ed94f5feef8647368ead416262e6d4e1e461eda6440b8519f8e52886",
+    "bytes": 45788,
+    "sourceSha256": "3c8c5a388454576395a734aa8cbceb714ca14ddae7236f91aa6cbf8bb041d665",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/shark-valley.webp",
+    "author": "Daniel Kraft",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Shark_Valley_Observation_Tower_Panorama.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Shark_Valley_Observation_Tower_Panorama.jpg",
+    "title": "Shark Valley Observation Tower Panorama",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1800,
+      888
+    ],
+    "sha256": "ee14ac18e20d4b7109c3e93aab01cbe6fe05ddec28da2d8a809b489fa575a87c",
+    "bytes": 369120,
+    "sourceSha256": "909a721733e3768f2d74b8c79591817c775892085d460f83d5a7cdfa64065981",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/shark-valley-thumb.webp",
+    "author": "Daniel Kraft",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Shark_Valley_Observation_Tower_Panorama.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Shark_Valley_Observation_Tower_Panorama.jpg",
+    "title": "Shark Valley Observation Tower Panorama",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      236
+    ],
+    "sha256": "dd65e6053ab789d379627a9b2ee5f98be1024b3a8baf3396216867505a941a32",
+    "bytes": 19932,
+    "sourceSha256": "909a721733e3768f2d74b8c79591817c775892085d460f83d5a7cdfa64065981",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/sandbar.webp",
+    "author": "Marc Averette (Averette at English Wikipedia)",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Flaglermemorialisland.jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Flaglermemorialisland.jpg/1280px-Flaglermemorialisland.jpg",
+    "title": "Flaglermemorialisland",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1280,
+      960
+    ],
+    "sha256": "376ef1f5cdd78f411beae213cb0315db0d3043987531ee04223c6f756ef6882e",
+    "bytes": 149406,
+    "sourceSha256": "a51b72975288299d905fd203ec3ade94c3a5afd755a138b45c5b6ae883058dc9",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/sandbar-thumb.webp",
+    "author": "Marc Averette (Averette at English Wikipedia)",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Flaglermemorialisland.jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Flaglermemorialisland.jpg/1280px-Flaglermemorialisland.jpg",
+    "title": "Flaglermemorialisland",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      360
+    ],
+    "sha256": "73c3cfb10394179137a0cac0aa695d2755da5e83a5808337af3c040d429898e5",
+    "bytes": 14700,
+    "sourceSha256": "a51b72975288299d905fd203ec3ade94c3a5afd755a138b45c5b6ae883058dc9",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/rickenbacker-road.webp",
+    "author": "Wilfredo Rodríguez (Wilfredor)",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "origin": "https://commons.wikimedia.org/wiki/File:William_M_Powell_Bridge,_Miami.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/f/fb/William_M_Powell_Bridge%2C_Miami.jpg",
+    "title": "William M Powell Bridge, Miami",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1800,
+      1200
+    ],
+    "sha256": "cfa8469c6d0b555401c47c7e705d43643f1b42ac34d08789504ee7285c4791fe",
+    "bytes": 77146,
+    "sourceSha256": "66a1ee574d99955aa9df84d267c8b0520c2bd86f7b80c0cdd7dec58b4df759c9",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/rickenbacker-road-thumb.webp",
+    "author": "Wilfredo Rodríguez (Wilfredor)",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "origin": "https://commons.wikimedia.org/wiki/File:William_M_Powell_Bridge,_Miami.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/f/fb/William_M_Powell_Bridge%2C_Miami.jpg",
+    "title": "William M Powell Bridge, Miami",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      320
+    ],
+    "sha256": "4d54c3580ac635b06fa6a792eccb5fde9d135d29417385cb7948cd60a06df7da",
+    "bytes": 9082,
+    "sourceSha256": "66a1ee574d99955aa9df84d267c8b0520c2bd86f7b80c0cdd7dec58b4df759c9",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/autodrome.webp",
+    "author": "Chris Green",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "origin": "https://commons.wikimedia.org/wiki/File:Homestead-Miami_Stadium.JPG",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Homestead-Miami_Stadium.JPG/1280px-Homestead-Miami_Stadium.JPG",
+    "title": "Homestead-Miami Stadium",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1280,
+      960
+    ],
+    "sha256": "a3e102afab23696ec2bcc8f86329ea13e7dc1c4a1019ad813fce7e1cfa7f2c80",
+    "bytes": 255584,
+    "sourceSha256": "e8bea30629ca73d4f578799d04d9ceea6de8a45877f214f8a7e1a9e020bcf411",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/autodrome-thumb.webp",
+    "author": "Chris Green",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "origin": "https://commons.wikimedia.org/wiki/File:Homestead-Miami_Stadium.JPG",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Homestead-Miami_Stadium.JPG/1280px-Homestead-Miami_Stadium.JPG",
+    "title": "Homestead-Miami Stadium",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      360
+    ],
+    "sha256": "3c9d1b263fdba5b7896b66416af423f7698fcb40547f2aef10bef091789b6e59",
+    "bytes": 32134,
+    "sourceSha256": "e8bea30629ca73d4f578799d04d9ceea6de8a45877f214f8a7e1a9e020bcf411",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/miami-river.webp",
+    "author": "P. Hughes",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Miami_-_Miami_River_2.jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Miami_-_Miami_River_2.jpg/1280px-Miami_-_Miami_River_2.jpg",
+    "title": "Miami - Miami River 2",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1280,
+      960
+    ],
+    "sha256": "7be3d8b690061067cd9e78baf9ef7acb65a97e7a996276af1eb33a875e95b15d",
+    "bytes": 398572,
+    "sourceSha256": "4e036a740431e7afe0b525869a81ae2a38611f21f3cb7495290208dcb805f96c",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/miami-river-thumb.webp",
+    "author": "P. Hughes",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Miami_-_Miami_River_2.jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Miami_-_Miami_River_2.jpg/1280px-Miami_-_Miami_River_2.jpg",
+    "title": "Miami - Miami River 2",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      360
+    ],
+    "sha256": "517226edfe0f875a9d68964c46ded4c144f29c1bed5c23cd2d7bc67683f3684b",
+    "bytes": 39494,
+    "sourceSha256": "4e036a740431e7afe0b525869a81ae2a38611f21f3cb7495290208dcb805f96c",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/mia-airport.webp",
+    "author": "Quintin Soloviev",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Miami_International_Airport_in_2026.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Aerial_view_of_Miami_International_Airport_in_2026.jpg",
+    "title": "Aerial view of Miami International Airport in 2026",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1800,
+      1286
+    ],
+    "sha256": "fe0c5f672a16d99dec7b6e1d5774c0c8bf9c2264979317e70347f461e493d52a",
+    "bytes": 484322,
+    "sourceSha256": "997f023768a78092d0598754e6959bfe1b013b739433d31ab6669a42f73ee03b",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/mia-airport-thumb.webp",
+    "author": "Quintin Soloviev",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Miami_International_Airport_in_2026.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Aerial_view_of_Miami_International_Airport_in_2026.jpg",
+    "title": "Aerial view of Miami International Airport in 2026",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      342
+    ],
+    "sha256": "2ae1b9aa9fe7dec4127d974604d7a91831f84f1b647d86e715bee9300d22c8a5",
+    "bytes": 31916,
+    "sourceSha256": "997f023768a78092d0598754e6959bfe1b013b739433d31ab6669a42f73ee03b",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/portmiami.webp",
+    "author": "Marc Averette",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Port_of_Miami_20071208.jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Port_of_Miami_20071208.jpg/1280px-Port_of_Miami_20071208.jpg",
+    "title": "Port of Miami 20071208",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1280,
+      362
+    ],
+    "sha256": "a960130a22a2cb90da69c9e5ecc456d77c4d39f2bf0f83b35d990106fa02fd4d",
+    "bytes": 119300,
+    "sourceSha256": "9f1d6855438fcd0558c646d1de388382752bedc09422151c247c11bad4537786",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/portmiami-thumb.webp",
+    "author": "Marc Averette",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Port_of_Miami_20071208.jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Port_of_Miami_20071208.jpg/1280px-Port_of_Miami_20071208.jpg",
+    "title": "Port of Miami 20071208",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      136
+    ],
+    "sha256": "721e189ea19de49c1286d7b8545df8465713d8020bb88a616769e88cd5dc18ec",
+    "bytes": 10396,
+    "sourceSha256": "9f1d6855438fcd0558c646d1de388382752bedc09422151c247c11bad4537786",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/venetian-causeway.webp",
+    "author": "Marc Averette",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Venetian_Causeway_South_Beach.jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Venetian_Causeway_South_Beach.jpg/1280px-Venetian_Causeway_South_Beach.jpg",
+    "title": "Venetian Causeway South Beach",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1280,
+      370
+    ],
+    "sha256": "e0ca1f30011df1d4d8aa9c93b4ee330b70a71e49ffb4c67c63ef3f9c11d20fcd",
+    "bytes": 77326,
+    "sourceSha256": "0fc19c8cf07c9df83806027fdf79d53767dde05bf652ed52598fad469ca0e27b",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/venetian-causeway-thumb.webp",
+    "author": "Marc Averette",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Venetian_Causeway_South_Beach.jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Venetian_Causeway_South_Beach.jpg/1280px-Venetian_Causeway_South_Beach.jpg",
+    "title": "Venetian Causeway South Beach",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      138
+    ],
+    "sha256": "9c6151bdf51dc8dd251824b54e356c6d33ab166485d07115cd4d6fc06cc402bd",
+    "bytes": 8524,
+    "sourceSha256": "0fc19c8cf07c9df83806027fdf79d53767dde05bf652ed52598fad469ca0e27b",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/seaquarium.webp",
+    "author": "Pietro",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:MiamiSeaquarium-MainEntrance.JPG",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/MiamiSeaquarium-MainEntrance.JPG/1280px-MiamiSeaquarium-MainEntrance.JPG",
+    "title": "MiamiSeaquarium-MainEntrance",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1280,
+      960
+    ],
+    "sha256": "13ca8cabfc0ad5ef141b06c87bd621b248b6ce70e3230101d6e4078fe011f631",
+    "bytes": 230010,
+    "sourceSha256": "e7b9a9e39c04e76787879271bb09c287e8855a326f44076b6ae1e3544ac5857d",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/seaquarium-thumb.webp",
+    "author": "Pietro",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:MiamiSeaquarium-MainEntrance.JPG",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/MiamiSeaquarium-MainEntrance.JPG/1280px-MiamiSeaquarium-MainEntrance.JPG",
+    "title": "MiamiSeaquarium-MainEntrance",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      360
+    ],
+    "sha256": "b3eb51557f1021bf28f64517d2c233730a0c54e0c7d6282ae5617c510af30baf",
+    "bytes": 20618,
+    "sourceSha256": "e7b9a9e39c04e76787879271bb09c287e8855a326f44076b6ae1e3544ac5857d",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/bayside.webp",
+    "author": "Phillip Pessar",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Bayside_Marketplace_Downtown_Miami_FL_Feb_2023.jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Bayside_Marketplace_Downtown_Miami_FL_Feb_2023.jpg/1280px-Bayside_Marketplace_Downtown_Miami_FL_Feb_2023.jpg",
+    "original": "https://www.flickr.com/photos/southbeachcars/52693952813/",
+    "title": "Bayside Marketplace Downtown Miami FL Feb 2023",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1280,
+      960
+    ],
+    "sha256": "763939f84e19e66c79e18df1c373faad1e88153c21a1448037410e54dea30956",
+    "bytes": 352724,
+    "sourceSha256": "1cf0804153d56ecbf2da7408ea4e5618dc32b7ee50f20858a019bdd3d8e0851f",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/bayside-thumb.webp",
+    "author": "Phillip Pessar",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Bayside_Marketplace_Downtown_Miami_FL_Feb_2023.jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Bayside_Marketplace_Downtown_Miami_FL_Feb_2023.jpg/1280px-Bayside_Marketplace_Downtown_Miami_FL_Feb_2023.jpg",
+    "original": "https://www.flickr.com/photos/southbeachcars/52693952813/",
+    "title": "Bayside Marketplace Downtown Miami FL Feb 2023",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      360
+    ],
+    "sha256": "339d224f42b5a89601ee66cc8d7cedf03ab48071de50c1eadd99d1b461cf1f26",
+    "bytes": 41174,
+    "sourceSha256": "1cf0804153d56ecbf2da7408ea4e5618dc32b7ee50f20858a019bdd3d8e0851f",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/hillman.webp",
+    "author": "Michael Rivera",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Hillman_bridge_(7).jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Hillman_bridge_%287%29.jpg/1280px-Hillman_bridge_%287%29.jpg",
+    "title": "Hillman bridge (7)",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1280,
+      854
+    ],
+    "sha256": "755a021843e07d02dc995f25f26c9222052ad15e86f241709d6e148282f3a199",
+    "bytes": 323836,
+    "sourceSha256": "5ac99a618e7e2982f32916f27c01eca992b30ecd38a4e7c70f39634a641b9ec5",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/hillman-thumb.webp",
+    "author": "Michael Rivera",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Hillman_bridge_(7).jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Hillman_bridge_%287%29.jpg/1280px-Hillman_bridge_%287%29.jpg",
+    "title": "Hillman bridge (7)",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      320
+    ],
+    "sha256": "3b71d25643e1d203bfaddc40904a7950513516331994b05f02d22adba52044ad",
+    "bytes": 40692,
+    "sourceSha256": "5ac99a618e7e2982f32916f27c01eca992b30ecd38a4e7c70f39634a641b9ec5",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/clewiston-town.webp",
+    "author": "cohodas208c",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Clewiston_Theatre,_Clewiston,_FL_(3548984244).jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Clewiston_Theatre%2C_Clewiston%2C_FL_%283548984244%29.jpg/1280px-Clewiston_Theatre%2C_Clewiston%2C_FL_%283548984244%29.jpg",
+    "original": "https://flickr.com/photos/23222810@N07/3548984244",
+    "title": "Clewiston Theatre, Clewiston, FL (3548984244)",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1280,
+      960
+    ],
+    "sha256": "00abf773c8ceaec447b10376d7a02793810de81eef4526172f283414d79c6028",
+    "bytes": 160076,
+    "sourceSha256": "df8b3396b5e70bd4015ee733dd9280eec5059a8768f3de5746e15373e40bb16b",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/clewiston-town-thumb.webp",
+    "author": "cohodas208c",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "origin": "https://commons.wikimedia.org/wiki/File:Clewiston_Theatre,_Clewiston,_FL_(3548984244).jpg",
+    "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Clewiston_Theatre%2C_Clewiston%2C_FL_%283548984244%29.jpg/1280px-Clewiston_Theatre%2C_Clewiston%2C_FL_%283548984244%29.jpg",
+    "original": "https://flickr.com/photos/23222810@N07/3548984244",
+    "title": "Clewiston Theatre, Clewiston, FL (3548984244)",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      360
+    ],
+    "sha256": "d17fb4908420802b3b58b8eb47754fc34be2a775a21334353dc4a5e194ed603a",
+    "bytes": 21282,
+    "sourceSha256": "df8b3396b5e70bd4015ee733dd9280eec5059a8768f3de5746e15373e40bb16b",
+    "checked": "2026-12-11"
+  },
+  {
+    "local": "life/assets/florida/kaseya-center.webp",
+    "author": "Phillip Pessar",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "origin": "https://www.flickr.com/photos/southbeachcars/53633246122/",
+    "download": "https://commons.wikimedia.org/wiki/File:Kaseya_Center_Downtown_Miami_FL,_5_April_2024.jpg",
+    "title": "Kaseya Center Downtown Miami FL, 5 April 2024",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1280,
+      960
+    ],
+    "sha256": "07a76aa6f55da77fd592d50cda9c432eda14777fadc585601ed92c395350da82",
+    "bytes": 342882
+  },
+  {
+    "local": "life/assets/florida/kaseya-center-thumb.webp",
+    "author": "Phillip Pessar",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "origin": "https://www.flickr.com/photos/southbeachcars/53633246122/",
+    "download": "https://commons.wikimedia.org/wiki/File:Kaseya_Center_Downtown_Miami_FL,_5_April_2024.jpg",
+    "title": "Kaseya Center Downtown Miami FL, 5 April 2024",
+    "usage": "Real Florida gallery preview",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      480,
+      360
+    ],
+    "sha256": "39eedb7608036baeb457d68abfbaa82a288a427bb62ac521358a627deabfa120",
+    "bytes": 31022
   }
 ]

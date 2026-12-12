@@ -1,16 +1,58 @@
 /* Only local records and local media are rendered. Source URLs live in Credits. */
 // gtabase-covers.js picks each record's cover (GTA Base often lists a map of the spawn point first) and names the
 // placeholder art that stands in for a missing picture. An empty cover means no picture is shown for the record.
-for(const row of gtaBaseRows){const cover=gtaBaseCovers.covers[row[0]];if(cover!==undefined)row[5]=cover||'';}
 // Many of these pictures are Rockstar's own screenshots, which the app already holds in better copies (life/official-frames.js).
 const officialFrames=new Map();
 for(const [frame,ids] of Object.entries(officialFrameTable.frames))for(let i=0;i<ids.length;i+=8)officialFrames.set(ids.slice(i,i+8),frame);
-for(const row of gtaBaseRows)if(officialFrameTable.covers[row[0]])row[5]=officialFrameTable.covers[row[0]];
 const officialFrame=id=>id.startsWith('pic/')?'official/'+id.slice(4):id.startsWith('hd/')?id.slice(3):officialFrames.get(id.slice(0,8)) || ''; // pic/ and hd/: ones the record did not come with
 const officialSource=id=>officialFrameTable.cuts[officialFrame(id)] || officialFrame(id); // a crop and its whole frame count as one picture
 const gtaBaseHiddenPhotos=new Set(gtaBaseCovers.hide),gtaBaseMapPhotos=new Set(gtaBaseCovers.maps);
-const gtaBaseById=new Map(gtaBaseRows.map(row=>[row[0],row]));
-for(const [id,stays] of Object.entries(gtaBaseMoved))gtaBaseById.set(id,gtaBaseById.get(stays)); // two records that are one page now: old links open it
+const gtaBaseById = new Map();
+function baseRegister(rows) {
+  for (const row of rows) {
+    const cover = officialFrameTable.covers[row[0]] ?? gtaBaseCovers.covers[row[0]];
+    if (cover !== undefined) row[5] = cover || '';
+    gtaBaseById.set(row[0], row);
+  }
+  for (const [id, stays] of Object.entries(gtaBaseMoved)) gtaBaseById.set(id, gtaBaseById.get(stays));
+}
+baseRegister(gtaBaseRows);
+let baseComplete = false, baseLoading = null;
+async function baseExpand(retry) {
+  const path = ASSETS+'gtabase/library.json';
+  const response = await fetch(path+(retry ? '?again='+Date.now() : ''));
+  if (!response.ok) throw Error('Library unavailable');
+  const bytes = await response.arrayBuffer();
+  if (crypto.subtle) {
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    if (Array.from(hash, b => b.toString(16).padStart(2,'0')).join('') !== baseLibraryDigest) throw Error('Wrong library edition');
+  }
+  // Restore the original order before exposing any rows. Full-text postings are offsets into it.
+  let index = 0;
+  const rows = JSON.parse(new TextDecoder().decode(bytes)).map(row => row ?? gtaBaseRows[index++]);
+  if (index !== gtaBaseRows.length || rows.some(row => !Array.isArray(row) || row.length < 7)) throw Error('Incomplete library');
+  baseRegister(rows);
+  gtaBaseRows.splice(0, gtaBaseRows.length, ...rows);
+  companionIndex = dispatchTitles = youWeights = null;
+  baseComplete = true;
+}
+function baseLoad() {
+  return baseLoading ||= baseExpand(false).catch(() => baseExpand(true)).then(() => true, () => {
+    baseLoading = null;
+    return false;
+  });
+}
+function baseWait(render) {
+  const hash = location.hash;
+  main.innerHTML = '<section class="page-shell"><p role="status">Opening the full library…</p></section>';
+  const host = main.firstElementChild;
+  baseLoad().then(ok => {
+    if (!host.isConnected || hash !== location.hash) return;
+    if (ok) { renderHeader(); render(); return; }
+    host.innerHTML = '<p role="status">The full library could not load. Check your connection.</p><button class="button" type="button">Try again</button>';
+    host.querySelector('button').onclick = () => baseWait(render);
+  });
+}
 const gtaBaseNames={en:'English',de:'Deutsch',es:'Español',fr:'Français',it:'Italiano',pt:'Português'};
 const gtaBaseSafe=new Set(['Vehicles','Weapons','Animals','Properties','Radio Stations','Artworks','Covers','Screenshots']);
 // What the story setting lets through. The setting itself is in state.js (storyLevel, storyChosen, storyChapter).
@@ -268,6 +310,7 @@ function baseRecordData(id){
   return baseBundle('records',id.slice(0,2),gtaBaseVersions,window.leonidaGtaBaseParts).then(part=>baseRecordCleaned(part[id]));
 }
 async function baseTextMatches(query){
+  if (!baseComplete && !await baseLoad()) throw Error('Full library unavailable');
   const plain=query.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const words=[...new Set(plain.match(/\b[a-z0-9]{2,48}\b/g)||[])];
   if(!words.length || typeof gtaBaseWordVersions==='undefined')return new Set();

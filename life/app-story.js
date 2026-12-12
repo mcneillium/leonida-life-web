@@ -40,6 +40,7 @@ function storyChange(change, message) {
   refreshPhoneHome();
   // Undo also brings the question back if this was its answer.
   notifyUser(message(), () => { Object.assign(state, before); setShellPref('storyAsked', asked); changeSpoilers(); refreshPhoneHome(); });
+  if (main.querySelector('.finder')) toast.classList.add('is-top');
 }
 // A place given by the player. "Finished" has nothing left to spoil, so it shows everything, once it has been confirmed;
 // stepping back from it returns to "Up to where I am". Any other level is kept.
@@ -175,6 +176,7 @@ function storyChapterBlock(chapter, past, open) {
 
 function renderStory(app, parts) {
   if (!main.querySelector('.hub.story')) { storyPeek.clear(); storyEnding = false; } // arriving from another screen is a new visit
+  if (parts?.[0] === 'find') return renderMissionFinder(app, parts.slice(1));
   const chosen = storyChosen(), at = chosen ? storyChapter() : null, playing = at >= 1 && at <= 5, want = Number(parts?.[0]);
   const left = playing ? storyMissables(at).filter(row => !storyTicked(row.id)).length : 0;
   const head = at === null ? 'How far are you?' : at === 0 ? 'Not started' : at === 6 ? 'Story finished' : 'Chapter '+at;
@@ -198,7 +200,8 @@ function renderStory(app, parts) {
   }
   const list = [1, 2, 3, 4, 5], past = at === null ? [] : list.filter(n => n < at), later = list.filter(n => at === null || n > at);
   const block = (n, isPast) => storyOpen(n) && at !== null || storyPeek.has(n) ? storyChapterBlock(n, isPast, n === want || storyPeek.has(n)) : storySealed(n);
-  main.innerHTML = '<article class="hub story" style="'+appPaint(app)+'"><header class="story-head"><p class="story-brow">'+esc(app.name)+'</p><h1>'+esc(head)+'</h1>'+(sub ? '<p>'+esc(sub)+'</p>' : '')+'</header>'+storySpine(at)+(storyEnding ? storySure() : '')+body +
+  main.innerHTML = '<article class="hub story" style="'+appPaint(app)+'"><header class="story-head"><p class="story-brow">'+esc(app.name)+'</p><h1>'+esc(head)+'</h1>'+(sub ? '<p>'+esc(sub)+'</p>' : '')+'</header>'+storySpine(at)+(storyEnding ? storySure() : '')+
+    '<a class="find-entry" href="#app/story/find">'+phoneGlyph('search')+'<span><strong>Find my place</strong><small>Look up an objective or your last mission</small></span>'+phoneGlyph('chevron')+'</a>'+body +
     (past.length ? '<section class="story-rest" aria-labelledby="story-past"><h2 id="story-past">Behind you</h2><ol>'+past.map(n => block(n, true)).join('')+'</ol></section>' : '') +
     (later.length ? '<section class="story-rest" aria-labelledby="story-later"><h2 id="story-later">'+(at === null ? 'Sealed for now' : 'Still to come')+'</h2><ol>'+later.map(n => block(n, false)).join('')+'</ol></section>' : '') +
     '<section class="story-set" id="story-setting">'+storyLevelChoice()+'</section>' +

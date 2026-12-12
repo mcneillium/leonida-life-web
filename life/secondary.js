@@ -159,6 +159,12 @@ function renderGuideResults() {
   if (!output) return;
   if (normalise(guideSearch)) {
     output.innerHTML = catalogGlobal(guideSearch, true);
+    if (!baseComplete) {
+      const query = guideSearch;
+      baseLoad().then(ok => {
+        if (ok && output.isConnected && query === guideSearch) output.innerHTML = catalogGlobal(query, true);
+      });
+    }
     return;
   }
   const visibleGuides = companionGuides.filter((guide) => allowed(guide, state));
@@ -754,6 +760,14 @@ function keysPanel() {
       [key('Home'), 'Fit every matching place'], [key('Enter'), 'Open what is at the centre'], solid ? [key('Page Up')+' '+key('Page Down'), '3D: tilt'] : null]);
 }
 function openUtility(kind, data = null) {
+  if (kind === 'search' && !baseComplete) {
+    baseLoad().then(ok => {
+      const field = document.getElementById('global-search');
+      if (!field || !utilityDialog.open || utilityKind !== 'search') return;
+      if (ok && field.value) field.dispatchEvent(new Event('input', {bubbles:true}));
+      else if (!ok) notifyUser('Only the local English GTA VI library is available.');
+    });
+  }
   if (!utilityDialog.open) utilityInvoker = document.activeElement;
   utilityKind = kind;
   const titles = {

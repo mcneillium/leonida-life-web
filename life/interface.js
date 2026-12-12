@@ -61,12 +61,31 @@ document.addEventListener('click', event=>{
 });
 sourceDialog.addEventListener('close',()=>sourceDialog.replaceChildren());
 window.addEventListener('hashchange',()=>{if(sourceDialog.open) sourceDialog.close();});
-const picture = (src, alt = '', cls = '', lazy = true) =>
+const photoRenditions = new Map(hdPhotos.filter(photo => photo.sha256 && photo.sizes?.screen && photo.sizes?.thumb).map(photo => [photo.id, photo]));
+function publishedPhoto(src) {
+  const folder = 'https://mcneillium.github.io/leonida-life-media/life/assets/hd/';
+  if (!src?.startsWith(folder)) return null;
+  const match = /^([\w-]+)-(?:screen|thumb)\.webp$/.exec(src.slice(folder.length));
+  return match && photoRenditions.get(match[1]);
+}
+function photoCandidates(photo, large) {
+  if (!photo || navigator.connection?.saveData) return '';
+  const base = 'https://mcneillium.github.io/leonida-life-media/life/assets/hd/'+photo.id+'-';
+  const choices = [[base+'thumb.webp', photo.sizes.thumb[0]], [base+'screen.webp', photo.sizes.screen[0]]];
+  if (large && photo.detailFile) choices.push([ASSETS+photo.detailFile[0], photo.detailFile[1]]);
+  else if (large && photo.sizes.detail) choices.push([base+'detail.webp', photo.sizes.detail[0]]);
+  return choices.map(([file,width]) => file+' '+width+'w').join(', ');
+}
+function photoAttributes(src, sizes) {
+  const choices = sizes && photoCandidates(publishedPhoto(src), !src.endsWith('-thumb.webp'));
+  return choices ? ' srcset="'+esc(choices)+'" sizes="'+esc(sizes)+'"' : '';
+}
+const picture = (src, alt = '', cls = '', lazy = true, sizes = '') =>
   '<img class="' +
   cls +
   '" src="' +
   esc(src) +
-  '" alt="' +
+  '"'+photoAttributes(src, sizes)+' alt="' +
   esc(alt) +
   '" ' +
   (lazy ? 'loading="lazy" ' : '') +
@@ -177,6 +196,7 @@ function applyRoute() {
   }
   const next = readRoute();
   const previous = route;
+  if (finderDraft && !/^#app\/story\/find(?:\/|$)/.test(location.hash)) finderDraft = null;
   if (previous?.view !== next.view) {
     if (previous) endStudioIntro?.();
     if (previous?.view==='hd' && utilityDialog.open && utilityDialog.dataset.utility==='hd') closeUtility();
@@ -1087,6 +1107,10 @@ function initialise() {
     'error',
     (event) => {
       if (event.target instanceof HTMLImageElement) {
+        if (event.target.hasAttribute('srcset') && publishedPhoto(event.target.getAttribute('src')) && event.target.currentSrc !== event.target.src) {
+          event.target.removeAttribute('srcset');
+          return;
+        }
         pictureFailed(event.target);
         if (event.target.matches('.map-base')) {
           atlas?.caption.insertAdjacentHTML(

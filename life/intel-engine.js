@@ -238,12 +238,12 @@ function intelIndex() {
     for (const part of (row.area || '').split(',')) { const name = part.trim(), key = normalise(name); if (key && !/^(leonida|prison)$/.test(key) && !places.has(key)) places.set(key, {label:name, area:name}); }
   }
   for (const [name, [x, y, n]] of districts) places.set(normalise(name), {label:name, district:name, x:x / n, y:y / n});
-  for (const row of discoveryRecords().rows) if (row.type === 'City / Town' && !places.has(normalise(row.name))) places.set(normalise(row.name), {label:row.name, x:row.x, y:row.y, point:true});
+  for (const row of discoveryRecords().rows) if (row.type === 'City / Town' && !places.has(normalise(row.name))) places.set(normalise(row.name), {label:row.name, x:row.x, y:row.y, anchorId:row.id, point:true});
   for (const word of ['beach', 'the beach', 'beaches']) places.set(word, {...places.get('vice beach'), read:'I read “the beach” as Vice Beach.'});
   for (const [from, to] of [['gellhorn', 'port gellhorn'], ['vice', 'vice city'], ['the city', 'vice city'], ['south beach', '']]) if (to && places.has(to)) places.set(from, places.get(to));
   for (const name of ['the keys', 'leonida keys', 'the leonida keys']) places.set(name, {label:'the Leonida Keys', x:430, y:700, south:645, also:true}); // everything on the map south of the mainland
   const home = discoveryRecords().rows.find(row => row.id === 'safehouse-001');
-  if (home) for (const name of ['jasons house', 'jasons place', 'the first house', 'the first safehouse', 'first house', 'starting house', 'the starting house']) places.set(name, {label:'Jason’s house', x:home.x, y:home.y, point:true, also:true});
+  if (home) for (const name of ['jasons house', 'jasons place', 'the first house', 'the first safehouse', 'first house', 'starting house', 'the starting house']) places.set(name, {label:'Jason’s house', x:home.x, y:home.y, anchorId:home.id, point:true, also:true});
   const addPin = (phrase, pin) => { if (phrase && !pinWords.has(phrase)) pinWords.set(phrase, pin); };
   for (const [phrases, t, l, label] of intelPinWords) for (const phrase of phrases.split('|')) addPin(phrase, {types:t, layers:l, label});
   for (const [type, layer] of types) if (!['Named place', 'City / Town'].includes(type)) {
@@ -343,18 +343,31 @@ function intelRead(question) {
   let text = ' '+String(question).replace(/<[^>]*>/g, ' ').toLowerCase().replace(/[’‘`]/g, "'").replace(/\s+/g, ' ')+' ';
   const amount = '[$£€]?\\s?(\\d[\\d,]*(?:\\.\\d+)?)\\s?(k|grand|thousand|m|mil|million)?\\b(?:\\s?(?:dollars|bucks|usd|cash))?(?!\\s?(?:seat|people|passenger))';
   const limit = (pattern, use) => { text = text.replace(RegExp('\\b'+pattern, 'g'), (all, ...found) => use(...found) === false ? all : ' '); };
-  const under = '(?:under|below|less than|cheaper than|up to|max(?:imum)?(?: of)?|within|no more than|at most|not over|lower than|beneath|for less than|costing less than)', over = '(?:over|above|more than|at least|min(?:imum)?(?: of)?|starting at|higher than|greater than|upwards of|costing more than)';
+  const under = '(?:up to|max(?:imum)?(?: of)?|within|no more than|at most|not over|budget(?: of)?|cap(?: of| it at)?|limit(?: of| it to)?)', over = '(?:at least|min(?:imum)?(?: of)?|starting at|upwards of)';
   // A number with no money sign and no measure beside it is a price when it is too big for a rating.
   const take = (op, digits, unit) => {
     const value = intelAmount(digits, unit); if (!Number.isFinite(value)) return false;
     read.limits.push({op, value, big:!!unit || value > 100});
   };
   const years = (low, high) => { read.years = [Number(low), Number(high)]; return ' '; };
+  const quantity = '(\\d+|one|two|three|four|five|six|seven|eight|nine|ten)';
+  const capacity = (pattern, driver = 0) => {
+    text = text.replace(new RegExp('\\b'+pattern+'\\b', 'g'), (_, n) => {
+      read.seatsMin = (intelNumberWords[n] || Number(n)) + driver;
+      return ' seater ';
+    });
+  };
+  capacity('(?:at least|minimum of|room for|space for|enough room for) '+quantity+' (?:seats?|people|occupants?)');
+  capacity('(?:seat|fit|carry) (?:at least )?'+quantity+' (?:people|occupants?)');
+  capacity('(?:me|myself|the driver) (?:and|plus) '+quantity+' (?:friends?|passengers?|others?)', 1);
+  capacity(quantity+'\\s*\\+\\s*seats?');
   text = text.replace(/\b(?:between|from) (19[3-9]\d|20[0-2]\d) (?:and|to|-) (19[3-9]\d|20[0-2]\d)\b(?! ?(?:dollars|bucks))/g, (all, low, high) => years(low, high))
     .replace(/(?:\b(?:from|in|of) (?:the )?)?(?:\b(19[3-9]|20[0-2])0|'?\b([3-9])0)'?s\b/g, (all, long, short) => years((long || '19'+short)+'0', (long || '19'+short)+'9'))
     .replace(/\b(?:from|made in|built in) (19[3-9]\d|20[0-2]\d)\b/g, (all, year) => years(year, year));
   limit('(?:between|from) '+amount+' (?:and|to|-) '+amount, (a, au, b, bu) => { take('min', a, au || (bu && intelAmount(a) < 1000 ? bu : '')); take('max', b, bu); });
   limit(under+' '+amount, (a, unit) => take('max', a, unit)); limit(over+' '+amount, (a, unit) => take('min', a, unit));
+  limit('(?:under|below|less than|cheaper than|lower than|beneath) '+amount, (a, unit) => take('below', a, unit));
+  limit('(?:over|above|more than|higher than|greater than) '+amount, (a, unit) => take('above', a, unit));
   limit('(?:for|with|i have|ive got|i\'ve got|around|about) ?(?=[$£€]|\\d[\\d,.]*\\s?(?:k|grand|thousand)\\b)'+amount, (a, unit) => take('max', a, unit));
   text = text.replace(/ (?=[$£€])[$£€]\s?(\d[\d,]*)\s?(k|grand)?(?: or less| max| budget)? /g, (all, a, unit) => { take('max', a, unit); return ' '; });
   text = text.replace(/\ball (?:of )?(?:the )?\d+\b/g, ' all ');
@@ -586,6 +599,8 @@ function intelCompareAnswer(rows, key = '') {
   let headline;
   if (key && !line) headline = 'I could not find the '+intelMeasures[table][key].short+' of either.';
   else if (line?.win) headline = line.win.map(i => rows[i].name).join(' and ')+(key === 'price' ? (line.win.length > 1 ? ' are the cheapest, at ' : ' is cheaper, at ') : (line.win.length > 1 ? ' lead' : ' wins')+' on '+intelMeasures[table][key].short+', ')+line.values.map((value, i) => [value, i]).sort((a, b) => line.win.includes(b[1]) - line.win.includes(a[1])).map(([value]) => value).join(' against ')+'.';
+  else if (line && rows.some(row=>row[key]==null)) headline='I do not have '+line.label.toLowerCase()+' figures for every entry in this comparison.';
+  else if (line && !intelMeasures[table][key].best && new Set(rows.map(row=>row[key])).size>1) headline=rows.map((r,i)=>r.name+' · '+line.values[i]).join(', ')+'.';
   else if (line) headline = 'They are level on '+intelMeasures[table][key].short+', as far as the records go.';
   else headline = !scored ? 'I could not find figures to tell them apart by.' : ahead < 0 ? 'It is even: each wins '+top+' of '+scored+' figures.' : rows[ahead].name+' wins '+top+' of '+scored+' figures.';
   if (key === 'price' && line?.win?.length === 1 && rows.length === 2 && rows.every(row => row.price !== null)) headline = rows[line.win[0]].name+' costs '+intelMoney(rows[line.win[0]].price)+(table === 'vehicles' ? ' to register, ' : ', ')+intelMoney(Math.abs(rows[0].price - rows[1].price))+' less than '+rows[1 - line.win[0]].name+' at '+intelMoney(rows[1 - line.win[0]].price)+'.';
@@ -594,6 +609,563 @@ function intelCompareAnswer(rows, key = '') {
 }
 
 // --- map pins
+
+// These fixed-size features are shared by runtime and the offline training tool.
+// The lexical half works before the optional meaning model arrives or with Data Saver.
+function intelGeoFeatures(text, semantic = true) {
+  const words = normalise(text).split(' ').filter(Boolean), bins = new Float32Array(512);
+  function add(s,weight) {
+    let h=2166136261;
+    for (let i=0;i<s.length;i++) h=Math.imul(h^s.charCodeAt(i),16777619);
+    bins[h&511] += (h & 512 ? -weight : weight);
+  }
+  for (let i=0;i<words.length;i++) {
+    const word=words[i]; add(word,2);
+    if (i) add(words[i-1]+' '+word,.7);
+    const pad='^'+word+'$';
+    for (let j=0;j+3<=pad.length;j++) add(pad.slice(j,j+3),.5);
+  }
+  const norm=Math.hypot(...bins)||1;
+  const vector=semantic && meaningReady() && meaningVector(words.join(' '),meaningHeld);
+  return [bins.map(x=>x/norm),vector||[]];
+}
+var intelGeoModel = {"names":["gas station","ev charger","atm","hospital","hair salon","tattoo shop","clothes shop","car wash","mod shop","pay n spray","parking garage","car rental","car dealership","hotel","gym","cinema","golf","marina","helipad","airport","bus stop","ferry","train station","police station","fire station","convenience store","nightclub","cafe","street food","bar","book swap","safehouse","shoe shop","comic shop","mini golf","hidden package","doubloon","message in a bottle","luxury watch","meteorite","mural","sculpture","collectible card","magazines","street art","electronics","-"],"dim":768,"scale":[0.00438104,0.00610185,0.00795734,0.00799953,0.00418607,0.00858118,0.00375351,0.0050567,0.00460301,0.00664438,0.00774436,0.00677096,0.00473516,0.00470509,0.00582773,0.00694551,0.00383156,0.00738269,0.00591096,0.00513912,0.0116249,0.01000463,0.00483808,0.00529512,0.00872267,0.0040331,0.0034192,0.00633974,0.00777525,0.00568905,0.00413071,0.00556827,0.00475424,0.00472507,0.00488375,0.00661761,0.00385649,0.00492389,0.0041073,0.00573855,0.00431263,0.0059822,0.00851055,0.00506438,0.00686248,0.00349626,0.00666931],"bias":[0.04747265,0.0062753,0.01223823,0.03821033,0.00640843,0.01803391,0.00434789,0.00059191,0.03504025,0.0075527,0.00944686,0.01768669,0.00340819,0.00895114,0.03129855,0.01845704,0.02079979,0.02042983,0.00993964,0.01696524,0.00687018,0.01473487,0.02242591,0.01384303,0.01711269,0.02086176,0.05869369,0.0053615,0.0393378,0.02079276,0.02750179,0.02350305,0.01185044,0.01776597,0.02049348,0.0249913,0.04150133,0.01466255,0.03188141,0.03768032,0.03211742,0.04077159,-0.0017391,-0.00015517,0.02878255,0.02109736,0.06215993],"weights":"/QIIBO4+BwX8/e7v/RkJAQIOFwn9JQcBCgb0/fUIDgQFAQwE+wUEDv//CP7y+e316gX75QX7/fAC8gD/SAb6/vgAEAT/GwH4wP4CCQcQBPEDBvMJ+gHz+v0B/wMA7wbgDQL6+wUW/wMx6AAI/fr+CwX2+PgE8AL1A/r9BRUB6fv0DwL54v8NHwaBCwr98PL8C/4NDvgKIQQx/vf9/QIC/Pr7CvkFBA3/+vYE/QMEAfj6CwMDB/n5+fz8+wj+8/bz1gP8AgoOBAIAAvsHAAH+AQH/8gL5AfAI/xH5Cf/7AgoQB/78++EbAg0BARgL+Zb1zQUY/+H1EwUKBQP0C/r/Av37Dvj/7v4P+/YFBBIFAe/3A/H7+doA/wHm//UH/AgD2xj6BQb86vkF/hH/7/oF9w3vAQUhCeAAAvgF/gEHCvzdJvj1Bf8V9wwECRPt+Az65QYLABAI/gICCwQHEAH7/w8PrvgFDAEBAf7/x+799hP4+xLw+AcI9/4t9wP++QQBAwr1//gi9ov2N/H0+IQD//zrCfn5BAH5BQgA+Pn0+fwbGQf6EN0CCv4CAQP/+QME+RcE/gHz/gjlHgH1/vEUCOv9CPb3AeMM/Asj8wATAP7fAPcHDQQG/wgG9gL1//j7+/33BPYACQDeCv0GCwQF+vv6EQ0bDwHd/fkHAQf7DAQIAQ4FCwEGBAQCDATxBPL/8x7s8hQIBf/8/gfzBPj89+3q//YNCP8A/BL75/8CCvYTB/r/8fP+Dv71Av7vEQYCAPkhAAYEA/j28Q0E/AUGFxAf8f//AhQG+AIUFO8H/g8KEvPzEQr2/AD9AwIGBAoD9uoBAOUM5PoA5vgDAOIR7wgA7eAZ9vEJAf32+f0aE/79B+/4BA0EAwP89fzrBe/xC/cICBQD8wP9/QsE+/n2CPzr+vrwAwoE+f4S9+wMBAP0BAYI9fD+/u8ICgX5DQDw+QX5+Qv4BgH9+gLwBwkDB/wG8f8F9Af7BAHsBvkHBQHw8Pn5Aff58gAA+gXwBQb61f8BCg8GAQT7AAkBAfkDA//7FQH3/QME/wYA+P3/Av4KCY79A/X8+QAK/QoA/vIJBwQBCvn/APAF+wb+A/EEBAMHDwYCAgD7/wDyBgIBBALMAvsHDgsBBAf7Dgn49gYJ7AQG9wn/AwwK+wID9gT9AAoA//oIBwQDBQH/+wAKAP3/8gEIAP75Dv8B/AP+8xUBAAL25wQDAgQEBAL8Af/P/Qz+BPsJAAv/BPj8+AL5AP8F/wr8AgH+AgIPAf4EAfj88wAm/v/69wL2BwMJABL1Awv7AOr6Af/4AhIgAu0F4QsWDgfk+vwE+vz++OQABOzAAv8F+v4b/Pr8xwIAAN7+B/4B///7CAPY/gkCA/4DAgn8AfT6AvgDAQcB/QT8+Ar9B/wK/wD1/iAFCv3++/wCCQH9Awr/BwwUAPsJ/v8CBvsCAP3/8gQI/P73+QAE//f5/v39/AEBAvwG+gP+AvwC8/wMGf779ggJCgMhAvIB+NsA3O0E+wsBBf4ABv7+//sBBgn98wD/C/3/+fzz9QYPDP4JAuX/+xED/ALT/yEB//oIBfYE7wL0BQgA/fr/AQQM/gMBCfYECfwKAvoDBwOB//4ECAAD+gIM+vj//fsN/QHwAAH+DAIK/gP4/wEHAAD4Af8D/goCBv//C+n6Dgbn+vwK+v39AfQAB/37CgwAAAD9/Qb0+QQAB/wI+wcC/v4F+Pb6+/3yAP4D/P8F9QMH+fII+wQA/gD3AvcCChD4/AAI7gAFBQkKCvoE+QT7Df/9/QQG/wQF/gL/+/8BC/r8+A3+9v0EBg0B//78/fjv/vwJBAP+/gb1//sO/gEHDAXzAv0AAQL2+QP4Cv0B/fkE/wL6/PH8AQAABgb9BQcGAAwBAgQB9AD8/voD9Pn+BP4E/gj4APv9/gH5/wIBCf38AQQF/vMG//0MA/oA//oDB/j+Avz//f///wD0+v8D/f0BBwAHAQED+wMD+foFAP37+gMB/AH49f0BAf3/9wD+BPwJAP71AQYFBf4GAgsC9wcDBwX+/QILBP0A/AsBBvUP+Qb/DvoEAAQIAQMC/vkC+RYA/gcE+wMLAgkN+wT//gT+/wb/Bwb+BP8ABwL6B/74+/ny+AX4AgT6CgMCA/0BAAD2Afb+Av0GDv/7Awnb/vPiEf/s9gLcBf3+DPv/BAHXDv8cAP8AIAUFAf4GBw7//B33Agj+AAMFAgAKEQL3/P0F/vcA7/36CBED//gO/gAIEAYD/wL8AP0BAv3/FQEUBQD7/wX+AwD//v0FAQL4BAUA9//6AAQCAgoCAgMRAf8L+xjvfwEAAQT6AP0EAQMG/AMF9AEB/wEAARn9CcUFAPwDAuj+/fsB9v/+/wEF/gYCFv0A/vwB/Ar8BQEIBf/wGA0UAwIACgT1AP7++wH6BP4B/g4JBP/8AOz/Afz+BwEBAADlDQD8/f75+/oC/QED//wLBAD1BgL6/f0B9AcD8t1MBAP+Av0ABf/9Bvz6////Av8GBAQN+vn6//wLAATz+QP+Av4CAQMAAAMPBgLyBgf9/QL6BvkC/ggB7f/+A/0B9gMABQQBAQYaEwcFBPoE9wQC/f0FHgD/ABv8CPr/////Agf9CwDt/gwCAPv7/8oJ/wL7//8FDv8FCQP/BP4EAQIAAP8J/QcAAP4B/v4LAQTyAukB///7AP3+/AIE+wLwCf77+wMDC+rz//n0BwP8AOYACgUB/vEJ/wD4+gP/A/z8BwYB+wUHCPr8BAL/+wgF+AYICfYIAAj5//f+CQH9BQICAwf8BAAABwMB/QH6AAEEAvz6BvP3+QMB+//3Bf0G//0BAP77AAX/BQH/AgsBBPn7+AAJ//oK/wEDBfIC+Qj9BAD6CAD//v8GAvn/AAgBBgQDB/71+PkA//z3AAL4//sC+vn7AAIDAP0B/QL5/vv5+AkBBPoF/wcF9QcD9vb6CwD4APz99/z9BwQLB/z2/wb9CPr/+wIBAfoFA/3/AfwF/f8E//8AA/kBCAECAQEL//wHAQMA/P0B+gD6/f76+wP/B/4A+wj/+PX+9v0DAfr9DvwDAvf8/vgF+ggKCwT/BAX/+QYABAoE+wz7/QoAAf4E/AUL/fv+AwD+/v7///75AgX8/fz3/vUC/wH9C/0B5P3w/Qf6+wEA//8B/gP8AP8BAgH6CAT/AgX6+vwA/vkA/+gDAAILBP4B/AHoAAL8Avz+//8OAQ8BAQH/AgD/+wH7AwD3AP39+wEC/vwE/f8DAPsIBP/5CAL78/4G+wD6/f7+/fv9Awn+//kD//MFARX6Cf39/gcE/P3/7gIH/ATgAAL/BvsM6AH/AQQD3hQB/QIC+wH8DeX5+A3rAYEDBALxAPcEAPv8/fz/9wcEAgAH+wACBPkHAPkCEvwB+QIH/gEABv36/v3/Af//+gD+Av8A/Qb7BfP5Bf77/PwAAPECBQUH/gXxBPkCAfv//QUE/vUE/NkBAvX8BvgE/QD/Bvn4ATYFAvMA/gEGAQT+7wAS/AIB/P0F+QH6DQMD/wMFAQgDAQH7//4CAwD+CAED9gEC+AYB/+L5BPT/Bf38/f73AvwH//ztBgQGAQIA+gb59AAKBfL++AL/BPwH/gD7+v4A+vfz+AH///kB/PsF//4AAQYE9/3+AQT8/gP3/xb2/gUC/P78AP/+/wf9FSz8/PkFAgP//g3O/gAFDwUA/gT9+/H9FAj/BfoDGf4EzvkG/gAFAQL8/QYa/vX/+QEDA/75AwEF/vsECf8MABICAv4CBQb9/fwB+QIT+/oL/wAF+wQDB/34/v0EAQj6AP4A/gAHB/cC/fgE+AMECgMEBgj+9fj9Dfn6AwEH+AAIAwT8+wL+AQIA/vQF/gMBA/sP+wcBAPQA/gL7+wERAPz//P3/BfwCBgP4DQb4CgH4Afv6//0CBAMBBfH5CAEI9g0BB/8E/PYC/vL4/AcD/QYBAAAF+/4A/AP8/fcHCAb8/gMF/wr3BPkGBfz/AgEB+v76+fv+/wkA+wMA/Av4/wQEBP38+/8IBAP3/fsH//j+/Pj5/wcG+gP+/AgB/QUE+xAIBgYHCPv7/QH///4A9QQG+wcJBPrY9gAK+hj47Pz0EPgeBv7V/DoB6/LNAOTlExj6fwP+CBICCvD7Cf/3/Qv/9gH3/P0DCAj0BgEGCAALCOb6+PcCAQTUA/D1AP8JCf8JBv8BAGYFGgj7BhP8AxAH8xELDAwE/ugsAAH6Afz79ADzBPzW+Pv39gP5/QsQ//7t+PYB+RAK/v8GAAH3A/kFKP0F+/r+4AoJA/EI+gT8Bf0F/wr8/AcC/Pn/Awb6/wz8/wfrDQH+DvEEA/a88AP2/wYf/RT7AQYG9///AwD+CPYA+/zyCAf7/4gVAQgCBAv87AEF+uf99/oA/f3//QQS/AL8CQ0Z/fMCFgsEBvcT/foAAAEO+Pv8/PcE//z5B/z8H/8D/xz3/vjv+TfnEeT5+gH+BhDa+wT9C/ry/gn8COgHbQAJCAMHAw0EARH//wMKB/kFB/QJ+gX69hkQFQEG7wb8/PgCGPgF+K/v+Qr8CPwDBPj8+PwRAAsNBQcjEAf9CSz2AAUI/fkEA+v8Hf/o+/X/9Asn4/sE8P0FBj79+vP56PsNBAMF/wH6+gT8+e8PAgQJ+gQK8/v9+Rnx/wQDAvUk8Qj+DwEBCP/yEQcDCQP3Ev/9/kEFBgEED+gECeIE+A30AgoB++/7G/IK/wUN/gIDAP8Q9vD0KfgA7wME+wv5GAX7AwgQEwIK+fwJ+P0HAAYJ+AH36/Hv+A32AwP//gcO/+8gAwv2Cxn3EyL4HAADDwoEDxAM9QLy7Ob//uv7Bf747Q0V9vX3CAb79PkiAOwN/e76A/kaCewa6AIJ9wYA4xT+B/H3Av8DBvYN+fES+vgL/fQTBf/6+/vc+AAuAxH39Oj46vX0BPoH8gj66AD3BfvnBvgCA/j8AQf0CAUB8BkHEAAHBQv6/P3lAQ3x+gsCAgcFAP/8APcD//j7/gvo/v/19gb3F/4M9/USEesF7RQFBv/0F/D3+/QK+g3t/P0GDPwMBvz8AwEH/gcB/AYJ+PgS+wURBgsLDw/xAxUN8QL88wH79hIC9PwICAfsBA3+BfYLAAX//wED+AIA//8BAP/t/vsDAPsM+/oGEgsA6/4A+QP///v7AQHzAvwHAPwB/f78/v71EQAE/vkBAv/9AP/+BgH+AgUBBf//+hUB/wP6AP0D/wMJ//35BP/7/AUC/wL//PsBAv37AgEIAfkjAPz+BAATAgXzEP4EAf7///78BfYDAP7+//8AAfUCAP0FAv/2/QEJ+wECAgIJ/gIG/P8FBv31+QgA/hUCBP3//wQA/wAC/wL//QYBBvcK/f8BDv0AAfjg/QIKAQAE/wX3+wAG+Pz9/QQB/P8DBAcBHgj8+igBAAH9/foB+wgEA/8C/gD8//3/AgIA/wAG/f0EAgMFACYBAPwBAQD/AAECDQX1/wL2BAESA/37AQAB/wAD//wCAAIL+gL2Afr6BwICD/8B/Pf//f36BwEF//kJBwQC9Pz8/QkA/PwA/wQD/QL2Af7/Av7+AOcC/wIAA/7/BP8A/fsBBQMA/gIDCAL//v///PwBACH6/wD//A3+//4DAwH7/wIAAwL7BBn/BP0C/wEF/QD+AwL7/gP+9P8B+AEFAAYD/gAB/wD9BP//AguBAAUAAvbq/v79BQD4+Qf5AAoCEwMDCPsEAP8f/QD///gAAP36BAoCAwECAAL//AAC9Af7BfwA/P8ADgEF/wXrAAEA8wUEB/8EAfr9/QD+AAH+8PkE/ggEAwf//goCBvoB9v0A//gM+QEBAAIDAAL8Dv799f0PAvsJAgT6+QT8+gYEBf4C///9BQX9+Ab+9AP9Cf78AAv8Awn9Df4BAQwB9gkFBf8BAAIIAf8AAAQF+QH9/AH7/Qn8/AUA/v/3/AHzAwT5/wIE/fj/BAD9BP4BAgMAAgL+AfkD/AH9+ggDBv8F/f/7/AEGDPz8AgYC//j7+wABAAH+//sCAwMF//r+AP79AfwF/QL6Agb3/wH+/AH/APn9Bf74A/4AAvoAAgX/+wD4Cgj7/QMBAwUEAgYBBPr+BwUA//4ABAMI/vAA//v5+Pz/Bf8FBP0BBAL9AfwCBPf5+fnr//fL9woB8QgHAPjG8gna+BsM/y3z9/EF8QAR/OfiAwEAIgIC//we/QTrGPft+wP5LScE9QP1A+8KAfUB3gYC/goIA+kWLfQO9PkQAdXe+AT1AwLsDY/5/gbvAgoQ+BYS+QAVCwUIAvgMAQP//vvrBAQIBgAQAw0E9AIHBQH+ARLv/eUO5/32+QH8AwMLAv8L/Q0DGfME6P78Cv4V+vztC/fgA/72CfX8C2X0AwEE+BQE+fD7+P33Pt8EBAMCBOITfwL4AA356BPn8gX4AwQG/hXtAAf5A/oIBAb59/v2//keC/8DBQMB9vsd/vTx+hEB9vb9BfPx+PT5AAURzmMC/AAEIBQF+QEC0vsG7fEVF/X4C/D3/FT9Bq3f2/0R9AgJExAO/v8DARTeAgMC7PYMD/UPAPWgCAcIBPb4CP4n/wPx8fr0Cwv+F+8A9gL77/Yb/xfz+gvvGP4F7AUI9vPqAwsNBfP8pQn7Aw788/EAARcN4Qz6DP/iBfMFBxEZ+wgJ7v764e3w+uEI+/8G+vwINQz5BfUD/wniEQcI/AEF9PMSB/j1/tr+9ucL+gEF+AEC/QYD/wvvCQn0BQP+Ef74AgYBCfvvBP4AHPv5BgAGHgUQH/n9BfgyABEXCQEE//kFE/81+O0B8AQDAwb7/AYG9wUDMfb7BwEl5Af8CPwIAAIG8gAABQkq+AP+5en6Fv3iBP7zFP3s/PcS8RT46uPlAPgRAevo9O/yB+f3/fT4CgP5CAYWEv4N8RIU8QAQEQcGEu4E+QgJ+/nzD/cN/+4FERj29PsAEhL5AOr+A/MYCvEP9g/w8+kM+vsCCw73EQ31BAEE9/j08BHgCeH1/gsAGPgG+AIdF/Hp/PgSF+7/BuoCGf4aDgH3Av3iBvXq5PQY/hkE8fLyCAQJ7f0G9fIW+PYJ5xcB9Pz9KAIZCff7B+0J8wr+Gvr9Agn0AO/9Bv0OAvbwF/UVHgTz7wYDCfn/A/kDA/wFAQn3AwMR+Pv0/wgS+PX46/gCD/34AvwD8eoAB/4A/L8C/PwF/P387vz7B/P/AgkTD+b4AwAH+xoB/xT6+gsHCvvz+QYBAwYEBPn2B/z6+QcA5AD69wkA7Q/6A/wFAwEEDAQL+v/9CfkBEAD7CfsBBAQEDw4G+wf7BSDpBfcE+P74FyD5//r++wUF6frS+/YEBQMJAEH29QYUB/wF9u4MAgQL+w0JBgXw4QPwCQX54wUVA//+AewQ/f8G/7X1AAIQ+/8E//wIBvv/BBP6CQ4pCPoK+vv3CPYE/w7iA//qCeYIBPv4/ukA7Qf98Q8GAO74CQH0+f/wLb0F+f4DBvsJARwK/gT27wIF+fv9B/MB+gEC/wgQ/wED/wD7/gEW+gPyBvv+URHi+vkCAxD79wIK+/sU/e/7IAQcHAEFAv4IAvjxACX//f0FE+XqA+YE/foH//YDu/sC7gv8Bgb6/gT/Awb3/Ab68AcC/v7/CeAC6/71BAL9/AUJ9ADz+O8bB/8GAvAHfxcDAgr8GQP3/AIR8gIOAwL89/oA+RUBBgYE+AQB9fMAEAD8BQEc+wsDEwL///gC8/TDCfz7C+0G/QXr/AX9DxAO+wn+9Pn9/PgA/fP5BgkP/AMI/v36AP/q7wH/AwLPBPkRCBD2BvIG+wEGFBPn/QMBCvEVDgr82vn+7gQOCADh/gj9OgH3CPfzAQEOBPwCAgvzBQH++QD2/AACCBUIDQP6/hQMEA78AAsMDxMDAwoSAfABAwb7APUGCQn4E/QK+fr28Q/49PocEQL1AAMJ5gYB+xH9Aw0U9wT36/kE9QAI+Pv89fX7+vYG+A0GAP8GF+4AC/gE9O34/QgL9g399PUCGRX/+RIO9QsLAgMIDQUC/QHx5BgFAg0OBOr/AfcACPsHDP308/v//QUOGQ0D9QUB+wUGCA4EDgsB+g0GCgALEPgB9w7xBvD9Dvz/DfL2+u8GCgwB+BsD+fgH/f8BCw0B+gwABAkO9/sCBPwFA/kD+e/9A/wRB+cPBfsP+gP8AfoKBwICBAb+DAYQAg8ADf4JFNQQGOn+CRcLDQH8/AIUCccIFf//1/4S1Pr5+gkGA///Cwn+/lsCAfsQA/9uCAYqBAX7AfwC/fj78Psq7wL+Efr7/iIK/AgA/OYDCNf8/AcB4f8ACBkBAAwN9P/8+BAXBRYB+v3z3/oP+QEACBEGB/wBAQDD+vn/BRH4BwEEDfP85P7OI//78g8BDQv+D/UNAAD8IAHwAPsBEf8F+/8H8CIE9wkEYg0BAgkI2AoGMgsHBQL8BQD+A/8RIxEOIw3x+fsBBhEW9wIF/i78xP4CGwoGAwEA/ucg9wUQ+xAACQX+LwgG+yECAvn8+uoBAA8G+fcXDfr1AAMD+/0K+QP/+vsGEAL5+QMCAfv/AvUEDfIC/gAG+QD44v4S8f0IC/8WFAH8Cv3zGv0E/fQG7isR+fMF9fTy+Qj9CPL2/gP8DPcc+AL7HfkBDvkw/Qf3/woCEhH7AfkAAAr6/Q7+/gEC3QQAAwA3+AkW//76B38F5u8MHAcG/AXwCgL8+97+B/r79fT/XAL9/Q/4FAnx/xkBRAMJBTL9/gII+RIK++kD6ftaATgJCgH4Bf/+HPz27/YA/wEHAP389+Py/eX8AAoGCAn6//v9+wElCfr++wMJAPX8Awn6+h8JAvoCCAID9vj9/+L8EwEA9AQABwACDPj2AAj58vr9+vwE/vz/BAPuFC7+Bvj5BP0IAP4PDewDBAf59Qb9/PMI+gQC9vAKCfEHBgUUAwX+CAUCAwoX/QXyBBn//RkIBAsLBAD6Ev0S+vsWCO0PCBEA+woBEfcK++/xDQsID/sR/PoDAeYB/gn4CvX++vTk9PkE+/T1CfkIHQMI9vvkBQASAuoR8wAK8/fmC/H2DgMPEgf6DezvCRj4/P36+RL45ggCCwkJ9vn7+/zp/wb1+/z5//0Y9ff59Qb86RAE7/wHCxj7+PwTBRD3Ewb0AhD79gP9Fe4hA/4B9f4MCgTu+/r8C//+9wMGA/4W/QPu9QLqA/fv+wn7/fXs9RH6EQAL8vP65/3j/OMEDwIRBPgH8DMIAPYE+QUD/Q39Av7z9O74+AIAA+oN/PYJ/v/69gcBBAAQCgIDCAMACfQUBATy/fv8APcA//sAAwP2+f0F/P34/SQBBQcFD/P5+wAE//0F3Af89QUB+/IF/8EBCL4AFfv+Af8E/v0EAA3++v8P/AH/DQgCAAH7Bv8C/wD6CPkD/wH8/AkA/gQFAPb7/vMD6v31BQT/BQL///sJ/Pz9//f2AgT9/wcL8PQB/QYTAwMB+/wBAAEK+Qfk/f8B/wL+/w77+wL9/vj3KAH/AQb9/Ar+A/P0//8B2/wGBgb+FPf2/fwKBgr+Bwv5/g3+APYF/f37AQT8/PQMAiIB/PkE/g38+/sEAv4CAv3++wsd/vj89wH4Bf///QYY/Q0BBAv//gL/BQEI/fn5/gEBAPkT/H/9AQT/BPQL/wH9BwEIAggHBvD+9wPuDv7++wX7AAIGAP8H9P8BIfru/PkD+xAKAv39Bg0Q/vwTBvkC9wX/9gwC/P0EAQD2Bf/5//sh/gP/+v3wAAUDB/sG/fL2HfsADfsFAAD5BfoCAeoB9v8U/f79/wD4+wH+9v0D/Q8E/v79B/0IA/76Af8CBw0RAQf/AfsHAAYJ9Qb+B//l/QYIAwsB/wj4BP8F///DBvwE+P4CDvoEBfMBAADnAwQIBwQI/AEAq+/+Afj4Af8HBP4CBQAIBwYEAAL69QX8/QP5Bf/7+AH4CQUA/PP/BQf5CwUK/+/7Af8ICBP+//z/CwEEAv/uCP/39Q0T/QH+CP8B9/7+6f0EBhL+AAD/+wYA+/38Af39+gIHAAf+9fT//wr5CfkICQoIBgsN9e4MBv/8/P0SA/sEBgr2Bgr5AxQK7gD2Agj++QD0/gQIAgX5/QcBBwAIEAoK+QX2+P4CA/YI+fEECQP8B/0FB/4A/wEDBAP5CwXz+P4I//wC/wAHBP8MAfv6C/71AQX+AP8LAwAE+fUGBQD8AAXy+gL69vX2/goEDvv/ARH8/v0J/Az/AAQD+wEJ/QICAAL/CAT96/z/BQT9AwT+//sEA////wQGAQAG/QYD+gEH//kD/wAB+v4AAQAEAP0BBQH7AAD5/P4GAAT88f37Af0DA/sDAf8CAQEN/637+wYJ9gH9AAIEAfwFA/gA/AL8/vv+AgH+Agrt/wMC8vwY/3/XAv0DAQH9B/8HAwEEAAMC9QEABPwQ/vr23wj5+/wA+QAGAvcB/P8EAP8G/vf9Afn2A/wVAAEO/QAJAf/9AuAAAPwD/wX//v/4/v8BA/8DBAHGAv77/wQD9gD9AAH//v8E/wIGA/gD/wUD//AMAgz5BgUCJQ38Av78FPnzA/r/Af4CAQP//gMD+wX8/frmBwL//AAC/Qb9/wH+/gQBAgIBCAz8AQD9+vT+AAPy/AX5A/4E///+/QH8++UACAMCA/3//wP/AwD6AgMB7gYAAAQBBAAA/gMEBgQHAAYFAQL46Aoe/f8C+v//9/4KBgMD/QD2/O8GBeMAAgP/AQMR8vgC/P/8A/n2+gH+AQACAQL8/AEI+gAC/wEB7xAD//j9DvoDAQAC/QoJ+gIDBPwC/vz5BgYIA/z++gQCBf7+A/sG/v4NBQX8/PkA+vvoCf4DAP0CBfsB/gUAAAYBBfH+Bwj3+Q7+AA4MAfoEAP77AQ4E+QP58P8C3gEABP8DCQH8/AT9/QT5/v0JAAEGAf/7//4K//f0BAIC//4B+/0AAQb///3/Avv9A/r+Avz++wUG/vv9+QEA/QP6+AD7Bf37+gMB/v39+vsFAgP8+vr9Af39/AADBvT3BQL/Bf0JAvkCA/8FA/wHAAT6/fr0Bv7+Bv8CAwX5BwD/8QMACgsFBgH/APcICvfy+gUFAgwD+QT6+wIFAQ39+fQE/P8HAQT7BQL7/fkD+/oACAYH+/wI8gX9Bwr9/gMA9AsAAAr+//sJ+/z4AQMC+PsFAAAEDgoN+gX9+QYB/PgC/fT9//H8Bvn/Awr5A/b6D/4C/QH3//oCAwr2Bv4BBwIHAPf+9QADBvP7AQH9//wGA/v9BfsEBvX9//0B/AAEA/kDBAUK+Sv4/AAC+P8J//4D/QAI/Af/A/sC/QH8AAj9AgD5/f3v+wH6/gYDAPvm+vsNAuABAvj5Af4F/wAF/wf/AAEA9QwB+O78/wT//Av/AQEC//39/wD2/v39AQn88QQECej+/QYFAvkJCgQK2wP9AQH8BAMMBP8FAQYAAAMD+vkSFeUDAAUAAgYF+/0IAgUE/gAGCPz+9vgD+iAAAQIGBf4HAfz25RH4+/i5+fgD/vUECQH7/wYBGfsLCP7/+/f+AQD/AwQJAgH/BQX6/f4AAQQCAQMAAwED/AzFCQAABv4DKP4B9gL++fr9+Qn9BAj/BAb5/wPz/PgB+f0M6w/8//0CCPMC/QP9Cv4GBAAM+wP8+wsI+Qz2BPj7///zG/sAAP77+gMBBf/7C/ECCP3+A/sABPAOBPz13wIB/wIDCPYD/fkCCAMAQP8T+gkD+QcC8xH9BAAIAQn+/QILDv4B//7/Ag3rBgGBAPj0/ev9+wEC9gQD/gjrAwEA8wf3/+z5FfwDBPsHz/j1CfYK//kGF/8C/wP//gz/AQUHCAUEBhD7//oBBAEGAAAF9/0OAfn++vn5A/n9/AH/9/j+AQD0/gLq/wT9E/v79vn9DPgH/gABAQf0BgH/AwIB3AkA/QoAAh8DCwH/Av4F+QwK5AMFAw35+Pz//AP9BgcD+PACAP4CAQ76BvkDBfv/BfYIBAX4EPX4/vQJ+gf4D/oHCvwC8/YD/AsCBf4C/fL/+wAC9f8CAwcABvn1AAP9AwQN+fwEBgkGAgAK+wAD/+/4/gQB/w0FBgj2AgT/Awb6/wcFAwD5+AMEAgMA+w74BQT4/vwJAP4E+/T5APsIAfb4CgUF/wT6BgII+vL+/f0CA/4D/AH68f/+DgX69vv4AQT/+w4GCAH/APEOB/z08/7yCwP3//gF7gj9Afj49Qj+9ff78gn7BfgD/wcDEQIKCfr7Af7/Av8ABgUB/AMD//D/CgQAAAoGAAoC9Q4FBAL5/gH++wL1AP3wAQADC/0L/QAF+vwIIwnV+e38A/wG8/YC/BLeAQm99f7/BfP8BAD5EggA9AD8Be8C+/0CEQIGBPjkAQIn+QcGCAsL9wAC9Qe++/UFDfMBBfr+BAEP/f0D8QoBAP/+/gkZBe4UBQD2AA/+9gwI/w79/QTcCPvu/v3tDRwE+AYBAwAK9QIABfjz/AQG/fT4EAr6+wH/7tIHBPj6AvoB+/cEEgbqAQTtDPAFBAQDA/oE8/j8+Rvp/vwH8AAA9gHQBfoD8wf90/QIBggE8QU5/wEDAyUI+gcDAQ3+BAcCBvwC+gb/+fgC9/oMAfgC/fkLQPEWCQP6BfwA/gr81xQEAfwB+w7wAwgFDvcEB/T8AQD//fMD+wEBD+8Z/QL81f0M9v0FEgQHAfb9/vTuER7+Gfzz6gIQ//gC+gUACgQBC/gFAPAJF/INI//z9AQOBvwCBAEPof318/z/CwAF9fn1FBLxBOz6DwEE+QH07wgJ9wL76uz9DQcXBgD5+N/03PoG+Qn9+gAG9/vx+fj5Avb9Awkk7gbq+Pr69/X6A/IBCPIO9Q392IEE/gIWAv72EgEHA/4J/wP6PPYQ+gcAAAIA/wIa8wIB+wkV6jUECfwA+/wGAA8ECAT/cxr79wUY/hENC/0C/voqEwL7/fQJABIFAuQF5P7/CQ4HEwUVBvv4/gMQBf34DQ4BCAD+CQUF/QEABP8F/wX6BAMC+/78AfYIAPERBfL9+/8I6/kCBwDz/QQF8fIK8wzvBQgLAP0C+/UJCggA9fz+A/r3BPn9BCP0+Rj8DfP7+f33AgL0/gcB/fYTCAwA5vnr8QQF8Qb4AvgB+QXv+/f/BPwKCP0D/PUFAfL58ADyFA7/APcS+xUK+RIQEeoG/fcK+hsB9/r3BfQKCQkL+vIN+wD7/PsLBv8Q8PYMBQXz8gH3GP728/8M8f4FEwoE+AT7FffyEv3/AwgN8gML/v8d7gzt+/gJ9v/9EgIJ9wUL+fsWBwgH9fr3APMCBAQM/g0J+fkIBgsOBwz5/gIEBQwE8fgECvgD8/z4FfcBCRH9+xv+AgQNDgj+9fQE8/gAABD3+PUV/e3xAQOq/wMFCv4BAf4a+UELAfLlAgEQxwMD+Szh/xb+/cAE+/oDABT6/wkmDgD/BvsF+hP8/fYDCOP2Dwv///8H7O36EAUBBgYHBf7nAAH/AwUK/gn4AP798Pr4CgDr3QcR/hb39gbXBv4GAQUNBNELBgH/CvTEAfsDDQERDPT2Av/V/vwGBPXt3wAC5/cC/QP+7wEIGAAADwEA/e4D1Qj89fz6zf/9Agbl9/oABgr9+A4KA/349f8bDQbxHQYG+xas9RAO6AQSAgIA/wIB+ROBAQkPAfPyAPr8DPcAATAF+v0E+wMGC/rg+/8J7+8y2BccC/UP+/X7+wIDAQf3+PsTCQ8EFvT72Qf2+/wP/mLxDQD89/0H8AQFA/3/DP77AQQm+QIH+gMA+/z88//o9wL7Dwv2BgkBHgIFBAQG/wURA/sAAw+Z/ff7AvzoA/8RBQH28fsDCvz4BAMIA/wbxgUeEAL++Qn++wwEEQL5Bf0E9xIo/PwLCAn5/BkN6fz6AvMZ/SQH+ggQ9AP3/Pj/AwT4/f3//QAE8QQD9wLx+foFBf//DAf3CQH/CQL8/fn+/v0C8QEV8QLv8/8J9/b/D/39/goE/wD59xT++Qz+9fkICu/6+v4R/K33BfYB+Pf1/AUCBgD5A/0N7v72Bf8DEwb6CfkJAu39/gP+/OX/Av8HA/4B+fYEAgPx9vEQ/vv8/wQIAwoSAuf09wP8Agj0/+kB/gH78f78BAn4+wYGAAIBCvcC/fr//wvu/v8RCv8TAgcTBgcCA/3rGfoE/gPzFv0HCwMBBwfvFwoQBgECAQEaCfjw8v/r+/3/9wAB+QDrCPfzAe7xDOQH7wb9EvgQ+hryCBMR+v0UD/r8/hYDDQUMBA8DBwz/AgD19+0M++r6+BoNBggD6vb2Af38DfwZ+gP++wv8CPYYCgAVAwQGBgQC7gL8Dv/8/QP1DAQI+/cECgX++uf69v/9AP8A+PoK+/gVBQAE+P79AgMJAA8E9gQE8/z9Af4DD/7//AgG9g7/+fsFAv4G/gkEBQIFAwgABP8D/fL8+g/1BgP9+y4JAu7++Q0DBwIA/AD/6ekA+/L5FATwAPr9B/0E+BD7DP4H8gkiAAPKpfD5EhsVA+/zEPj1BgEJCPkJ7wIK/wT0//PWAKUBAfl/BQX/G//0/QIBBgv//gwFAP4WCgYQCP38EAn8AAAD/wD9BfMDCgTwBPQfAg8BAOEd/hT6BAL++PD1AuHwBgj1///7AAT4z/38Ag70/f4E/AQB9gj/6gf+//3eChUL7wYAAQEBAhz66f//+AX8Av71/xj6/vL+Ahf/+SD+/AMD+gMD7PcGBfgE//sYDAEBBPgB/QEY/vj2BAj3AAEBBf0EBRT/7Qbp8vwBBPr/+v8G/P7y+/gE+xAD//sP+/b4/unf/wEE/wn88QICAvv+9PrzHO8HAv8DAQz5/uzv/f0GBg0U/fwL/u0OBP4AA/jzAf0F/P3+AxAt2vj0EAAKBBUF/wAJ9/cD8RYgBPv6Ae/0AP4DDA/7/xMF/vUJ/AMNAfn6DvEE//n26/cB//n++/sM8wAQ5QL8AAf58QL+AfoKCAwDABcGERH+/RH//gj4/PkDDAQBAuoKFggB9QAOARb8/gr+8gD+/PsA+/4FBwfoE/gC/N4AE/ME9AYGHv/93gv8CPnkCwv/C/3y/AIC9fcNDO/++vn/CgEKAAQJBPj+8gL89/oC+/z6CRL3CPcC7f3uEP/x9/UW+wT78fwAAAYDCAIOCfYABfr0CgwA/Qb2AA0A9QgS9f0NCe739wL4B/EE8/73/vsHAv/q5grx/vf/AwIa9gsTAQMME+35+fIA/wAA9PwC9grw8/7xAPn7AQ/9BAb4FA0F/fr89/Lt7fT9DvsPDAEBBgkB9AzpDf0C/wYBAfgEBPsL+gb8Agf9/g36+PPz8/YT/wX+8wn7+/75+wz3/voPAQf0+v/+BvIB+Pz/CAcLBAH++AcFBPsB+QgGAQoEBQMBAP8A6gID/g37DPvx+Pr5/wsBAwUG/fv34PwNCfsCBgX7+/X8APz+/v7+8gAD//4A+OL5/P/9/gH3/AEBCfgA/wX8BAP36v74/SoC+v8EAPz1AgMNAPwC9wAEBwH///P8+wQNAf8A+APiBAMB+gUFAfUB+QUOAfz+7QACAQEBAwMABSsH/vz3/PD/2Qkq/AQC8gP/9wL28gES/P4J+gEA+wIG9wAE//4J//z4/PwIBQL7/vwGAwf+BgABCAX3Bvz//wQDAf8D+v8AAwEDA/8B/w3/+wb3Afz6fwMC9gP9Agz5/wEK/wL/CAQI+P8EAvwHAv/+/woJBf4DCPv5+RAU/QAE//oFBPX/BQL+BAgJAgD7BgAE9wEC+QsN/P0F/Pv3AAIA/f8HCQIFAxEeAwMdBfwFAPz8Af0B+/4DBwb+BAX7//cD/v8GA+wC/QEA/gX/+P8DAgT2Bgb+/vr9JgUAAQL+AgIf/v4C/QMA/wIBBgUCAf3/AgD+AgMCFAP6AQT/AQH9/AADBAL//gLZAfUCAwv6AP/8AAkC9fwICgT5Afj9AwPZ//8E+wD9//0FA/sDAAP+9v4C/QAB/QDv9/4BAQYATAH9AAH5AwICBAD5BwH5/gT///73AAEADf8BAP8F/QD7BqX8Af0W/QH+Av7zCgQFGvIEBQMC/Pn5/ALz/fwC9P0DC/76AQID/gIG+gD2+f8FAQUAAfsDBgIHBAMC+wX+AvgA9wMA9wAGAQEFAgv//AT9Af74AP77CwEA/gIACAD9Bf4I9woNA/3++f77B/8G/QIFBf/+BP36/wjzAfb/BgP++PMG8gbz+vsKAgL58wEB+wkG/QQL/gIC+Pv8+AYE9PwOBgP9/xIM/vsCDPr3/v0OCPf+/gcB6wr/CAIMAvgD9O4GB/sI/QH/+v4BBPoC8fgP/Qv7+gAFBgkHAfcJ+wD5+gEF9wH+Avr5A/sJ9goGDvwD9vz/CP4HAgD5DPwFBQb+/Qn3BAEHCQz/Afr0AvUDAQH9BgkDAwAJ/Af79v35+QgGBgMG8QIMCPT/9/UPAL8FHvLhB1YC/goJAM8O9QEAF/gN9//8AgrpCQcA+/4X+wH4BhDyAAL/Ae//BAIT/h/O8gsNDgIO/R3yAQv8E//8BwATAAD+++MA+OID+v/+AhkJBP4R+ff8GQml/zo8EwARAfYe8P36/O8CZvz8+wYX+Q+BBfTkCwwA+BUH+rkG9AXz2P4V/f/7Cv4D99cLBtv+A/7/+AsK5u/9Ch0FBfEoBvDkBhdH/BMBH//6CAqPHPxfDej1/QL3APoV9QMeBAHtAe0D+/j5/hQAJiH9AAEDywUFBgAE6Q4MAP0KCwD+JBv6BfsG9wkEBAgGA/oM/g4CHfAKCP/kCwD9/PTu+gYB7/7+AP4C8g72/wz67wDuCADuEPsH/w30/uT/B/8/BvQCCPD49f0IB/PV+tX+/uzuAgXsG/8ECwkx/A71LOYCFQfu2wX9/PUC8QX76hoDEwEIAv0NBwb//wOb8AbyChb+CQAE/QgD7BPnBwr3+wP/BfkE/+EE+QrrAw398wj8Bfv1+wT9APToDxH/+P0E7fDxyu729fgJDQUJHw8O/AoL6fj3AQECHQTz9f/3BPgE8fzyAAf9BxP96Pn59wQIDPLm+/z2/PkFC+T8AwXv7Aj2FR4TAA4mF/4N+xcG//QH6/j8Bf//AwgF/gDj4fr29PsF/P74//77D/oIEvgLAgzx8/Hy6v39AQUIBuoIE/oXAAH34QQVCfLyBwsPD/8R9/kMACAR8AEEBAz6/Ab3+/4f6QcE/PzyAwcK+BsKEwUF7QcD9+YBAQkL7AAQBf3y/fwS8AHvE/747Oj9EgnwBP39AhIC+vkBCxnrCvgE+/vw+vf2+AAE+f4J+ATrA+7/AQoJAgkA6/b5Cv/vCvMSBuID/w0CBgoJ//74+wn6CwEHAvD2D/8S8f0G/vn7BgsT8PYAEQgLBvEKAP0I9gj8Bv8G+goJ+f30BP4X8Qn+6vv05vrjBfwEEAn0+f8QAvoA/e0CEgrzDQwJHQf68uwC/AIN+P0J+AUA/PwHBPoCKAvY/wAE/vz9AwD/Avn7/AQNO/8AAQIB/P/+7wcB/f/8/f//AgsB9//5AAj1+v8E/PwDAwf69P74+gD//QT0Av33AgIn8gT2CQH/CPr83v/7+v0A/uX8/AD8AAcD/fsLAP4BAwADA/wBFvoAA/kC/goCAAD7AAEF7f39BOMB7wH9AQL//xUB/AkA/fkE9PweBAgAA977/f0A/u379P0KAwcA/fkD3grwFf/5BRT9A/z2/QcGAAAW/wr++gL9AAXxBf/5Av/8AP4D/AEDAAT+BAL1BAj5CQYI/QL1/voC+xn///8A9gIIAAL1BP8C/fgAE/r9CQGB/gMD/gHpBPv/AAUA//v9ARL+AQv1Awb87/36Aw35+P8AAv8E/voA//0CBQYF+/b9/gT8BgP9BQD9+wf4/vgE/gIEAgIFBf4ACwP/CAL8/wj+CQj7//cBAQH7/wv/BQEFAgEA/AoD/gYEAAH/ARsFAwH2/wj/DQMDAQIA/gEHBQIBAgj7/QP7BeMDAQYEBQL8AhMD9v7+Av37AwH3BgEGAfcDAQAD+vwGBAD4APUA/AAB/yMF//cA/wIFAgH39v0MAQAB/+nr+xARAhQE+wkGAwEGAAc68wD+8QMB9/z/AQIBAQEAAgD9BQcXAgH7/wMD/vwI/AH2/AHkAvf//QEEAP/2A94M+/0BAgQMBgQE//r+AAAG/g39Af/9/QD9Cv4EAAj5/vsLBPr+CQf58fMQBwEE+PUADQwDA/4G+gX9+f0A+Pb5BgL7AAIEA/T9+An5/gYEAgAAEAkEBgUBCv3/C/7+DAEHAAT98P35Bf8BB/z+Cfj//f4G/gMFAQEAAQMB/wT39wsN9PoKCQgA/Av+//8Q9PwC/vv/AgL/9gH/CPMCCPH2Cff//gMG+QIEAQ4HBgX/CwEB+AAI/f36AQAI9QEJ+wQO/gEHAPz4BAjx/f76Bfj9BfoG+QcG/gH/BwEG/Pf/+PoD9A78Af4BBgf9CvYBCvUCAgb7/fsBAfwBBP7/+gb+AgAJAOwDAf8CBw///gUAATD8AgAD+/0BAAD9+v/67/8H+/0KBPkFAQT/+vr/ABsA+v4F/QIJAAED/BP9+f8IAA8B5wL9BAwHA/n+9v0D4fsH+x0BAgkE/P0AAfn+9QQAAQsA/QMFAvz499v6Kgb9BAACAAPx8gHmAgIBBQAI/f4N/AMF/fz/BAb+Bf/8APb/+//3Bv4ABAIAAvn78AH57gcEA/r49t7/BQCuBAMB/wwFCQb/BwL/EPkFDAf8/AsGAgIIBAMA9v8DBQ4G+AYC+QL/9/0CAvTu/AQO/QD8/gQAAAMBBP4F+/3++QoBAP4M+xL5GfwC/f0GBvgC8P3uAgIBBAIKAO4BA/8BAAEB9/wBBP39/QoV/f3v+fz+8wL8+f39CAH5Ev4CAAT1CPzrAQUG6vTq+AH1AgcABgH//CMMBuz8MQQSAv/8BgT3+wIK/v0IAPvv9QkIBPb/gf8DAgMB/v/uCAQAzwES/voE/Pb9//v/BAwGAQUCJwL+BPwDFQTl+v0A/gIFCvf39QP/HAb/AvwGAwv+BP4CAPQI/gsF/P8CHBMEBv/9+/3+AP4I/QIC5/gBBP0EAwL1AgH/8+78Avr8vAH++///D/8D/Pz/AQH6/wUF/FD1CAwIB+sCAvsC9ALt/wQJ//gEB///BsT/AQEAByb96wD8/fr8AQL//AP9Awj9AgoI8w4A8QALCAT+Awb4C/QJ+QIDBQgLCPz78Pr++wIH+/cOBwACAwoFAQAK7Ab1+QwI/fz5BQwBBvL/9vP2Bv71//4L/AAFAP//BfwK9gYB9/36BAcDBQH8+AX/C/UKAwL89vcHAAYJBPYMCfsJ/QH4AAP5Af3+Bv8IBPsCAAb9Af/1+Pr3AP78DP7+AfMC9QcIAPYHAgL+//oABP77+/fy/fr+8/X/8gYDDQUB+/oH+wX9CAEGAgj+BwP8/vj8/gcDAwIBAvj//foG+Pz/AfoIDAf7Awb7/gAFAAELAfsA9fwBCgj9/fcBBfsF+/sC+Qb9AwP+AAcJ+QcJ/Pj/CxUA//z+Agj/EDQJ/uv7Bga4BAUA/gIH8vwGAAQMAgsB9QQKAP8D/vbz+goHCgP0+PUCI/sP/vUY/xEH+An2AgUGD//8/vn9AQn+Bg0K/0YHAAX/Agj9AA0E9v7+9f0CBPvw+QgJ8v0EAQX8+fsC7QEF9QL9BgcH/fwC+QgABBAGAQkH9QoE/RoC/fsIABsG/f37EPsC3v8KFAQG9/D+BgIBBBP+/vsCAQMdgQj+/Av//AUK9fP5Avf3Cfr3BwoKCf3+HrT9BBD/7gIWARUDB/0b+QEGCQwCCP/99wP96P7OB/kB+sALAfTyBiQH4//w+P4AAw4GAf8EAgcD/gYA/gb7+/z+AwAIAfoF6P/8/gUG+gju/AT4/AAADgvxCPwDAvf1Aff/AwkD9gIIBAg3+gHxCP0L/AgL/v8E/u8C8QcBAAf//gAs+Anw/f4F/PoHCx0FAQMDDxMBAAz1CgrlCOn5BwIIBwDmBP8LcgAE//0GA//w/Qr8/OHz+fkJ+f3zCQbnC/XxBfwD8foHBAIF+gYHBvz+BP8N+/r6/PkI/PzzAfwJCBoKBAUH9/0H++30/Q75+QLtBAsCCPr4+Mr5Af/8EA38Bv4MBPPyCgQB9vcCAQD+8vP4AwkB8Qb95P37BAAH+x3j6voE8gEeAwMNBd//F/QG/QXvBjEF/gjy9wcMAv/8/gf4AgIA8Ar5+Pv3+QnzCgvy+//3/gP+Avn9Fu72A/8U+g0P8AEC7PsGBOn75Pz0BwcJAADx9/8Q/fn2Buz4/f33DAUA+vkF+fYBCQEL+Qb8+//9+e/+CfAC9AQUB/X/+Pn4+BIC+QsC9f8BCwzv+gQGEfDx/f0DAQUE+wAEDgwSCff+/AIJBQnx+Q/+Dgv6DA4KCfQP+RXkAwH3Avr+HQcCCfD29PMB/QEDCgcIBAwIAAQCBfj4AfQC/wP/9gr8+wEA8BL79AL/9fcF8/b48f4PAgT7+wH5CgsE9gIJAPgF+Pb+//kGB//7DBIWA/gBCQAI/QQHAP4CAgIBAP8M//8AAAACAQAAAAAA/QIAAAABAv8B/wEB/gAG/wH/AAL/APr/AP77AgEAAQH/AAABAQQAAf///f8BBPz/AQH2AwEA//4BAgMBAAAB//4E////Af3//vkBAQH///oAAv4D//8BAAEAAAH+AAD//v4EAPsAAQAB//4AAvsB/wUAAAAEAwEE/AABBAcDBQIFAP/+/P/+AAEB/RABAP7/AP8EAP4B/wL//gIEAgIA/f4B/gH//wT9BwH/AQD+AesBAP/+/wQFAAD/AgAB/QT/AAECAAEAAAABAAL/AP8AAPgAAQH//wMD+f3/Av3+AP8BAff9/f8HBPz7//7+AwD/A/8BAQAACQAA//8B/v/+AQUCAP/9BAD+Af4CAP0CAwEBAQMCAAH8AQMB/vwA/gT+///9+wL+/QEC/QUBAQkCAAMA9v8A/gMEAAEA/wD4DQED////AQEA/gL//QMCAQL/Af//Af8BA/8E/wEAAQQAAAX//wIC//8C/wP/+AL/AP3/AP8BAv4BAAMA//8IAf4B/wL/Av//AAED/QAB/wAB/gD/AwD+AP4BAgUAAQD+/QEAAAH/Af/9APz/AQL/AwIB/f4D/v4AAP8EAQEAAwEC/v//AP4G/AD6AP8AAv3/BPwLAQABAfz9AAAFBQD+AfoFAQT+AX/8/QAGAAcCAP8BAgEBAAT8AP7//wD+AAACAAIBAQD//QH/AP4CAf8DAwMCA/4E//4AAgIAAwEC/v0AAQD+AP3+BAABAAL+/v0D//0DAgD//f7+AQEFAP//AwEDAQQEAwH9BP4BAQIC/gIBAAD/AQMB/gAAAP//AgAF/wD9/gAEA/0AAQL/Avz/AgAAAf4C/QEAAAEABPz+/gP9AAAABQEC////Av78AQD8AP79BwEDAv0C/gEDAv8BAv//AfwBAP7/AAH+/QEDAf///wL/BAEB////AP//Av3+AgICAQH//wD+AAL9AQIAAf0DAgL9Af4AAQH9AgQF/gP+/QH/Af8AAv4BAfwAA//9AAD/8QIF/gD7//4AAf8BAfv7/wEDAQICBPgA/AEDAgUCCAQD/gf7/vf/Af/+9P0ABP8AA/4D+/8DAgX+AwIBAAABAQQBAgAAA/gAAv4B/gD/BQAHAv8NAA8AAwAC//7+/v4AAAAB+QD+/AIEAQEAAwEA/v8FBAEFAP4IAQH///cAAAIDAP8EAQECAP4C/wUAAgH9AAMBBPb+/wD7/wQAAf79Av8BA/8A//wE/AH/+dYBAQECAQD+AQH6Af3/AwD+/wYC/f4AAAQAAv3+/wEAAAIBAgEDAAH+AAD+AQP7/QL/APL9AwD//gD/A/0DAwQAAv4B+AMB/fv7AvsB/wIGAAAA/wIDAQkD//wA//8FAP38Av////n+/QD+AgABAfz9AAD9//79AP8G/QABAP8A+wAEBwAFA/4BAgD8AP///v//APsA+gAC/wQFAwEBBP3+AAD//wb+Av7+/PsCAeT/Avj/AgMAAPoE//8AAP/9AP4B+gL//f/7AP/7AQH+AAD+Av///wD9Dvr+AQUB/wAF/gAAAgEA//wBAv4F/v/7/wEB/gH+/wD+/v0A//cB/gEA+/8E/fv/AgB/APwB/zAIBP8DAvX4AgEC/vsBAP8CBwABJAH+AQMC/gUAAfsABAIA/v/7AP4C//4AAAH/AP7+/v8KBQL+//f4AP4BAAcBAQIC+QP/AvwB/f4F/gf/AfoBAAED/QT//v/8AfkEBQIABP4E9PkDAwT2/f77AQD+AQAB//0AA//+/AT///74AwT/+wP/Av79AwMGAQT///3+/gX2AgT+/gED+/wA/wH9Af3+/wP9/wL/AAEB/wMB/wD+BP/8/QMBAP4A/AH/APf/Av/8AP7/AAL8BAAA/wD8AAQBAAIAAAD+/wT9AAQA/P8D/v/+AAACAPv+/AED/gAA/gH/AQL+AQH7Av7+/wP9/f8E/wUBAfwCAv4D/gEAAAcA///9AAMA/gYAAgQEAAH/A///AQT8/f8AAAUB/QP6//0DAQL+/wEA/AIA/vv9Aen8A+gIAfYB/A/49f7zBPcD+lIpGwX7GQsB9NvL/AMTAAQJ/NT+B/jr++f6/fvsEAMD/wX2+fYB/AH6BP/9BfMC+ir7Cd34BPEABvz/+wX5+wEHA/4j/gEF8QEE6gYJAAUHC+8CB/4Bf/sD8A39+f79AAEDBPwCCP/9BQEKAvnLAfAAAf4DAg8PCAL+8Ar3FQn+9g39Ef/4Cv33ChjzAv72/Qj8A/sUCAIB/gT9AYP6CN/sAAwAAgMJ/gYF/Af29vsLBw8BBgH/AAcP/QDV/wEY8wkDCPzvAw32BhoH9QP5/Qf0/gAE/w4C+QABBPf6+P8AAw4CA/0GU+8DAf4GBQ3+9gH7A/jt/AQAAPvtAP/+BvEA/QP2/QMZ+gMF+BkH8esP/vD07/MFB/3++QIG9wD09QwHBgb6E/oK/wACAgj+AQH9++/7/vr6CAUT/gkB9wIC+AMcAwT+AgXu+w7/8QkMAPrmBAAQ/AKL/QoD9wj79fb3B/v8BwICCxEGAurrAAADAP0EAgbuwgXz+fwC8f4GAQn7+v/++Q4A8/P9/vYK9QMGDvvx/fj8Cfn7AQT8BAz9EvUFFf08Af/iAQ/2Dv/+/vT/A///CQP9DgAQ7u4OAwb4Gf/+BgDw8/kC+tb3BjD5DPsA+wb8+fb/BgPvBPkc/P0DDP78Ae3x+AP0CgD//PP/B/UKAP747fX76gj9+QYACvj0DBAG/P/86wMH//QA8wv1ChT+BQHx/vgD9fYX/PQHFAgCG/wABPX/CwL/9A/3/RfzDwIM+O/+Du8NBPUF+vgJAe/x/Pb4CQoQ8wXvDgQIBPv88An9Eez5Ew0L6QEHDQD+/AAC/goA6+wJ9Pv4AAD2CQULC/UPBQv+/xUPBgHyDAIE8PYI+vATAxz6BgP4/AYA+fDq8AbzCfH1/gwA/vwJ+vv1Af8DCPwADfYC/fIB+gf8Be0KCPgK/PDzBAHyAg/zDfcS//QC/AD7+vT7/P/57fsKDRD4B/0I/wD9AgcI//z69ggEDfnuCgoA/f3oBPf/BP8B+PUCBAIG4P79+CEHAwoG9P8O/wr8+wD///0EA/nu//8D+vYF/fj5+e77A/7xAfcACwcB/P758wYRDPEDBQkP++oDAAcZAwQDAQ0BBfgIAgT5A/n0+/UIAPoFCZgN8ev7/QMM/ef66/v+B/4K+/8AAvz1AvsG/wM2ARFKAwYD+Qf9+gX6AAEGAe3+BQv9AQQQAAQE//8A9wUD/TLzAgYS/gf+/gH+Agr89gH+/hQDAE0DBAYU++cHBv73/uoI+fkI7AjzAff27fz/ABP6A/30/wcLCgMFAgP99Qn/AvoHDfYBCwP+DAEE+voCA/8F+ff8+fkA/gIBCAkADwDx/QL/2Pz6APcH/f8OCwADCvz4AwES/AAMEQEFCfgHBgEI8f4C6fYA/AQC9gfvFQMO+v4FAfEEBf72/VsF+/70AAQTEwTUBAH5EAD6+Ab46fKBBwT57wAeEQH5CPv6AgEF+QcHAxL4BPkA+f4C/wQCBMAB/QUC3Pz9+/wBEgMSBEH/Bwb1CAUC/wv7Agj7/AQB/wQBAAv/9QLu///+/wUGEf35C/7u/wL+Agj1Bv0ICvUN+/34+fz7Af0K9AIB+AH+B/r9AAD98vz0+/z/A/L9+v348wACAQj4//z+AgTp7wYE5AIBAf0DCfr/+R/8BwMH/PMBAvzzeAX9BgQJDfsGCvT3Bgj5BPwPCv34/wkBA/X36wb7CAX++fsRBvv9/PwEAQACCf4H+QYAAAQDA/gLCAf/7AT5CfkEB/gABwD99fwC6v0A9wLy+REU+f31+v/5BA0A+PkHAwIJBvX1DAEL9/z3BeH7AAIB/gD/+PsA+f8NAgH1+QP/EAr+Bfj1B/n7+AH+BAAECAYBCAQA+vwCAOz9CAL7B/7yFAb2//z8EPz/9Av/9O4E/P8I/wD6CAkHCAD3/wAAB/37CgL69gv+BvD6BfoGBv8B/QT+CAgC9QQL/vsA+AYJ/Av8A/f+AvP8/AEIBwD+CfT6BPYEBwAAAwkDA/38BgAB/PT97xAVAQP8/gYBAgAF/gH5Agf9/h4B+P8D+f8EAQHzCv8D/QYAAwQD/fwCAfv8/fr+AfwBA/ryAfsA/QICAAECAQb3AQn/+v4CBPz//QL+/gH61/769gEG/QMAAf8F+wIEAgX/7gIHAPr9AgH+AgQFAv0AAwMB+P7+AAEAAQECAPL8AQH7AAMA/f8E//8ABAkBAwIABQX+BgEAAgH+AvoEAQIFAP4fwv/+APwD/gb9/AgD/AP/CPwB/gL/BgD/Af/9AQP9AP4FAf/+//8H//oK/P/7Avr4/QL+DYH+/QYCAgD9/gEA/QT+/AEB+wP/AgEBAQIBAwb//wUB+RIE/gAC/gj+AwUAATQDAvv9AP78Av0C/f8KD/77+wUE/wED/wL+AAABAvr///z0/v///gQC/P8N9f71AQD/Awr/AQABAPsCEfsA/g78AQT+AQD+/AH7/v7/Af4B/wP+B/z7Bf0AAAUGAv8A+gQQAgD+BP8A/P4A/wD9AAT6AQUBAP0C/v3+/wQDBAX/+wH+Bv78Agf++/8BAQQDAP/+BwH9/xQF/PsBAAEEAQcF//38AgEEAv4CA/8A//8B/wL4Af3/AgQHBf8ABQL+AfL9+gb7/AL/JgD/AQMAAAID/wMBAwcA//4H+/oCAvsCAPsB/QH+B/wDIAQDAAP/Agb7BPz/+gL8AQX7+QQBA/oA/AAFAP0B/gIEAf4EAQQCAgIBBAH7BwH/AwgA/P3/AgUABP8C9gD9CPP9/QH+AQABAf0D9gMC+gn2AAMG//YE+wIACAAE/wADBgUBAwX8/v4AAgb8+fr7/vwF/wEDBQcG+wcJDAMEAgH/Cf78CAcLAgH7/f3/AwACBAIFBv0A+fz3/wj9Cfn8/AD7AQQC9/4E/QP8BgUB+f0EBQEB+v7/AQAH/QADAvwA+vwA9/3/BQMABwAA9QT9+/wIBf8B/An/A/sB/f///AUBAgMBBfv+AP4ABAcF/v///v8BAfsABv78Avr+AvwDAwAG/gEA9vv9/wn0/QEDAv0BLgEM9woIBQreOwELEgMcCwwQ+gQO/QT+/AwW6hH9+voK+BT4/Ar/CAf5+/UBJUIJY+YE+foKCPr2CP/x+PEA6v0G/t/6AvwBDPwGLwH87PUC++Ea+vMK9QopATEB2AoGCwcR0wH/CfX/9AMYAPkBDQWB/t/07Pz5FPwTCfwd+ujrCw30+g3sCQO5/h3cCgL2+wjy/P//I9MNBEgGCQME/vgM+yj8+BUPC2wY9PwD+gj/Fe76Bv8C+xgBAvj3CAP+CgPtB/j3BwD//rrtAAMICe/1+Bj03xIR+f8NAgr9CgwN8f4F6gQACgD69xL9Dvb39vj2BPH7AP4c8AIS8Qf2BPH9/u0FBPr9/u/2/QL2DSAF5wEGAwL25fz0Bvb59ggg/w/5A/73CgH6C+kDC/0M6v7/+/3xBAL6Ag/4AgPu/wfi+gb0CfkA/ADwExz9APULfPMCCwkGARH1/PP3EgDBBugDCf5C9gcE/AEE6PzzBuya9AEIAvsM8AUCEgfwDP0I+wH/8fYHQBM79Ocs7QEBAA8NB//79xjvBAENBgUVOvTBBgQBBU/5LQgHCgXzLPv2+w38Df0E+gcd+LUCAAv5C//+Hfv5BwT4ARvtGvn/BfoBDwb+D9IE9AkHCgb9AgEG+vkK8wMWBvn+/P73+vIGEAIIAAMM9vgH+fb7/Pv9A8f/BAv0+f72Avr2CAD4+xHp/wPt8/fwCQYDAP8J+Qft9+j8DQv2Bg0DEfwI9gH59gkCBwnw9fQB9/wQCP39++z6++/59BP4+Cr97PT8HPoLBPP3EQnj+eX9DQADAQT5EAYLABQGB//79gkDAw/9DvT8A/ofEvHy8vsD5gcM5fMQE/QI8O379QYSBRDt8QryAvn/8foIAQD/+QQJA/QACwn+AAX79Pz1/gcDEvMK8gseDOv3Au/6ARAEAR/0BALz/RP+CQIG5f8E6e//6/0DAP796w0UAfoEEgcPCQ4DBf0G5QL+CBEE/ukK8/kP/fD5/v8D/g0C/AkLEAj+DQwG+wD6/AcGAPEF1/0VQg7//P4NDBID/f0KFIn9APr8ARZPCf0M6gQB5PX99TwA/gfxAgLy+wH9HAQE/vYM8QoOD9P8CPcH+QcHHdgE/PIAzfYA+/cX+Pv89AT+Afv6//gS9BgXCRUYAAkPC/P4A/oIA0MD+gL09QYE+ATw/wL7DRkS8v3kBwP6GggEGAD5DhAGgQXJ+/8CAAgK/wP4GwH3SgEMBQgRAG7wAxDwAPQZEf3/+gDpDgv78xMG/woQGf3G9xz+Af/k9wUE/wr0/xIECfbpBgED9/3wBvYJ/gHzKPkE9Ajs8gSY9QP3CvL9/AUE/gADBfbs/AEG7Ar7AUkQPQ7/BwL+8fX0AgfyDvf0AvXvAgj++fSI9vH+Ie0IA/v8A6ABBvYH/wb5JuvBCP/2+PwO/fIF4P0F+AH08wAN5vGXAvwEBQH9+Pv2C//RC44C+xL9+xj/4vsRBgTw8/nJBP/7tg3AAhr7Bwn+BPX5BgAFAPMF6woD+g8KBwQABf0iDA34+wYB/fQOAe31Aubk9gb67BL2zQn79g7wDBAL/O34HeTr+/3z+PwF8P8P+/3/8ucEJQUD+AUIAAP6+Gf4A/QG9vn7BxoP9QD9+xX33PMK9vIJxf8R9QUFCeGwBAwDAfYZCPsAAxgHFf36/v/bFQEY+/Tr+Q4K/A329/UI+v76+QUU+QAC9xHrAyUQ6fwBA/XwDgsGCfr68fMCCwkD/wrxCw35CAMN9RoB/hUA+vYR+wb6+v4SAfcRF+sZAQr3G/wIA+sE//X98vYO+vUS9f3tCw/uAvcEAwbq7wYAEv72BQrw7wzw/goP+wkA8+QC/wQP/vUG8RP29fMK5f4Z/A31/QcPAgz1ARQdDQIF9Pj+/BncBgT7G/36BwEB+QvtAfcO/w4F+/v97ertCA8FBAL+A/8I7QMI9RASBBD3EQP27wr+CPkSFgft9w0PAAMRCv/17/kE7PX09wLuA/zx9AQX+g0BCvn9EPkOAfEN6gQO/PYIA/MF7vj/FA34Ffnu9/f7/wMDNg37Af0A//MI+v77A/YEBvUA8fwA++wAAQn8BgD5AfTzB/35BPz//PoE/f0HBf79/PD7+ff++gP7Av4CHvv8/fAA9/76ohQC+/z+AAP3/fUF9AT06AQC/vwF9gb+D/0ABQLQBPvwAgEEDfz1CAH5+wUB8QAAAPwC+/gE//kIBQb69gQDN/4MAPEE/voGBAIBARoCAf67BBL7C/7++v+B/fv8AgEAAvoC/hIC/f/9CQs99/wE/P8JBfv8+wD4BP79Au8A9QMEB+wJFeoD/gL99fv8/gz/+fkWAf0I9gYA5wcADfzGBvwC+gsFAQQJAf36ABEdBAj5/wIJCgD9AQP9Cvf8/fYIBfQC+AUDDQEBAQMC+QMAAv0E/QH8GfwAB/kB+/v+AgYMBfcLAAgAAPkECP8EAAAF//8E/QAHAwH7/vkIAP79AP0EAOcA+woI7AIBBQD2/dv3Cf0BBf4B+P3/BAz2/O0B/gr76wT8AP0D//oDBAb0CgX09gAAAuv3D+P6AwIBAAX49f4jAgoEBPgDAwP6+QkFAf76A/4C9/8HAAQJ/P4F+P8D/f0C+fwEGv8C/P0I+wIGAAIHB/UhCf/2AgX8/wPhAgAT/wLxAfv/CQIA/fUCBQD9BgkP+iQCEQP/5gb58Pn9/w8F//30APwFAQLrAAAL/fnz/v0O/g////kC9wgE+AUDBPwDEgcAAQT2+gft+vsECP4HAAUGAwMA9/v2BO76BPX5CQP6BgL3BAoE/f/+9v4PDAX5/AP9CAAA9fP0AhIABgb2/e8GA/oK+f358/wC+v3xBPz2/ukYBgIFAfj2AvsJCvMFEAIK/wkH/vL5APT7CQX+AQD6/gX7/wMDCgPp7/YL+wEG/fYDE/0F+wT6+f4F/QH+8AUCB/r9+QHzBur9/PwO+fYBDPoO+foIAfPwCvkI9wL/9/cF///5DvgECQv2/vgC8PQTDfr4BwQC/gUE/vEKCQX1DQQE9AP6Bv/+/fj6/QcJ/Aj9AgsB+/n3A/8C9wL8/QsD+AP1/gXMAf79+gUG/OgE/AAC/fgB/AUF+wX+/wX69f78//v+CP7/9v0CBPv9+fz6+gQF+wP8/QAD+gIBAAcSCvwB+/cD/QH+CQH/AfsD/Pb5AvcaAwEAAf8CAQD/AAMABP799QQGC/wA/v4FAAAC/P0HAAIAAQEL++f/BAIC/u3/CP0M/gEBAQAH/wQL/wLq//4KCAD+AP4Q9Pv+A/kV+wb+BPz9BvoC9v0AA/H/AwEAAP0DAQcAAf0UAQT3/fv8DAEAAgL89f4FAAUEBP4J1QME/wL9Bw7g/wUF/AcIBfn3/vkCAv8I+//+/P7//f8HBwv4/v0IAPsAAP0EBvwA/Q38AQEEAPj+C0MB/f0ABPkE/gL9AQDxBP4T/v0O/AUB//wIz/4F6P/+//n++wUD/QEDCP4DBP35AwAD+QD7/ub+/f/9/gEF+f8CAAv9FAkFBQIC/QQDAf/7BQQH/gMDAfsGDAwCB//6+/78/AH8+wUCBgEDAfwKAOEIB/wGCCUAAQP6AQL/BAXy/QD0Af4GAAkCBAD9DP39BQsA+vH9BfwGAwUEAfsAAAsG+wD6/gkB//8D/P8A/wD//v8E/wP8AgUEBgD+APv9FYH9/fPy/vcCAAX7u/4CBAAJ/wsBAgEB9wr6AAMB/QQCBv/8/hAA///5AgAG+gP//fkC//8D/wb9/AUCA//4+/j6DQEKBgr+AQT+BAcAAv4F//gC/Af4+QABBgYO/gAI/vsE/Qb3Avz3APcF/f4ICQD9CP/5C/MGAf0B/wb4/gLvA/z+CQP8A/7+Bfv7DPYMBQQB+/n4AQQGBfsBAAICBgAG/gEE/v0QBvkF+gX9Bgf3/gUIB/3+BvcEBgL7+gb99v4BBfz6Awn+/wP6BwYJCfsA/vgQ+v4L/QQD/v77BQAA/wQCCP/+AgH+/v4B+gL//fj9BP0L+An5AgAJBwgBAP4BAwb+AgICAQT8+wP/AAAG/AcF/f3/CQMFAgEB+/v7+wH8/wX6AwMFA/UI/PwD+wcB/AEB/QAB7QIF/vcD/f0IBAb77QEHAP7++/D+AfgG+//7/AsEA//7+PADBAEXA/oD+vcDAAT69QQB/QH/AfoC/wMAA/P+OQMB/wQF/Af3CA77/QL19QkKBPv3FwD1CvwA/gj++ugJ/OEC/f0O/Pr/+QAQ/fXyAwT6DgUB++pQBAz9+gAH+x38/w3+8/L//RH+/QADAiIJAQIRA/v6BCQJ8QMA/f4EAKgisuf5AAnpCfj8Ae7+7/79Av73AgEA+tUEAwkLAgP+ABD8/+gIHQD9/gwHAP8E+v767wT+BPkA/AIOCPsV/AL5+vUI8QgE6vz/+gIGDg8GAvT7/fgB/ukC+/kGAQQC/QH/9//+//4E0gH4DggB/fL/APcC//wH/v78Zv8B+QsHAP8ECQEF/AH6/vHuBgQDAAEEBf0FAvT3AgH+AwIB9PYDAgD4CggL/PsFA4EA+gj9AfoFBAABEub9Ae/+/wEDBQsHAPn+Awb+BBfwCxUG8QIF/AQF/w0E/Pz88A0CAg0DDAv+//z/CQUR+PMN+QAJ/frUCQcD+AL8BwYF+f/j/v3vAAkE+v/5Aw8ECAADGSgFAQUEBvwOBAAA9PX2Bvv2/v4D+QMDAAb89g8KCv//A/3tAu/9GPgH2QIAAfwO/wUB+voCDo379voB/fcD7/v+AP8ABv/qBxr3+PUW/f/xDwr6/gXzBPcL+/38CgEQC/r7AO3+/QkB+QL66/3yAPr6CPUMBQQHAQf9DBUCEfoN8QQECwMABAn2BxH9+/sJ+/v/8wwDDv8A8vgC/Qr5AO8FBgsIDv8CBgHrCAII8Q0E/gn7CgkG+wYBBvH/8xfuAAYBAgIHB/oODwf69/8D//f9AfYM9wDxA/z1//sD+f/9CQr//vYC8/b98hACAwQB/g8B8An7+Qn8Agj3+/T6/Ar/9wsJAQL++/H4BgkBAv/4EfYJ+w8J9wD2AgX5/wENCAwD+vcBAggBCPkI/fj1BPUA7wAB/fYC/Af7/AcDBQH09wMA+QEM/gT//QH6CvwNABEB8vri/xQjAAoR//r2+/jwA/tc+gAABAP+/QMA/w8D/v36/hUCAvb++/kB+PkAIfgYBADJA/z+EgK//gYF/fMA9AT/9wT8AOsDBwEcAw8N/v/gA+L4Cv8C7gSuAvz3B/wc+QQDBf0UBfkB8QgPBP/vBfcD/g4L9fQB7fn9AwGV9+UMCJH//v8GBQEDAAEC+fr6/QgE8PkA9gUGA/n//gELBf7+/Qf8AQ4K+uUIIwMK+wP83AYHCgYBAfgBBQIM/vb+7QMCAfwGBwL//wr9/wD9BOD77gcACOT48gsD/wQGBvoI//r2AAIL9CQK8gEF9QIKBAAPBPAB/v//+vQU/OTxAf/9EPwA8vD+EuvsF/j/8Qb5/wQZAgTwEAH29wQDABH9BwICAwISCfX4/vz//voH/QH7CP8I6An3Df7YBAMJCgH82fkYAwUDDfgC1xECKYH//wAFB60H/gHyBvwB+/UE+ZMGBwsE/QcH6xv6+w91BQIC+g7yAggD9v/0BP43/gH+BAX/swQHAvDw9Pb2AfgG8gL++RsOAeP4lgYFBgEC+wMYF/4DAwH2Bgj5/fwH+QkEBv0aCfkNEwQM6P3nBPYcBflUHAADBQf/9P0AASoBAgMA0/wC9vwE8/4N9grm+AsTAf79//8AA/75BP/1Fv0D+fr8+fkP//n27PL27wAA1w8DAvcG//b+DQsNAQ4EAvn/BvH4/PIHC//5BRD/AAb5Aw3qBwIFAfn+AfwHA/UABQsG/PkADfryBvMBEPv+8usE/vb7BgMG/v3+CgkBAfsA/RL+B/7+Aw379Pr7AQIMBP7+9gP1Fx8F+vEFCPr6/Pv8EQwJ9/cM/gDxAQkNAgMOIA8AAPf8FhULDPAQAfUKFAQUGBQH+vABBAj+F/EKAAME8h0GDvwKBQMG/+0BDfz+Cgb8Dv37EA0IB+AE/xEY/wH4B/YC/wULBvX08fP1B/0LAwH+C/H9+v32A/8LCfP19QAB+fUC//oFBwX3ABQECfz+DQgYDfb1+QH++PoCAQT5BAAF+QX8AfQC///9+frg//cF+v4B/QUBAAYE9w4BAAUJ9gYIDAPb/PsL/AT4EAD7APr+Ael+/gIDAP4K/PcA/f36APf9AQADDAr0BAD89wUAFAX8Agf2CLsAAAj8+gT7AP0I9QcPARD/9v4C/Qj8+voH/wP5/gkK/f8EBQYF+wAFCf76AwIG8AL/BgT8AdL+Af4H+9ABDPoIBgH5/f4G+A79A/7+/xkH/QX//PHxAgD9/QH9BAABAAQCCQH2AwL4CgAGCPwBAvsL8/4JCP/0/vsG+wUR/QYAJwv/CQX9Bf/+//cA8QQH+v8A8wfpAvsDAfn9ASX9/wUOB/0E7wIA+8Aj2f4HB+0B/AIBAPgG/ggBBQU2HPn9Dfz0BwcA/wUD/fsA+gkAEfjz/vD8+4EHAQwEA/sIAwD9BAkDAQH99fz/AvT8CAAC/vz8AAVB9f0C+gn1+jzeAP0H+f4IAv4B/P8D/vYEEwMjD/kJB//+/QEC8wICAfT/CQL8CPz8//kC/pP9/PIF9fn2+f7wBfn4/v3+BQX9BgUECAL7//sK/Sj8BuwFAQE3+wPh/QkeAfsDENz5AQUC/QH6BAL45QL/xP35BAv9/foO9wIC+PYCAf0LBgD5AgUG/P8F/QP97hL9/gYD/v4U+fz9BQwOBwX25QIC/QwF/w7/E/vv8hD9Be72Bwn+/wH//v77Awj6BgAN/gQB9w4IAQEE/vv8Afbw/v7/Ag8C/f/4Cv4F9gIABQMD+/sLAxIMAf4IAgwI/v7/APb6BfsF+wQDCwUJBvz+AAME/QIHAQXx+vv/BP3tCvjvBfz8/PP9+QH/AQn/CfoC/AH5AQMD/PsBBRf7AwwJ/wP/+wcCCv0FAuwB+wsL+PL38woAAxQB+vL4CwgM9PAFAAQCAv0K/ezzBgb3/QIR+/31BAj1BgoMEAH+APgFCAf68gL1+u8E9PwFA/v+DgYACfz1/Ary/QT4/AAEBgsDAwAF/gAD+g8KBf//8/oDAQX6+QLyA/77AQIF9//7/wP5E/sBAB0ABf4DBwMJ+QAO/fcI/fLuBQz49Qr9/RAHAQT9/xDk7PkBAgH0Hf35/yX+Av1/Gf0r/gz9BfoD9wAF/vgFAPYIAvUCCQD5EP7yGgz+AnzIBd0F+QQICO4D9vgNAP7kCvoN/Pcr8/3o9/7vBv4xBP8BAAPbB/4CAPX5BgT4BtELAQHg/fsD+s/67voD+AvtCP71BwruEQL60QL/9/b9/vr7+/7w/gEWD/cDCN4B1PX6/PcE/RIEBQP881AgAQE37wDz9v37+PT7DP8DBQj8/QD7Au4H9wEGBfYLEubt9gsH9voVAfz7AxD8Cwz9AfJOCAsIAv4A/PwFBgL9/gLXGgD8AQb/7uv+7wgBBQoA/PX5/wT9AgDw9AMKEBkA+g/9HgcK8QMB+/f4+APuCv4KAgHSsvv9DPfP+AQI+/8C/g/uBPj67/8G//0DBeICBQ8H+P4B9t0DAvz9GQEBARECAQj9CQz6B/38/wQF+/v99f8B//79/gP80Pv4/EIC+RAVSuz2/AEG9vPw/Ar09//+AAr1EhQADPr4FAXx+/oP/QUH+Pz8AOAF+wIA6f0H+hME3QX8AQD//wzzARP7/QD9/AEKBQT8A/z38QIB/wbb/QD2+/EEBOj6BwEGAAT8LgD6AA76BfvWCf4EDvn+9gELAwYK9y0D9vMC/voZAO769QACCv74FwbyE/j19QEEFQAMBv0LBfTpDwL48/MF/PEC+A71+vEQAAT6Bg/+GQEC/QEH+gT8Avn96fn8D+4RBAzlB/f57fYQD/QRCvP6/er/9A/7CwwVCAHzDwP7CAL2EAgN9hb5Bu0d/PPo/Q/37BUKAwf7Bf0VCQACCfMS+gQWBAb5CQMVCBX2CQAMAAT58hQGCP358Q70APf49/37CvYN9AoJAv8TEv/49/8GCwny9Aj9BvsL+fr56wsJ+fD0EwIXAwMJ+vXv/gUBBQL9/gb8CAIA+w0R8/gDBPkBCP0G/O/vGQIF/AL/AgD/+//y/wb8APX2Bw/+/QkA8QX8D/0P+BX86/0M+QYADQH7+gUK/vsE//8N/QkL7gD7DwES7AEF+P3++wYBBz37/SDq8wII+/v3BfTI+6EM/Pr1//QABf4D/g3nAAH6+gQACQL+B/0L+u78BAD7/P/+BAz+BAQD/QP9/wYAB/3TAQEH/A3+CfcNAQcC2gMJBQcG/foFBPr9CgUA+/j+/QD2Bg/8CvUGAgYN/wcIAPz0CvoOBkwM/QITDvz+BiAM+gYE//f5/vr3BvAA/PED/ff+Fwcd8f3s7QQCCgT/A/sGBAP68gr+Bcj3AxcT/wICEAX8vPUz9QUEBgAHBvv39g39Cf3+BPb06xoL/vP4BQEE+wolCgIEAun9/P0BAw7yDAACAdAJA/8A7vUB+v8B9vz+ABj56t/mAwYE9gn9BP4HEQfp/QMPCwX1CPvpDgQG+gEJ//gABf0EAQQA9wLzDfoDChUMGQX2DAoICQf2AfgKBAkI9xoE/f0e/gPnBf4D/AQ4AQMP9fcKB94E+wQC/w76CAAE/QgKCPsC+/z59/cvG//+/f0G+BoBDd8F7BMB7gn67//j7AGTDPr+9ggL9f349/4K+QD9AgwC/Pf2EQ0C/wAC//7ngQoG0/f3+vADOvoF/vL8+AIBDQEJBQH/+wMBGBYC+An/ARQG/zQC6gP/+/Pz/fsBBw8MA/4CH/YG/gr3FRoL7fcABvz7+/zv8AH3/vgQ6Rj2DP0HAvUHAwj78v4OCxEMCRD8BPjzA/0EBQ4FAe7rBfz8+hgD/vXz8wMI8/7wA/4DAwEKAPEPCf4A7hfp9PwG9//xEAD/BfIF6wcH/w0E+/QD7Pr2AAABBwEFDwAF+P8S/AMK4gMMFPT+BvL09gD1/ggEC+74AvH0/f3/AO4G+u4BDwkX//IJ/w78/P308QMC/gf38wb5AgoA6vn06/oCCRsB8gYDCAEFEAn9AgYA9g/6BwbuCgHzBu/9+f0M7Pn9APcP9P0DAfn1AP/9/e8EEAkA7wUKAgL5/gH99AQHBfsABgQFDgP/Bf0GBO8I+AD4A/wCAgMBAvEB9Q7+/ev8+wAQBg0K+gH9DAz+8wAHAd7+/foG/gH5CvsI+/v6AQEDFQP9/vED//UX9+XxA/MCHQT0AAIADQAF6Qb2Awf4+/j1+v/7+fr+APcA/gwDBgACYAfWCPXp6wUCCPXN8QYHBgoD9uwQBQYEAP8IAwQHGwDdAAP5+hj/A/wJA/3/AgIOCgMC+0kCFigNBQP6Bv4FZvYF+fv/A/z+CfYGAv0Q+Pz4+gLoABHUCQMa//n+BP77AQz5AgEzBAQaBxcAAfsD+fn6tAD//PwIHf7+Dfz17hEFBf39APoA8/cD/gwSAvP1Af0AAQ74AucFCvn++wEHA/7+BQQIBP8BGQX76/QE+ucV4fcK8xAR+gX6+w37/AP7BxL4C/4yCAAB9/wIAfwK/O8IBioB/PIbAgAQ5/oC/Pq8/AEABx/3C/74EgsBBP3x//4GJBp/AgH7AQf6+hEIFvsT+Qb6+Qj/Af4IZRT99RcJ/gff/wb+DQf+AQAAEAYA/AcCA/n2+/0M/vv3A/we4/37+wEBHwD/CxQGBQnn5Qf98gYAAvn4/PwA/f4C9/wBAf4ACAMFBAb+/Pz9+wImDfsDBvf/9e0L+AT2+wP3+g4CBNcPAP4A9v0A/vP79AEi/v4O/PkAGPsEFAQu+fkb8AMJAgv8Af4EAAD7BRD3+gP9AvQF/AgLCvj5DAb3+AL8+wUJA/QDBQEGBfj1/QoNAv3x9wj6ABL2BQD7/gEDC/wCAAT0DfP/AQP9/wD6CADyCfH2FBT8BgEI+gv89/sCGQX69gH/+AkEAwAP8Qv/Bw4BBQMEDewB+wP8/vr4/P/zDAL2//X0Afj7+BEB+ff/AgUR+f4H9QgCCfb0BAD9/AUI9wQD/AkE+wD8DgHwAOwD+fwE+QcKA/gI9voL///1BfkC9wIMFg/29wsCDw8FAAT+DP0H7Af/Df/y8AQBAAL0BQD3DPgMBQD68v8BAQIBDPrj8wr5EhQDAPIAA/v17gUGFAQGAv/1Cf72/fz9AP3D/voFBgL+CgH//QH/A/4B/P7/AwgFBP7++f/+BAEI9wQAAPQABPoI+wgEBt8C/Qr5+v3y/wMG9f4AFAL78v8C/vf1/QUBBP36+/T/CgEL/xL/8xH3/P8DAwYH+wIHAPf/+O4IBPPy/AQAA/8A/PgGBQUI/v8DAgAGAQP+/BD9BCwO/iUBBAYI8g4E/QEABwMEDf0JAPcBCwL6AgHzKAEAAgcOBdT+BPUCBwQN8Qr3BQT8DQIBAAIDAgn2AfsY7gDxBP0FBfwE7/7FB/0DAQb9A/j5AQsGAxwF6/8K//H++wYF/BkBAf7+DPwH8/4B+QT7/fD7AwkA//z8AgMIAAEDAgAB/gX++wL7/gH/ABXJQf4B/wn8BbwH/ff7BAD4A/gCDOT46jsB//78/AH//P/Z/fv/+AEA+H8ABgIN/RP6BAX9AwT7GPv99wv7DADzAvz/BAENAAIJBBADAvEB/gkHAAcEAQILAQL5Cwf/AQX7/Qz9/vz9/gP///4BAQEFBAMACgT69ff6Av0L/AL1/wH9+wgC9vMkBAbx/yMH+f0DCPsJ+gf4+AUBA/r1AAIJ/Q0G/AH3AAD/AwYABgMF+vYE/fcBCfz79gT++R0CA/r+AQQyAwEJAP/7JwcACAUKBw//AAn9AwAADP//CwUC+hMIAQAA/AD+9P4IygP1Bvv8AQH69wT2Bfzw/ggG+QL3BAQFDgby/Qb59voCAfICBgr4/AUG9QH88v4F+AEA/AD+A/cC/hP39vz8BvcB/f72A/n5/AD7+AIBCg38CwgD/gYA//0B/gP/9xL8Cf4BCP/59Qnz9f///fH/AQMBAwH4/gn8CvcOCgQGBv4F/wIK+Ar5/vcECAD5BAX5/Pr++f38+gMLAgkCAwbxBPv9/Ab4Bv0BCv8ICAII/AUM+fz4Bgj99gEIAQn5AwH7CfgE/P/+Dv8F/AL/BgEC+QzwBPz4A/QEAfMCCfwA+QcB+AD3APsFBvj2BP38CAUECfX49f4AAAfwBQQAC//2/f0G9f3/FQYZ/vnt/Pb6Cw38k/kP++wB+ADoBQ0H//4OLQnz/QED7uoWFfsCAxvz9eH/+e/0/PYaBBH4u/v9/gjyCPnk+/MDBPbu+fXzAgvt/gn8EwcCBPcPCvvqJfgbBv0S8wkGAHAJ9gX1me8n6uD/0/saAvMF+ggFJfz5+AD9ByMDFwLnAQ/4/Qn/8wX9AvjX8QU0/PYA+A77/vcADQ75+wgG+vcN+fUKCwkJ8f0ADx4BBvriBAU2Mv3+8/0fDPD9//n8Av3n/wcMCAv2Ag7zDu/eFP0G7gv5AP36Bvj1Av8B/QZ89wcNCQMbFPjzKPUQBA8HEwr6B/bw3wDmEPAG+Qf1/gLv/AX2+gf/Lf0ABPAF8+MA8gj9/QQTxgz8+QoPDgjzD/Ub+AX9/ff5ADMDAAIK/P8F+Ab75hTx1wT5AAEK5gIBAu37ABf0Bf8K/hD4CQf59f8Y7QcMBw/49/gFCf8L6w3x+ArtBe79/gD2D/389PMX+Qj/AwIa6gf7BfbyqwT6BPsL5PzmKBH1Hxs+HP398/AS+qwV7v8FBRTq7ef7++jmF/wP+fz+8P8RAfX9E+UEzMoVAD4K/wL59vr8AA0JFQgHHBMNBP798/MADOkB//j5CQH19waB8QUQFO7tABT+Bi0ABff/CP0ABQsABnIo/vAI+Pj2CfoJDgEACu8F9w0GAv8HDwkD8/MV9f0ABxrm+vLn+PsXDgP55wHoCAX5BBD3BA4C7wcKAA7/FeH/8wkD8gYPBAv34+8M/frzCOkNAwsK7vj+/vP+9Pv+5v8ABwcG9fQu7PYAGAUCFwEEBPwP/vQI8/L5/hEI/PztCwzk/BP/7hTrEw0FEvsEBAQc9ggB+wAB/wH9+hD/CQT8BfT5A/f+/gPxCQfsE/r//O4J+/UA9fTq9AIKBgTtFvcBAwcIFwzwEAAHAP/7+/b4//cHAd4BAQQF+gQN9wbvCgsF/Av5+e4J8vvq9vsTBwQNCPAJ/xAUAwH7+/sDBfcK+gX7/wQM/BIJ3foAA/r5Bef8/PkM8vYD+QII/gD4+vQCBwwF/AH7BvzHIBH89Pb3Kf37+vjt+g38AxMH/wP//vL1E/f9BPH9+AweHQoE/H8F+xr+DPoCAfoBDwP55vv5Bv4IAfAG+fT+BvgSAeUQXA8DBAUGAQkCAvwA4hoDCAEB++7/CQ0B9gME/fkB/AD7MSf5/tf4CQYF8gcGJf779P3//QwHBQcA/gH+7Pf6Avq5/AYJCAH2AgQQ+/n9+wMZGAT3Cu8I+wIW/wEEAAP6AvcMCvcDBgoHCv8JCOf8Bfvq/wMjBgrzCAQKBQr5BgEH/xAC8BAGcvMRAA3++AoBCgIB/vUH/QD9JwUBBQYH/vwAAQAG/fsAAPoG/AT/AQkB+voHAmEA/AX89wb+8f3xBAUD0fYCBQHzK/wF+vozEAEIBP79+xf9Av0F+vv5+QACA/n/Bv79AfoCAQcEAP76+RIC+fwCBwH5AAAGBPIE5/wF/P3+Bv4CBf/5BPwAAAjb+Jb6/wsEAvn7AgD/BPvyAhr88gcLAQD+BAH8vfgAAQL//w4Q+wDt+cv/9PgoCCcG+Af8BAL8+/b+9hsBAQIZCPD7+w77LQcg+f0HAQHmvwL+Bwb8+QL9CfH/APf8AQXy/P3s7wLxAQQEC/4B+gf3/wAA/hEE/gkAAvv+/PjxE/3i/A38EAMDBAcD8/fgB/3//g73AwD7/hADAvL9DgEDEgP3/AAI/w4A/AEC+wED+wz6Bf70Bfv4/AID9PgB/PYEDQYDAAICCgAB+f0DA/wI9wrt/gcBAAP4Av/4Bgn1Cv33Bvn4BgQD/QL99vEL/vf3+xT5EAH+AP8R+Af/BRn99+4B+/79A+sD/wQI/wjsAPnt6/8GChIA+v4K9wj1/AXy//r1BQL9CPX5Af0R/AL9BvzxFvoPDPP99gUK+AwGAfn99wX7CAIE/AQBBPb5Cwf/AwDr9QoAEQ8O/wACAgD3+fsHBgAE/vsA/wvzBAIMC/sECvgE/vsJE/z8DQv89QH+8wf2BP8EDPX8+BP//wEFAvn7AwQY+f37APYI9AL6f/sFDP4HCcr/HAcKBAT7+Qr3Fv0JBxcN/wADBZPfNQDx/gH0Au8AA+sCABf38QUA7Pj48wcHBvvwGAb6CQbn6QPyAQ/2DwAC//r+EQr++f778hMO/goHAwQeBQv6+QH/9QET3+UZ4/sRKgEABPMGBATzMgXpBAjv+hsp+P7+AQn5DPvx/AgK/fr8DwcFwAf4EQD6APgIBBwI6xwCC+UI+PD/7/4AG//4DtEAF+8ICfcB/gH7/wD6AA4B+gADBe0ND/135vUCBgE4/gMM8wH8ExYb/gAMBAQD/v0N5v79DPAEAAb7/lj8HwH2/QUF//v2+fz/0tv6/fYOCfIAAgTsHA0PAfrk+f4HAPDy/QMH+QkIBATNE+z2Bfj9Fg4EAQHxAiQd/zMKKQUADwUYAgIL+wDeBwr9Aur4CAN29fwDAfzu8/8MA/n8AwX6/v7/Cu8ICAcH7/Hw/vz+8g4ABdAICQj+6RkT9AQB9fz5/gz4FQALAAL+/wkBBV4E2wBI/PYRA/j85v8QBv8c7AHyCfwcN/L86wX+A/gM7QLw++jxXfb09gn+++L4Hff8BdsK8P79AxH6B+X/+/rg79P8AAj5/OECCOb5CAT0Dx76+vb9A8n8DLvz+fEH8gEECt//+/H9A+YL+vYN+/vkAwcRP/kG7QE6/Ab5A/cL6QIBCgsP9PEC6f/7AgMC/ezxBAL89g35EvkC/wsB/fv89P//CPcA7QL1/Qj88gQD/wv7BeLxCwMQ6/r+8BP/Bgbz9xLmCP3p8/sABwAQBPcC+goDHwERFPf8ABH7DgAXDPcCBv4F/AP/+xb3A/H++Cf0/vjoCAX09gEHAA8G7BII/gj26fcC9/0N7PYU//4T9/UFCu4LAvf07Av7Bv/5/w8M/O/2BQP5D/DwBwP/+OL63gESGAAD+v7+9Qz4/O/vBAT0/fjr/fkB9vvx8xTuBwH99BD78AT+/f0E9wEGCQf3Cv0D9Rf29gAAC/zzEPn0/QoD+P8GA+8DCPkH+vv89wIBAvH3AQT+EgICBfoACAD6BwEX/AMB/AQCAwEDC/MQ/PsA/wPT/P/9A/8S+dv76+UDAAMD9gUQ9vwDAv38DP/6+gkJBAUK+vT3/gAGBvv9AQH/DgMBA/0C+PUI/ewEAv4KBf4fBffyCvoLDPIKBf8EDwIF/QEJBAED/AH3BQgE/YPs/w39/AD1B/7/BgHkCAT7++sDBAEAAAEF/gL+Ef8QCwEM/v4CBP78AgUSBAUCm88A+gIEAv/6/AIMMvwBAvkDBQD4AffrCwT6+gQC/P0mCgcH/AjuuQf8+fzp/AUC+gHq/v8WPf4CBAL/+/L6AP8CBvf7/fwG/w7/A/8EBgMB+wH98vT/+vYB/u0DG/wBAAbw/gf6/AEFAwT6B/T+AwYMCP4IBfj6/P7/9iYE+wANAfsD/uv9CwAK4AcABCoIE/nW9QEA+Q31EgbsAf0CA/sB/wr3gfYABf0HAP8E/QMG9/n+AwgIBf37AQH++wrzAQD4+gb7AP4WAAAHAgICAO/+AgkDAfr4+voGCQoN/vnrAQUF+Qf0/vAB/QEB//sM+fsEAPf8/zT6AgAB+gf9OQEH/gL9/AT/BM8HCvn3/wD8AgcA+QXx9vkE+/YAAwcY/Ab++AMK+AL3EQz/Avn+8/r/BUD/AxADBO75ABIA/Qj/GAEE+vwA/ADwBgj/7gj78/n88PME/fgA9vsF8wAKAQT+/Qz6+gEEDgYGAv72/PoH//4H9/z2CfP5D/v+A/H/BQAH9w/0C/77GAD+//z79f8LAQUFBv8Q/+71/PP6/gf+9/zu/gkBCAcOBvoH/wf8BQIQ//31AwQI+//7AfoB8fwCBwQIDwQBBwEA/f0B/goG8wcF+gAE/P8E8foICAgD/wECCPn++wYHCfX3/Pv3BAoEAA8DDwQB+QQS/gYOCfz/9fn8+AD3/AUBCAD1Bgn89fkE9fMA/ff//v76/Pj8+gX7AAH9/gYA/AsCAAUG+foJ/Qf4BAgD/Aj8Af359woGBAH9DgH9C//7//0BD/kZ8gD7/P0F7wH4+gb5CQb9Cgv8+gL++gH7Bv0Q+v4L+SX0CgkA0QUA/Pr2+fn//Aj2//f5+vUd+PsG8P8A/N7VB/8E8wr8CP0AE/0D+P8WC/IHAfj7ABsE4f39+7gM9QnuLxQCBv70+wAFAAUGIfn/+wEJ+v4I+f8F+gTt8fr0DgT59/b+EPYC+fz6CAbp/vb5FQMGmeAJpf4F/wH8/wr6/dMMANcUBugC/wn+AQnpAvQC5wj//vEJ/P4PDAT6BwBlAfoLBfsC9P0H/xcJAtr1+Ov87x9a/AAO+QcD/sb3/ubc9REN/v7/9gX/BvQK+ef8BAwH+/YJDfoA6AD0AP0H/PQHB/EH9f7+AwL2AfQRBAj0BGoK/wDwCv/9/P39/Pb3BAQjEPfR+wX+AOkL8wj+/9UJAwoPKPQO9wH3Cvv/APb/+g0GDP78/xP/AQsB8/gC/fj+/QX2TSYLCgMA9/sXBPkAwfT4AgPwB/cC+AAK+IEDBPj85/v6/PsG/wAC/fX2BvjzCfdBAP/z+AQV/gbpl/kEAw//6Qzz+fUKEP/5DgYE4QAC+/zS+f/9/fMP+RD9/x7h+QYAAOz6A/EOHPgK/AnnDP8O9/sD7P79/iX84voU+gcLJ+AQAdIQDwvf/RP88//6Awn5EAf+5QQM7vnx+hn8Bfb9CwAIAgP4CgT6/AsJBP36/vQJBPPzAfwMAfwIBfwACgcDBfXo7fgE9/n79QDn/wf+/O4FFv79//cO8/nlB/IS8wQA9QPrAvQSC/TqCBENBvQBBwT1ChgEGvAG++z4+P739vgV6fT+8PEd7//7EAj7BPvlFxj+//sJ8AjqBQjv/ffx7f/5BgcBEPv9EPb8+vb2Cvr+/RQCBf338gT+AADtDAkH/AID+v3rCP8BBAsHBgEKC/3/AvsNFPH69v70Awv5+gEJAP0QFP359wf/A/j///799QoIBQH//QQC+QP9CvcC/v4A/QD+/hX78PsDAwn17vL4AQEI//36/gcM/v0CDAj+CgD0/BL8/QD4+vsB+goJCBH9I/z/C/8G8Or9Bf0GAev4AQv///77+foB9fgGDAEWEPMB//AA/gL993QAAAYA/An1OQn9Bf8A+ggJ+/8E9wECCwIFAv4CAQEDAgcE/fwB/gEF/wD9CQcC/QUG+vX+Agr5BOz7/Ab+AATv+/gCAwP8/Pv99Pj4BPv9+QICAf8IB/4CBv/7+wQC/uoB+fb+CgMD5QAKBQzx/AgFBQYAB/kACAf78gb5//v9BgH++/oL+QABAvwIBP76/Qzy+/4G+wQFBPf99QL/BvUA+vf5/wb8CAb++gj0//kJAQMQ/gEAIAgE/wH7BgcFACf8+QL/+wH4EQMABP/3AP779Pv/BP3//PsF/y/+9v0BDQgF+BFKBfMBAwMCBAQICAIA9+oE/wMx/QoE/Pf9Lw0CAwD+9/MG/Qjy+wf+AAQTA/8FBgkGAgD3CgXbACX5/wQN/gD47hn6+vr6CfkACPz8//v8AwH8A/v2/gUE/ggD/P37Kgv5/vv7BQL54QD9AvwxDv3zD//29Qbu9//69/77CAwQA4EB/SzuCfwFFPz4AAI2/vz/AQIDAf8A0Pz79gAE/wD79f/1DPkG8hH+B8n91v0D9BH2/PoO/zkFA+z+AvvyA/XuBBMO///9/PPwChMCBvYABvsE7u8G/wEDDP4CAvr49/EXAQL94wQIBfoS9vwD/vb/9vn/BPcC+An9+ggR/PUOBf0NDf8ABu4EDAD9BAcJCxMHC/YCAgn+9QzzAfn0/AT8BAn+DQQCEAIHAf75BPgPAfwK9/f7AQT36gUGD+r+DfsC+f4FBPQJ/QkJ/fb7CAQB+AIE8wb3Fe39AgQDAAAM+QMACA72CwED+/YB+gQTAfsH/QH6Cw8DDPsDDAX+/fn3AAEABwr9Af0EBv4DBAj5+wADBPz1AO8IAwUI+AL3/fD89w4DB/QJ8/36//z+BPsE/Q4M//8UBP8IBv8M+wQEAfL2B/75/wEB+v7+CwIFAPUB+/wG/Qn5B/f3BfMKA/wC+wICAfPzCAID/gEB/gIIBf0BAf8DAP8C//4EAfoA/gL7+gYDAwAD/QQCBgQAAgX3AwgABgABAQn7Bvz9A/0E/f0G/wEDAf7+/gZv/vUB9f35BP4BA+wE/gABBwADAfwC/QACAgQF/AAC/ATa//v7+/gDAPwNAvoH+/8F+QL/AP/5AwEIAfsC/wYCBAEB+wEA/Af9AwH5+wn+AQAD/gACBAACBgEF/wQCAQMBBgEKBv///hj9+AIM/gD+AvkA/gIIswEA/gIA/QAC+gMDAPwCAwX5A/wFAf3+AgL8/gIIAwT/BP7/CP/6BQIF//sBBP7/+vwCAwgB/wIBAv4BBP8BAf/1Bf0D/wD89//+DPsA/QD88gQC/v4A/wH/Avz1//38AQcH7v4C9vn4AgACCP8CAgIA/gUG/wEA9wgHAQIJ+f/+/QH8AwEIA////ufyAAYA5P/8CAX/Agj/AgEB//78Avr9BP0BfwD9AQAEAAYI+wACAf/+AgEDAfwB/QH9B/sADAUDAAAF/wQA+vwE+/7+AxQJAwsAEv0CAAMEAf/+AQD+AAABAv757vwGAf7/AAUB+/4F/QUC//QA+QwF//8B/wP//QX7//ICCAT7Av8K/QT+AgP8//v5APn9AQMA//z7/wH+AgACAPoCAgH+AQMBAAH9Df7//gj8AgME+gL/EP0MBPz/+PoAAf7+AgP///wB/v8E+gMCB/8IA/z+AwL4AQQFB/z7/gL9BQD+BgoA+/4G/wH//wD+/PoF+vz9AQz8+wYB/AkJ+/4DAP/8/fv8BgUDBQb59voAAf3//P3+/vb8/AD9AgP7Bf0CBAMB+/77BQD6/AII+gD+/QT/7AMG/Qj7BAH7APr9+/wB+gQFBAQB+wcHAf75//8E+wH69/z5+voFAQUABAL8AAP//gAA/v0CAQv7BQQD9fwFAAIC/P4F/fv+AwQCAAcFCAH7AgT//QD9AAT+CQgF9gf7/gX+/vn3+QAJ/QD+CP8DBv4FBAT9/vwGCQP/AgL5BQAB/gEC/gb+/gP/CfYMAv0K/fME+fz48wUBB+T+Dgb3BQT/9wL+8esC9gD/+w4G+/sCBQb/5QMDC/rxA9X8+gv4/h/7+vv8+/r+7ib9EfTpBwYBBjT75fsV/wUG//gGAQsF9B//AAICFAv5/fgAAggOIvr3/v3+/QgcAX8WAQmm/OYABfsGBfgJAwHvAPv/AvMCCQYF3hD/+fX9DBAKAwfw//UDBff9BQADAPEHGfEDE/4AAgf9AAP4BQH6/AT+BwMC/gP3EQEA/ff8+AD5BQb95/n87RED4wPaBv/49f0LBvz0BAEDCBX/BAT49vb3Ce/iAgIFAO/3CwP6/gYT+P/5/PwC/PwG/fn7A/oKBggLEPgECQIACAUDEvf6++4BDAIK9Aj9BP795v8EA1MF/gP7BvsLBPUAAAAH/vYECvf8AvwS/PoJDv0H9f/84tsR/gv8+gIF7AUB+fsIw8oB6PIG7w/9AyEIAfb3/fsN/gD0/hAEAvMHBPMG/f//APMD/Q/3Fff8Cg78+uwIBQACCgYB/AL2+vgBDCf4/QPhJPwA/Arm/vwV/gEJCP8FtxysCAL7CvT9AhcCHfsA/fr/6wABAAQBAvr7AfQHCdgDAvgDBfX/DgQFAwj4+w7vBgP3APwE/foK/QMI/QEHBvv/BAH6/u/99fn3EQUMAQn49v4CCPwQ9vwOBPoGAIQAAQH2EPcD6gHzBAX4+P4BEO4G+vzx7e4U+fL7A/D0/wkEBPT6COzo7QH08/QRCPf8//X+9O/1/f4FEf71+fYJ/RMB/xAH+wEK9v8C6/8M/wgH9goFCfwEBhDn+wn28wMV/f/49gv6DAcM+QINAeEA+f4SBv7p+gD//fn/+ggGEwoOAw3v9f8FDfn5+AIHCwnvARHu9u/5CAsI+gEFCgIDAgcPBPkHAf4A//8AAAL0/OvyAvv1E//87g8GAvAIA/wOAwMBAAoF/PcKBg0SFAT1Cf719Qf4+w32CgcDDPf8/wv0+fgAAwz5+P0IBwPtC/j19vrx+AgICwAKBvbqBxIB+Af88fAQAQnm+xYB+Qr5//sBE/T+AQj8DAcDCPr++gAEfwL1/gUC8gD88gUHAfP9+wb7BvQDBfoAAgb+/v8r/gYEBAf1AwTmCAX4CBft/vIG/PfyAv/78fv+EQEE/QQCDwMC/wEF+P35AQML/v8C7/YIBP0BAgDyBP3/1/8IAQH/+A37/f0BAAEBAP/7B9cH9voNA/7/AQv5C/n9BP79AQMMAgIAAwf5AQD9AQEBAAr3FwIB/xv+AQH8CgX7AgT6/gAAAwkJAQDSAwP/Av//+v/3BAD9DQgJ9wIcBAABFgTv+fgABQALAAYB+AL/+wT9Fgf3Bf4BBQj///0F/wP//gr5AvkD+w0BA/74//b3+fsAA/z+/PsyFwLv9wMDBQACAQL9A/v72QD+/gD8BAHI/vr9CgEDF/YC+/0NAwLpB/cBAwAB/NT4APn/A//5+AP2/fwEAQAB/QsBEPgJAP0D/fz9BgMGA/X4CPwEAvcEBwX6+Aj//vUYEQ8HAPz+/v/9AgD2BwX8/Ar7+0sEFfkG+wYCBgIB+wn58QkGMvf5/P/jDgIIAfv3AfQJ9/r2+PoKAvAEBQIBAgQEAPv/Afn2+PEE+A/yA/7+AQr5APUE/iXvBPr7APgBAv4E+RcOAQL/Bvn+/gP+AvYBzPoEBPgEAQD6/f4E//YQ+fn/+gABBwEBAwL/BAAIAwL6/fb+A/77/gb/A/78AgH/Bvv9+w39+AIB+v34C/X+BQUFAgsC/QHwAQj9DfwAAPYD9/0C+fj7/gYD/wf8Bgr/BwD4DAEEAPv0AAMA/Q75/gIDBAAEBwj3APr7AvgC+wb//gEG+P36CAb/+fcABfsPEfcH8fkIBPwFAfgBDAf4Dv/9//YECfsH9gEBAAIC9gYG+wgBBf4PAfb8+wD//Qb+BvP4BQv+9A39BPz9Bfz7A/7/Afb59fv/AAj+APoDAQcBAv38A/wCBgYEB/sHBQAEAAb/+vwABQD0+/vx/AH89PgF+QUEA/wM/f4G+wDzCPoB/voECAMCgfcHCczc/fbq9gH5/Qn64OkGAP0J7vYC6wP5GfoZ5v+M9P/3FwMF9QsJBgH7+Wnx4kf9/gQADvcMBvwQ5hMFBv4E9wH4+wv6/fsC/hn2BAIECPnK/PgGBgjyAg7yRgcHEwTw+/kkA/n8DT/tA/Pw+vvvCPwL+9v02/sGBgX7+wUNAxQC/vYBA90JAvlv8g0A+AoQBf4B9w3mAgD5BwUP+vcBCPXvCQcD9zoBAhX/BMj0Cw/+/wQBSOj1FQH20gkADPvh7PwRA+oA4BsE7+4d6/D6Buv+8gDzDRLt8Az3JxAxAugL//4E/gEX98YT7A4BAPbL/vj8/Fn+Cv0EHib19EEL99j6F+gK/eYI8Qn23wIGBf3w+w/v/fTl+/Txqg4C/QrD+usJ6BsG8SL2BsIE+/4Q+AXvBA9B6wf4/OIPAQUEA/L79Qf8CQEUCA79AQEXMfIJARoM/ewDBQILCv76/PYSBd78BwgGB/n52fPrCA4PaQXqBNYBFAb9BPb5+t/+Bfr86AcD/vn6Ie369vL2A+74ALHvXvXuERD3/v3k8fsPBAEYBfv35QPuBf/3/v0ECwP1CP8CEgv58xX7/Pw2Bgz/GPEB/hEA8jYG6PvyAf0F8wgE/hIJBvMPBB3vBdAB/fb5BgABAwMMEA4H9+b/9wiSC/0I8hv2DfsF6N4BAgUUBP72B+j29/ceHAzy9w4QCQn2CAIa8BL48PYfCvsEFAAE+gIFAwcE9vj+Ahb1AQYAAQgBJP4QFBcC8AH2CQ4E4w0KAwP9+gwF9/Pm+NwV+xna9xYO9/cL5wkK/P3a3hn//gf59wLuAxTh+SIO9P7nCOrjAwcBEPcEDQbsERv0Bh/wBRUG7hUIAPASCvgI5vkLA//vDPEMAgYBBvr2HhIi8/cW//XxEeH7+goD+RsLDAMODgD1EAjw+Pb8CQUG+/js9gEADxTyEQEF8xUcGP4L+/0ADQUd9u/69gf09QX4Fv7kBg0c7QQDEAL0DPz/BfgK9PgN8fTpCfYMBffyDPL6/0UDFAcBBtMICQH0+AT8BvT+/vIR9AfzB+f09twK7voeBw336P0AAvoP9QID9AtB/RP6EA78/v/7K/oHATvtA+sEFRUEB/srBO7w7/0QGQYbB/8IHOkE9vkIARr/TQUF/Av/+grq9PQNCAf4+tj6/fPsAwED/BoHBAr9AgMJJQcS5y//DwgJ+wgABPj8fwvw+QXX9u/16eX/+AH3FQEPAt0D/hj89QEG8/v8HdX5+AIFAw7x+fb//v0MCPn/9eXxFgD58N3vGgAFEvoa9wES/gkI9gPyDQ/t+gX10ADW8OLp9ikn/f7lFPv9BgwT9w4DC+kCBfL/5fLy8gIG+/X9APcLA/shBhQA//z+8fIH3A3xA/cN9so9Kg0wC/vf8tkC8PoBDQb37AnlACkP9CED+/jv5evvAxH47voHKfz6Mv3z/Pn56xIDBuP9ERD7CP/38Pv+zREO9wYD/w7mC0D17Prx+QQIHO8P8esQGP0H9RAF8/IO/QIAAPsB+Pf+BwUPCf4A+vX4CQcDEPHuGhjw+gzCEwIO/AMBARAL9g3/Rf8VDer95Ab29wI98/399+cgUxP5+wL2+vcE//3zAioZ5fXz6gInCzwU9BQI6fsW+/0U+/MI7gQM9QUI9AEBEdTR6AH+Dg7x8AEG8hYJ6gso/vD+BBYGB/fz3/0T7wwLBgAHFO8NCRkB/AMH9/bxAfsF/v8AAAkRCfTw/goF9wwCARDvAhIQ/QP0Bvn0+A4DBgcACA/79REH/fv5+RTzDQsDDvXqAPwYBOv8Av7+9RD/D+v+A/ENCv4J/gDvABAF+Ab/6xL19vkNGhT6+vj09PQH9gDsA/b8EPzm6vv9/fsMCu/0DwkA+Qz9AAYF+/sF/AAF9vQR+wTm+PgACggT9/YMCQ3t9QoGDBH19wQGDA72DPETAQn3BQPj8wYHAhLl8vIKBB4F7AMHAwvzDQb48AAH7/n5BvHfEvf/Gwfq9AwMEhfrAvb3+uv8/P8FAv8L/vUa9fkCEPj8BgAFDhMEE/z3","min":0.3,"gap":0.06,"support":["empty fill fuel gas gasoline is petrol pump running tank top","almost battery bay charge charger charging electric ev flat in is plug recharge","access atm banknotes bills cash cashpoint deposit dispenser machine money withdraw withdrawal","attention centre closest department emergency er facility hospital medical treatment ward","barbers chair cut done fade hair haircut hairdo salon style trim","arm art artist body character ink inked needle studio tattoo","clothes clothing jacket outfit pick purchase shirt shoes shopping trousers","carwash clean dirt dirty drive exterior give grime rinse road scrub soap through wash","customisation customise engine fit garage install mod modifications modify parts performance tune tuning upgrades","bodywork change colour give job paint pay recolour repaint respray spray","covered garage level multi multistorey park parking public structure","borrow counter hire office rent rental temporary wheels","auto cars dealer dealers dealership lot purchase sales selling showroom used","accommodation bed book check guest hotel lodging motel night overnight reception room rooms stay","centre equipment exercise fitness gym hit indoors lift room strength train training weight weights work","big cinema film house movie movies screen screening seats see theatre tickets watch","ball club course eighteen fairways golf golfing green hit holes play round tee","berth berths boat boats dock marina moor mooring moorings slips yacht","area chopper down heli helicopter helipad land landing pad rotorcraft site touch","aeroplane air airfield airliner airport an flight land plane runway terminal","board boarding bus city pickup point public shelter wait","board boat crossing dock ferry landing terminal","board depot metro platform rail railway subway train","cop department desk headquarters house local office police precinct","base brigade crews department depot engine fire firefighter firehouse hall","convenience corner general groceries grocery market mini snacks","club clubbing dance dancing disco dj entrance floor go night nightclub nightlife venue","an caf cafe cappuccino coffee coffeehouse counter espresso go grab latte takeaway","cart dog food hot hotdog kiosk mobile snack stall stand street truck vendor wagon","bar beer cocktail drink drinks go grab hole local order pint pub tap watering","book books box exchange little novel share swap trade trading","base home house houses marker pin playable player return safe safehouse","boots boutique footwear pair sale sandals sells shoe shoes shopping sneaker that trainers","book browse comic comics graphic novel novels pick read superhero","course crazy golf green holes little mini miniature minigolf play putt putting","cargo collectable concealed down hidden hunt marker package packages parcel parcels pickup secret stashed track","coin coins currency doubloon doubloons gather gold hunting old pirate sunken wreck","ashore bottle bottled floating glass in inside letter letters message messages note shore washed","designer end expensive fancy high luxury timepiece timepieces watch watches wristwatch","an asteroid fallen fragment fragments hunt meteor meteorite meteorites piece pieces rock space","artwork large look mural murals painted painting sides sized wall walls","artwork dimensional down garden location outdoor pin public sculpture sculptures statue three track visit","card cards collection fill gather hunting locations marked pick places sports trading","are collection issue issues magazine magazines marked periodicals pickups places","around art artist artwork graffiti locations outdoor spots street town urban works","consumer electronic electronics equipment gadget gadgets goods places selling tech"]}; // fitted by review/intel-eval/train-location.py
+var intelTurnModel = {"names":["count","left","done","nearest","everywhere","resetfound","more","-"],"dim":768,"scale":[0.0062306,0.00401594,0.00342585,0.00326285,0.00510238,0.00555139,0.00641075,0.00431508],"bias":[0.07783497,0.06878899,0.11903371,0.10234332,0.22956249,0.08248145,0.13482668,0.13838996],"weights":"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","min":0.54,"gap":0.24}; // fitted by review/intel-eval/train-location.py
+var intelGeoDecoded = new WeakMap();
+var intelRelationModel = {"names":["district","origin","category","-"],"dim":768,"scale":[0.00542145,0.00589907,0.00424065,0.00696679],"bias":[0.27380817,0.04767263,0.25399519,0.37620998],"weights":"9gUI/hEe9hwx7iwF+RYpvNAU7fkHHvANEQwP/icU+fYO9gUnGecM+fwWGfjmAtvmDPj0/fYVA8bXPQ3xJfYKJzfg8P0EC/UCAP4BAFwW+Cb38/wDJOnpBgoaPP0VDv8S5RqnFB7yDNoMFPsS/7nbCK0G8/YA2OocAgoH9+kFFPDGDBb6AgMDDf8R/Mvq+gY0XgER/jX/KwUx+/v9EQD8AgL8COQFEe8NAycGEfUGBUPz/sUM+fvvAgHy/iH8FPgAFO8E3vrt4gAJ5fABP+30H//rFQLm/y0L+PgLFTgKzv63+wcNCgHnBfkG8f3/DgTtBfkKATc6CeICAPsPIfTx/gMGCQP7+A34BiEKDQbb7P7ZBQHqBk/y+P/SCQjsKhPm7rx/GL8P+JTuFO394fkEAuj4/BT1EfIC7EIJ8wH4AAcQ6kGyD/YL/BH4BA8eBgwB8Q/ROTYG/in/AOnk/e/wDCAGKzoR+gLXCAIRLfsCCwT/JAf7DPoMGQgKGRr5DSEPCfJHCw7+8gne9usOUuoDABAXBCz7CUD8FfINAMYB7QICASkA9v63JAEF9gQD/BPgshUVKQsB/AAv5QXiFyEQDdn/GfrY6wAM+C34CvUCBfH6Fgfq/Ms3DgEC7yYt5gTgB/KS8vEM+wvzxAgC5ekC+vQB+vomAwAYFgTABAj+GP/u5fX9//sH7P4D7/f97/Hq8/kLAvHo+gMFFBcMEPX2Bw0A+O0DEQkKAQoNEfoJBfn9+/kEEgMM/QIJ/vQMCfb5BeoLG/7lAgQCEPsT8PcBBQgVAf4G/u79AvwAEO0UAfwDDw0AD/EA9/UA+An5/PT2FhERBPT2BPcD+wAI/BL6Avv78QECBAwO+/z7AAX5CQkCBvP2BQcFAPD5AQgB/vXxAAL4BA78+fr+Awz7/PT6/QAD9foC8fAM+gsFCAoLCw79+fIJCwD5//gL9fsJ/xf87vTzCAT5AfoH/AcE/wL7/PME9QED/ff6/v0O9gb0/QUEEPoNAgPxAwAC9vT++wP9Evw0//kIwAoCJs74AfgDFe4C8/3t+fMM/5II+xH++Ojs+/zuGAXr5AAIEwXq/wMa8wUEAh37AOLyFBIa2u0TDwRRDNAD/QPP7/sE/eoRAwsCCuYCyO8tDQ9F9+LO8//2DwI3Bvob+Mcv/gr3AwUxCBYQ6vUAQCIDAvnW8gP/6P3x9PED9fkA7wQbDlcG9/lD9S3v9z0HGPMhAwz7GQEU+wkTBQoXDM0V9QHS9xLwA/rr+O8R+gnv/w8M8AUO+PwO//r88xMaJAAa0BD55g3/7QIgEBoMAeoU9usDG7YgPSrwDiUQBO0JAQEW+fQCG/8FAAgQ9zLu/BEOAPryEQQQ1gYBBQcF9P/+CfYA9vLgC7ob//ziGSDR8wLaCuz4xOQYBf3mAAEDHxUMDPz6HAYG7Pb15+wa8+gS3RjhBQENAgHiB4Eb8g8U7AoL6Pyz6g326QEUXPATAlX8BFXyCuH/9SkFEgAC/f0H/voIKPcE//QABv/2RgQJAf3o7/zODAD3/ALl+u/6FwAzDR/z+f3+EOEG/x/s8eUICQD4ATEYDOD3/ioABfoNGPwRCvz7GQzx2/8S8w/79AC+BfEH2vjBEw31GwEKDgEK9v0o61z97/MO9wkDMvMc+wEA9O8a8/XTDBobIfoL/vgW+O4JIN/lDf4Q8QEqBDD++foMB/D35/sU9Pr9//T2/fL+Af3y9w0U6/b0EAUOBg/yDQH78QH2+Pf7CvD9/Qf/B/n//wf99gv++/cP8/P2+ff+/wno/v0LFf39Dv/++vIHAgMSCusF+/sCBvABAgME7wL5/P0DCQkR6wv3/gj8DQIB8vgJEQH/CQX+AP8N9gn9BwT7FvMQ/xD+/AgL+AQKAgv1DfgF/w0BCwIFCgL6BfsEA/oBAwTq8vv0/Q70//P2BwUFBf8Q/v4BAf8FCQkH+f0C9vb+C/r9/QcC/AcF+wMH+v//DvcHAwsACQYBAfz6+BT/AAL1Bf4D+fkFAwAFA/XvBfoEBgD6CAD6BAEF8AL7+wP7/vT/Bv/aAe/1Cr4O3gAH/ez0IKO4CvnhBe8cASkDCxri6wj0FAMkAA/VJQDp9AMmAA4c//oBAPUWAg0l/gfOtwHRt+66JjXu+f3lOxQBA+fmBL/4/xP8GgLy9fn33Pwh7PHV7t8O+v0K6AQazOwC/yLy9DrG/QgBEwIR+/4cDBcA+A1rG+n/BAQBEwP3D8TsAfMZ094M/8r92fnmBP8BRv/sAgP0JQT84ij6/tT8E90J+of+C/H8GwX9/gAEDdb76yTv6v0CQw71AwAd9vnx2O8m8P38vgYOAPTUDhwEIzr2Pfd8+BgB8yAZCQzp+AL42v4G7/D6CLcICNoDABL81v7x6QDw6/3/+Q0F6QcDDxdJ8jNQ/gMm+z35vQMBDgz45QvtBGKdCi308k4Y5vMJ0QP9I/sLI+8bBgv2FosMCP3u/+8C+lY2Sf/nBPP3BBciCO0HB+8U4AcI//P6+xL3DH8L+xj65OLw3AX5BvcR/RMG/foBwvn25AQy+PXyJvvk9xEFAvu/9v3z+PXbAPT+xwr/At8n+wwJEdX56/4AAPIG5kEGASwACxEi0//6BwwBAgj9+QLH2wUEAgAfGArsDOoY/xYB/A/w8v/dFgj58doDExH5CQf/HD0RAf4GHPII8/X1BBVTKtvy6/XIcOz/BTDpJBrz8Qf+4ecN+Qr9FggBEQ72BeQP6PoAHgr4DRAaCRABAAML7wX5/P4V6fLw+QcEBPUF+gjkAAHk9QsFAQvh+wwBB/Pq9BwS+Ab+CAUhBfvsAP4U5/MXEgj47vbk/gH5/w0E6v8FAfUIAgsJCAvz9fr6A/b8/vz06fkHDwDuEAYF/OsHAQHw4vEA6gj77A/4+g79AP4A/w/8EhLyC+kAC/3/+QYECfICARAE/wv67/QYBvcC8e0CDAcB+//uAwcSAfX9AAkMCfgN/PsA9vT5Bw3z/AL9+vkHCQH7/f8F+gH1Aw0IB/8J9wAN+O32CwMC//4NAAPxAvEBEgoKAfwADQgCEQ8I+fECGPj2/v4FCQMN9gHqAQXpNwrPAAf+BwHnD3AZFAwe6yLf9Drs/8IFGhgMAP3a2gUiAwP05wAQ/xHwAgYFAfbn+0AVxuMTMBkGAt0B6woG/gc56/r7AdryAgAKAg3+Ax719/G27x4GDgoTEf0O7/DtDEzBEQj5/x/9+QoQHgv/3/Te//8NCwH9Cgf68AsDBgH++fvh8AYYDwqN3e75Ccb+4QvO//oGtgD9AfX63wrr+x7nCfwk7w8D/hoeAUbr+/oeAfL/B/z6BPT+ABT//uz79QDRQgIP/g7zAgD4CuQBAPYBBgfywe/ky+T8/c7n/Pz99v33GAwD9QAJBgbuAtnf+B3yAP8D8AcHM/kEAfkAFe8FBOv39voMDx3Y/gAV6YE4Of1F6QQcIQILCf3z5xb59RD29xoCHv76+h8IAg3g+hf1Iv0NAQEG/wQNEAMD1vz2EvMDD+gUCPcEG/8Hmt/nAZ8I/78n8tsFA7f63+f8Hv0f9wjivAD3+QsABAATy//S8AMX5PJB8tz5+wsIAgUO/P8H/P4D6w7/8R/RAbsQ/P8B9Az+/w3nF/EDAKMA/f0Z6gTw+/oB7eMnYu8DA+gBDAD/AgMeB/sa5QYJ1vojDf8DAtzpFNL//wz88O4Pxw+z+QD5BvfBKAtF7ekL1Sf3EQUZ8xX3+BIj5fn6HP/ADunp+v0o6gIJ9/wDHR/8EBIDAAcEBQD+D/gAHAz6+gQMAvP68/YFBQQO/wMBARgS9vIKAPfz8/kOCPUEBBX9Bff0DQP8/f/3+A4I6hbt7goJ+AT8/QfzBRj/AfbrBxH3ABL6DfoA8gr2///zBPMK+AgLCwv7CAAI6wUF6vzv/AoGFwgBDPgB/fT7A+4IEPr1A+rv9+8W7hIB8+/+9gUB7gIA/Ab//fkCCgwQCAkPCfQM/wwJ+vML/QbsBAn/CADy/wnpDf36CQj+6/IMCwT5///9/wP0EAb2+fUECfcF7vkABQf4DvQE+voM/w7zDwQC/hD/9AX9AwMG9fYB4vz2/wUH/AIJDQgDAAb7","min":0.54,"gap":0.24,"vocab":"I a about actually again all am and another any anything are area around as assuming at back but by can category change check close closest different distance district districtname do entrance except filter find fine for from further gates get go has heading how if ignore in instead is it just keep kind landmarkname let lets like list look looking make many me meant measure move moved my near nearby nearest need neighbourhood next no not now of one ones only out outside over place places please point position pretend radius redo repeat replace restart right run same say scratch search searching see servicename short show sorry sort standing start starting stick suppose switch take that the then there these thing this those time to too try us use walk want we well were what where which with would"}; // fitted by review/intel-eval/train-location.py
+function intelGeoClass(text,model=intelGeoModel) {
+  if (!model || !text || text.length>180) return null;
+  const {names,dim,scale,bias,weights,min,gap}=model;
+  const [lex,vec]=intelGeoFeatures(text);
+  if(!intelGeoDecoded.has(model)) intelGeoDecoded.set(model,Int8Array.from(atob(weights),c=>c.charCodeAt(0)));
+  const intelGeoWeights=intelGeoDecoded.get(model);
+  let best=-Infinity,runner=-Infinity,which=-1;
+  for (let k=0;k<names.length;k++) {
+    let dot=0,off=k*dim;
+    for (let i=0;i<lex.length;i++) dot+=intelGeoWeights[off+i]*lex[i];
+    for (let i=0;i<vec.length;i++) dot+=intelGeoWeights[off+lex.length+i]*vec[i];
+    const score=bias[k]+scale[k]*dot;
+    if (score>best) {runner=best;best=score;which=k;} else runner=Math.max(runner,score);
+  }
+  if(best<min || best-runner<gap || names[which]==='-')return null;
+  if(model.support) {
+    const stem=w=>w.length>4?w.replace(/(?:ing|es|s)$/,''):w;
+    const words=normalise(text).split(' ').map(stem);
+    const matches=model.support[which].split(' ').filter(w=>words.some(t=>t===stem(w) || t.length>=4 && w.length>=4 && (t.startsWith(w)||w.startsWith(t))));
+    if(!matches.length || matches.every(w=>/^(?:base|public|space|wall|high|large|small|point|course|area|little|old|new|building|store|map|return|player|home|goods|location|machine|collectible)$/.test(w)))return null;
+  }
+  return names[which];
+}
+
+// Resolve names and constraints separately from the service classifier. A place
+// supplied by the player is never silently replaced with the phone's position.
+function intelGeoLex(text, table, max=8) {
+  const w=text.split(' '), hits=[];
+  for(let i=0;i<w.length;i++) for(let n=Math.min(max,w.length-i); n>0; n--) {
+    const phrase=w.slice(i,i+n).join(' ');
+    if(table.has(phrase)) {hits.push({phrase,value:table.get(phrase),i,n});i+=n-1;break;}
+  }
+  return hits;
+}
+function intelGeoNames() {
+  if(!intelPinsByName)intelRecordPins({name:'',make:''});
+  return intelPinsByName;
+}
+var intelGeoNoise = new Set(('a an the at as on in of to for near please me us i im am ive we my you your our is are was can could would should do does has have where wheres whats which what '+
+  'show find give tell point take get go look looking some any there thereabouts around nearby close by nearest closest nearest location locations located '+
+  's whereabout whereabouts map mapped marker markers marked pin pins place places spot spots somewhere need want like know trying help directions '+
+  'from and but about how instead just only ones one those these them that this else different again another now same then than next still already only '+
+  'district area part region neighbourhood neighborhood town city county within inside over out here exactly actually roughly right currently '+
+  'see visit stop stops list count many number total left remaining havent yet ticked unticked visited unvisited found unfound collected all centre center not shelter shelters '+
+  'onward anywhere round down up across got possible point way waypoints waypoint game leonida gta vi').split(' '));
+var intelGeoFollowCue=/^(?:and|but|actually|instead|same|still|only|just|now|then|also|what about|how about|any in|what if|switch to|try|make (?:that|it)|other|another)\b|\b(?:there instead|in that (?:area|district)|around there|those|these|of them|that list|as before|instead|same area|same district|from there)\b/;
+var intelGeoByMe=/\b(?:near me|near us|nearby|around (?:me|here|us)|close to me|nearest|closest|my map|map cent(?:er|re)|my marker|my position|my location)\b/;
+var intelGeoUnavailable=/\b(?:in real life|real world|irl|google maps|my gps|gps coordinates|latitude|longitude|in real time|live traffic|driving time|minutes|miles|kilometres|kilometers|opening (?:time|hours)|open (?:now|today|tonight)|how (?:long|much)|what time|how fast|costs?|prices?|cheapest|rewards?|unlocks?|cheats?|troph(?:y|ies)|controls?|fastest|best rated|mission|chapters?|real money|in real|online|who owns|why|sell stolen|directions from my house)\b/;
+function intelGeoNamedAnswer(rows,prior,pending=null) {
+  const open=rows.filter(p=>intelPinOk(p) && intelTextOk(p.name));
+  if(!open.length) return intelHiddenAnswer();
+  const items=open.slice(0,5).map(p=>intelPinItem(p,null)), p=open[0],area=discoveryArea(p);
+  return intelAnswerOf('pin',{headline:pending?'Which pin should I measure from?':items[0].title+(open.length>1?' has '+open.length+' map pins.':area?' is in '+area+'.':' is marked on the map.'),
+    items,notes:['Pins are community reports.'],total:open.length,
+    links:[{label:'Show on map',href:items[0].href,primary:true}],
+    query:{type:'pin',id:pending||open.length>1?null:p.id,previousPins:prior?.type==='pins'?prior:null,pending},
+    chips:open.length>1?['The first one','The second one']:['What is nearby?']});
+}
+// Keep courtesy outside the factual question. Leave the player's original wording on screen.
+function intelRequestText(question) {
+  return String(question||'').trim().replace(/^(?:hey[, ]+|hi[, ]+|please[, ]+|quick question[,: ]+|just curious[, ]+|i(?: was|['’]m) wondering (?:if you (?:know|could tell me) )?|(?:could|can|would) you (?:please )?(?:tell me|let me know|remind me|help me (?:figure out|find out)) |(?:do you (?:happen to )?know|any idea) (?=(?:where|what|which|how|when|who|if)\b))+/i,'').replace(/[, ]+(?:please|thanks|thank you)[?!. ]*$/i,'').trim();
+}
+var intelVehicleModel = {"names":["budget","seating","ordering","-"],"dim":768,"scale":[0.00716043,0.00934079,0.00761071,0.00849534],"bias":[0.2199734,0.21652857,0.23519845,0.31221265],"weights":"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","min":0.54,"gap":0.24}; // fitted by review/intel-eval/train-location.py
+function intelRefineVehicles(question, query) {
+  if (query?.type !== 'rank' || query.table !== 'vehicles' || !query.sort) return null;
+  // Accept a short refinement only when every word belongs to a vehicle filter.
+  // This lets a new question about a place or another topic start its own turn.
+  const text = question.toLowerCase().replace(/[’']/g, '').replace(/[,?!.](?!\d)/g, '').trim();
+  const words = text.replace(/\$|\d[\d,.]*\s*(?:k|m|grand|thousand|million)?\b|\+/g, ' ').split(/[\s-]+/).filter(Boolean);
+  const allowed = /^(?:and|or|but|now|then|what|how|about|if|that|those|these|them|they|it|instead|same|list|options?|one|ones|only|just|show|keep|filter|limit|set|change|raise|lower|drop|increase|reduce|sort|order|rank|by|first|to|for|the|a|an|at|as|with|of|my|i|me|we|need|have|can|ive|got|no|not|more|less|than|under|over|above|below|within|up|budget|cap|maximum|max|minimum|min|most|least|dollars|bucks|registration|price|cost|cheapest|fastest|slowest|cheaper|speed|seat|seats|seaters?|room|space|enough|fit|fits|carry|people|person|passengers?|friends?|driver|plus|others?|two|three|four|five|six|seven|eight|nine|ten|please)$/;
+  const amountPattern = /(?:\$\s*(\d[\d,]*(?:\.\d+)?)\s*(k|grand|thousand|m|million)?\b|\b(\d[\d,]*(?:\.\d+)?)\s*(k|grand|thousand|million|dollars|bucks)\b)/gi;
+  const amounts = [...text.matchAll(amountPattern)];
+  const quantity = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b/gi;
+  const frame = text.replace(amountPattern, 'amount').replace(quantity, 'count');
+  const action = intelGeoClass(normalise(frame), intelVehicleModel);
+  if (!action && words.some(word => !allowed.test(word))) return null;
+  if (/\b(?:where|who|why|when|earn|win|repair|insurance|apartment|property|house|hospital|mission|weapon|hotel|gun|garage|parking|fine|ticket)\b/.test(text)) return null;
+  const read = intelRead(question);
+  if (read.place || read.pins || read.entities.length || read.kinds.some(k => k.table !== 'vehicles' || k.label !== 'vehicles' && k.label !== 'cars')) return null;
+  if (action === 'budget' && amounts.length === 1 && !read.limits.length) {
+    const [, a, au, b, bu] = amounts[0];
+    read.limits.push({op:'max', value:intelAmount(a || b, au || bu), big:true});
+  }
+  if (action === 'seating' && !read.seats && !read.seatsMin) {
+    const counts = [...text.matchAll(quantity)];
+    if (counts.length === 1 && /\b(?:us|people|occupants|group|party|passengers?|friends?|seats?)\b/.test(text)) {
+      const word = counts[0][1];
+      read.seatsMin = (intelNumberWords[word] || Number(word)) + (/\b(?:with|plus) \w+ (?:friends?|passengers?)\b/.test(text) ? 1 : 0);
+    }
+  }
+  const next = intelFilters(read, 'vehicles', query.sort);
+  let ordering = (action === 'ordering' || /\b(?:cheapest|fastest|slowest|sort|order|rank)\b/.test(text)) && intelSort(read, 'vehicles');
+  if (action === 'ordering' && !ordering?.key && /\b(?:price|cost|fee)\b/.test(text)) ordering = {key:'price',way:-1,asked:true};
+  if (!next.length && !ordering?.key) return null;
+  const keep = (query.filters || []).filter(old => !next.some(filter => old.field === filter.field && old.side === filter.side));
+  return intelRankAnswer({...query, filters:[...keep, ...next], sort:ordering?.key ? ordering : query.sort});
+}
+function intelVehicleTurn(question,previous) {
+  if (previous && !previous.hiddenAll && !intelOtherGame.test(normalise(question))) {
+    const refined = intelRefineVehicles(question, previous.query);
+    if (refined) return refined;
+  }
+  if(!['rank','list','compare','item'].includes(previous?.intent) || previous.hiddenAll || !previous.items?.length)return null;
+  const ordinals={first:0,second:1,third:2,fourth:3,fifth:4,last:previous.items.length-1};
+  const positions = ['first','second','third','fourth','fifth'];
+  const text=normalise(question.toLowerCase()
+    .replace(/\b(?:number|option|result|pick|position)\s+(one|two|three|four|five)\b/g, (_, n) => positions[intelNumberWords[n]-1])
+    .replace(/\brunner[ -]up\b/g,'second')
+    .replace(/\b(?:one|car|option) (?:at|on) the (top|bottom)\b/g, (_, edge) => edge === 'top' ? 'first' : 'last')
+    .replace(/(?:#|(?:number|option|result|position|pick|rank)\s+)([1-5])\b|\b([1-5])(?:st|nd|rd|th)\b/g, (_, a, b) => positions[Number(a || b)-1])
+    .replace(/\b(?:top|first) (?:two|2)\b/g,'first and second')
+    .replace(/\b(?:last|bottom) (?:two|2)\b/g, () => previous.items.length > 1 && previous.items.length <= 5 ? positions[previous.items.length-2]+' and last' : 'last two'));
+  if(text.length>130 || !/\b(?:first|second|third|fourth|fifth|last)\b/.test(text))return null;
+  let rest=text,indices=[];
+  rest=rest.replace(/\b(first|second|third|fourth|fifth|last)\b/g,(_,word)=>{indices.push(ordinals[word]);return ' ';});
+  if(!indices.length || indices.length>2 || new Set(indices).size!==indices.length)return null;
+  const displayed=previous.items.map(item=>intelIndex().byId.get(item.id));
+  if(!displayed.every(r=>r && intelTableOf(r)==='vehicles'))return null;
+  if(rest.trim().split(/\s+/).some(w=>w && !/^(?:a|an|the|and|or|vs|versus|compare|difference|between|with|to|against|how|does|do|they|it|much|is|are|cost|costs|price|registration|fee|register|cheaper|expensive|fast|speed|faster|quickest|seats|seat|many|people|fit|carry|have|has|which|of|those|ones|one|car|vehicle|result|option|pick|entry|on|in|your|list|where|find|can|i|get|tell|me|about|show|details|what|whats|please)$/.test(w)))return null;
+  const selected=indices.map(i=>displayed[i]);
+  if(selected.some(r=>!r))return intelUnknown('That result is outside the list I just showed.',{query:previous.query});
+  if(!selected.every(intelAllowed))return intelHiddenAnswer();
+  const key=/\b(?:price|costs?|registration|fee|register|cheaper|expensive|how much)\b/.test(text)?'price':/\b(?:speed|fast|faster|quickest)\b/.test(text)?'speed':/\b(?:seats?|people|fit|carry)\b/.test(text)?'seats':'';
+  if(indices.length===2)return intelCompareAnswer(selected,key);
+  return intelItemAnswer([{row:selected[0],weight:1}],key?[key]:[],/\b(?:where|find|get)\b/.test(text)?'where':'');
+}
+// A conservative typo match for a *whole* place or pin name. Equally near
+// alternatives stay unresolved. Short common words must match exactly.
+function intelGeoSpelling(term,table) {
+  if(term.length<5 || term.length>65) return null;
+  const tokens=term.split(' ');let answer=null;
+  for(const [key,value] of table) {
+    if(Math.abs(key.length-term.length)>1 || key[0]!==term[0])continue;
+    const parts=key.split(' ');
+    if(parts.length!==tokens.length)continue;
+    let changed=0;
+    if(!parts.every((p,i)=>p===tokens[i] || ++changed===1 && p.length>=5 && intelDistance(p,tokens[i],1)<=1))continue;
+    if(answer && answer.key!==key)return null;
+    answer={key,value};
+  }
+  return answer;
+}
+// Replace names with their roles before evaluating the relation between them.
+// Overlapping words inside a landmark belong to its name, including district
+// names and words such as "station". Coordinates always come from a real row.
+var intelLandmarkAliases, intelRelationVocabulary;
+var intelRelationModifiers = new Set(('lets also back swap rather heading headed redo repeat elsewhere over list results '+
+  'filter narrow restrict focus check district districts neighborhood neighbourhood town city point based leave leaving '+
+  'depart departing located stood walk walking shortest away nearer stationed currently previous before exactly searching yet ah oh alright okay centre center middle').split(' '));
+function intelLandmarkTerms() {
+  if (intelLandmarkAliases) return intelLandmarkAliases;
+  const terms = new Map();
+  for (const [name, rows] of intelGeoNames()) {
+    if (!name || name.length < 3) continue;
+    const aliases = new Set([name, name.replace(/^the /, ''),
+      name.replace(/\binternational\b/g, 'intl'), name.replace(/\bsaint\b/g, 'st')]);
+    const short = name.replace(/ (?:international airport|railway station|train station|shopping mall|medical center|medical centre)$/, '');
+    if (short.split(' ').length >= 2) aliases.add(short);
+    if (rows.some(row => /^(?:Airport|Landmark|Named place|Hospital)$/.test(row.type))) {
+      const parts = name.split(' ').filter(w => !['the','of','and','at'].includes(w));
+      if (parts.length >= 3 && parts.length <= 6 && parts.every(w=>/^[a-z]{2,}$/.test(w))) {
+        aliases.add(parts.map(w=>w[0]).join(''));
+      }
+    }
+    for (const alias of aliases) {
+      const existing = terms.get(alias);
+      terms.set(alias, existing ? existing.concat(rows) : rows);
+    }
+  }
+  // A full published name wins over a shortened name of another pin.
+  for (const [name, rows] of intelGeoNames()) terms.set(name, rows);
+  intelLandmarkAliases = terms;
+  return terms;
+}
+function intelMapRelation(plain, previous) {
+  const index = intelIndex();
+  const last = previous?.query;
+  const old = last?.type === 'pins' ? last : last?.previousPins;
+  const words = plain.split(' ');
+  if (words.length > 36 || previous?.hiddenAll) return null;
+  if (last?.awaitingService && last.id) {
+    const subject = plain.replace(/^(?:an? |the |i meant |actually |look for |find )+/,'').replace(/ (?:please|instead)$/,'');
+    const pins = index.pinWords.get(subject);
+    const pin = discoveryRecords().byId.get(last.id);
+    if (pins && pin) {
+      if (!intelPinOk(pin) || !intelTextOk(pin.name)) return intelHiddenAnswer();
+      return intelPinsAnswer({type:'pins',pins,exactPoint:true,place:{x:pin.x,y:pin.y,point:true,label:discoveryName(pin),anchorId:pin.id}});
+    }
+  }
+  if (last?.awaitingOrigin && old?.pins) {
+    const name = plain.replace(/^(?:i meant |sorry |actually |use |from |start at |starting at |the )+/,'').replace(/ (?:instead|please)$/,'');
+    const rows = intelLandmarkTerms().get(name);
+    if (rows && !index.pinWords.has(name)) {
+      const withinArea=old.withinArea || (old.place && !old.place.point ? old.place : null);
+      const query = {type:'pins',pins:old.pins,withinArea,exactPoint:true,foundMode:old.foundMode};
+      if (rows.length > 1) return intelGeoNamedAnswer(rows,null,query);
+      const pin = rows[0];
+      if (!intelPinOk(pin) || !intelTextOk(pin.name)) return intelHiddenAnswer();
+      return intelPinsAnswer({...query,place:{x:pin.x,y:pin.y,point:true,label:discoveryName(pin),anchorId:pin.id}});
+    }
+  }
+  const proximity = /\b(?:close(?:st|r)?|near(?:est|by|er)?|distance|beside|around|from|starting|stood|standing|outside|next to|by)\b/.test(plain);
+  if (!old?.pins && !proximity && !/\b(?:in|within|across|over in|district|area)\b/.test(plain)) return null;
+  // Preserve counts, checklists, compass and radius constraints in their existing handlers.
+  if (/\b(?:north|south|east|west|radius|within|ticked|unvisited|unchecked|remaining|collected|how many|total|next five|how long|hours|closed|open now|wheelchair|accessible|cheap|free|minutes|driv\w*|walk time|owns?|real life|real world|irl|gps|why|history|weather|ratings?|price|distance between)\b/.test(plain)) return null;
+  const slots = [];
+  function addSlot(hit, role) {
+    const end = hit.i + hit.n;
+    if (!slots.some(s => s.i < end && hit.i < s.i + s.n)) slots.push({...hit, role});
+  }
+  const changingArea = old?.pins && /\b(?:switch|change|move|instead|rather than|same search)\b/.test(plain) &&
+    !/\b(?:near(?:est|er|by)?|close(?:st|r)?|distance|start|starting|outside|standing|measure|origin)\b/.test(plain) &&
+    intelGeoLex(plain,index.places).length>0;
+  if (proximity && !changingArea) {
+    for (const hit of intelGeoLex(plain, intelLandmarkTerms(), 12)) {
+      const lead = words.slice(Math.max(0,hit.i-4),hit.i).join(' ');
+      const namesOrigin = /\b(?:at|from|near|by|beside|outside|opposite|close to|closest to|nearest to|next to)(?: the)?$/.test(lead);
+      if (index.places.has(hit.phrase) && /\b(?:in|within|across|search|district of|filter to|(?:centre|center|middle) of)(?: the)?$/.test(lead)) continue;
+      if (index.pinWords.has(hit.phrase) || (index.places.has(hit.phrase) &&
+          !/\b(?:nearest|closest|distance|starting|from|outside|standing)\b/.test(plain))) continue;
+      if (hit.n === 1 && (!namesOrigin || index.places.has(hit.phrase) || intelGeoNoise.has(hit.phrase) ||
+          !hit.value.some(row => ['Airport','Hospital','Named place','Landmark'].includes(row.type)))) continue;
+      addSlot(hit, 'landmarkname');
+    }
+  }
+  const areas = intelGeoLex(plain, index.places);
+  if (!areas.length && old?.pins) {
+    const phrase = plain.match(/\b(?:switch to|try|look in|over in|for|in|what about|how about) (.+?)(?: instead| please| now| this time)?$/)?.[1];
+    const match = phrase && intelGeoSpelling(phrase, index.places);
+    if (match) {
+      const start = (' '+plain+' ').lastIndexOf(' '+phrase+' ');
+      const pos = plain.slice(0,start).trim().split(' ').filter(Boolean).length;
+      areas.push({i:pos,n:phrase.split(' ').length,value:{...match.value,read:'I read the area as '+match.value.label+'.'}});
+    }
+  }
+  if (proximity && !slots.some(s => s.role === 'landmarkname')) {
+    const phrase = plain.match(/\b(?:starting (?:at|from)|standing (?:at|outside)|from|outside|next to|closest to|nearest to|beside|near) (?:the )?(.+?)(?= (?:which|what|where|find|show|is there|give me)\b|$)/)?.[1]?.replace(/ (?:please|instead)$/,'');
+    if (phrase?.split(' ').length >= 2 && !index.places.has(phrase) && !index.pinWords.has(phrase)) {
+      const match = intelGeoSpelling(phrase, intelGeoNames());
+      if (match) {
+        const start = (' '+plain+' ').indexOf(' '+phrase+' ');
+        const pos = plain.slice(0,start).trim().split(' ').filter(Boolean).length;
+        addSlot({i:pos,n:phrase.split(' ').length,value:match.value},'landmarkname');
+      }
+    }
+  }
+  let referenceArea;
+  for (const hit of areas) {
+    const lead=words.slice(Math.max(0,hit.i-4),hit.i).join(' ');
+    const byArea = !changingArea && proximity && /\b(?:from|at|beside|outside|nearest to|closest to|close to|to|(?:centre|center|middle) of)(?: the)?$/.test(lead) &&
+      Number.isFinite(hit.value.x) && Number.isFinite(hit.value.y) && !slots.some(s=>s.role==='landmarkname');
+    if (byArea) {
+      referenceArea=hit.value;
+      addSlot(hit,'landmarkname');
+    } else addSlot(hit,'districtname');
+  }
+  for (const hit of intelGeoLex(plain, index.pinWords)) addSlot(hit, 'servicename');
+  // Infer a service expressed as an activity only inside a recognised geographic
+  // request. Keep every other word in the frame so unknown qualifiers survive.
+  if (!slots.some(s => s.role === 'servicename') && slots.length && intelGeoModel?.support) {
+    const uncovered = words.map((w,i) => slots.some(s => s.i <= i && i < s.i+s.n) ? '' : w);
+    const target = uncovered.filter(w => w && !intelGeoNoise.has(w) &&
+      !/^(?:standing|outside|starting|leave|distance|shortest|currently|point|sort|walk)$/.test(w)).join(' ');
+    const key = intelGeoClass(target);
+    if (key) {
+      const support = intelGeoModel.support[intelGeoModel.names.indexOf(key)].split(' ');
+      const supported = w => w.length >= 3 && support.some(t =>
+        t === w || t.length >= 4 && (w.startsWith(t) || t.startsWith(w)));
+      const positions = uncovered.flatMap((w,i) => supported(w) ? [i] : []);
+      if (positions.length) {
+        const first = positions[0], end = positions.at(-1);
+        const continuous = uncovered.slice(first,end+1).every(w => w && (supported(w) || intelGeoNoise.has(w)));
+        if (continuous) addSlot({i:first,n:end-first+1,value:index.pinWords.get(key)}, 'servicename');
+      }
+    }
+  }
+  const service = slots.filter(s => s.role === 'servicename');
+  const regions = slots.filter(s => s.role === 'districtname');
+  const origins = slots.filter(s => s.role === 'landmarkname');
+  if (!origins.length && !regions.length && (old?.pins || service.length)) {
+    const trailing = plain.match(/\b(?:nearest|closest)\b.*?\b(?:to|from)\s+(?:the )?(.+?)$/);
+    const leading = plain.match(/^(?:starting (?:at|from)|standing (?:at|outside)|from|outside) (?:the )?(.+?) (?=which|where|find|show|what)/);
+    const unknown = (leading || trailing)?.[1]?.replace(/ (?:instead|please)$/,'');
+    if (unknown && !/^(?:me|here|there|my |the map|that |this |it\b|those\b)/.test(unknown) &&
+        !index.places.has(unknown) && !intelLandmarkTerms().has(unknown)) {
+      const begin = plain.split(' ').length - unknown.split(' ').length;
+      const outside = leading ? service.find(s=>s.i>=leading[0].trim().split(' ').length) : service.find(s=>s.i<begin);
+      const wanted = outside?.value || old?.pins;
+      if (wanted) return intelUnknown('Which marked place should I measure from? I could not match that starting point.',{query:{type:'pins',pins:wanted,awaitingOrigin:true}});
+    }
+  }
+  if (origins.length > 1 || regions.length > 2 || new Set(service.map(s=>s.value.label)).size > 1) return null;
+  if (!origins.length && !regions.length && !(old?.pins && service.length)) return null;
+  const tokens = words.slice();
+  for (const slot of slots.sort((a,b)=>b.i-a.i)) tokens.splice(slot.i,slot.n,slot.role);
+  const frame = tokens.join(' ');
+  if (intelGeoUnavailable.test(frame) || intelOtherGame.test(frame)) return null;
+  // An unrecognised qualifier could be an opening time, another origin, a
+  // requested amenity or a new subject. Leave it to the full question engine.
+  if (!intelRelationModel?.vocab) return null;
+  if (!intelRelationVocabulary) intelRelationVocabulary = new Set(intelRelationModel.vocab.split(' '));
+  const extra = tokens.filter(t => t !== 'anything' && !intelGeoNoise.has(t) && !intelRelationVocabulary.has(t) && !intelRelationModifiers.has(t));
+  if (extra.length) {
+    if (origins.length === 1 && /\b(?:nearest|closest|nearby|starting from|beside|next to)\b/.test(frame)) {
+      const candidates=referenceArea?[]:origins[0].value;
+      if(candidates.length===1 && intelPinOk(candidates[0]) && intelTextOk(candidates[0].name)) {
+        return intelUnknown('I could not match the full request. Which type of place would you like to find near '+discoveryName(candidates[0])+'?',
+          {query:{type:'pin',id:candidates[0].id,awaitingService:true}});
+      }
+      return intelUnknown('Which marked starting point and type of place should I use?');
+    }
+    return null;
+  }
+  const kind = intelGeoClass(frame, intelRelationModel);
+  const pins = service[0]?.value || old?.pins;
+  const anyPlace = origins.length === 1 && /\b(?:what|anything|places|things|spots)\b/.test(frame) &&
+    /\b(?:near|nearby|close|around|nearest|closest)\b/.test(frame);
+  if (origins.length) {
+    const originChange = old?.pins && !service.length && (old.exactPoint || old.near || old.awaitingOrigin ||
+      /\b(?:from|starting|start|outside|standing|my position|my location|origin)\b/.test(frame));
+    if ((!pins && !anyPlace) || (!originChange && kind !== 'origin' && !/\b(?:nearest|closest|by distance|next to|beside|near|nearby)\b/.test(frame))) {
+      // The name has already matched a real origin. Reinterpreting its words as
+      // a service in the general parser could send the player to another place.
+      if (!referenceArea && origins[0].value.length === 1) {
+        const origin = origins[0].value[0];
+        if (!intelPinOk(origin) || !intelTextOk(origin.name)) return intelHiddenAnswer();
+        return intelUnknown('Which type of place should I look for near '+discoveryName(origin)+'?',
+          {query:{type:'pin',id:origin.id,awaitingService:true}});
+      }
+      return intelUnknown('Which type of place should I measure from that map location?');
+    }
+    if (regions.length > 1) return null;
+    const refiningList = old?.pins && (!service.length || /\b(?:those|these|from the list|of them)\b/.test(frame));
+    const priorArea = old?.withinArea || (old?.place && !old.place.point ? old.place : null);
+    const withinArea = regions[0]?.value || (refiningList ? priorArea : null);
+    if (withinArea && (!intelTextOk(withinArea.label) || withinArea.point)) return null;
+    const keepTicks = old?.pins && pins?.label === old.pins.label;
+    const query = {type:'pins', pins, withinArea, exactPoint:true, foundMode:keepTicks ? old.foundMode : '',
+      includeOrigin:!!pins && !/\b(?:another|other|different|next closest)\b/.test(frame)};
+    if(referenceArea) {
+      if (!intelTextOk(referenceArea.label)) return intelHiddenAnswer();
+      const centre={...referenceArea,point:true,label:referenceArea.point?referenceArea.label:'the map centre of '+referenceArea.label};
+      if(!referenceArea.point) centre.read='The area centre is estimated from its map pins.';
+      return intelPinsAnswer({...query,place:centre});
+    }
+    const matches = origins[0].value;
+    if (matches.length > 1) return intelGeoNamedAnswer(matches, null, query);
+    const pin = matches[0];
+    if (!intelPinOk(pin) || !intelTextOk(pin.name)) return intelHiddenAnswer();
+    return intelPinsAnswer({...query, place:{point:true, x:pin.x, y:pin.y, label:discoveryName(pin), anchorId:pin.id}});
+  }
+  if (!pins) return null;
+  if (!old?.pins && (!regions.length || !service.length)) return null;
+  let area = regions[0]?.value;
+  if (regions.length === 2) {
+    const ordered = regions.slice().sort((a,b)=>a.i-b.i);
+    if (/\bdistrictname (?:rather than|instead of|not) districtname\b/.test(frame)) area = ordered[0].value;
+    else if (/\bfrom districtname (?:over )?to districtname\b/.test(frame)) area = ordered[1].value;
+    else return null;
+  }
+  if (area && !area.point && intelTextOk(area.label) && (kind === 'district' || frame === 'districtname' ||
+      /\b(?:in|around|to|over in|only|try|check|about|for) districtname\b/.test(frame))) {
+    const near = /\b(?:nearest|closest|near me|my (?:map|marker|position))\b/.test(frame) ? 'me' : '';
+    return intelPinsAnswer({type:'pins', pins, place:area, near, foundMode:old?.foundMode, count:old?.count});
+  }
+  if (old?.pins && service.length && !area && kind === 'category' && /\b(?:there|same|instead|switch|about|now|again|district|area|also)\b/.test(frame)) {
+    return intelPinsAnswer({...old, pins, offset:0});
+  }
+  return null;
+}
+function intelGeoTurn(question,previous) {
+  const raw=String(question||''), radius=raw.match(/\b(?:within|in a radius of|no more than)\s+(\d+(?:\.\d+)?|one|two|three|four|five|ten)\s*(km|kilomet(?:er|re)s?|m|met(?:er|re)s?|miles?)\b(?:\s+(?:away\s+)?(?:of|from))?/i);
+  const radiusM=radius && (Number(radius[1])||intelNumberWords[radius[1].toLowerCase()])*(/^k/i.test(radius[2])?1000:/^mi/i.test(radius[2])?1609.344:1);
+  if(radius && !(radiusM>0 && radiusM<=100000))return intelUnknown('Choose a distance above zero and up to 100 km on the game map.');
+  const plain=normalise(radius ? raw.replace(radius[0],'near') : raw)
+    .replace(/\b(?:in|on|for) (?:gta|grand theft auto) (?:6|vi|six)\b/g,' ').replace(/\s+/g,' ').trim();
+  if(!plain || plain.length>260 || intelOtherGame.test(plain) || /\b(?:gta (?:vii|[1-9])|online)\b/.test(plain))return null;
+  const last=previous?.query, mapTurn=last?.type==='pin'||last?.type==='pins', follow=mapTurn && intelGeoFollowCue.test(plain);
+  const old=last?.type==='pins'?last:last?.previousPins;
+  const signal=/\b(?:where|wheres|whereabouts|find|locate|located|location|locations|map|pin|pins|around|nearest|closest|near|nearby|directions|somewhere|anywhere|within|in|by|(?:north|south|east|west) of|looking for|head to|take me|show me|point me|i need|i want|how many|are there)\b/.test(plain);
+  const activity=/^(?:any (?:spots|places) to|anywhere to|i would like to|somewhere to)\b/.test(plain);
+  if(!signal && !activity && !follow && !mapTurn && !/\b(?:from|starting|outside|standing|closest)\b/.test(plain))return null;
+  if(/\b(?:real life|real world|irl|actual gps|phone gps)\b/.test(plain) && /\b(?:nearest|closest|directions to|near me|my location|nearby)\b/.test(plain))
+    return intelUnknown('I can only locate places on the game map. I do not know your physical location.');
+  if(!radius) {
+    const relation = intelMapRelation(plain, previous);
+    if(relation) return relation;
+  }
+  if(intelGeoUnavailable.test(plain))return null;
+  if(/\b(?:how many|number of)\b/.test(plain) && /\b(?:have to|need to|required|for (?:completion|100)|to (?:complete|finish|unlock))\b/.test(plain))return null;
+  if(/\b(?:sell|trade in|fence)\s+(?:my |a |the |stolen |some )*(?:cars?|vehicles?|goods|loot|valuables)\b/.test(plain))return null;
+  if(/\b(?:mph|kph|kmh|acceleration|horsepower|top speed|model year|damage rating|seats?|cost to register|in dollars|in years|in seconds)\b/.test(plain))return null;
+  if(/^(?:what (?:does|is)|how does|is (?:it|this)|can i use)\b/.test(plain) && !/\b(?:near|nearby|nearest|closest|around|map|pin|district|beside|north|south|east|west|there to (?:see|do))\b/.test(plain))return null;
+  if(mapTurn && !previous.hiddenAll && previous.items?.length) {
+    const nth=plain.match(/^(?:(?:where(?:s| is)|show(?: me)?|open|directions to|tell me (?:more )?about|take me to|what about|how about|zoom (?:in )?on) )?(?:the |your )?(first|second|third|fourth|fifth|last|1st|2nd|3rd|4th|5th)(?: (?:one|pin|result|place|option|stop))?(?: (?:on (?:the )?map|instead|located|please))?$/);
+    if(nth) {
+      const ix=({first:0,second:1,third:2,fourth:3,fifth:4,last:previous.items.length-1})[nth[1]]??parseInt(nth[1])-1;
+      const row=discoveryRecords().byId.get(previous.items[ix]?.id);
+      if(row && last.pending && intelPinOk(row))return intelPinsAnswer({...last.pending,type:'pins',place:{point:true,x:row.x,y:row.y,label:discoveryName(row),anchorId:row.id},exactPoint:true});
+      return row?intelGeoNamedAnswer([row],old):intelUnknown('That list has only '+previous.items.length+' visible results.',{query:last});
+    }
+  }
+  const index=intelIndex();
+  const about=mapTurn && /\b(?:there|that (?:spot|place|one|area)|near (?:that|it)|around it|from it)\b/.test(plain);
+  const trimmed=plain.replace(/^(?:(?:hey |please )?(?:can|could|would) you )?(?:(?:please|tell me|show me|take me to|point me (?:towards?|to)|give me directions to|where exactly is|whereabouts is|wheres|where is|where can i find|where do i find|how (?:can|do) i get to|locate|find|pin|mark|navigate to|directions to|the location of|is there) )+/,'')
+    .replace(/ (?:on (?:the |my )?map|is located|can be found|located|please|exactly|map location|location)$/,'').replace(/^where (.+) is$/,'$1').replace(/^the /,'');
+  const names=intelGeoNames();let named=names.get(trimmed)||names.get('the '+trimmed);
+  // Resolve a full multi-word sign or landmark name inside a short navigation request.
+  // A surrounding question about a service, price or person must keep its own subject.
+  if(!named && signal && plain.split(' ').length<=24) {
+    const matches=intelGeoLex(plain,names).filter(h=>h.n>=2 && !index.pinWords.has(h.phrase) && !index.places.has(h.phrase));
+    if(matches.length===1) {
+      const h=matches[0],ws=plain.split(' '),outside=[...ws.slice(0,h.i),...ws.slice(h.i+h.n)];
+      if(outside.length && outside.every(w=>/^(?:please|could|would|can|you|we|i|me|my|put|place|pin|point|to|at|where|wheres|exactly|is|located|locate|find|the|on|in|game|map|for|show|open|directions|take|there|how|do|get|mark|which|district|area|neighborhood|neighbourhood|does|belong|sit|sits|tell)$/.test(w)))
+        return intelGeoNamedAnswer(h.value);
+    }
+  }
+  if(!named && !index.names.has(trimmed) && !index.pinWords.has(trimmed) && !index.places.has(trimmed) && /^(?:where|wheres|whereabouts|locate|directions to|take me to)\b/.test(plain) && trimmed!==plain && !/\b(?:in|near|around|from|closest|nearest|can|could|which|should|my|how)\b/.test(trimmed))
+    named=intelGeoSpelling(trimmed,names)?.value;
+  if(signal && named && !index.pinWords.has(trimmed) && !index.places.has(trimmed) && (!index.names.has(trimmed) || named.some(p=>/^(Named place|Landmark|City \/ Town)$/.test(p.type))))return intelGeoNamedAnswer(named);
+  // A terse catalogue title followed by "location" goes through existing record
+  // lookup. A single category word inside the title cannot settle its meaning.
+  if(!mapTurn && /^(?:[a-z0-9]+ ){1,5}(?:locations?|map pin)$/.test(plain))return null;
+  // Pin names may contain a category or district. Resolve "near <named pin>" as
+  // an origin before classifying what the player wants to find.
+  let anchor=null,rest=plain,regionCentre=null;
+  const direction=plain.match(/\b(north|south|east|west)(?:ward)? of (?:the )?(.+?)(?: please)?$/);
+  const relative=direction ? [direction[0],direction[2]] : plain.match(/\b(?:near(?:est to)?|closest to|beside|by|around|close to|starting (?:at|from)|from|next to)\s+(?:the )?(.+?)(?: on the map| please)?$/);
+  if(direction)relative.index=direction.index;
+  if(relative && index.places.has(relative[1]) && (radius || direction || /\b(?:nearest|closest)\b/.test(plain))) {
+    const area=index.places.get(relative[1]);
+    if(intelTextOk(area.label) && Number.isFinite(area.x) && Number.isFinite(area.y)) {
+      regionCentre={...area,label:area.point?area.label:'the map centre of '+area.label,point:true,district:'',area:'',read:area.point?'':'The area centre is estimated from its map pins.'};
+      rest=plain.slice(0,relative.index);
+    }
+  }
+  if(relative && !index.places.has(relative[1]) && !index.pinWords.has(relative[1])) {
+    const match=names.get(relative[1])||names.get('the '+relative[1]);
+    if(match && match.length===1) {
+      if(!intelPinOk(match[0]) || !intelTextOk(match[0].name))return intelHiddenAnswer();
+      anchor=match[0];rest=plain.slice(0,relative.index);
+    } else if(match && match.length>1) {
+      const before=plain.slice(0,relative.index);
+      const wanted=intelGeoLex(before,index.pinWords).at(-1)?.value || index.pinWords.get(intelGeoClass(before));
+      if(wanted)return intelGeoNamedAnswer(match,null,{pins:wanted,radiusM:radiusM||0,bearing:direction?.[1]||''});
+    }
+  }
+  if(!anchor && about && last?.type==='pin') {
+    const p=discoveryRecords().byId.get(last.id);
+    if(p && intelPinOk(p))anchor=p;
+  }
+  const mapBearing=direction && /^(?:me|here|my (?:map |map's )?(?:marker|location|position|centre|center))$/.test(direction[2]);
+  if(mapBearing)rest=plain.slice(0,direction.index);
+  if(direction && !anchor && !regionCentre && !mapBearing)return intelUnknown('I need a single marked place or your map centre to measure that direction.');
+  // The action model can refine a displayed list, but cannot start a new topic,
+  // change a save, or assign a category to an unrelated question.
+  const explicitAct=old?.pins && (/^(?:(?:search|check|try|show|across|for|in|on) )?(?:the )?(?:whole map|entire map|all districts|statewide|anywhere)(?: instead| please)?$/.test(plain)?'everywhere':
+    /^(?:(?:please |can you )?(?:show|give|list) (?:me )?)?(?:more|other|next (?:few|five|page|set))(?: (?:results|options|pins|from that list|of those|please|of results))*$/.test(plain)?'more':null);
+  const act=explicitAct || (old?.pins && !previous?.hiddenAll && plain.split(' ').length<=16 &&
+    !/\b(?:who|why|when|price|time|best|fastest|car|mission|how do i|save|delete|mark as|mark them)\b/.test(plain) &&
+    (intelGeoFollowCue.test(plain)||/\b(?:those|these|them|those|results|count|many|least|closest|nearest|distance|sort|show|filter|list|region|whole map|ticks?|visited|checked|marked|done|more|unchecked)\b/.test(plain))
+    ? intelGeoClass(plain,intelTurnModel):null);
+  let localPlaces=intelGeoLex(rest,index.places);
+  if(!localPlaces.length) {
+    const region=rest.match(/\b(?:in|within|near|around|across) (?:the )?(.+?)(?: area| district| instead| please)?$/)?.[1];
+    const fix=region && intelGeoSpelling(region,index.places);
+    if(fix)localPlaces=[{phrase:region,value:{...fix.value,read:'I read the area as '+fix.value.label+'.'}}];
+  }
+  // Two distinct place qualifiers can be nested in the original parser. Do
+  // not collapse them to one or silently accept an unrelated second place.
+  if(localPlaces.length>1)return null;
+  let place=localPlaces[0]?.value;
+  if(place && !intelTextOk(place.label))return intelHiddenAnswer();
+  if(place) rest=(' '+rest+' ').replace(' '+localPlaces[0].phrase+' ',' ').trim();
+  const hits=intelGeoLex(rest,index.pinWords);
+  const specific=hits.filter(h=>!['store','stores','shop','shops','station','stations'].includes(h.phrase));
+  const chosen=specific.length?specific:hits;
+  const seeking=rest.match(/\b(?:hunting for|look for|looking for|browse|shop for|pick up|collect)\s+(.+)$/);
+  const sought=seeking && intelGeoClass(seeking[1]);
+  const soughtPins=sought && index.pinWords.get(sought);
+  const mixed=new Set(chosen.map(h=>h.value.label)).size>1;
+  const readTail=()=>intelGeoClass(rest.split(' ').filter(w=>!intelGeoNoise.has(w)).join(' '));
+  const resolved=mixed && (sought || readTail()), resolvedPins=resolved && index.pinWords.get(resolved);
+  if(mixed && (!resolvedPins || !chosen.some(h=>h.value.label===resolvedPins.label)))return null;
+  let pins=resolvedPins||chosen[0]?.value;
+  let leftover=' '+rest+' ';
+  for(const hit of hits)leftover=leftover.replace(' '+hit.phrase+' ',' ');
+  let tail=leftover.trim().split(/\s+/).filter(t=>t && !intelGeoNoise.has(t));
+  const personal=!!(old && /\b(?:remaining|unvisited|unticked|unfound|(?:not|havent|already) (?:yet )?(?:found|visited|collected|ticked))\b/.test(plain));
+  const nearest=!!radius||!!mapBearing||intelGeoByMe.test(plain)||act==='nearest', counting=/\b(?:how many|count|total|number of)\b/.test(plain)||act==='count';
+  const refinement=mapTurn && (follow || about || personal || nearest || counting || act || /^in\b/.test(plain) || !!place && !tail.length);
+  // Unknown named areas and unsupported constraints must not become state-wide results.
+  const unknownArea=!place && !anchor && /\b(?:in|within|outside|near|around|beside|from)\s+(?!(?:me|here|there|my|the game|the map|that area|that district|that list|the list|this area|us|a machine|an atm)\b)\S+/.test(rest) && tail.length;
+  if(unknownArea && (pins || refinement)) {
+    const wanted=pins||old?.pins;
+    return intelUnknown('I could not match that area to the game map. Which district or marked place do you mean?',{
+      query:wanted?{type:'pins',pins:wanted,awaitingOrigin:nearest}:null,links:[{label:'Open the map',href:'#discover'}]});
+  }
+  // A noisy request with an exact noun may ask something other than a location.
+  if(pins && tail.length && !tail.every(w=>/^(closest|walking|distance|nearest|couple|few|recommend|recommendations|spots|markers|options|need|ones|nearer|further|farther|buy|new|public|outdoor)$/.test(w))) {
+    const key=sought || resolved || readTail(), reading=index.pinWords.get(key);
+    if(!reading || !(soughtPins || chosen.some(h=>h.value.label===reading.label)))return null;
+    const terms=(intelGeoModel?.support?.[intelGeoModel.names.indexOf(key)]||'').split(' ');
+    if(tail.some(w=>!intelGeoNoise.has(w) && !/^(?:collect|buy|browse|away|public|outdoor|look|hunting|illustrated|new)$/.test(w) && !terms.some(t=>t.length>=3 && (w.startsWith(t)||t.startsWith(w)))))return null;
+    pins=reading;
+  }
+  if(!pins && !explicitAct && tail.length && (!act || !/^(?:show|give|which|how many|only|just|sort|count|include|exclude|hide|remove|next|keep|list|any more|are there more)\b/.test(plain)) && (signal || activity || follow)) {
+    // A definite name can have a location in a guide without a pin of its own.
+    if(!refinement && !nearest && !place && /^(?:where (?:exactly )?is|wheres|whereabouts is|locate) (?:the |that |this )/.test(plain))return null;
+    const key=intelGeoClass(tail.join(' '));
+    if(key) pins=index.pinWords.get(key);
+  }
+  if(unknownArea && pins)return intelUnknown('Which district or marked place should I use? I could not match that area to the game map.',{query:{type:'pins',pins,awaitingOrigin:nearest}});
+  if(!pins && refinement && (!tail.length || personal || act || counting && /\b(?:those|them|these)\b/.test(plain))) pins=old?.pins;
+  if(!pins && !anchor)return null;
+  if(!signal && !activity && !refinement)return null;
+  if(!place && !anchor && refinement && act!=='everywhere' && !/\b(?:anywhere|whole map|all districts|across leonida)\b/.test(plain))place=old?.place;
+  if(anchor)place={point:true,x:anchor.x,y:anchor.y,label:discoveryName(anchor),anchorId:anchor.id};
+  if(regionCentre)place=regionCentre;
+  if((radius || refinement && old?.radiusM) && place && !place.point && Number.isFinite(place.x) && Number.isFinite(place.y)) {
+    regionCentre=place={label:'the map centre of '+place.label,x:place.x,y:place.y,point:true,read:'The area centre is estimated from its map pins.'};
+  }
+  // Regular pin questions retain all the established count and named-guide rules.
+  // Only use this route for new readings or a genuine conversation refinement.
+  if(!anchor && !refinement && !place && hits.length && !nearest && !tail.length && !mixed)return null;
+  if(!pins && anchor && !about)return null;
+  const foundMode=act==='resetfound'||/\b(?:both|regardless of|ignore my (?:ticks|progress))\b/.test(plain) && /\b(?:ticks|progress|visited|found|checked)\b/.test(plain)?'':/\b(?:not (?:yet )?(?:found|visited|collected|ticked)|unfound|unticked|unvisited|havent|remaining|still missing|left to)\b/.test(plain)?'left':
+    /\b(?:already (?:found|visited|collected|ticked)|only (?:found|visited|collected|ticked))\b/.test(plain)?'done':
+    /\b(?:include all|all of them|show all)\b/.test(plain)?'':['left','done'].includes(act)?act:refinement?old?.foundMode:'';
+  return intelPinsAnswer({type:'pins',pins,place:place||null,near:anchor||regionCentre?'':nearest && (!localPlaces.length || /\b(?:to me|near me|my map|my marker)\b/.test(plain))?'me':refinement && !localPlaces.length && act!=='everywhere'?old?.near||'':'',
+    mine:!!foundMode,count:counting,foundMode,radiusM:radiusM || (refinement && act!=='everywhere'?old?.radiusM:0),bearing:direction?.[1] || (refinement && !localPlaces.length && !anchor?old?.bearing:''),
+    offset:act==='more'&&!chosen.length&&!localPlaces.length?(old?.offset||0)+5:0,exactPoint:!!anchor || !!place?.anchorId || !!regionCentre || !!(refinement && place?.point && old?.exactPoint)});
+}
 
 // A pin outside any named district is placed by the nearest town.
 function intelNearTown(pin) {
@@ -629,42 +1201,69 @@ var intelPinsCount = (n, label) => intelPlural(n, 'pin')+' for '+(/^[A-Z][a-z ]+
 var intelNoTotal = 'I could not find the game’s own total.';
 function intelPinsAnswer(query) {
   const {pins, place, near, count} = query, notes = [], found = new Set(state.discoveryFound);
+  if (place?.anchorId) {
+    const pin=discoveryRecords().byId.get(place.anchorId);
+    if(!pin || !intelPinOk(pin) || !intelTextOk(pin.name))return intelHiddenAnswer();
+  }
   let from = null;
   if (near) {
     from = nearestOrigin();
-    if (!from) { const all = pins ? discoveryRows().filter(row => (pins.types.includes(row.type) || pins.layers.includes(discoveryLayer(row))) && intelPinOk(row)) : []; return intelAnswerOf('place', {headline:'Which area are you in?', notes:['Or open the map and move it to where you are. “Near me” is measured from the centre of your map.'], links:[{label:'Open the map', href:'#discover', primary:true}], query:{...query, near:'', type:'pins'}, chips:intelAreas(all.length ? all : discoveryRows().filter(intelPinOk)).slice(0, 4).map(name => (pins ? pins.label : 'Things to do')+' in '+name)}); }
+    if (!from) { const all = pins ? discoveryRows().filter(row => (pins.types.includes(row.type) || pins.layers.includes(discoveryLayer(row))) && intelPinOk(row)) : []; return intelAnswerOf('place', {headline:place && !place.point?'Which marked place should I measure from?':'Which area are you in?', notes:['Or open the map and move it to where you are. “Near me” is measured from the centre of your map.'], links:[{label:'Open the map', href:'#discover', primary:true}], query:{...query, near:'', awaitingOrigin:true, type:'pins'}, chips:intelAreas(all.length ? all : discoveryRows().filter(intelPinOk)).slice(0, 4).map(name => (pins ? pins.label : 'Things to do')+' in '+name)}); }
     notes.push('Measured from the centre of your map, in a straight line. Move the map to where you are in the game first.');
   } else if (place?.point) from = place;
   const spoiler = state.spoilers && pins && pins.layers.some(layer => intelNoPin.has(layer)) && !pins.types.length && pins.layers.every(layer => intelNoPin.has(layer));
-  const inPlace = row => !place || place.point || (place.south ? row.y > place.south : place.district ? row.district === place.district || normalise(row.area).includes(normalise(place.district)) : normalise(row.area).includes(normalise(place.area)) && (!place.inside || row.district === place.inside || !row.district));
+  const area = query.withinArea || place;
+  const inPlace = row => !area || area.point || (area.south ? row.y > area.south : area.district ? row.district === area.district || normalise(row.area).includes(normalise(area.district)) : normalise(row.area).includes(normalise(area.area)) && (!area.inside || row.district === area.inside || !row.district));
   // Counted as the map counts them: every pin it draws, under the type it shows. Only those the story setting lets through are named.
-  const every = discoveryRows().filter(row => (pins ? pins.types.includes(discoveryType(row)) || pins.layers.includes(discoveryLayer(row)) : !['City / Town'].includes(row.type) && discoveryLayer(row) !== 'Other') && inPlace(row) && row.id !== 'fence-011'); // Pete: not confirmed as a fence
+  const onSide=row=>!query.bearing || from && (query.bearing==='north'?row.y<from.y:query.bearing==='south'?row.y>from.y:query.bearing==='west'?row.x<from.x:row.x>from.x);
+  const inRadius=row=>!query.radiusM || from && Math.hypot(row.x-from.x,row.y-from.y)*32<=query.radiusM;
+  const every = discoveryRows().filter(row => (pins ? pins.types.includes(discoveryType(row)) || pins.layers.includes(discoveryLayer(row)) : !['City / Town'].includes(row.type) && discoveryLayer(row) !== 'Other') && inPlace(row) && onSide(row) && inRadius(row) && row.id !== 'fence-011'); // Pete: not confirmed as a fence
   let rows = spoiler ? [] : every.filter(intelPinOk);
   const label = pins?.label || 'things', counted = count && !place && !near && label;
   if (!rows.length && every.length) return pins && !near && !place?.point
     ? {...intelHiddenAnswer('The map has '+intelPinsCount(every.length, label)+(place ? ' in '+place.label : '')+'. Your story setting hides their names.'), counted, links:[...intelPinsLinks(query, every, null), intelStoryLink], query:{...query, type:'pins'}}
     : {...intelHiddenAnswer('Your story setting hides the names of '+label+(place ? ' in '+place.label : '')+'.'), query:{...query, type:'pins'}};
+  if (!rows.length && (query.bearing || query.radiusM || query.withinArea)) return intelAnswerOf('pins',{headline:'No visible matching pins '+(query.withinArea?'in '+query.withinArea.label:query.bearing?query.bearing+' of '+(place?.label||'your map centre'):'inside that search radius')+'.',items:[],total:0,
+    notes:['Pins are community reports.'],query:{...query,type:'pins'},links:[{label:'Open the map',href:'#discover'}]});
   if (!rows.length) {
     const all = pins ? discoveryRecords().rows.filter(row => (pins.types.includes(row.type) || pins.layers.includes(discoveryLayer(row))) && intelPinOk(row)) : [];
     const close = place?.x ? all.map(row => [Math.hypot(row.x - place.x, row.y - place.y), row]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(([, row]) => intelPinItem(row, place)) : [];
     return intelUnknown('I could not find a pin for '+(/^[A-Z][a-z ]+$/.test(label) ? label.toLowerCase() : label)+(place ? ' in '+place.label : '')+'.', {intent:'place', query:{...query, type:'pins'}, notes:close.length ? ['Closest to it:'] : [], closest:close});
   }
   const total = every.length, ticked = every.filter(row => found.has(row.id)).length, held = every.length - rows.length, left = rows.filter(row => !found.has(row.id)), collect = !rows.every(row => intelService.has(discoveryLayer(row)));
-  if (collect && left.length) rows = left;
-  if (from) { const away = new Map(rows.map(row => [row, Math.hypot(row.x - from.x, row.y - from.y)])); rows = rows.slice().sort((a, b) => away.get(a) - away.get(b)); if (place?.point) rows = rows.filter(row => away.get(row) < 60); if (near && !pins) rows = rows.filter(row => away.get(row) < 25); }
+  if (query.foundMode) {
+    rows=rows.filter(row=>query.foundMode==='done'?found.has(row.id):!found.has(row.id));
+    if (!rows.length) return intelAnswerOf('pins',{headline:query.foundMode==='done'?'You have no visible pins ticked in this selection.':'No visible unticked pins remain in this selection.',
+      total:0,items:[],query:{...query,type:'pins'},links:[{label:'Open the map',href:'#discover'}]});
+  } else if (collect && left.length && !query.exactPoint) rows = left;
+  if (query.exactPoint && place?.anchorId && !query.includeOrigin) rows=rows.filter(row=>row.id!==place.anchorId);
+  if (from) { const away = new Map(rows.map(row => [row, Math.hypot(row.x - from.x, row.y - from.y)])); rows = rows.slice().sort((a, b) => away.get(a) - away.get(b)); if (place?.point && (!query.exactPoint || !pins)) rows = rows.filter(row => away.get(row) < 60); if (near && !pins) rows = rows.filter(row => away.get(row) < 25); }
   else if (place?.district && place.x) rows = rows.slice().sort((a, b) => Math.hypot(a.x - place.x, a.y - place.y) - Math.hypot(b.x - place.x, b.y - place.y));
   else rows = rows.slice().sort((a, b) => discoveryThumbOk(b) - discoveryThumbOk(a));
   if (!rows.length) return intelUnknown('I could not find a pin close to '+(place?.label || 'there')+'.', {intent:'place', query:{...query, type:'pins'}, links:[{label:'Open the map', href:'#discover', primary:true}]});
   const where = place && !place.point ? ' in '+place.label : place ? ' near '+place.label : '';
-  const items = rows.slice(0, 5).map(row => intelPinItem(row, from && !place?.point ? from : place?.point ? place : null));
-  const headline = near && pins && !count ? 'Nearest: '+items[0].title+(items[0].value ? ', '+items[0].value : '')+'.' : near && !pins ? 'Around the centre of your map: '+intelPlural(rows.length, 'marked place')+' within reach.'
+  const offset=query.offset||0;
+  if(offset>=rows.length)return intelAnswerOf('pins',{headline:'That was the end of the list.',query:{...query,type:'pins',offset:Math.max(0,offset-5)},total:rows.length,
+    notes:['Try another district or change the type of place.'],links:[{label:'Open the map',href:'#discover'}]});
+  const items = rows.slice(offset, offset+5).map(row => intelPinItem(row, from && !place?.point ? from : place?.point ? place : null));
+  const headline = offset ? 'Showing pins '+(offset+1)+' to '+(offset+items.length)+' of '+rows.length+where+'.' :
+    query.foundMode ? intelPlural(rows.length,query.foundMode==='done'?'ticked pin':'unticked pin')+where+'.' :
+    query.exactPoint && pins ? 'Closest to '+place.label+' on the map is '+items[0].title+'.' :
+    near && pins && !count ? 'Nearest: '+items[0].title+(items[0].value ? ', '+items[0].value : '')+'.' : near && !pins ? 'Around the centre of your map: '+intelPlural(rows.length, 'marked place')+' within reach.'
     : 'The map has '+intelPinsCount(place?.point ? rows.length : total, label)+where+'.'+(collect && (query.mine || ticked) ? ' You have ticked '+intelNumber(ticked)+(query.mine ? ', so '+intelNumber(total - ticked)+' to go' : '')+'.' : '');
   if (place?.read) notes.push(place.read);
+  if (query.withinArea) notes.push('Only pins in '+query.withinArea.label+' are included.');
+  if (query.exactPoint) notes.push('Ordered by straight-line distance from this point on the map.');
+  if (query.bearing) notes.push('Showing only pins '+query.bearing+' of '+(place?.label || 'your map centre')+'.');
+  if (query.radiusM) notes.push('Within about '+discoveryLength(query.radiusM/32)+' of '+(place?.label||'your map centre')+' in a straight line.');
   const line = count && pins ? completionLines().find(entry => entry.layers?.some(layer => pins.layers.includes(layer)) || normalise(entry.label) === normalise(label)) : null;
   if (pins?.types.includes('Pawn shop')) notes.push('No guide I have read says pawn shops buy stolen goods.');
   if (line) notes.push('100% asks for '+intelNumber(line.target)+'.'+(line.note && ' '+line.note));
   if (pins && held) notes.push('Your story setting hides the '+(held === 1 ? 'name' : 'names')+' of '+intelNumber(held)+' of them.');
   notes.push('Pins are community reports'+(count && state.spoilers && !storyAllows(5) ? ', and your story setting may hide some.' : '.'), ...(counted && !line ? [intelNoTotal] : []));
+  if(query.bearing || query.radiusM || query.offset || query.foundMode || query.exactPoint) return intelAnswerOf('pins',{headline,notes,items,total:rows.length,counted,
+    links:[{label:'Open first result on map',href:items[0].href,primary:true}],query:{...query,type:'pins'},
+    chips:[...(rows.length>offset+5?['Show more from that list']:[]),...(items.length>1?['Show the second one']:[])]});
   return intelAnswerOf('pins', {headline, notes, items, total:rows.length, counted, links:rows.length > 1 ? intelPinsLinks(query, rows, near ? from : null) : [{label:'Show on map', href:discoveryPinHref(rows[0].id), primary:true}], query:{...query, type:'pins'},
     chips:[...(place || near ? [] : intelAreas(rows).slice(0, 3)).map(name => 'What about '+name+'?'), ...(place && nearestOrigin() && !near ? ['Which is nearest to me?'] : []), ...(place ? intelAreas(every.length > 5 ? discoveryRows().filter(row => pins && (pins.types.includes(row.type) || pins.layers.includes(discoveryLayer(row))) && intelPinOk(row)) : []).filter(name => name !== place.district).slice(0, 2).map(name => 'What about '+name+'?') : [])]});
 }
@@ -862,6 +1461,104 @@ function intelTrophyAnswer(read, entry) {
   return hits.length ? intelHiddenAnswer('That may be a hidden trophy, and your story setting keeps those closed.') : intelUnknown('I could not find a trophy that matches that.', {links});
 }
 
+// Intent examples use the same on-device embeddings as the library. A near tie is
+// left to the ordinary record lookup, as are questions about a named subject.
+var intelIntentExamples = {
+  stuck:['i am lost in the story','i forgot where i was','help me find my place','i have no idea where to go','which mission am i on','i am stuck what do i do','i came back after a break'],
+  next:['what do i do next','what should i play tonight','resume my last mission','continue where i left off','carry on with my game'],
+  missing:['what am i missing for completion','which goals are nearly finished','what is left for 100 percent','what do i still need to finish','what am i closest to completing'],
+  prep:['what should i do before moving on','anything i should finish before leaving this chapter','what can i still miss here','am i ready for the next chapter'],
+};
+var intelIntentVectors;
+function intelPersonalIntent(plain) {
+  if (/^(?:i )?(?:dont|cant|cannot) (?:remember|recall) (?:where i (?:was|left off|got to)|my last mission)$/.test(plain)) return 'stuck';
+  if (/^(?:what|whats|what else|how much) (?:is |do i have )?left (?:for me )?(?:to (?:do|finish|complete)|for 100(?: percent)?)$/.test(plain)) return 'missing';
+  if (/^(?:help |please )?(?:im |i am |i feel )?(?:completely |totally |really |so )?(?:stuck|lost|lost in the story|lost my place|stuck on a mission|find my place|where do i go|what mission am i on)(?: please| now| next| help)?$/.test(plain)) return 'stuck';
+  if (/^(?:what|whats|where|how) (?:should i |do i |can i |is |to )?(?:do |go |play )?next$|^where did i leave off$/.test(plain)) return 'next';
+  if (/^(?:what|anything|what should i do|what do i need to do|what should i finish) before (?:i |the )?(?:move on|moving on|carry on|continue|next chapter|leave this chapter)$/.test(plain)) return 'prep';
+  if (!meaningReady() || !/\b(i|im|my|me|am|we)\b/.test(plain) || plain.split(' ').length < 3 ||
+      !/\b(leave|left|forgot|chapter|stuck|lost|break|back|carry|continue|resume|nearly|closest|completion|finish|next|progress|tonight)\b/.test(plain) ||
+      /\d/.test(plain.replace(/\b100\b/g, ''))) return '';
+  const held = meaningHeld;
+  intelIntentVectors ||= Object.entries(intelIntentExamples).map(([intent, phrases]) =>
+    [intent, phrases.map(phrase => meaningVector(phrase, held)).filter(Boolean)]);
+  const query = meaningVector(plain, held);
+  if (!query) return '';
+  const scores = intelIntentVectors.map(([intent, examples]) => {
+    const score = Math.max(...examples.map(vector => {
+      let sum = 0;
+      for (let i = 0; i < vector.length; i++) sum += query[i] * vector[i];
+      return sum;
+    }));
+    return {intent, score};
+  }).sort((a,b) => b.score - a.score);
+  return scores[0].score >= .84 && scores[0].score - scores[1].score >= .065 ? scores[0].intent : '';
+}
+function intelFindMission(plain, prior) {
+  const find = {label:'Find my place', href:finderPath, primary:true};
+  const scan = {label:'Scan objective', href:'#app/lens/objective'};
+  const ask = () => intelAnswerOf('stuck', {
+    headline:storyAllows(1) ? 'Which mission did you finish, or what does the objective on your screen say?' :
+      'Open Find my place to set your progress, or scan the words on your screen.',
+    links:[find, scan], query:{type:'finder'}, chips:['What am I missing?', 'How far am I?'],
+  });
+  const after = plain.match(/^(?:i |ive |i have )?(?:(?:just )?(?:beat|finished|completed|cleared|done)|(?:what|whats|which mission)(?: comes| do i do| is)?(?: next)? after) (.+?)(?: what(?:s| do i do) next)?$/);
+  const clue = plain.match(/^(?:(?:im|i am) stuck (?:on|at|in)|(?:my |the )?(?:objective|screen) (?:is|says|reads)|which mission (?:is|says)|help me with (?:the )?mission) (.+)$/);
+  const last = prior?.query?.type === 'finder' && prior.query;
+  const follow = last?.id && /^(what now|whats next|what comes next|after that|and then|what do i do next|where is it|show me on the map|where do i go|next step|give me a hint|hint|how do i do that|help with this step)$/.test(plain);
+  const intent = intelPersonalIntent(plain);
+  if (intent === 'missing') return intelPlayerAnswer('missing');
+  if (intent === 'prep') {
+    const chapter = storyChapter(), gate = storyFacts.gates[chapter - 1];
+    const links = [{label:'Chapter checklist', href:'#app/story', primary:true}];
+    if (!gate || !storyAllows(chapter)) return intelAnswerOf('next', {headline:'Choose your current chapter to check what you could miss.', links});
+    const todo = gate.before.filter(step => !storyTicked(step.id) && storyTextOk(step.text));
+    return intelAnswerOf('next', {headline:storyGateState(gate), detail:todo[0]?.text || '',
+      items:todo.slice(1, 5).map(step => ({title:step.text})), links,
+      notes:['From your Chapter '+chapter+' checklist and community guides.'], chips:['What can I miss in this chapter?']});
+  }
+  const findNext = Boolean(after || follow && /next|then|after|now/.test(plain) && plain !== 'next step');
+  const question = /^(?:how|can|could|what|when|where|which|why|who|does|is|do|are|tell me|show me)\b/.test(plain);
+  const query = after?.[1] || clue?.[1] || (last && !last.id && !intent && !question ? plain : '');
+  if (!query && !follow && !['stuck','next'].includes(intent)) return null;
+  const hits = query ? finderMatches(query) : [];
+  const hit = hits[0], close = hits.filter(other => hit.score - other.score < .09);
+  if (query && (!hit || hit.score < .56 || findNext && hit.row.index >= 0)) return last && !clue && !after ? null : ask();
+  if (last && !clue && !after && !intent && !follow && !hit?.exact && hit?.score < .77) return null;
+  if (close.length > 1) return intelAnswerOf('stuck', {headline:'Which of these missions are you playing?',
+    items:close.slice(0, 4).map(({mission, row}) => ({title:mission.title, sub:row.label, table:'missions', href:finderPath+'/'+mission.id+'/'+row.index})),
+    links:[find], query:{type:'finder'}});
+  const mission = follow ? findItem('mission', last.id) : hit?.mission || finderResume();
+  if (!finderVisible(mission)) return intent === 'next' ? intelPlayerAnswer('next') : ask();
+  const href = finderPath+'/'+mission.id;
+  const notes = ['From the mission guides and your ticks on this device.'];
+  if (findNext) {
+    const candidates = finderFollowing(mission);
+    return intelAnswerOf('next', {headline:candidates.length ? 'After '+mission.title+', check your map for these possible missions.' :
+      'I found no further unticked missions linked to '+mission.title+' at this story setting.',
+      items:candidates.map(m => ({title:m.title, sub:chapterName(m.chapter), table:'missions', href:finderPath+'/'+m.id})),
+      links:[{label:'Check preparation', href:href+'/after', primary:true}, {label:'Chapters', href:'#app/story'}], notes,
+      query:{type:'player'}, chips:['What should I do before moving on?']});
+  }
+  let index = hit?.row.index ?? (follow ? last.index : -1);
+  if (follow && plain === 'next step') {
+    const current = finderTarget(mission, index).objective;
+    const next = current && finderObjectives(mission).find(row => row.index > current.index);
+    if (!next) return intelAnswerOf('next', {headline:'That is the last objective I can show for this mission.', links:[{label:'Review the mission', href, primary:true}], notes, query:last, chips:['What comes next?']});
+    index = next.index;
+  }
+  return intelMissionStep(mission, index, follow && /hint|how do i do that|help with/.test(plain));
+}
+function intelMissionStep(mission, index, explain) {
+  const {hint, links, objective} = finderTarget(mission, index);
+  const tip = finderTip(mission, objective), href = finderPath+'/'+mission.id;
+  const notes = ['From the mission guides and your ticks on this device.'];
+  const detail = explain ? tip?.body || 'I can’t match a specific hint to this step. Open the walkthrough for the full sequence.' : hint;
+  return intelAnswerOf('next', {headline:mission.title+(explain && objective ? ' · '+objective.label : ''), detail:detail || 'Open the mission to review your progress.',
+    links:[...links, {label:'Check preparation', href:href+'/'+index}], notes,
+    query:{type:'finder', id:mission.id, index}, chips:[...(tip && !explain ? ['Give me a hint'] : []), 'Next step', 'What comes next?', 'What should I do before moving on?']});
+}
+
 function intelPlayerAnswer(mode) {
   const lines = completionLines(), estimate = completionEstimate(), percent = completionPercent(estimate.percent), open = {label:'Open 100%', href:'#app/progress', primary:true};
   const lineItem = line => ({id:line.id, title:line.label, table:'lines', sub:line.note, value:intelNumber(line.value)+' / '+intelNumber(line.target), bar:line.share, href:line.link || '#app/progress', done:line.done});
@@ -870,10 +1567,16 @@ function intelPlayerAnswer(mode) {
     const items = reminders.items.slice(0, 4).map(row => ({id:row.id, title:row.title, table:'next', sub:row.brow, note:row.note, bar:row.share ?? null, href:row.href}));
     if (has) items.unshift({id:'step', title:step.title, table:'next', sub:'Next unchecked step', note:step.text, href:step.localPath});
     const worth = lines.filter(line => !line.done).sort((a, b) => b.share - a.share || b.weight - a.weight).slice(0, items.length ? 1 : 3);
-    return intelAnswerOf('next', {headline:has ? step.text : items.length ? 'Next: '+items[0].title+'.' : 'You have no unfinished guide in the app. Next up: the goals that count most towards 100%.', notes:['Worked out from your own ticks, guides and routes in this app. It cannot see your game save.'], items:[...items, ...worth.map(lineItem)].slice(0, 5), links:[has || items[0] ? {label:'Open it', href:items[0].href, primary:true} : {label:'Open missions', href:'#guides', primary:true}, {label:'Reminders', href:'#app/reminders'}], query:{type:'player'}, chips:['What am I missing?', 'How far am I?']});
+    const links = [{label:'Find my place', href:finderPath, primary:!items.length}, {label:'Reminders', href:'#app/reminders'}];
+    if (items.length) links.unshift({label:'Open it', href:items[0].href, primary:true});
+    return intelAnswerOf('next', {headline:has ? step.text : items.length ? 'Next up · '+items[0].title : worth.length ?
+      'Open Find my place and choose your last mission to see what comes next. Or try one of these 100% goals.' : 'All your 100% goals are complete.',
+      notes:['From your ticks, guides and routes on this device.'], items:[...items, ...worth.map(lineItem)].slice(0, 5),
+      links, query:{type:'player'}, chips:['I’m stuck', 'What am I missing?', 'How far am I?']});
   }
   if (mode === 'far') return intelAnswerOf('progress', {headline:'About '+percent+'% by what you have ticked here.', notes:['An estimate from this app’s ticks. The game’s own progress menu has the real figure.'], items:estimate.groups.map(group => ({id:group.name, title:group.name, table:'lines', sub:group.done+' of '+group.total+' goals done', value:completionPercent(group.earned)+'%', unit:'of '+group.weight+'%', bar:group.earned / group.weight, href:'#app/progress'})), links:[open], query:{type:'player'}, chips:['What am I missing?', 'What should I do next?']});
   const missing = lines.filter(line => !line.done).sort((a, b) => b.share - a.share || b.weight - a.weight);
+  if (mode === 'missing' && missing.length) open.href = '#app/progress/todo';
   if (mode === 'hundred') return intelAnswerOf('hundred', {headline:'100% has '+lines.length+' goals. Finishing the story is worth '+lines[0].weight+'%, '+estimate.groups.map((group, i) => i === 0 ? 'jobs and tasks '+(group.weight - lines[0].weight)+'%' : group.name.toLowerCase()+' '+group.weight+'%').join(', ')+'.', notes:['You are at about '+percent+'% by what you have ticked here.'], items:missing.slice(0, 5).map(lineItem), total:missing.length, links:[open], query:{type:'player'}, chips:['What am I missing?', 'What can I miss in this chapter?']});
   return intelAnswerOf('missing', {headline:missing.length ? intelNumber(missing.length)+' of '+lines.length+' goals still open for 100%. '+(missing[0].share ? 'Closest to done: ' : 'The biggest: ')+missing[0].label+'.' : 'Every 100% goal is ticked.', notes:['From what you have ticked in this app.'], items:missing.slice(0, 5).map(lineItem), total:missing.length, links:[open], query:{type:'player'}, chips:['What should I do next?', 'How do I get 100%?']});
 }
@@ -902,9 +1605,12 @@ function intelFilters(read, table, sort) {
   const filters = [], key = table === 'vehicles' ? 'v' : 'w', fields = read.measures.filter(entry => entry[key] && entry[key] !== 'price');
   for (const {op, value, big} of read.limits) {
     const field = big ? 'price' : fields[0]?.[key] || 'price', say = intelShow(table, field, value), noun = field === 'price' ? '' : intelMeasures[table][field].short+' ';
-    filters.push({price:field === 'price', label:noun+(op === 'max' ? 'up to ' : 'from ')+say, test:row => row[field] !== null && (op === 'max' ? row[field] <= value : row[field] >= value)});
+    const bounds = {max:['up to ', n => n <= value], min:['from ', n => n >= value], below:['under ', n => n < value], above:['over ', n => n > value]};
+    const [prefix, within] = bounds[op];
+    filters.push({field, side:op === 'max' || op === 'below' ? 'upper' : 'lower', price:field === 'price', label:noun+prefix+say, test:row => row[field] != null && within(row[field])});
   }
-  if (read.seats) filters.push({label:intelPlural(read.seats, 'seat'), test:row => row.seats === read.seats});
+  if (read.seatsMin) filters.push({field:'seats', label:'at least '+intelPlural(read.seatsMin, 'seat'), test:row => row.seats >= read.seatsMin});
+  else if (read.seats) filters.push({field:'seats', label:intelPlural(read.seats, 'seat'), test:row => row.seats === read.seats});
   if (read.years && table === 'vehicles') filters.push({label:'model year '+(read.years[0] === read.years[1] ? read.years[0] : read.years[0]+' to '+read.years[1]), test:row => row.year >= read.years[0] && row.year <= read.years[1]});
   if (read.drive) filters.push({label:read.drive, test:row => row.drive === read.drive});
   if (read.make) filters.push({label:read.make, test:row => row.make === read.make});
@@ -923,6 +1629,8 @@ function intelEngine(question, prior = null) {
   const plain = normalise(String(question).replace(/<[^>]*>/g, ' '));
   if (!plain || plain.length < 2 || plain.split(' ').length > 40) return null;
   if (intelOtherGame.test(plain)) return null;
+  const personal = intelFindMission(plain, prior);
+  if (personal) return personal;
   // After a ranking "it" is the one in first place, and the answer names it.
   if (prior?.query?.type === 'rank' && prior.items?.length && /\b(it|its|that one|this one|the (first|top|winning) one|that (car|gun|bike|weapon|vehicle|boat|plane|truck|pistol|rifle|shotgun))\b/.test(plain) && intelIndex().byId.has(prior.items[0].id)) prior = {...prior, query:{type:'item', table:prior.query.table, id:prior.items[0].id, ids:prior.items.map(item => item.id), keys:[], mode:''}};
   const held = prior?.query?.type === 'item' && intelIndex().byId.get(prior.query.id);
@@ -1071,16 +1779,17 @@ function intelDecide(read, plain, prior) {
     const rest = unread.filter(word => !(selling && /^(sell|selling|sold)$/.test(word)) && !/^(based|inspired|inspiration|life|irl|real|world|version|modelled|modeled|location|locations|spawn|spawns|obtain|steal|located|manufacturer|maker|brand|class|drivetrain|wheel|drive|many|much|map|score|scores|near|me|big|does|hold|holds|fit)$/.test(word));
     if (rest.length || rows.length > 1 || read.place || read.measures.length && !keys.length && read.measures.every(entry => entry.word !== 'how much')) return intelUnknown(rest.length ? 'I know the '+row.name+', but not “'+rest.join(' ')+'”.' : 'I could not find that about the '+row.name+'.', {part:rest.length > 0, weak:!rows[0].phrase.includes(' '), closest:intelAllowed(row) ? [intelRecordItem(row, '')] : [], query:{type:'item', table, id:row.id, keys:[], mode:''}});
     const side = read.kinds.find(kind => kind.test && kind.table === table && !['vehicles', 'cars', 'weapons', 'guns'].includes(kind.label));
-    if (/^(is|are|does|do|has|have|can|will)\b/.test(plain) && intelAllowed(row) && (read.seats || read.drive || side)) {
-      const said = read.seats ? [row.seats !== null && row.seats !== undefined, row.seats === read.seats, intelFieldText(row, 'seats')] : read.drive ? [!!row.drive, row.drive === read.drive, intelItemAnswer(list, [], 'drive').headline] : [!!row.cls, side.test(row), intelItemAnswer(list, [], 'class').headline];
-      const answer = intelItemAnswer(list, read.seats ? ['seats'] : [], ''); return {...answer, yes:true, headline:(said[0] ? said[1] ? 'Yes. ' : 'No. ' : '')+said[2]};
+    const capacity = read.seatsMin || read.seats;
+    if (/^(is|are|does|do|has|have|can|will)\b/.test(plain) && intelAllowed(row) && (capacity || read.drive || side)) {
+      const said = capacity ? [row.seats != null, read.seatsMin ? row.seats >= capacity : row.seats === capacity, intelFieldText(row, 'seats')] : read.drive ? [!!row.drive, row.drive === read.drive, intelItemAnswer(list, [], 'drive').headline] : [!!row.cls, side.test(row), intelItemAnswer(list, [], 'class').headline];
+      const answer = intelItemAnswer(list, capacity ? ['seats'] : [], ''); return {...answer, yes:true, headline:(said[0] ? said[1] ? 'Yes. ' : 'No. ' : '')+said[2]};
     }
     if (q?.type === 'item' && !keys.length && !mode && !read.best && /^(and|what about|how about|or)\b/.test(plain)) return intelItemAnswer(list, q.keys, q.mode);
     return intelItemAnswer(list, keys.length ? keys : read.best ? [table === 'vehicles' ? 'mean' : 'overall'] : [], mode);
   }
 
   // 10. Follow-ups that change one part of the last question.
-  const asked = {measure:read.measures.length || read.best, limits:read.limits.length || read.years || read.seats || read.drive || read.make, kind:read.kinds[0], pins:read.pins || read.underwater, place:read.place || read.near};
+  const asked = {measure:read.measures.length || read.best, limits:read.limits.length || read.years || read.seatsMin || read.seats || read.drive || read.make, kind:read.kinds[0], pins:read.pins || read.underwater, place:read.place || read.near};
   const joins = /^(and|what about|how about|or|but|ok|now|only|just|with|in|near|under|over|below|which|whats|show me)\b/.test(plain);
   const pinKind = read.kinds.find(kind => kind.pin), follow = new Set('them they their theirs those these instead same other others one ones more option options that its first top buy'.split(' '));
   if (q && !(read.than && q.type === 'item') && unread.every(word => follow.has(word)) && !read.real) {
@@ -1181,7 +1890,7 @@ function intelRankFrom(read, counting = false) {
     const joined = /\b(or|and)\b/.test(read.clean) && used.length > 1;
     kind = used.length === 1 ? used[0] : {table:kind.table, label:used.map(one => one.label).join(joined ? ' and ' : ', '), test:row => used[joined ? 'some' : 'every'](one => one.test(row)), read:''};
   }
-  const onlyWeapon = read.measures.some(entry => entry.w && !entry.v), onlyVehicle = read.measures.some(entry => entry.v && !entry.w) || read.seats || read.drive;
+  const onlyWeapon = read.measures.some(entry => entry.w && !entry.v), onlyVehicle = read.measures.some(entry => entry.v && !entry.w) || read.seatsMin || read.seats || read.drive;
   table = table || realTable || makeTable || read.than && intelTableOf(read.than.row) || (onlyWeapon && !onlyVehicle ? 'weapons' : onlyVehicle && !onlyWeapon ? 'vehicles' : null);
   if (!table) return null;
   const sort = intelSort(read, table);
@@ -1785,19 +2494,128 @@ async function intelPassageAnswer(question, limits = intelPassageLimits) {
 // --- short answers written for a player who is stuck (intel-answers.json, which comes with the passages and says how 'ask' is read)
 var intelWritten = {rows:[]};
 var intelAlts = text => new RegExp('\\b(?:'+text.trim().replace(/\*/g, '\\w*')+')\\b', 'g');
-function intelWrittenAnswer(plain) {
+function intelWrittenAnswer(plain, matchedId = '') {
   plain = plain.replace(/\bit is\b/g, 'its');
   const has = (text, words) => text.search(intelAlts(words)) >= 0, spare = intelWritten.also;
   const open = ([chapter, , until]) => chapter < 0 ? state.spoilers && !storyAllows(-chapter) : !state.spoilers || (!chapter || storyAllows(chapter)) && !(until && storyAllows(until));
-  const row = intelWritten.rows.find(entry => !(entry.not && has(plain, entry.not)) && entry.say.some(line => line[0] >= 0 || open(line)) && entry.ask.some(way => {
+  const matches = entry => entry.ask.some(way => {
     const groups = way.split(';'); if (!groups.every(group => has(plain, group))) return false;
     return intelTopic(groups.reduce((text, group) => text.replace(intelAlts(group), ' '), plain)).every(word => has(word, (spare+' '+(entry.also || '')).trim().replace(/ +/g, '|')));
-  }));
+  });
+  const row = intelWritten.rows.find(entry => !(entry.not && has(plain, entry.not))
+    && entry.say.some(line => line[0] >= 0 || open(line)) && (matchedId ? entry.id === matchedId : matches(entry)));
   if (!row) return null;
   const say = row.say.find(open); if (!say) return {...intelHiddenAnswer(row.shut), intent:'closed'};
   const records = row.from.map(id => gtaBaseById.get(id)).filter(entry => entry && gtaBaseVisible(entry));
   return intelAnswerOf('written', {headline:say[1], detail:row.more.filter(open).map(line => line[1]).join(' '), written:row.id, count:row.count, notes:['From '+row.by+', checked '+intelDay(intelWritten.checked)+'. Not tested in the game by this app.'],
     links:[...(row.link ? [{label:row.link[0], href:row.link[1], primary:true}] : []), ...records.slice(0, 1).map(entry => ({label:'Open the guide', href:'#catalog/gtabase/'+entry[0], primary:!row.link}))], query:null});
+}
+
+// Short player phrasings for existing, sourced guide answers. No facts are stored in this index.
+// review/intel-eval/train-recovery.py fits the feature weights with one phrase held out at a time.
+var intelRecoverySeeds = {
+  'save': ['manual save disabled', 'save option greyed out', 'saving progress blocked', 'cant save game'],
+  'save-how': ['save progress manually', 'create manual save', 'save my game now', 'write a save file'],
+  'save-load': ['load earlier save', 'restore previous progress', 'reload old save file', 'go back to previous save'],
+  'save-slots': ['number of save slots', 'how many saves allowed', 'manual save limit', 'maximum save files'],
+  'autosave': ['save progress automatically', 'when does autosave happen', 'automatic saves after missions', 'game saves itself'],
+  'sleep-where': ['find a bed to sleep', 'where to rest overnight', 'sleep at safehouse', 'get some sleep'],
+  'call-taxi': ['call a taxi', 'order a cab', 'hail a taxi', 'book a cab ride'],
+  'fast-travel': ['fast travel', 'skip the journey', 'teleport across map', 'skip cab ride'],
+  'auto-drive': ['car drives itself', 'turn on auto drive', 'enable autopilot', 'automatic driving'],
+  'flip-car': ['car upside down', 'vehicle rolled over', 'flip car back upright', 'car stuck on roof'],
+  'fuel': ['car runs out of fuel', 'refill gas tank', 'vehicle needs petrol', 'refuel car'],
+  'car-impound': ['police towed car', 'recover impounded vehicle', 'get car from impound', 'find impound lot'],
+  'repair-car': ['repair damaged vehicle', 'fix broken car', 'car repair shop', 'fix wrecked vehicle'],
+  'mod-car': ['customise my car', 'upgrade vehicle', 'modify car parts', 'find car mod shop'],
+  'car-colour': ['change car colour', 'repaint vehicle', 'respray my car', 'new paint job for car'],
+  'store-car': ['keep stolen car', 'store vehicle at home', 'park car permanently', 'save a stolen vehicle'],
+  'buy-house': ['buy a house', 'purchase property', 'own an apartment', 'buy a safehouse'],
+  'open-trunk': ['open car boot', 'access vehicle trunk', 'open trunk button', 'get into car boot'],
+  'look-behind': ['look behind while driving', 'rear view button', 'see behind car', 'check rear view'],
+  'horn': ['honk car horn', 'beep horn button', 'sound vehicle horn', 'toot car horn'],
+  'radio-how': ['switch radio stations', 'change car radio', 'select another station', 'radio controls while driving'],
+  'music-walking': ['listen to music on foot', 'radio while walking', 'wear headphones', 'play music outside car'],
+  'photo-mode': ['activate photo mode', 'open photo studio', 'take pictures', 'enter photography mode'],
+  'selfie': ['take a selfie', 'switch to front camera', 'photograph myself', 'turn selfie camera on'],
+  'subtitles': ['enable subtitles', 'turn captions on', 'display dialogue text', 'subtitles for all conversations'],
+  'first-person': ['switch to first person', 'play in first person view', 'first person camera mode', 'enable first person perspective'],
+  'motion-blur': ['disable motion blur', 'reduce blurry movement', 'turn off motion blur', 'lower blur strength'],
+  'frame-rate': ['console frame rate', 'frames per second', 'fps cap', 'frame rate locked'],
+  'difficulty': ['lower difficulty', 'switch to easy mode', 'change difficulty level', 'hard mode setting'],
+  'story-length': ['hours to finish story', 'main campaign length', 'how long to beat game', 'time to complete story'],
+  'day-length': ['how long is one day', 'day night cycle length', 'duration of game day', 'real hours per day'],
+  'download-size': ['disk space required', 'download size', 'free storage needed', 'installation size'],
+  'game-price': ['how much does game cost', 'price of standard edition', 'cost of ultimate edition', 'game retail price'],
+  'after-story': ['free roam after credits', 'keep playing after story', 'explore after ending', 'continue after finishing campaign'],
+  'waypoint': ['set gps destination', 'mark route on map', 'add a waypoint', 'set navigation target'],
+  'open-map': ['open the map', 'bring up world map', 'map button', 'show map controls']
+};
+var intelRecoveryWeights = [-7.39597, 7.13614, -2.95057, 14.03036, -1.27876, -0.8257, -1.78287];
+var intelRecoveryIndex;
+
+function intelRecoveryWords(text) {
+  const filler = /^(a|an|the|i|im|me|my|we|you|your|it|is|am|are|do|does|did|to|for|if|of|in|at|from|with|can|could|would|should|how|what|when|where|why|which|there|this|that|and|has|have|any|way|please|help|need|want|know|some|just|really|able|trying|tried|game|gta|vi|whats|somebody|anyone|somewhere|supposed|tell|possible|looks|much|needed|every|here|somehow)$/;
+  return [...new Set(normalise(text).split(' ').filter(word => word && !filler.test(word)))];
+}
+
+function intelRecoveryCandidates(question, omit = '') {
+  if (!meaningReady()) return [];
+  const words = intelRecoveryWords(question);
+  if (words.length < 2 || words.length > 8) return [];
+  const vector = meaningVector(words.join(' '), meaningHeld);
+  if (!vector) return [];
+  intelRecoveryIndex ||= Object.entries(intelRecoverySeeds).map(([id, phrases]) => ({
+    id, examples:phrases.map(text => {
+      const tokens = intelRecoveryWords(text);
+      return {text, tokens, embedding:meaningVector(tokens.join(' '), meaningHeld)};
+    })
+  }));
+  const candidates = [];
+  for (const {id, examples} of intelRecoveryIndex) {
+    let cosine = 0, best = 0, precision = 0;
+    const exact = new Set(), similar = new Set();
+    for (const {text, tokens, embedding} of examples) {
+      if (text === omit) continue;
+      if (embedding) {
+        let dot = 0;
+        for (let j = 0; j < vector.length; j++) dot += vector[j] * embedding[j];
+        cosine = Math.max(cosine, dot);
+      }
+      let count = 0;
+      for (const word of words) {
+        if (tokens.includes(word)) exact.add(word);
+        else if (word.length < 4 || !tokens.some(token => token.length >= 4 && meaningDistance(word, token, 1) <= 1)) continue;
+        similar.add(word);
+        count++;
+      }
+      best = Math.max(best, count);
+      precision = Math.max(precision, count / tokens.length);
+    }
+    candidates.push({id, overlap:similar.size, features:[1, cosine, exact.size / words.length,
+      similar.size / words.length, best / words.length, precision, Math.min(3, similar.size)]});
+  }
+  return candidates;
+}
+
+function intelRecoveryAnswer(question) {
+  if (!intelRecoveryWeights || !intelWritten.rows.length || question.length > 140) return null;
+  const plain = intelPlainWords(question);
+  if (intelOtherGame.test(plain) || /\b(online|app|real life|modding|cheats?|gta [0-9]+)\b|\d/.test(plain)) return null;
+  let first = -Infinity, second = -Infinity, best;
+  for (const candidate of intelRecoveryCandidates(question)) {
+    const score = candidate.features.reduce((sum, value, i) => sum + value * intelRecoveryWeights[i], 0);
+    if (score > first) {
+      second = first;
+      first = score;
+      best = candidate;
+    } else second = Math.max(second, score);
+  }
+  // Require two matching words, a minimum logit and a clear lead over the next topic.
+  if (!best || best.overlap < 2 || first < 2 || first - second < 2) return null;
+  const answer = intelWrittenAnswer(plain, best.id);
+  if (!answer || answer.hiddenAll) return null;
+  return {...answer, recovered:true, notes:['This is the closest guide answer I found.', ...answer.notes]};
 }
 
 // ---------------------------------------------------------------- answers from the smaller tables
@@ -2001,6 +2819,20 @@ function intelLost(question, {spare = null, headline = '', notes = [], links = [
   if (!headline) { const word = state.spoilers ? '' : intelUnheard(question); headline = word ? 'I could not find “'+word+'” in the app.' : 'I could not work that out.'; }
   if (intelPassagesFailed) notes = [...notes, navigator.onLine === false ? 'The guides are not on this device yet, so only the app’s own tables were searched. Ask again with a connection and the guides are kept for next time.' : 'The guides could not be read just now, so only the app’s own tables were searched. Try again in a moment.'];
   if (spare) closest = (spare.items.length ? spare.items : spare.closest || []).slice(0, 3);
+  // Retrieve a lead, never a claim, when a paraphrase lacks a direct answer. The model masks
+  // closed passages. Check the record and the displayed text independently too.
+  if (!closest.length && meaningReady()) try {
+    const scores = meaningScores(question);
+    const candidates = scores && [...scores].filter(([doc, score]) => score >= .64 &&
+      !doc.data.table && catalogVisible(doc) && intelTextOk([doc.title, doc.meta].filter(Boolean).join('. ')));
+    const seen = new Set();
+    for (const [doc] of (candidates || []).sort((a,b) => b[1]-a[1])) {
+      if (seen.has(doc.name)) continue;
+      closest.push({id:doc.path, title:doc.title, table:'near', sub:doc.group, href:doc.path});
+      seen.add(doc.name);
+      if (closest.length === 3) break;
+    }
+  } catch { /* The word index still works without the model. */ }
   if (!closest.length) try { closest = catalogWordSearch(question).pairs.map(pair => pair[0]).filter(doc => !doc.data.table && intelTextOk([doc.title, doc.meta, doc.data.pin?.description].filter(Boolean).join('. ')) && !/^#(garage\/model|catalog\/(record|identifier|compendium))/.test(doc.path)).slice(0, 3).map(doc => ({id:doc.path, title:doc.title, table:'near', sub:doc.group, href:doc.path})); } catch { /* the index is not ready */ }
   return intelUnknown(headline, {none:true, notes:[...notes, ...(closest.length ? ['Near matches only. They may not answer it:'] : [])], closest, links:[...links, ...(app => app ? [{label:'Open '+app.name, href:app.route}] : [])(phoneAppById.get(intelLikely.find(([pattern]) => pattern.test(intelPlainWords(question)))?.[1])), {label:'Search the app for it', href:'#catalog/search/'+encodeURIComponent(question.slice(0, 80))}], chips:intelSuggestions().slice(0, 3).map(entry => entry.text)});
 }
@@ -2134,8 +2966,36 @@ function intelFollow(question, turn) {
 }
 var intelGot = answer => answer && answer.known !== false && !answer.none && !answer.hiddenAll;
 // For dispatchLook(): the answer to a follow-up, or null when the question stands by itself.
+function intelPriorMapSearch(turn, question) {
+  const result = turn.result;
+  if (result.hiddenAll || result.query?.pins || !/\b(?:instead|same|again|there|district|over in|how about|what about|nearest|closest|switch|change|i meant)\b/.test(normalise(question))) return result;
+  const prior = normalise(turn.question);
+  if (!/\b(?:where|find|show|near|closest|map|looking for|in)\b/.test(prior) || intelGeoUnavailable.test(prior)) return result;
+  if (result.query?.type && !['place','pins'].includes(result.query.type)) return result;
+  const index = intelIndex();
+  const proper = intelGeoLex(prior,intelGeoNames()).filter(h=>h.n>=2 && !index.pinWords.has(h.phrase));
+  const hits = intelGeoLex(prior,index.pinWords).filter(h=>!proper.some(p=>h.i>=p.i && h.i+h.n<=p.i+p.n));
+  if (!hits.length || new Set(hits.map(h=>h.value.label)).size!==1) return result;
+  const areas = intelGeoLex(prior,index.places);
+  if (areas.length>1 || (areas.length && !intelTextOk(areas[0].value.label))) return result;
+  // Keep the service explicitly requested in the preceding question even if
+  // its answer was a guide or a district summary with no pin list attached.
+  return {...result,query:{type:'pins',pins:hits[0].value,place:areas[0]?.value}};
+}
 async function intelFollowAnswer(question, turn) {
   if (!turn?.result || turn.ids?.some(id => id !== 'vi')) return null;
+  question=intelRequestText(question);
+  const vehicleTurn=intelVehicleTurn(question,turn.result);
+  if(vehicleTurn)return intelGuard(vehicleTurn);
+  const previousMap = intelPriorMapSearch(turn, question);
+  if (['pins','pin'].includes(previousMap.query?.type)) {
+    const mapReply=intelGeoTurn(question,previousMap);
+    if(mapReply)return intelGuard(mapReply);
+  }
+  if (turn.result.query?.type === 'finder') {
+    const match = intelFindMission(normalise(question), turn.result);
+    if (match) return intelGuard(match);
+  }
   const last = turn.result, used = last.query ? intelEngine(question, last) : null, plain = intelPlainWords(question);
   if (intelGot(used) && intelFits(used, intelAsks(plain), plain)) { const alone = intelEngine(question, null); if ((!intelGot(alone) || alone.headline !== used.headline) && !(used.intent === 'rank' && /\b(it|that|this) (have|has|cost|seat|hold|weigh)\b/.test(normalise(question)))) return null; } // the engine took it up from the last answer's table
   await intelPassages();
@@ -2174,9 +3034,14 @@ function intelGuard(answer) {
   return {...answer, detail:cut(answer.detail), notes:answer.notes.map(cut).filter(Boolean), items, ...(answer.total ? {total:answer.total - (answer.items.length - items.length)} : {}), ...(answer.closest ? {closest:clean(answer.closest)} : {})};
 }
 async function intelAnswer(question, options = {}) {
+  question=intelRequestText(question);
   let answer = intelGuard(await intelAnswerOpen(question, options));
   const place = ['unknown', 'near'].includes(answer.intent) && !options.prior && String(question).match(/^(?:the )?(.{4,50}?) location\?*$/i); // "military base location"
   if (place) { const spot = intelGuard(await intelAnswerOpen('where is the '+place[1], options)); if (intelGot(spot)) answer = spot; }
+  if (answer.none && !answer.hiddenAll && !options.context && !options.older && (options.ids || ['vi']).join() === 'vi') {
+    const recovered = intelRecoveryAnswer(String(question || ''));
+    if (recovered) return intelGuard(recovered);
+  }
   if (!answer.hiddenAll || answer.cast || !(options.ids || ['vi']).includes('vi')) return answer;
   await intelPassages().catch(() => null);
   return intelVeiled(String(question || '').slice(0, 700)) ? intelLost(String(question).trim().slice(0, 700)) : answer;
@@ -2186,6 +3051,28 @@ var intelOpenTitle = name => gtaBaseRows.some(row => row[2] === 'en' && row[3] =
 async function intelAnswerOpen(question, {prior = null, ids = ['vi'], context = null, older = false} = {}) {
   question = String(question || '').trim().slice(0, 700);
   const mine = ids.includes('vi') && !older && !context, plain = intelPlainWords(question), asks = intelAsks(plain);
+  if(mine && !intelOtherGame.test(plain)) {
+    const vehicleTurn=intelVehicleTurn(question,prior);
+    if(vehicleTurn)return vehicleTurn;
+    const geo=intelGeoTurn(question,prior);
+    if(geo) {
+      if(geo.intent==='pins' && !prior?.query && !geo.query?.place && !geo.query?.near) {
+        await intelPassages();
+        const guide=intelWrittenAnswer(plain);
+        if(guide && !guide.hiddenAll) {
+          const mentioned=intelGeoLex(normalise(guide.headline),intelIndex().pinWords);
+          if(/^(?:at|in|go to|visit)\s+(?:a|an|the)\s/i.test(guide.headline) && mentioned.some(h=>h.value.label===geo.query.pins?.label))
+            return {...geo,headline:guide.headline,notes:[geo.headline,...guide.notes,...geo.notes],links:[...geo.links,...guide.links||[]]};
+          return guide;
+        }
+      }
+      return geo;
+    }
+  }
+  if (mine && !intelOtherGame.test(plain)) {
+    const personal = intelFindMission(normalise(question), prior);
+    if (personal) return personal;
+  }
   if (mine && /\b(gta|grand theft auto) ?(7|vii|seven)\b/.test(normalise(question))) return intelLost(question, {headline:'I could not find anything on a game after GTA VI.'});
   if (mine && /\b(mod|modding|install mods|mods) (the|this|for the|for this|in the|on the) game\b/.test(plain)) return intelLost(question);
   const app = mine && !prior?.query && intelAppAnswer(plain); if (app) return app;
@@ -2325,6 +3212,7 @@ function intelLookupText(answer) {
   return '<p class="intel-headline">'+esc((named || !first.castId && !first.personId ? '' : first.title+'. ')+lead)+'</p>'+(rest ? '<p class="intel-detail">'+esc(rest)+'</p>' : '');
 }
 function intelAnswerMarkup(answer, {compact = false, chips = ''} = {}) {
+  if (answer.parts) return answer.parts.map((part, i) => '<section class="intel-part"><h3>Question '+(i+1)+'</h3>'+intelAnswerMarkup(part)+'</section>').join('')+chips;
   if (answer.lookup) {
     const cards = answer.lookup.filter((note, i, all) => (note.localPath || note.pinId) && all.findIndex(other => other.title === note.title && other.localPath === note.localPath && other.pinId === note.pinId) === i), visual = cards.length > 0 && cards.every(note => note.image && !note.guideId && !note.pinId);
     return '<div class="dispatch-answer">'+intelLookupText(answer)+'</div>'+dispatchComparison(answer.lookup)+'<div class="dispatch-source-grid'+(visual ? ' dispatch-visuals' : '')+'">'+cards.map(dispatchEvidenceCard).join('')+'</div>'+chips;
@@ -2350,6 +3238,7 @@ function intelSuggestions() {
   const out = [], add = (text, glyph) => out.push({text, glyph});
   const reminders = reminderData().items.length > 0 || state.activity?.length > 0 || state.discoveryFound.length > 0, origin = nearestOrigin();
   add(reminders ? 'What should I do next?' : 'How do I get 100%?', 'reminders');
+  add('I’m stuck', 'story');
   if (storyChosen() && storyChapter() > 0 && storyChapter() < 6 && storyAllows(storyChapter())) add('What can I miss in this chapter?', 'guides');
   add(origin ? 'Nearest Pay ’n’ Spray' : 'Easter eggs in Port Gellhorn', 'pin');
   add('Fast cars under 50k', 'vehicles'); add('Safe codes', 'secrets'); add('Banshee vs Cheetah', 'vehicles');

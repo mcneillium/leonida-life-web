@@ -47,6 +47,11 @@ function detectGames(question) {
     ...[['sa','san andreas'],['vice','vice city'],['vcs','vice city stories'],['lcs','liberty city stories'],['ctw','chinatown wars']].map(([id,a])=>[id,'gta '+a])];
   const named=titles.filter(([,name])=>q.includes(' '+name+' ')).sort((a,b)=>b[1].length-a[1].length);
   if(named.length)return [...new Set(named.filter(([,name],i)=>!named.slice(0,i).some(([,longer])=>longer.startsWith(name+' '))).map(([id])=>id))];
+  if(q.includes(' vice city ') && dispatchGame === 'auto' && !/\b(?:game|games|stories|tommy|vercetti|original|classic|198[0-9]|2002|protagonist|soundtrack)\b/.test(q)) {
+    const prior = dispatchPrior();
+    const previousMap = prior?.ids?.join() === 'vi' && ['pin','pins'].includes(prior.result?.query?.type);
+    if(previousMap && /(?:^ vice city $|\b(?:same|switch|move|now|again|instead|in|what about|how about|search|area|district|over to|try|those|nearest|closest)\b)/.test(q)) return ['vi'];
+  }
   if(dispatchRouteIntent.test(question) && q.includes(' vice city ') && !q.includes(' vice city stories '))return ['vi'];
   if(dispatchLeonidaNames(question).length)return ['vi'];
   // "Is Niko in it", "how do I unlock CJ": an older name, but the question is about this game.
@@ -302,6 +307,19 @@ function pocketReply(question, evidence, recall, history, signal,engine) {
 const dispatchPoints = /\b(this|that|it|its|here|these|those|he|him|his|she|her|they|them|their|step|nearby|near|nearest|around|where exactly|do i already)\b/i;
 // Every answer goes through here, so this is where the names of outside sources stop (intelClean). Credits has them.
 async function dispatchLook(question, ids, context, prior, named) {
+  // Independent questions share the same story rules. Only a follow-up inherits an answer.
+  const parts = question.split(/\?+\s+(?=(?:what|where|when|why|which|who|how|can|do|is|are|does|will|give|show)\b)/i);
+  if (!context && ids.join() === 'vi' && parts.length > 1 && parts.length <= 3) {
+    const answers = [];
+    let previous = prior;
+    for (const part of parts) {
+      const result = await dispatchLook(part, ids, null, previous, {...named, turn:previous});
+      answers.push(result);
+      if (result.known && !result.hiddenAll) previous = {question:part, result, ids};
+    }
+    return intelAnswerOf('combined', {parts:answers, headline:answers.map(intelSpeech).join(' '),
+      chips:answers.at(-1).chips, query:answers.at(-1).query});
+  }
   const about = intelSourceAnswer(intelPlainWords(question));
   if (about?.answer) return about.answer;
   const answer = intelClean(await dispatchFind(about?.text || question, ids, context, prior, named));
@@ -384,6 +402,8 @@ async function askDispatch(question, { records = false } = {}) {
   dispatchTurns.push(turn);
   dispatchTurns = dispatchTurns.slice(-10);
   try {
+    if (ids.some(id => id !== 'vi') && !baseComplete) await baseLoad();
+    if (controller.signal.aborted) return;
     const result = turn.result = await dispatchLook(question, ids, initialContext, prior, named);
     if(controller.signal.aborted)return;
     if (asked !== dispatchStoryKey()) { dispatchStoryFresh(); dispatchRefresh(); return; }
@@ -561,6 +581,8 @@ function intelTurnsMarkup() {
   const fresh = !dispatchTurns.length, offer = !dispatchRun && (fresh || context && dispatchTurns.at(-1).context !== context.kind+context.id);
   return (dispatchCleared && fresh ? '<div class="intel-cleared"><p>Your story setting changed, so the last conversation was cleared.</p><button type="button" data-action="dispatch-prompt" data-id="'+esc(dispatchCleared)+'">Ask again: '+esc(dispatchCleared)+'</button></div>' : '') +
     dispatchTurns.map(dispatchBubble).join('') +
+    (offer && fresh && !context && ['auto','vi'].includes(dispatchGame)
+      ? '<a class="intel-lens" href="#app/lens/objective">'+phoneGlyph('lens')+'<span><strong>Find my place with Lens</strong><small>Use a screenshot or photo to find your mission.</small></span><span aria-hidden="true">›</span></a>' : '') +
     (offer && prompts.length ? '<section class="dispatch-prompts intel-prompts" aria-label="Questions to start with">'+prompts.map(({text, glyph}) => '<button type="button" data-action="dispatch-prompt" data-id="'+esc(text)+'">'+phoneGlyph(glyph)+'<span>'+esc(text)+'</span></button>').join('')+'</section>' : '');
 }
 const intelGrow = input => { input.style.height = 'auto'; if (input.value) input.style.height = Math.min(input.scrollHeight + 2, 132)+'px'; };
@@ -587,7 +609,24 @@ function intelShowLast() {
   scrollTo({top:Math.max(0, scrollY + turn.getBoundingClientRect().top - Math.max(0, bar) - 12), behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
 }
 function renderDispatch() {
+  // Start alongside the screen. Weak connections must never block an ordinary answer.
+  if (!meaningReady() && !navigator.connection?.saveData) meaningLoad();
   if (lateMissing('intel')) return lateScreen('intel', phoneAppById.get('dispatch'));
+  // The player has confirmed a mission. Never put scan text in the URL or send it to a model.
+  const step = location.hash.match(/^#assistant\/step\/([\w-]+)\/(-?\d+)$/);
+  if (step) {
+    const mission = findItem('mission', step[1]), index = Number(step[2]);
+    history.replaceState(history.state, '', '#assistant');
+    dispatchStoryFresh();
+    if (finderVisible(mission) && (index === -1 || finderObjectives(mission).some(row => row.index === index))) {
+      stopDispatch();
+      const result = intelClean(intelGuard(intelMissionStep(mission, index, true)));
+      dispatchTurns = [...dispatchTurns, {question:'Help with this step', ids:['vi'], scope:'GTA VI', notes:[],
+        answer:result.headline, label:'From the app’s records', recall:false, context:'', result}].slice(-10);
+    }
+  }
+  const record = location.hash.match(/^#assistant\/record\/([a-f0-9]{20})/)?.[1];
+  if (record && !baseComplete && !gtaBaseById.get(record)) return baseWait(renderDispatch);
   // #assistant/ask/<question>: from the answer card in Search. The question is asked once and the address goes back to #assistant.
   const asked = location.hash.match(/^#assistant\/ask\/(.+)$/)?.[1];
   if (asked) {
@@ -611,7 +650,7 @@ function renderDispatch() {
   ];
   main.innerHTML =
     '<section class="dispatch-page hub intel'+(dispatchTurns.length ? ' has-turns' : '')+'" data-focus="'+esc(focusKey)+'" style="'+appPaint(app)+'">' +
-    '<header class="intel-head"><div><h1>Intel</h1><span class="intel-beta">Beta</span><p>Looks things up in this app, with or without a connection. Not an AI chat, and it does not know everything yet.</p></div></header>' +
+    '<header class="intel-head"><div><h1>Intel</h1><span class="intel-beta">Beta</span><p>Ask about a mission, a place or your next goal. Intel uses the app’s records and your progress, and does not know everything yet.</p></div></header>' +
     (context?'<div class="dispatch-context"><div><small>'+esc(intelNameless(context.label))+'</small><strong>'+esc(intelNameless(context.title))+'</strong></div>'+
       (context.kind==='unavailable'?'':'<a class="button quiet" href="'+esc(context.path)+'">View entry</a>')+'<a class="button quiet" href="#assistant">Clear focus</a></div>':'')+
     '<div class="dispatch-transcript">' + intelTurnsMarkup() + '</div><p class="sr-only" id="intel-status" role="status"></p>' +

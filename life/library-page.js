@@ -169,7 +169,7 @@ function libraryCardLine(row) {
   const item = libraryListed(row);
   return item?.cls ? libraryValue(item.cls)+(item.price ? ' · $'+item.price.toLocaleString('en')+(row[4] === 'Vehicles' ? ' to register' : '') : '') : item && item.chapter !== null ? (item.chapter ? 'Chapter '+item.chapter : 'Prologue') : libraryKind(row);
 }
-const libraryCard = row => '<a href="#catalog/gtabase/'+row[0]+'">'+(row[5] ? picture(gtaBasePhoto(row[5], 'thumb'), '') : '<span class="lib-blank" aria-hidden="true">'+esc(row[1].slice(0, 1))+'</span>')+
+const libraryCard = row => '<a href="#catalog/gtabase/'+row[0]+'">'+(row[5] ? picture(gtaBasePhoto(row[5], 'thumb'), '', '', true, '(max-width: 650px) 42vw, 230px') : '<span class="lib-blank" aria-hidden="true">'+esc(row[1].slice(0, 1))+'</span>')+
   '<span><strong>'+esc(row[1])+'</strong><small>'+esc(libraryCardLine(row))+'</small></span></a>';
 // Missions in the order of the story. The page on the prologue has no chapter and comes first.
 let libraryOrder;
@@ -181,27 +181,46 @@ function libraryViewer(host, row, heatmap) {
   const dialog = host.querySelector('dialog'), img = dialog.querySelector('img'), box = dialog.querySelector('.base-photo-scroll'), zoom = dialog.querySelector('[data-zoom]'), said = dialog.querySelector('.lib-count');
   const shots = [...host.querySelectorAll('.base-shot')].map(button => ({asset: button.dataset.photo, alt: button.querySelector('img').alt, caption: button.parentElement.querySelector('figcaption')?.textContent || '', button}));
   const pages = [...dialog.querySelectorAll('[data-step]')];
-  let list = shots, at = 0;
+  let list = shots, at = 0, generation = 0, original = '', caption = '';
   const fit = () => {
     const real = dialog.classList.contains('actual-size');
-    zoom.hidden = !real && Math.min(img.clientWidth / img.naturalWidth, img.clientHeight / img.naturalHeight) >= .99;
+    zoom.hidden = !original && !real && Math.min(img.clientWidth / img.naturalWidth, img.clientHeight / img.naturalHeight) >= .99;
   };
   const show = next => {
     at = (next + list.length) % list.length;
+    generation++;
     dialog.classList.remove('actual-size');
     zoom.textContent = 'Actual size';
     img.src = gtaBasePhoto(list[at].asset);
+    const photo = publishedPhoto(img.getAttribute('src'));
+    original = photo ? 'https://mcneillium.github.io/leonida-life-media/life/assets/hd/'+photo.id+'-original.jpg' : '';
     img.alt = list[at].alt;
-    said.textContent = [list.length > 1 ? (at + 1)+' of '+list.length : '', list[at].caption].filter(Boolean).join(' · ');
+    caption = [list.length > 1 ? (at + 1)+' of '+list.length : '', list[at].caption].filter(Boolean).join(' · ');
+    said.textContent = caption;
     for (const button of pages) button.hidden = list.length < 2;
     fit();
   };
   const open = (from, i) => { list = from; if (!dialog.open) dialog.showModal(); show(i); };
   img.onload = fit;
   zoom.onclick = () => {
+    said.textContent = caption;
     const real = dialog.classList.toggle('actual-size');
     zoom.textContent = real ? 'Fit to screen' : 'Actual size';
-    box.scrollTo((box.scrollWidth - box.clientWidth) / 2, (box.scrollHeight - box.clientHeight) / 2);
+    const centre = () => box.scrollTo((box.scrollWidth - box.clientWidth) / 2, (box.scrollHeight - box.clientHeight) / 2);
+    centre();
+    const request = ++generation;
+    if (real && original && img.getAttribute('src') !== original) {
+      const full = new Image();
+      full.onload = () => {
+        if (request !== generation || !dialog.open) return;
+        img.src = full.src;
+        requestAnimationFrame(centre);
+      };
+      full.onerror = () => {
+        if (request === generation && dialog.open) said.textContent = [caption, 'Original unavailable. Showing the preview.'].filter(Boolean).join(' · ');
+      };
+      full.src = original;
+    }
   };
   for (const button of pages) button.onclick = () => show(at + Number(button.dataset.step));
   dialog.onkeydown = event => {
@@ -250,7 +269,7 @@ function drawLibraryRecord(host, row, data, openHeatmap) {
     [ours || !officialFrame(asset) ? text : '', officialFrame(asset) ? 'Official picture' : ''].filter(Boolean).join(' · ');
   const shot = (photo, i) => {
     const text = caption(photo), name = i ? photo[1] && ours && text || row[1]+', '+(text ? text.toLowerCase()+' ' : 'picture ')+(i + 1) : row[1];
-    return '<figure><button class="base-shot" type="button" data-photo="'+photo[0]+'" aria-label="Enlarge '+esc(name)+'">'+picture(gtaBasePhoto(photo[0]), name, '', i > 0)+'</button>'+(text ? '<figcaption>'+esc(text)+'</figcaption>' : '')+'</figure>';
+    return '<figure><button class="base-shot" type="button" data-photo="'+photo[0]+'" aria-label="Enlarge '+esc(name)+'">'+picture(gtaBasePhoto(photo[0]), name, '', i > 0, '(max-width: 800px) 95vw, min(60vw, 800px)')+'</button>'+(text ? '<figcaption>'+esc(text)+'</figcaption>' : '')+'</figure>';
   };
   const related = data.related.map(key => gtaBaseById.get(key)).filter(other => other && other[0] !== id && other[4] !== 'Map' && gtaBaseVisible(other))
     .sort((a, b) => (a[3] !== row[3]) - (b[3] !== row[3]) || (libraryKind(a) === 'Guide') - (libraryKind(b) === 'Guide'));

@@ -6,7 +6,40 @@
 .hub.story h1{margin:8px 0 0;font-size:clamp(3.4rem,15vw,7.5rem);line-height:.84;letter-spacing:-.005em}
 .story-head>p:last-child:not(.story-brow){margin:10px 0 0;max-width:46ch;font:500 1.02rem/1.45 var(--ll-body);color:var(--sh-dim)}
 
-/* The line */
+/* Find my place */
+
+.find-entry,.find-row,.find-after,.find-search a,.finder .story-head a{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--sh-text);text-decoration:none}
+.find-entry,.find-row{padding:14px 16px;border-radius:16px;line-height:1.3}
+.find-entry{margin:12px 0 0;border:1px solid var(--edge);background:linear-gradient(105deg,#51202e,#251a2c)}
+.find-entry span,.find-row span{flex:1;min-width:0;overflow-wrap:anywhere}
+.find-entry small,.find-row small{display:block;margin-top:3px;color:var(--sh-dim);font-size:.88rem}
+.find-entry .glyph,.finder .glyph{flex:none;width:22px;height:22px;color:var(--a)}
+.hub.finder h1{font-size:clamp(2.8rem,11vw,5.6rem)}
+.hub.finder h2{margin:16px 0 10px;font:700 clamp(1.6rem,5vw,2.6rem)/1.05 var(--ll-display);text-transform:none;letter-spacing:0}
+.find-search{margin:24px 0 14px}
+.find-search label,.finder summary,.find-search a,.find-after{font:650 .95rem/1.4 var(--ll-body)}
+.find-search>div,.find-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.find-search input{flex:1 1 160px;min-width:0;max-width:100%;min-height:52px;padding:10px 16px;border:1px solid var(--sh-line);border-radius:15px;background:#100e19;color:inherit;font-size:1rem}
+.find-search a{gap:8px;padding:10px 14px;border-radius:15px;background:var(--a);color:var(--ink)}
+.find-search a .glyph{color:inherit}
+.find-actions .button{min-height:44px;white-space:normal;overflow-wrap:anywhere;text-align:center}
+#find-matches{margin-top:22px}
+.find-row{background:#ffffff0c;margin:6px 0}
+.find-after{color:var(--a);margin-top:14px;justify-content:space-between}
+:is(.find-after,.find-entry,.find-row,.find-search a):hover{box-shadow:inset 0 0 0 2px var(--a)}
+.finder details{border-top:1px solid var(--sh-line);padding:6px 0}
+.finder summary{cursor:pointer;padding:12px 0;min-height:46px;color:var(--a)}
+.find-note,.find-grid p:not(.story-brow),.find-before li{font:500 1rem/1.5 var(--ll-body);color:var(--sh-dim);margin:12px 0}
+.find-grid{display:grid;gap:16px;margin-top:24px;align-items:start;overflow-wrap:anywhere}
+.find-grid>section,.find-before{padding:clamp(16px,3vw,32px);border:1px solid var(--sh-line);border-radius:var(--sh-radius);background:#ffffff0a}
+.find-grid .find-plan{background:linear-gradient(145deg,#47202c,#1a1322 80%);border-color:var(--edge)}
+.find-grid .find-plan .find-hint{font-size:1.2rem;color:var(--sh-text)}
+.find-grid .find-scene{display:block;width:100%;height:auto;border-radius:12px;margin:16px 0}
+.hub.finder h2{color:var(--sh-text)}
+.find-before ul{padding-left:20px}
+.find-before li::marker{color:var(--a)}
+@media(min-width:900px){.find-grid:has(.find-before){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.find-search{max-width:760px}}
+
 .story-spine{position:relative;display:flex;margin:22px -4px 0;isolation:isolate}
 .story-spine button{position:relative;flex:1 1 0;min-width:0;height:64px;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--sh-text);cursor:pointer}
 .story-spine button::before{content:"";position:absolute;z-index:-1;left:-50%;width:100%;top:50%;height:4px;margin-top:-2px;background:#ffffff2e}

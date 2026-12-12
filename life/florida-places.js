@@ -8,8 +8,7 @@ const floridaPlaces = [
     "confidence": "community",
     "latitude": 25.78115,
     "longitude": -80.18788,
-    "pin": "landmark-010",
-    "photo": "kaseya-center"
+    "pin": "landmark-010"
   },
   {
     "id": "place-caribbean-club",
@@ -959,5 +958,315 @@ const floridaPlaces = [
     "place": "",
     "confidence": "unverified",
     "sighting": true
+  }
+];
+
+// Real Florida photographs. Each links to one existing place or sighting and uses its story visibility.
+const floridaPhotos = [
+  {
+    "id": "seven-mile",
+    "placeId": "place-seven-mile",
+    "collection": "florida",
+    "title": "Seven Mile Bridge",
+    "region": "Florida Keys",
+    "caption": "Two pale spans run almost side by side across the turquoise water west of Marathon.",
+    "dimensions": [
+      1800,
+      1200
+    ],
+    "author": "United States Department of Transportation",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Seven_Mile_Bridge,_Florida_Keys_aerial_(2003).jpg",
+    "sourceTitle": "Seven Mile Bridge, Florida Keys aerial (2003)"
+  },
+  {
+    "id": "little-haiti",
+    "placeId": "place-little-haiti",
+    "collection": "florida",
+    "title": "Little Haiti",
+    "region": "Miami",
+    "caption": "An orange sun rises above the entrance to a row of brightly painted shopfronts.",
+    "dimensions": [
+      1800,
+      1012
+    ],
+    "author": "Averette",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Little_Haiti_south.jpg",
+    "sourceTitle": "Little Haiti south"
+  },
+  {
+    "id": "lummus",
+    "placeId": "place-lummus",
+    "collection": "florida",
+    "title": "Lummus Park",
+    "region": "Miami Beach",
+    "caption": "Look between the palms for the curved white corners of the hotels along Ocean Drive.",
+    "dimensions": [
+      1280,
+      850
+    ],
+    "author": "P. Hughes",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Miami_Beach_-_Lummus_Park_and_hotels.jpg",
+    "sourceTitle": "Miami Beach - Lummus Park and hotels"
+  },
+  {
+    "id": "ocean-drive",
+    "placeId": "place-ocean-drive",
+    "collection": "florida",
+    "title": "The Carlyle",
+    "region": "Miami Beach",
+    "caption": "A strip of coral neon lights the stepped façade on Ocean Drive.",
+    "dimensions": [
+      1280,
+      858
+    ],
+    "author": "© Radomianin / Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Carlyle_(neon_sign),_Miami_Beach,_east_view_up,_2018-08-21.jpg",
+    "sourceTitle": "The Carlyle (neon sign), Miami Beach, east view up, 2018-08-21"
+  },
+  {
+    "id": "espanola-way",
+    "placeId": "place-espanola-way",
+    "collection": "florida",
+    "title": "Española Way",
+    "region": "Miami Beach",
+    "caption": "Pink paving and a line of palms frame the narrow street between pastel buildings.",
+    "dimensions": [
+      1280,
+      960
+    ],
+    "author": "Phillip Pessar",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Espanola_Way_South_Beach,_Miami_Beach_Florida_January_2026_-_04.jpg",
+    "sourceTitle": "Espanola Way South Beach, Miami Beach Florida January 2026 - 04"
+  },
+  {
+    "id": "shark-valley",
+    "placeId": "place-shark-valley",
+    "collection": "florida",
+    "title": "Shark Valley",
+    "region": "Everglades",
+    "caption": "The view from the observation tower takes in a pool at the edge of open grassland.",
+    "dimensions": [
+      1800,
+      888
+    ],
+    "author": "Daniel Kraft",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Shark_Valley_Observation_Tower_Panorama.jpg",
+    "sourceTitle": "Shark Valley Observation Tower Panorama"
+  },
+  {
+    "id": "sandbar",
+    "placeId": "place-sandbar",
+    "collection": "florida",
+    "title": "Monument Island",
+    "region": "Biscayne Bay",
+    "caption": "A single pale obelisk breaks the tree line on the island.",
+    "dimensions": [
+      1280,
+      960
+    ],
+    "author": "Marc Averette (Averette at English Wikipedia)",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Flaglermemorialisland.jpg",
+    "sourceTitle": "Flaglermemorialisland"
+  },
+  {
+    "id": "rickenbacker-road",
+    "placeId": "place-rickenbacker-road",
+    "collection": "florida",
+    "title": "Rickenbacker Causeway",
+    "region": "Biscayne Bay",
+    "caption": "Traffic climbs the William M. Powell Bridge under a bank of gold and grey cloud.",
+    "dimensions": [
+      1800,
+      1200
+    ],
+    "author": "Wilfredo Rodríguez (Wilfredor)",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:William_M_Powell_Bridge,_Miami.jpg",
+    "sourceTitle": "William M Powell Bridge, Miami"
+  },
+  {
+    "id": "autodrome",
+    "placeId": "place-autodrome",
+    "collection": "florida",
+    "title": "Homestead-Miami Speedway",
+    "region": "Homestead",
+    "caption": "Race cars pass the blue and yellow grandstand at the start of the 2008 Miami 100.",
+    "dimensions": [
+      1280,
+      960
+    ],
+    "author": "Chris Green",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Homestead-Miami_Stadium.JPG",
+    "sourceTitle": "Homestead-Miami Stadium"
+  },
+  {
+    "id": "miami-river",
+    "placeId": "place-miami-river",
+    "collection": "florida",
+    "title": "Miami River",
+    "region": "Miami",
+    "caption": "A low bridge crosses the river between the towers in this view from Brickell Avenue.",
+    "dimensions": [
+      1280,
+      960
+    ],
+    "author": "P. Hughes",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Miami_-_Miami_River_2.jpg",
+    "sourceTitle": "Miami - Miami River 2"
+  },
+  {
+    "id": "mia-airport",
+    "placeId": "place-mia-airport",
+    "collection": "florida",
+    "title": "Miami International Airport",
+    "region": "Miami",
+    "caption": "The terminal arms spread out between passenger jets and parallel runways.",
+    "dimensions": [
+      1800,
+      1286
+    ],
+    "author": "Quintin Soloviev",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Miami_International_Airport_in_2026.jpg",
+    "sourceTitle": "Aerial view of Miami International Airport in 2026"
+  },
+  {
+    "id": "portmiami",
+    "placeId": "place-portmiami",
+    "collection": "florida",
+    "title": "PortMiami",
+    "region": "Biscayne Bay",
+    "caption": "Cruise ships sit in a row across the channel in this 2007 panorama.",
+    "dimensions": [
+      1280,
+      362
+    ],
+    "author": "Marc Averette",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Port_of_Miami_20071208.jpg",
+    "sourceTitle": "Port of Miami 20071208"
+  },
+  {
+    "id": "venetian-causeway",
+    "placeId": "place-venetian-causeway",
+    "collection": "florida",
+    "title": "Venetian Causeway",
+    "region": "Biscayne Bay",
+    "caption": "A chain of small islands carries the road across the bay towards Miami Beach.",
+    "dimensions": [
+      1280,
+      370
+    ],
+    "author": "Marc Averette",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Venetian_Causeway_South_Beach.jpg",
+    "sourceTitle": "Venetian Causeway South Beach"
+  },
+  {
+    "id": "seaquarium",
+    "placeId": "place-seaquarium",
+    "collection": "florida",
+    "title": "Miami Seaquarium",
+    "region": "Virginia Key",
+    "caption": "Two tall palms frame the entrance and its leaping dolphin sign.",
+    "dimensions": [
+      1280,
+      960
+    ],
+    "author": "Pietro",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:MiamiSeaquarium-MainEntrance.JPG",
+    "sourceTitle": "MiamiSeaquarium-MainEntrance"
+  },
+  {
+    "id": "bayside",
+    "placeId": "place-bayside",
+    "collection": "florida",
+    "title": "Bayside Marketplace",
+    "region": "Miami",
+    "caption": "Flags hang above a covered shopping arcade by the waterfront.",
+    "dimensions": [
+      1280,
+      960
+    ],
+    "author": "Phillip Pessar",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bayside_Marketplace_Downtown_Miami_FL_Feb_2023.jpg",
+    "sourceTitle": "Bayside Marketplace Downtown Miami FL Feb 2023"
+  },
+  {
+    "id": "hillman",
+    "placeId": "mount-kalaga-06",
+    "collection": "florida",
+    "title": "Hillman Bridge",
+    "region": "Suwannee River",
+    "caption": "River water catches the light through the rust-coloured railings of the bridge.",
+    "dimensions": [
+      1280,
+      854
+    ],
+    "author": "Michael Rivera",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hillman_bridge_(7).jpg",
+    "sourceTitle": "Hillman bridge (7)"
+  },
+  {
+    "id": "clewiston-town",
+    "placeId": "place-clewiston-town",
+    "collection": "florida",
+    "title": "Clewiston Theatre",
+    "region": "Clewiston",
+    "caption": "A pair of palms flank the old theatre in this street view from 2009.",
+    "dimensions": [
+      1280,
+      960
+    ],
+    "author": "cohodas208c",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Clewiston_Theatre,_Clewiston,_FL_(3548984244).jpg",
+    "sourceTitle": "Clewiston Theatre, Clewiston, FL (3548984244)"
+  },
+  {
+    "id": "kaseya-center",
+    "placeId": "place-kaseya",
+    "collection": "florida",
+    "title": "Kaseya Center",
+    "region": "Miami",
+    "caption": "The outside of the arena in downtown Miami, photographed in April 2024.",
+    "dimensions": [
+      1280,
+      960
+    ],
+    "author": "Phillip Pessar",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://www.flickr.com/photos/southbeachcars/53633246122/",
+    "sourceTitle": "Kaseya Center Downtown Miami FL, 5 April 2024"
   }
 ];

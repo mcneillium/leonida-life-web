@@ -11,7 +11,7 @@
 //   page     launcher page (1, 2 or 3)
 //   screen   the app draws its own screen at #app/<id> through hubScreens[id] (set `hub:true` as well)
 // Shown in Settings. Keep in step with versionName in android/build.gradle and the CHANGELOG entry.
-const leonidaVersion = '2.7.1 beta';
+const leonidaVersion = '2.8.0 beta';
 const phoneGlyphs = {
   map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14"/>',
   vehicles:'<path d="M5.200 17H4a1.500 1.500 0 0 1-1.500-1.500V13a1.500 1.500 0 0 1 1.100-1.450l2.900-.850 2.200-4A1.500 1.500 0 0 1 10 6h4.600a1.500 1.500 0 0 1 1.200.600l2.900 4 1.700.450a1.500 1.500 0 0 1 1.100 1.450v3A1.500 1.500 0 0 1 20 17h-1.200m-9 0h4.400M6.500 10.700h12.200"/><circle cx="7.500" cy="17" r="2.300"/><circle cx="16.500" cy="17" r="2.300"/>',
@@ -102,7 +102,7 @@ const phoneApps = [
   {id:'map',name:'Map',icon:'map',route:'#discover',category:'Explore',palette:['#22c1a9','#0c6478'],page:1,
     description:'The interactive map of Leonida with every tracked location.',keywords:'atlas pins locations leonida vice city navigate world'},
   {id:'lens',name:'Lens',icon:'lens',route:'#app/lens',hub:true,screen:true,category:'Reference',palette:['#7de8ff','#2757c9'],page:1,
-    description:'Point your camera at the TV, or show it a picture, and it suggests which vehicle it is. What you show it stays on your device.',keywords:'scanner waink tv television identify recognise screenshot camera photo scan what is this car picture'},
+    description:'Scan a vehicle or read a mission objective from a photo of your screen. Pictures stay on this device.',keywords:'scanner waink tv television identify recognise screenshot camera photo scan what is this car picture objective text'},
   {id:'vehicles',name:'Vehicles',icon:'vehicles',route:'#app/vehicles',hub:true,category:'Reference',palette:['#ff8a4c','#c2321f'],page:1,
     description:'Cars, bikes, boats and aircraft, plus where the standout ones are parked.',keywords:'cars garage bikes boats planes helicopters standout mod shop pay n spray',
     links:[['Garage','Photographed cars with studies and where to find them','#garage'],['Vehicle catalogue','Reference entries for every recorded vehicle',gtaBaseGroup('Vehicles')]],
@@ -117,12 +117,12 @@ const phoneApps = [
     sets:[['layer','Weapon pickups'],['type','Ammu-Nation','Ammu-Nation stores'],['layer','Shooting ranges'],['type','Armor Spawn','Body armour']]},
   {id:'missions',name:'Missions',icon:'missions',route:'#app/missions',hub:true,category:'Story',palette:['#ffb347','#d4502a'],page:1,
     description:'Walkthroughs, the mission catalogue, strangers and random events.',keywords:'story walkthrough chapters strangers freaks random events objectives gold',
-    links:[['Mission walkthroughs','Step-by-step guides with spoiler control','#guides'],['Mission catalogue','Reference entries for every recorded mission',gtaBaseGroup('Missions')],['Strangers','Side characters who hand out work',gtaBaseGroup('Strangers')]],
+    links:[['Find my place','Match an objective or pick your last mission','#app/story/find'],['Mission walkthroughs','Step-by-step guides with spoiler control','#guides'],['Mission catalogue','Reference entries for every recorded mission',gtaBaseGroup('Missions')],['Strangers','Side characters who hand out work',gtaBaseGroup('Strangers')]],
     sets:[['layer','Random events'],['layer','Gang operations']]},
   {id:'story',name:'Chapters',icon:'story',route:'#app/story',hub:true,screen:true,category:'Story',palette:['#ff8d7a','#a3243f'],page:1,
     description:'Where you are in the story, what you can still miss and when there is no going back.',keywords:'missable missables point of no return chapter progress spoilers save before finale how far'},
   {id:'progress',name:'100%',icon:'progress',route:'#app/progress',hub:true,screen:true,category:'Personal',palette:['#ffd76a','#d9862b'],page:1,
-    description:'An estimate of your 100% completion, line by line, with links to what is left.',keywords:'completion percent progress checklist targets hundred'},
+    description:'See what’s left and find the goals you’re closest to finishing.',keywords:'completion percent progress checklist targets hundred'},
   {id:'collectibles',name:'Collectibles',icon:'collectibles',route:'#app/collectibles',hub:true,category:'Explore',palette:['#ff6fa8','#b01f6a'],page:1,
     description:'Every tracked collectible set. Tick them off as you find them.',keywords:'hidden packages cards flamingos magazines murals street art playlists book swaps waink collect checklist 100%',
     sets:[['layer','Hidden packages'],['layer','Collectible cards'],['layer','Cocaine flamingos'],['layer','Magazines, books and comics'],['layer','WAiNK scans'],['layer','Ahol Street Art'],['layer','1010 murals'],['layer','Unique playlists'],['layer','Book swaps'],['type','Luxury Watch','Luxury watches'],['type','Scoop Container','Scoop containers'],['type','Yellow Loot Box','Yellow loot boxes'],['type','Doubloon','Doubloons'],['type','Clothing Pickups','Clothing pickups']]},

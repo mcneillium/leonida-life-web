@@ -154,6 +154,8 @@ function youSearchStart() {
 const youPicture = entry => entry.photo ? picture(entry.photo, '', 'you-photo') : '<span class="you-photo" aria-hidden="true">'+phoneGlyph(entry.kind === 'Mission' ? 'missions' : 'guides')+'</span>';
 
 function renderYou(app) {
+  if (!baseComplete && youMemory().seen.some(([key]) => key.startsWith('base/') && !gtaBaseById.get(key.slice(5))))
+    return baseWait(() => renderYou(app));
   const memory = youMemory(), recent = memory.off ? [] : youRecent(), ideas = youSuggestions(), reminders = reminderData().items.slice(0, 2), consoleNow = youConsoleChosen() ? youConsole() : '';
   const card = (entry, put) => '<li><a class="you-row" href="'+esc(entry.href)+'">'+youPicture(entry)+'<span><strong>'+esc(entry.title)+'</strong><small>'+esc(entry.why || entry.kind)+'</small></span></a>' +
     (put ? '<button type="button" class="you-put" data-you-not="'+esc(entry.key)+'" aria-label="'+esc('Do not suggest '+entry.title)+'">'+phoneGlyph('close')+'</button>' : '')+'</li>';

@@ -7,12 +7,26 @@ const hdSurveyPoint = item => item.gameXY && [(item.gameXY[0]+16384)/32,(16384-i
 const hdImagePath = item => '#hd/' + item.collection + '/' + encodeURIComponent(item.id);
 const hdCounterpart = item => typeof landmarkCounterparts === 'undefined' ? null : landmarkCounterparts[item.id];
 const hdCounterpartPath = item => hdImagePath(item) + '/counterpart';
-const hdRecord = key => fieldMapEditions.find(item => item.id === key) || (/^\d+$/.test(key) ? hdPhotos[Number(key)] : null);
+const floridaPlaceFor = photo => floridaPlaces.find(place => place.id === photo.placeId);
+const floridaPhotoFor = place => floridaPhotos.find(photo => photo.placeId === place.id);
+function hdCollection(section) {
+  if (section === 'maps') return fieldMapEditions;
+  if (section === 'florida') return floridaPhotos.filter(photo => {
+    const place = floridaPlaceFor(photo);
+    return place && storyFloridaShown(place);
+  });
+  return hdPhotos.filter(item => item.collection === section && storyPhotoShown(item));
+}
+function hdRecord(key) {
+  if (/^\d+$/.test(key)) return hdPhotos[Number(key)];
+  return fieldMapEditions.find(item => item.id === key) || hdCollection('florida').find(item => item.id === key);
+}
 let hdSelection = [];
 let hdFieldViewer;
 let hdReturnFocus;
 
 function hdImageFile(item, size) {
+  if (item.collection === 'florida') return ASSETS+'florida/'+item.id+(size === 'thumb' ? '-thumb' : '')+'.webp';
   if(item.collection==='wallpapers')return ASSETS+'plates/'+item.plateId+(size==='thumb'?'-thumb':'')+'.webp';
   return item.collection === 'maps' ? mapEditionFile(item, size + '.webp') : hdFile(item, size);
 }
@@ -22,9 +36,9 @@ function hdTiles(items) {
     .map(
       (item) =>
         '<button class="hd-tile" data-action="hd-open" data-id="' +
-        (item.collection === 'maps' ? item.id : hdPhotos.indexOf(item)) +
+        (item.collection === 'maps' || item.collection === 'florida' ? item.id : hdPhotos.indexOf(item)) +
         '">' +
-        picture(hdImageFile(item, 'thumb'), '', '', true) +
+        picture(hdImageFile(item, 'thumb'), '', '', true, '(max-width: 600px) 48vw, 260px') +
         '<span><small>' +
         esc(item.region) +
         '</small><strong>' +
@@ -38,19 +52,25 @@ function hdTiles(items) {
 function renderHdGallery() {
   const maps = fieldMapEditions;
   const requested = location.hash.split('/')[1];
-  const section = ['maps', 'landmarks','release','wallpapers','match','scenes','trophies'].includes(requested) ? requested : 'studio';
-  const collections = [['studio', 'Featured'], ['release','Rockstar photographs'], ['landmarks', 'Landmark photographs'], ['maps', 'Map editions'],['wallpapers','Wallpapers'],['match','Match a screenshot']];
-  collections.splice(1,0,['scenes','Only in Leonida']);
+  const section = ['maps', 'landmarks','florida','release','wallpapers','match','scenes','trophies'].includes(requested) ? requested : 'studio';
+  const collections = [['studio', 'Featured'], ['release','Official photographs'], ['landmarks', 'Landmark photographs'], ['maps', 'Map editions'],['wallpapers','Wallpapers'],['match','Match a screenshot']];
+  collections.splice(1,0,['scenes','Only in Leonida'],['florida','Real Florida']);
   const tabs = '<nav class="hd-collections" aria-label="Image collections">' + collections.map(([id, name]) =>
     '<a href="#hd/' + id + '" data-action="drawer-link"' + (id === section ? ' aria-current="page"' : '') + '>' +
     esc(name) + '</a>').join('') + '</nav>';
-  const header = '<div class="page-shell hd-page">' + pageHeading('FIELD PHOTOGRAPHY & CARTOGRAPHY', 'Leonida in HD',
-    section === 'scenes' ? 'Open a Rockstar scene at its original size or play an animation from the GTA VI website.' :
+  const header = '<div class="page-shell hd-page'+(section === 'florida' ? ' hd-florida' : '')+'">' + pageHeading('FIELD PHOTOGRAPHY & CARTOGRAPHY', 'Leonida in HD',
+    section === 'scenes' ? 'Open an official scene at its original size or play an animation from the GTA VI website.' :
     section === 'maps' ? 'Inspect the road network, compare mapping editions and explore a satellite mosaic at its original scale.' :
+    section === 'florida' ? 'Explore real Florida through the places players recognise in Leonida.' :
     section === 'landmarks' ? 'Find a place by its sign, frontage or surroundings, then open the same position in the Field Atlas.' :
-    section === 'release' ? 'Explore Rockstar’s location, character and edition photographs and zoom into each full-resolution frame.' :
+    section === 'release' ? 'Explore official location, character and edition photographs and zoom into each full-resolution frame.' :
     section === 'wallpapers' ? 'Choose the original artwork composed for your phone or desktop.' : section==='match'?'Identify a saved frame and open its catalogue record.':
-    'Tour the six regions in Rockstar’s photographs, wallpaper artwork and films.') + tabs;
+    'Tour the six regions in official photographs, wallpaper artwork and films.') + tabs;
+  requestAnimationFrame(() => {
+    const tabs = main.querySelector('.hd-collections'), current = tabs?.querySelector('[aria-current]');
+    if (!current || tabs.scrollWidth <= tabs.clientWidth) return;
+    tabs.scrollLeft += current.getBoundingClientRect().left - tabs.getBoundingClientRect().left - (tabs.clientWidth - current.offsetWidth) / 2;
+  });
   if(section==='match'){if(utilityKind==='hd' && utilityDialog.open)closeUtility();renderFrameSearch(header);return;}
   if(section==='scenes'){renderPublisherScenes(header);return;}
   // The trophy cabinet became the Trophies app in 2.1; its old links still work.
@@ -61,12 +81,13 @@ function renderHdGallery() {
     syncHdDetail(section);
     return;
   }
-  if (section === 'landmarks' || section === 'release' || section==='wallpapers') {
-    const landmark = section === 'landmarks', wallpapers=section==='wallpapers', records = hdPhotos.filter(item => item.collection === section && storyPhotoShown(item));
+  if (section === 'landmarks' || section === 'release' || section==='wallpapers' || section === 'florida') {
+    const landmark = section === 'landmarks', wallpapers=section==='wallpapers', florida = section === 'florida';
+    const records = hdCollection(section);
     const group = item => landmark ? item.region : item.series || item.region;
     main.innerHTML = header + '<div class="hd-filters"><label>' + (landmark?'Find a landmark':wallpapers?'Find a wallpaper':'Find a photograph') +
-      '<input type="search" maxlength="100" placeholder="' + (landmark?'Name, area or Florida counterpart':'Title, subject or series') + '"></label>' +
-      '<label>' + (landmark?'Area':wallpapers?'Format':'Series') + '<select><option value="">' + (landmark?'All areas':wallpapers?'All formats':'All series') + '</option>' +
+      '<input type="search" maxlength="100" placeholder="' + (florida?'Florida or Leonida':landmark?'Name, area or Florida counterpart':'Title, subject or series') + '"></label>' +
+      '<label>' + (landmark || florida?'Area':wallpapers?'Format':'Series') + '<select><option value="">' + (landmark || florida?'All areas':wallpapers?'All formats':'All series') + '</option>' +
       [...new Set(records.map(group))].sort().map(region => '<option>' + esc(region) + '</option>').join('') +
       '</select></label>' + (landmark ? '<label class="hd-counterpart-filter"><input type="checkbox">With real-world counterpart</label>' : '') +
       '</div><p class="hd-result-count" role="status"></p><div class="hd-grid"></div></div>';
@@ -82,6 +103,7 @@ function renderHdGallery() {
       const results = records.filter(item => {
         const pair = hdCounterpart(item);
         const searchable = [item.title, item.series, item.region, item.caption, item.surveyName, pair?.title, pair?.city];
+        if (florida) searchable.push(floridaPlaceFor(item).name);
         return (!region.value || group(item) === region.value) && (!paired?.checked || pair) &&
           terms.every(term => normalise(searchable.join(' ')).includes(term));
       });
@@ -102,13 +124,13 @@ function renderHdGallery() {
     '<div class="hd-grid">' +
     hdTiles(hdPhotos.slice(0, 6)) +
     '</div>' +
-    '<section><h2>Rooftop wallpapers</h2><p>Rockstar composed separate frames for wide screens and phones.</p><div class="hd-grid hd-pair">' +
+    '<section><h2>Rooftop wallpapers</h2><p>Separate frames are available for wide screens and phones.</p><div class="hd-grid hd-pair">' +
     hdTiles(hdPhotos.slice(6, 8)) +
     '</div></section>' +
     '<section class="hd-orbit"><div><h2>Florida from space</h2><p>A real-world reference from NASA’s astronaut photography collection. Follow the light along the coast from Miami towards the Keys.</p></div>' +
     hdTiles(hdPhotos.slice(8, 9)) +
     '</section>' +
-    '<section><h2>Film room</h2><p>Rockstar Games’ trailers. Each one opens on Rockstar’s own site.</p><div class="hd-links">' +
+    '<section><h2>Film room</h2><p>Official trailers open on the game’s website.</p><div class="hd-links">' +
     films.map(row => sourceLink(row.watch,row.title, 'media')).join('') +
     '</div></section>' +
     catalogAnchor('#catalog/group/Wallpapers','Browse wallpapers','class="button"') + ' ' + namedView('gallery', 'All gallery collections') +
@@ -117,7 +139,7 @@ function renderHdGallery() {
 }
 function syncHdDetail(section) {
   const [, , id, ...extra] = location.hash.slice(1).split('/');
-  const records = section === 'maps' ? fieldMapEditions : hdPhotos.filter(item => item.collection === section && storyPhotoShown(item));
+  const records = hdCollection(section);
   const record = records.find(row => row.id === id);
   const compare = !!(record && extra.length === 1 && extra[0] === 'counterpart' && hdCounterpart(record));
   const item = (!extra.length || compare) && record;
@@ -136,7 +158,8 @@ function syncHdDetail(section) {
     }
     return;
   }
-  if (!history.state?.hdImageEntry) {
+  // A link from a Florida record keeps that record immediately behind the photo on Back.
+  if (section !== 'florida' && !history.state?.hdImageEntry) {
     // Direct entry and links from Dispatch both get a collection to return to on Back.
     history.replaceState({...history.state, hdImageEntry:false}, '', '#hd/' + section);
     history.pushState({...history.state, hdImageEntry:true}, '', hdImagePath(item));
@@ -234,7 +257,7 @@ function updateHdViewer() {
 }
 function moveHd(step) {
   hdIndex = (hdIndex + step + hdSelection.length) % hdSelection.length;
-  if (history.state?.hdImageEntry && hdSelection[hdIndex].collection)
+  if (hdSelection[hdIndex].collection === 'florida' || (history.state?.hdImageEntry && hdSelection[hdIndex].collection))
     history.replaceState(history.state, '', hdImagePath(hdSelection[hdIndex]));
   hdZoom = false;
   updateHdViewer();
@@ -379,10 +402,11 @@ function mountFieldImage(item) {
   panTools.open = false;
   const status = utilityDialog.querySelector('.hd-image-status');
   const isMap = item.collection === 'maps';
+  const floridaPlace = item.collection === 'florida' ? floridaPlaceFor(item) : null;
   const [width, height] = item.dimensions;
   const nativeScale = item.native ? 2 ** (item.native.sourceLevel - item.sourceLevel) : 1;
   utilityDialog.querySelector('#utility-title').textContent = isMap ? 'Map editions' :
-    item.collection === 'release' ? 'Rockstar photographs' : item.collection==='wallpapers'?'Rockstar wallpapers':'Landmark photographs';
+    floridaPlace ? 'Real Florida' : item.collection === 'release' ? 'Official photographs' : item.collection==='wallpapers'?'Official wallpapers':'Landmark photographs';
   stage.classList.toggle('landscape-photo', !isMap && width >= height);
   stage.style.setProperty('--hd-preview-aspect', width + ' / ' + height);
   const abort = new AbortController();
@@ -412,11 +436,14 @@ function mountFieldImage(item) {
   const mapLink = position && validDiscoveryPoint(...position) ? '<a href="#discover/point/' +
     position.map(discoveryNumber).join('/') + '" data-action="drawer-link">Show in Field Atlas</a>' : '';
   const sceneRegion=item.collection==='scenes' && regions.find(r=>r.title===item.region || (item.region==='Mount Kalaga' && r.id==='mount-kalaga-national-park'));
+  const links = floridaPlace
+    ? '<a href="#catalog/florida/'+esc(floridaPlace.id)+'" data-action="drawer-link">In Leonida · '+esc(floridaPlace.name)+'</a>'
+    : mapLink + (sceneRegion?'<a href="#atlas/'+sceneRegion.id+'" data-action="drawer-link">Open region in the atlas</a>':'') +
+      '<a href="#assistant/image/'+encodeURIComponent(item.id)+'" data-action="drawer-link">Ask Intel about this image</a>' +
+      (isMap ? '' : item.collection==='wallpapers'?wallpaperActions(item):sourceLink(item.original, 'View original photograph', 'media'));
   caption.innerHTML = kicker(item.region) + '<h3>' + esc(item.title) + '</h3><p>' + esc(item.caption) +
-    '</p><p class="fine">' + esc(pictureKind(item.author)) + ' · ' + hdDimensions(item).join(' × ') + ' px</p>' +
-    '<div class="hd-links">' + mapLink + (sceneRegion?'<a href="#atlas/'+sceneRegion.id+'" data-action="drawer-link">Open region in the atlas</a>':'') + '<a href="#assistant/image/'+encodeURIComponent(item.id)+'" data-action="drawer-link">Ask Intel about this image</a>' +
-    (isMap ? '' : item.collection==='wallpapers'?wallpaperActions(item):sourceLink(item.original, 'View original photograph', 'media')) +
-    '</div>';
+    '</p><p class="fine">' + (floridaPlace ? 'Real Florida photograph' : esc(pictureKind(item.author))) + ' · ' + hdDimensions(item).join(' × ') + ' px</p>' +
+    '<div class="hd-links">' + links + '</div>';
   mountCounterpart(item, tools, on);
 
   function error(message) {
@@ -436,6 +463,13 @@ function mountFieldImage(item) {
     error('Full preview unavailable. Showing the small preview when available.');
   };
   preview.src = hdImageFile(item, 'screen');
+  // A failed optional upgrade leaves the decoded preview and its controls usable.
+  const detail = item.detailFile ? ASSETS+item.detailFile[0] : item.sizes?.detail && hdFile(item,'detail');
+  if (detail && !isMap && !navigator.connection?.saveData && stage.clientWidth * devicePixelRatio > item.sizes.screen[0]) {
+    const sharper = new Image();
+    sharper.onload = () => { if (!abort.signal.aborted) preview.src = detail; };
+    sharper.src = detail;
+  }
 
   function updateTiles(edition, layer, cache, left, top, shownWidth, shownHeight) {
     const needed = new Set();
@@ -514,7 +548,7 @@ function mountFieldImage(item) {
           updateTiles(other, comparison.plane, comparison.tiles, x, y, comparison.window.clientWidth, viewHeight);
       }
     }
-    else if (!original && hdZoom && !unavailable &&
+    else if (!floridaPlace && !original && hdZoom && !unavailable &&
         (scale >= nativeScale || scale * width * Math.min(devicePixelRatio || 1, 2) > (preview.naturalWidth || item.sizes?.screen?.[0] || 0))) {
       original = new Image();
       original.className = 'hd-plane-original'; original.alt = ''; original.draggable = false;
@@ -650,8 +684,10 @@ function mountFieldImage(item) {
     if ((location.hash === hdImagePath(item) || location.hash === hdCounterpartPath(item)) && history.state?.hdImageEntry) {
       hdReturnFocus = item;
       history.back();
-    }
-    else if (route?.view === 'hd') {
+    } else if (floridaPlace && location.hash === hdImagePath(item)) {
+      hdReturnFocus = item;
+      navigate('#hd/florida', true);
+    } else if (route?.view === 'hd') {
       const card = [...main.querySelectorAll('.hd-tile')].find(tile => hdRecord(tile.dataset.id) === item);
       card?.focus({preventScroll:true});
     }
@@ -665,7 +701,7 @@ const hdActions = {
     if (!selected) return;
     const grid = button.closest('.hd-page');
     hdSelection = grid ? [...grid.querySelectorAll('[data-action="hd-open"]')].map(tile => hdRecord(tile.dataset.id)) :
-      hdPhotos.filter(item => item.collection === selected.collection && storyPhotoShown(item));
+      hdCollection(selected.collection);
     hdIndex = hdSelection.indexOf(selected);
     hdZoom = false;
     if (grid && selected.collection)
