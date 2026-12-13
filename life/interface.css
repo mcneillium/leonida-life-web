@@ -1491,6 +1491,11 @@ body[data-form='phone'][data-view='discover']:has(.map-immersive[data-sheet='ful
 /* A phone on its side (the query map-workspace.css uses): the chips sit 8px higher and the half-raised panel
    reaches them. */
 @media (pointer: coarse) and (max-height: 540px) and (orientation: landscape) {
+  /* Compact Home starts with tappable shortcuts. Keep its status row tall enough for the update
+     prompt even before it appears, so arriving updates leave the controls in place. */
+  body[data-form='phone'] .phone-home-view .phone-home[data-layout='compact'] {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 48px);
+  }
   body[data-form='phone'][data-view='discover'] .update-notice {
     top: calc(env(safe-area-inset-top, 0px) + 112px);
   }

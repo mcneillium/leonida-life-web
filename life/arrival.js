@@ -62,6 +62,7 @@ function applyPhoneTextZoom(){
   document.documentElement.append(probe);
   const zoom=probe.offsetHeight/100;
   probe.remove();
+  document.documentElement.toggleAttribute('data-large-launcher-text',zoom>=1.5);
   if(zoom>1.01 && zoom<=4)document.documentElement.style.setProperty('--sh-unzoom',(1/zoom).toFixed(4));
   else document.documentElement.style.removeProperty('--sh-unzoom');
 }

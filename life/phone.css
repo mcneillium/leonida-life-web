@@ -211,7 +211,9 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 .phone-home-pins+.phone-apps-button{margin-top:0}
 .phone-home-pins .phone-app{min-height:48px;align-content:center;gap:3px}
 .phone-home-pins .phone-icon{width:38px}
-.phone-home-pins .phone-label{position:static;width:auto;height:auto;clip-path:none;white-space:normal;text-align:center;font:650 .78rem/1.15 var(--ll-body)}
+.phone-home-pins .phone-label{position:static;width:auto;height:auto;max-width:100%;clip-path:none;white-space:normal;overflow-wrap:anywhere;text-align:center;font:650 .78rem/1.15 var(--ll-body)}
+/* Keep the user's enlarged type. Two columns give each app name room. */
+[data-large-launcher-text] .phone-home[data-layout=compact] :is(.phone-home-pins,.phone-dock){grid-template-columns:repeat(2,minmax(0,1fr));flex-shrink:0}
 [data-pin-arrange],.pin-commands button{min-height:44px;padding:5px 15px;border:1px solid #ffffff40;border-radius:14px;color:#fff;background:#312b3b;font:650 .85rem/1.2 var(--ll-body);cursor:pointer}
 [data-pin-arrange]{align-self:flex-start;margin-inline:4px}
 [data-pin-arrange][aria-pressed=true]{border-color:#f2abc5}
