@@ -49,7 +49,7 @@ function completionPins() {
   return completionPinIndex = {layer, type};
 }
 const completionTicked = (ids, found) => ids.reduce((sum, id) => sum + (found.has(id) ? 1 : 0), 0);
-const completionFound = () => new Set(state.discoveryFound || []);
+const completionFound = () => discoveryFinds();
 
 // The 35 lines with the player's figures. `saved` is the counter, `ticked` what the map or Garage shows (null for
 // a line kept by hand), `value` the larger of the two, capped at the target.
@@ -322,11 +322,12 @@ function reminderGuide() {
 // The next unticked stop of the active route.
 function reminderRoute(found) {
   const trail = activeDiscoveryTrail(), byId = discoveryRecords().byId;
-  const at = trail ? trail.stops.findIndex(id => byId.has(id) && !found.has(id)) : -1;
+  const stops = trail ? discoveryStopIds(trail.stops) : [];
+  const at = stops.findIndex(id => byId.has(id) && !found.has(id));
   if (at < 0) return null;
-  const pin = byId.get(trail.stops[at]), hidden = state.spoilers && reminderSpoilerLayers.includes(discoveryLayer(pin));
-  return {id:'route:'+trail.id, kind:'route', brow:'Active route', title:hidden ? 'Stop '+(at + 1)+' of '+trail.stops.length : 'Next stop: '+discoveryName(pin),
-    note:trail.name+' · stop '+(at + 1)+' of '+trail.stops.length+(hidden ? ' · name hidden by your spoiler setting' : discoveryArea(pin) ? ' · '+discoveryArea(pin) : ''),
+  const pin = byId.get(stops[at]), hidden = state.spoilers && reminderSpoilerLayers.includes(discoveryLayer(pin));
+  return {id:'route:'+trail.id, kind:'route', brow:'Active route', title:hidden ? 'Stop '+(at + 1)+' of '+stops.length : 'Next stop: '+discoveryName(pin),
+    note:trail.name+' · stop '+(at + 1)+' of '+stops.length+(hidden ? ' · name hidden by your spoiler setting' : discoveryArea(pin) ? ' · '+discoveryArea(pin) : ''),
     href:hidden ? '#routes' : discoveryPinHref(pin.id), glyph:'routes'};
 }
 // 100% lines and map sets that are at least 80% done, nearest to finished first.

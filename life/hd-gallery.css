@@ -156,6 +156,13 @@ dialog[data-utility='hd'] {
   align-items: start;
 }
 .hd-florida .hd-tile img { aspect-ratio: 3 / 2; }
+.hd-florida .hd-tile .hd-game-place {
+  display: block;
+  padding: 0;
+  margin-top: .35rem;
+  color: var(--ll-muted);
+  font-size: .875rem;
+}
 .hd-florida .hd-tile[data-id='ocean-drive'] img { object-position: center bottom; }
 .hd-map-grid {
   grid-template-columns: repeat(2,minmax(0,1fr));

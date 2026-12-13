@@ -193,6 +193,14 @@
 .pin-map-tools .icon {width:18px;height:18px}
 .pin-map-notes {min-width:0;max-height:57dvh;overflow:auto;padding:18px 20px;font:400 .94rem/1.55 var(--ll-body);border-left:1px solid #505a5c}
 .pin-map-notes p {margin:0 0 1rem}
+.pin-map-notes summary,.map-nearby summary {min-height:44px;align-content:center;cursor:pointer}
+.map-nearby {margin:.75rem 0}
+.map-nearby label {display:grid;gap:.25rem}
+.map-nearby select {min-height:44px;width:100%;font:inherit}
+.map-nearby ol {padding-inline-start:1.5rem}
+.map-nearby ol:empty,.map-nearby [role=status]:empty {margin:0}
+.map-nearby li a {display:grid;align-content:center;gap:.2rem;min-height:44px;padding:.35rem .25rem}
+.map-nearby li small {color:var(--ll-muted)}
 .pin-map-notes dl {display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:.28rem .65rem;margin:.75rem 0;border-block:1px solid #475055;padding:.55rem 0}
 .pin-map-notes dt,.pin-map-status,.pin-map-notes figcaption {font-size:.72rem;color:#d3c9bd}
 .pin-map-notes dd {margin:0;font:.78rem/1.45 var(--ll-mono);font-variant-numeric:tabular-nums}

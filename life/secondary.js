@@ -280,6 +280,7 @@ function addStop(item, options = {}) {
 }
 function refreshStopControls(item) {
   if (route.view === 'session') renderSession();
+  if (route.view === 'tonight') paintTonightSuggestions();
   if (route.view === 'guides') renderGuideResults();
   if (atlas) paintMap();
   const button = [...detailDialog.querySelectorAll('[data-action="add"]')].find(
@@ -484,7 +485,7 @@ async function previewImport(input) {
       data.queue.length +
       (data.queue.length === 1 ? ' stop · ' : ' stops · ') +
       count +
-      ' completed objectives · ' + data.discoveryFound.length + ' found locations · ' +
+      ' completed objectives · ' + discoveryFoundIds(data.discoveryFound).size + ' found locations · ' +
       Object.keys(data.notes).length +
       ' map notes · ' +
       Object.keys(data.archive).length +
@@ -510,7 +511,27 @@ let cuePlayer = null;
 let radioPhase = 'idle';
 let radioRequest = 0;
 let radioTimer = 0;
+let continuousRadio = false;
 const currentStation = () => findItem('station', state.audio.station) || stations[0];
+function firstRadio() {
+  if (!window.leonidaWelcomeRadioPending) return;
+  delete window.leonidaWelcomeRadioPending;
+  if (state.audio.mute || !state.audio.radio || !shellPrefs().music || navigator.connection?.saveData || document.hidden || fullRadio || radioPhase !== 'idle') return;
+  continuousRadio = true;
+  stationToggle('flash-fm');
+}
+function nextRadioStation() {
+  const next = stations[(stations.indexOf(currentStation()) + 1) % stations.length];
+  stationToggle(next.id);
+}
+function pauseRadio() {
+  if (!['loading','playing'].includes(radioPhase)) return;
+  radioRequest++;
+  clearTimeout(radioTimer);
+  radioPhase = 'paused';
+  player.pause();
+  updateRadioUI();
+}
 function cue(name) {
   if (!state.audio.effects || state.audio.mute || !state.audio.cues) return;
   cuePlayer?.pause();
@@ -532,20 +553,27 @@ function stationToggle(id) {
   const station = findItem('station', id) || currentStation();
   const current = station.id === state.audio.station;
   if (current && ['loading', 'playing'].includes(radioPhase)) {
-    radioRequest++;
-    clearTimeout(radioTimer);
-    radioPhase = 'paused';
-    player.pause();
-    updateRadioUI();
+    pauseRadio();
     return;
   }
   if (fullRadio) stopFullRadio();
+  if (briefingShow.id && briefingShow.loaded !== briefingShow.id) briefingClear();
+  if (intelReading || intelListening) {
+    intelQuiet();
+    if (route?.view === 'assistant') intelPaint();
+  } else stopReading();
   const request = ++radioRequest;
   if (!current || !player.getAttribute('src') || radioPhase === 'error') {
     player.pause();
     state.audio.station = station.id;
     player.src = station.stream;
     save();
+  }
+  const credit = stationCredit(station);
+  if (credit && dialTitle !== credit.title) {
+    dialTitle = credit.title;
+    const dial = document.querySelector('#station-dial');
+    if (dial) { dial.value = dialTitle; dial.onchange(); }
   }
   radioPhase = 'loading';
   updateVolume();
@@ -560,7 +588,14 @@ function stationToggle(id) {
       radioPhase = 'playing';
       updateRadioUI();
     })
-    .catch(() => failRadio(request));
+    .catch(error => {
+      if (request !== radioRequest) return;
+      if (error.name === 'NotAllowedError') {
+        clearTimeout(radioTimer);
+        radioPhase = 'ready';
+        updateRadioUI();
+      } else failRadio(request);
+    });
 }
 function failRadio(request) {
   if (request !== radioRequest) return;
@@ -571,6 +606,12 @@ function failRadio(request) {
   updateRadioUI();
 }
 player.addEventListener('ended', () => {
+  if (radioPhase !== 'playing') return;
+  if (continuousRadio && !document.hidden && !state.audio.mute && state.audio.radio && !navigator.connection?.saveData) {
+    nextRadioStation();
+    return;
+  }
+  continuousRadio = false;
   radioPhase = 'idle';
   updateRadioUI();
 });
@@ -578,14 +619,19 @@ player.addEventListener('error', () => {
   if (['loading', 'playing'].includes(radioPhase)) failRadio(radioRequest);
 });
 addEventListener('pagehide', () => {
-  player.pause();
+  pauseRadio();
   cuePlayer?.pause();
-  if (['loading', 'playing'].includes(radioPhase)) radioPhase = 'paused';
 });
+document.addEventListener('visibilitychange', () => {
+  if (continuousRadio && document.hidden) pauseRadio();
+});
+addEventListener('leonida:opening-replay', pauseRadio);
+addEventListener('leonida:welcome-radio', firstRadio);
 addEventListener('pageshow', () => updateRadioUI());
 const stationStatus = () =>
   ({
     idle: 'Preview ready',
+    ready: 'Tap play to listen',
     loading: 'Connecting…',
     playing: 'Playing preview',
     paused: 'Paused',
@@ -594,6 +640,7 @@ const stationStatus = () =>
 const stationAction = () =>
   ({
     idle: 'Play preview',
+    ready: 'Play preview',
     loading: 'Cancel',
     playing: 'Pause',
     paused: 'Resume preview',
@@ -601,20 +648,21 @@ const stationAction = () =>
   })[radioPhase];
 function renderRadio() {
   main.innerHTML='<div class="page-shell radio-page">'+pageHeading('LEONIDA AIRWAVES','Radio','23 stations across Leonida.')+
-    '<div class="air-dial"><label for="station-dial">Tune to a station</label><select id="station-dial"></select></div><section id="station-panel"></section>'+
-    '<p class="radio-source">Station previews are Rockstar Games’ recordings, played as published. More on '+outLink(MUSIC_SOURCE,'Rockstar Games’ music page','')+'.</p>'+broadcastTabs()+'</div>';
+    '<div class="air-dial"><label for="station-dial">Stations and programmes</label><select id="station-dial"></select></div><section id="station-panel"></section>'+
+    '<p class="radio-source">The radio plays seven station previews. Use Next station to change the music.</p>'+broadcastTabs()+'</div>';
   mountRadioDirectory();
 }
 function updateRadioUI() {
   const mini = document.querySelector('#mini');
   const station = currentStation();
+  const focused = mini.contains(document.activeElement) ? document.activeElement.dataset.action : '';
   const show = !fullRadio && radioPhase !== 'idle';
   mini.hidden = !show;
   document.body.classList.toggle('has-mini', show || !!fullRadio);
   if (show)
     mini.innerHTML =
       picture(station.art, '', '', false) +
-      '<button class="mini-label" data-action="nav" data-id="radio"><strong>' +
+      '<button class="mini-label" data-action="find-station" data-id="'+station.id+'" title="Open station in Radio"><strong>' +
       esc(station.title) +
       '</strong><small>' +
       esc(radioPhase === 'error' ? 'Preview unavailable' : stationStatus()) +
@@ -624,14 +672,16 @@ function updateRadioUI() {
       esc(stationAction()) +
       '">' +
       icon(radioPhase === 'playing' || radioPhase === 'loading' ? 'pause' : 'play') +
-      '</button><button class="icon-button mute-button" data-action="mute" aria-label="' +
+      '</button><button type="button" class="icon-button" data-action="radio-next" aria-label="Next station" title="Next station">'+
+      phoneGlyph('chevron')+'</button><button class="icon-button mute-button" data-action="mute" aria-label="' +
       (state.audio.mute ? 'Unmute' : 'Mute') +
       ' all audio" aria-pressed="' +
       Boolean(state.audio.mute) +
       '">' +
       icon('volume') +
       '</button>' +
-      (radioPhase === 'paused' || radioPhase === 'error' ? closeButton('radio-dismiss').replace('aria-label="Close"', 'aria-label="Close the radio bar"') : '');
+      '<button type="button" class="icon-button" data-action="radio-dismiss" aria-label="Stop and close radio" title="Stop and close radio">×</button>';
+  if (show && focused) mini.querySelector('[data-action="'+focused+'"]')?.focus({preventScroll:true});
   // A preview button on the Radio page or a station's record says what pressing it now does (Pause, Resume preview).
   for (const button of document.querySelectorAll(':is(main, #detail-dialog) [data-action="tune"][data-id]:not([data-id=""])')) {
     const live = button.dataset.id === station.id && radioPhase !== 'idle';
@@ -773,6 +823,7 @@ function openUtility(kind, data = null) {
   const titles = {
     palette:'Colour scheme',typeface:'Title font',narration:'Voice studio',
     menu: 'Pause menu',
+    apps: 'All apps',
     regions: 'Pick a postcard',
     search: 'Search Leonida Life',
     spoilers: 'Spoiler settings',
@@ -798,6 +849,7 @@ function openUtility(kind, data = null) {
       '<p class="qr-note">Unofficial fan-made app by ELPABLO Studios. Not affiliated with Rockstar Games or Take-Two.</p></div>',
     palette:()=>appearancePanel('palette'),typeface:()=>appearancePanel('typeface'),narration:voicePanel,
     menu: pauseMenuShell,
+    apps: phoneDrawerContent,
     regions: () =>
       '<div class="postcard-grid picker-grid">' +
       regions.map(regionCard).join('') +
@@ -868,16 +920,44 @@ function openUtility(kind, data = null) {
     '</div>';
   if (restoreToast) utilityDialog.append(toast);
   if (!utilityDialog.open) utilityDialog.showModal();
-  if (kind==='menu' && mobileNavigation.matches && !drawerDrag?.opening) rememberDrawer();
+  if (kind==='apps') rememberDrawer('apps');
+  else if (kind==='menu' && mobileNavigation.matches && !drawerDrag?.opening) rememberDrawer();
   else if (kind==='search' && mobileNavigation.matches) rememberDrawer('search');
   else if (kind==='search' && !history.state?.searchList) history.replaceState({...(history.state || {linked:true}),searchList:Date.now()},'');
   else rememberSheet(kind);
   utilityDialog.scrollTop = 0;
   if (kind === 'menu') mountPauseMenu();
-  else if (kind === 'search') utilityDialog.querySelector('input').focus();
+  else if (kind === 'apps') {
+    wirePhoneDrawer();
+    // Keep the grid visible on touch devices until a player chooses to type.
+    const first = matchMedia('(hover:hover) and (pointer:fine)').matches ? '[data-app-filter]' : '[data-action="close-utility"]';
+    utilityDialog.querySelector(first).focus({preventScroll:true});
+  }
+  else if (kind === 'search') {
+    const input = utilityDialog.querySelector('#global-search');
+    // A player can widen a map search without typing the same name again.
+    const mapQuery = route?.view === 'discover' && document.querySelector('#discovery-search')?.value.trim();
+    if (mapQuery) {
+      input.value = mapQuery.slice(0, input.maxLength);
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+    }
+    input.focus();
+    input.select();
+  }
   else utilityDialog.querySelector('[data-action="close-utility"]').focus({ preventScroll: true });
   if (kind === 'lightbox') updateLightbox();
   if (kind === 'hd') updateHdViewer();
+  if (kind === 'capture') {
+    const original = androidPhotoPack()?.[data.getAttribute?.('src') || data.src];
+    if (original) {
+      const img = utilityDialog.querySelector('.capture-viewport img');
+      const caption = utilityDialog.querySelector('.utility-body > p');
+      const load = () => upgradePhoto(img, original, () => utilityDialog.open);
+      img.onload = () => { caption.textContent = data.alt+' · '+img.naturalWidth+' × '+img.naturalHeight; };
+      if (!navigator.connection?.saveData) load();
+      else utilityDialog.querySelector('.capture-scale input').addEventListener('change', load, {once:true});
+    }
+  }
   if (kind === 'narration') mountVoicePanel();
 }
 function updateLightbox() {
@@ -1006,7 +1086,7 @@ const clickActions = {
   search: button => {
     openUtility('search');
     const field = document.getElementById('global-search'), text = button?.dataset?.search;
-    if (field && text) { field.value = text; field.dispatchEvent(new Event('input', {bubbles:true})); }
+    if (field && text && field.value !== text) { field.value = text; field.dispatchEvent(new Event('input', {bubbles:true})); }
   },
   spoilers: () => openUtility('spoilers'),
   sound: () => openUtility('sound'),
@@ -1107,12 +1187,17 @@ const clickActions = {
     }
   },
   tune: (_, id) => stationToggle(id),
+  'radio-next': nextRadioStation,
   'radio-dismiss': () => {
     radioRequest++;
     clearTimeout(radioTimer);
     player.pause();
+    continuousRadio = false;
     radioPhase = 'idle';
+    player.removeAttribute('src');
+    player.load();
     updateRadioUI();
+    (document.querySelector('#station-dial') || main).focus({preventScroll:true});
   },
   mute: () => {
     state.audio.mute = !state.audio.mute;
@@ -1124,8 +1209,7 @@ const clickActions = {
     closeUtility();
     const station = findItem('station', id);
     if (station) {
-      const title = station.title.toUpperCase();
-      const credit = radioCredits.find(row => row.title === title || row.title.startsWith(title + ' '));
+      const credit = stationCredit(station);
       if (credit) dialTitle = credit.title;
     }
     if (route.view === 'radio') renderRadio();
@@ -1336,6 +1420,7 @@ Object.assign(clickActions,editionActions,tripActions,museumActions,dispatchActi
 function startCompanion() {
   initialise();
   initEdition();
+  firstRadio();
   restoreMobileDrawer();
   setTimeout(lateFetchAll, 2500);
 }

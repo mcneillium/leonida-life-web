@@ -33,9 +33,9 @@ function hdImageFile(item, size) {
 
 function hdTiles(items) {
   return items
-    .map(
-      (item) =>
-        '<button class="hd-tile" data-action="hd-open" data-id="' +
+    .map(item => {
+      const place = item.collection === 'florida' ? floridaPlaceFor(item) : null;
+      return '<button class="hd-tile" data-action="hd-open" data-id="' +
         (item.collection === 'maps' || item.collection === 'florida' ? item.id : hdPhotos.indexOf(item)) +
         '">' +
         picture(hdImageFile(item, 'thumb'), '', '', true, '(max-width: 600px) 48vw, 260px') +
@@ -44,9 +44,10 @@ function hdTiles(items) {
         '</small><strong>' +
         esc(item.title) +
         '</strong>' +
+        (place ? '<span class="hd-game-place">In Leonida · '+esc(place.name)+'</span>' : '') +
         (item.collection ? '<em>' + hdDimensions(item).join(' × ') + (hdCounterpart(item) ? ' · Florida comparison' : '') + '</em>' : '') +
-        '</span></button>',
-    )
+        '</span></button>';
+    })
     .join('');
 }
 function renderHdGallery() {
@@ -85,10 +86,14 @@ function renderHdGallery() {
     const landmark = section === 'landmarks', wallpapers=section==='wallpapers', florida = section === 'florida';
     const records = hdCollection(section);
     const group = item => landmark ? item.region : item.series || item.region;
+    const release = section === 'release';
+    const groupOptions = [...new Set(records.map(group))].sort().map(name => '<option>'+esc(name)+'</option>').join('');
+    const subjects = release ? [...new Set(records.filter(item => item.series === 'Screenshots').map(item => item.region))].sort() : [];
     main.innerHTML = header + '<div class="hd-filters"><label>' + (landmark?'Find a landmark':wallpapers?'Find a wallpaper':'Find a photograph') +
       '<input type="search" maxlength="100" placeholder="' + (florida?'Florida or Leonida':landmark?'Name, area or Florida counterpart':'Title, subject or series') + '"></label>' +
-      '<label>' + (landmark || florida?'Area':wallpapers?'Format':'Series') + '<select><option value="">' + (landmark || florida?'All areas':wallpapers?'All formats':'All series') + '</option>' +
-      [...new Set(records.map(group))].sort().map(region => '<option>' + esc(region) + '</option>').join('') +
+      '<label>' + (landmark || florida?'Area':wallpapers?'Format':'Subject or series') + '<select><option value="">' + (landmark || florida?'All areas':wallpapers?'All formats':'All photographs') + '</option>' +
+      (release ? '<optgroup label="Subjects">'+subjects.map(name=>'<option value="subject:'+esc(name)+'">'+esc(name)+'</option>').join('')+
+        '</optgroup><optgroup label="Series">'+groupOptions+'</optgroup>' : groupOptions) +
       '</select></label>' + (landmark ? '<label class="hd-counterpart-filter"><input type="checkbox">With real-world counterpart</label>' : '') +
       '</div><p class="hd-result-count" role="status"></p><div class="hd-grid"></div></div>';
     const query = main.querySelector('.hd-filters input'), region = main.querySelector('.hd-filters select');
@@ -104,7 +109,8 @@ function renderHdGallery() {
         const pair = hdCounterpart(item);
         const searchable = [item.title, item.series, item.region, item.caption, item.surveyName, pair?.title, pair?.city];
         if (florida) searchable.push(floridaPlaceFor(item).name);
-        return (!region.value || group(item) === region.value) && (!paired?.checked || pair) &&
+        const matchesGroup = !region.value || group(item) === region.value || (release && 'subject:'+item.region === region.value);
+        return matchesGroup && (!paired?.checked || pair) &&
           terms.every(term => normalise(searchable.join(' ')).includes(term));
       });
       main.querySelector('.hd-grid').innerHTML = hdTiles(results);
@@ -213,12 +219,13 @@ function updateHdViewer() {
   stage.classList.toggle('zoomed', hdZoom);
   const image = new Image();
   image.alt = item.caption;
-  if (!hdZoom) {
+  const packaged = androidPhotoPack();
+  if (!hdZoom && !packaged) {
     image.sizes = '(max-width: 750px) 92vw, (max-width: 1160px) 94vw, 1120px';
     image.srcset = ['screen', 'detail']
       .map((key) => hdFile(item, key) + ' ' + item.sizes[key][0] + 'w')
       .join(', ');
-  } else {
+  } else if (hdZoom) {
     image.style.width = item.sizes.detail[0] + 'px';
   }
   image.onerror = () => {
@@ -239,7 +246,7 @@ function updateHdViewer() {
       'HD image unavailable. Showing the small preview.';
   };
   stage.replaceChildren(image);
-  image.src = hdFile(item, hdZoom ? 'detail' : 'screen');
+  image.src = hdFile(item, packaged ? 'thumb' : hdZoom ? 'detail' : 'screen');
   stage.scrollTop = stage.scrollLeft = 0;
   zoom.textContent = hdZoom ? 'Fit image' : 'Inspect detail';
   zoom.setAttribute('aria-pressed', String(hdZoom));
@@ -254,6 +261,15 @@ function updateHdViewer() {
     '</p><p class="hd-image-status" role="status"></p><div class="hd-links">' +
     sourceLink(item.original, 'View full resolution · ' + item.dimensions.join(' × '), 'media') +
     '</div>';
+  if (packaged && (hdZoom || !navigator.connection?.saveData)) {
+    upgradePhoto(image, hdFile(item, hdZoom ? 'detail' : 'screen'), () => utilityDialog.open, () => {
+      utilityDialog.querySelector('.hd-image-status').textContent = 'HD unavailable. Showing the saved preview.';
+      zoom.textContent = 'Retry HD image';
+      zoom.setAttribute('aria-pressed', 'false');
+      hdZoom = false;
+      stage.classList.remove('zoomed');
+    });
+  }
 }
 function moveHd(step) {
   hdIndex = (hdIndex + step + hdSelection.length) % hdSelection.length;
@@ -436,14 +452,29 @@ function mountFieldImage(item) {
   const mapLink = position && validDiscoveryPoint(...position) ? '<a href="#discover/point/' +
     position.map(discoveryNumber).join('/') + '" data-action="drawer-link">Show in Field Atlas</a>' : '';
   const sceneRegion=item.collection==='scenes' && regions.find(r=>r.title===item.region || (item.region==='Mount Kalaga' && r.id==='mount-kalaga-national-park'));
+  const pin = floridaPlace?.pin && discoveryRecords().byId.get(floridaPlace.pin);
+  const floridaMap = pin && storyPinShown(pin) && !(state.spoilers && pin.kind === 'safehouse')
+    ? '<a href="'+esc(discoveryPinHref(pin.id))+'" data-action="drawer-link">Show on game map</a>' : '';
   const links = floridaPlace
-    ? '<a href="#catalog/florida/'+esc(floridaPlace.id)+'" data-action="drawer-link">In Leonida · '+esc(floridaPlace.name)+'</a>'
+    ? '<a href="#catalog/florida/'+esc(floridaPlace.id)+'" data-action="drawer-link">In Leonida · '+esc(floridaPlace.name)+'</a>'+floridaMap
     : mapLink + (sceneRegion?'<a href="#atlas/'+sceneRegion.id+'" data-action="drawer-link">Open region in the atlas</a>':'') +
       '<a href="#assistant/image/'+encodeURIComponent(item.id)+'" data-action="drawer-link">Ask Intel about this image</a>' +
       (isMap ? '' : item.collection==='wallpapers'?wallpaperActions(item):sourceLink(item.original, 'View original photograph', 'media'));
   caption.innerHTML = kicker(item.region) + '<h3>' + esc(item.title) + '</h3><p>' + esc(item.caption) +
     '</p><p class="fine">' + (floridaPlace ? 'Real Florida photograph' : esc(pictureKind(item.author))) + ' · ' + hdDimensions(item).join(' × ') + ' px</p>' +
     '<div class="hd-links">' + links + '</div>';
+  const wallpaper = hdPhoneWallpapers.find(([id]) => item.id === 'rsg-release-' + id);
+  if (wallpaper && storyPhotoShown(item)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button ghost';
+    button.textContent = 'Use as phone wallpaper';
+    on(button, 'click', () => {
+      setShellPref('wallpaper', wallpaper[0]);
+      notifyUser('Phone wallpaper set to ' + wallpaper[1] + '.');
+    });
+    caption.querySelector('.hd-links').append(button);
+  }
   mountCounterpart(item, tools, on);
 
   function error(message) {
@@ -462,13 +493,33 @@ function mountFieldImage(item) {
     preview.src = hdImageFile(item, 'thumb');
     error('Full preview unavailable. Showing the small preview when available.');
   };
-  preview.src = hdImageFile(item, 'screen');
-  // A failed optional upgrade leaves the decoded preview and its controls usable.
   const detail = item.detailFile ? ASSETS+item.detailFile[0] : item.sizes?.detail && hdFile(item,'detail');
-  if (detail && !isMap && !navigator.connection?.saveData && stage.clientWidth * devicePixelRatio > item.sizes.screen[0]) {
-    const sharper = new Image();
-    sharper.onload = () => { if (!abort.signal.aborted) preview.src = detail; };
-    sharper.src = detail;
+  const screen = hdImageFile(item, 'screen');
+  const packaged = androidPhotoPack();
+  if (packaged && !isMap && item.collection !== 'wallpapers') {
+    // Real Florida and selected press photos have device previews at their usual
+    // path. The other gallery records have their own packaged thumbnail.
+    preview.src = floridaPlace ? screen : packaged[detail] ? detail : hdImageFile(item, 'thumb');
+    const full = packaged[screen] || packaged[detail] || screen;
+    if (full !== preview.getAttribute('src')) {
+      const download = () => {
+        status.replaceChildren();
+        upgradePhoto(preview, full, () => !abort.signal.aborted && utilityDialog.open,
+          () => offer('Retry image', 'HD unavailable. Showing the saved preview. '));
+      };
+      const offer = (label, message) => {
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'button'; button.textContent = label;
+        on(button, 'click', download);
+        status.replaceChildren(message, button);
+      };
+      if (navigator.connection?.saveData) offer('Load HD photo', '');
+      else download();
+    }
+  } else {
+    preview.src = screen;
+    if (detail && !isMap && !navigator.connection?.saveData && stage.clientWidth * devicePixelRatio > item.sizes.screen[0])
+      upgradePhoto(preview, detail, () => !abort.signal.aborted);
   }
 
   function updateTiles(edition, layer, cache, left, top, shownWidth, shownHeight) {

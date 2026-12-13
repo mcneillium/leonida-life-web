@@ -120,7 +120,11 @@
 .show-places a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 12px 4px 9px;border-radius:8px;border:1px solid #ffffff42;background:#ffffff0f;color:var(--sh-text);font:600 .86rem/1.2 var(--ll-body);text-decoration:none}
 .show-places .glyph{width:17px;height:17px}
 .show-missing{width:fit-content;max-width:46ch;margin-top:12px!important;padding:8px 12px!important;border-radius:8px;background:#fff6ea;color:#1b1026;font:650 .92rem/1.3 var(--ll-body);text-shadow:none;text-wrap:balance}
-.show-credit{margin-top:20px!important;font:400 .8rem/1.45 var(--ll-body);color:#fff6eaa8}
+.show-sources{font:500 .85rem/1.4 var(--ll-body);color:#fff6ea}
+.show-sources summary{cursor:pointer;padding:13px 0;min-height:44px;list-style:revert}
+.show-sources summary::-webkit-details-marker{display:revert}
+.show-sources summary:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.show-credit{margin-top:0!important;font:400 .8rem/1.45 var(--ll-body);color:#fff6eaa8}
 .show-scan{margin-top:16px!important;font:500 .86rem/1.4 var(--ll-body);color:#fff6eacc}
 .show-scan a{display:flex;align-items:center;width:fit-content;min-height:44px;color:var(--sh-text);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 

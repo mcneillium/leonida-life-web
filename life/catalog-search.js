@@ -379,9 +379,9 @@ function catalogWordSearch(query,group='') {
 function catalogSearch(query,group='') {
   const hits=catalogWordSearch(query,group);
   catalogClose=false;
-  if(group || !hits.words && !normalise(query))return hits.pairs.map(pair=>pair[0]);
+  if(group || !hits.words && !normalise(query))return uniqueDiscoveryPlaces(hits.pairs.map(pair=>pair[0]), doc=>doc.data.pin?.id);
   const wanted=doc=>!(state.spoilers && doc.data.table) && catalogVisible(doc);
-  return catalogGather(meaningRank(query,hits,wanted),wanted);
+  return uniqueDiscoveryPlaces(catalogGather(meaningRank(query,hits,wanted),wanted), doc=>doc.data.pin?.id);
 }
 // The same search over the library alone, for its own search box: the ids of the records the player may open, the best first.
 function searchLibrary(text) {
@@ -583,7 +583,7 @@ function catalogMapLink(words) {
     const link=document.querySelector('#global-results .atlas-crosslink[data-words]');
     if(!link || link.dataset.words!==words)return;
     const source=discoveryRecords(),query=discoveryQuery(words),type=discoveryExactType(source,query);
-    const found=type?{items:discoveryRows().filter(row=>type.has(discoveryType(row)))}:searchOpenMap(discoverySearchIndex(source),query,[],[],9999),places=found.fuzzy?0:found.items.length;
+    const found=type?{items:discoveryRows().filter(row=>type.has(discoveryType(row)))}:searchOpenMap(discoverySearchIndex(source),query,[],[],9999),places=found.fuzzy?0:uniqueDiscoveryPlaces(found.items).length;
     if(places)link.textContent=places.toLocaleString('en-GB')+(places===1?' place':' places')+' on the map for “'+words+'”';
   },400);
   return '<a class="atlas-crosslink" data-action="discovery-search" data-words="'+esc(words)+'" href="#discover/search/'+encodeURIComponent(words)+'">Search the map for “'+esc(words)+'”</a>';
@@ -717,7 +717,11 @@ async function renderMediaIndex() {
       if(body.childElementCount>1 || type==='Font') return;
       const node=document.createElement({Image:'img',Audio:'audio',Video:'video'}[type]);
       if(type==='Image') node.alt=path.split('/').pop();else {node.controls=true;node.preload='metadata';}
-      node.src=path;body.append(node);
+      node.src=type==='Image'?photoCardFile(path):path;body.append(node);
+      if(type==='Image' && androidPhotoPack() && !navigator.connection?.saveData){
+        const original=androidPhotoPack()[path] || path;
+        if(original!==node.getAttribute('src')) upgradePhoto(node,original,()=>row.open);
+      }
     });
   };
   search.oninput=kind.onchange=()=>{limit=30;draw();};

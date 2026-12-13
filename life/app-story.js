@@ -287,9 +287,9 @@ document.addEventListener('change', event => {
 // (app-story.css), so the app grid keeps its size. Where seven answers of 44px and a close button clear of them do not
 // fit, it is one link to Chapters. Anybody who has already chosen a chapter or a level is not asked.
 const storyAsking = () => !storyChosen() && shellPrefs().storyAsked !== true;
-const storyAskCard = () => '<section class="phone-story'+(storyEnding || storyRevealing ? ' is-ending' : '')+'" aria-labelledby="phone-story-title"><h2 id="phone-story-title">How far are you? <small>Spoilers stay hidden</small></h2>' +
+const storyAskCard = () => '<section class="phone-story'+(storyEnding || storyRevealing ? ' is-ending' : '')+'" aria-label="Story progress"><h2>'+phoneGlyph('story')+'<span>Your chapter<small>Spoilers stay hidden</small></span></h2>' +
   '<button type="button" class="phone-story-all" data-story-all><span>Show everything</span></button>' +
-  '<a class="phone-story-go" href="#app/story" data-action="phone-launch" data-id="story" draggable="false"><strong>How far are you?</strong><small>Opens guides up to that chapter</small></a>' +
+  '<a class="phone-story-go" href="#app/story" data-action="phone-launch" data-id="story" draggable="false">'+phoneGlyph('story')+'<span><strong>Choose your chapter</strong><small>Keep later guides hidden</small></span></a>' +
   '<button type="button" class="phone-story-skip" data-story-skip aria-label="Not now">'+phoneGlyph('close')+'</button>'+(storyEnding ? storySure() : storyRevealing ? storyRevealSure() : '') +
   '<div class="phone-story-row">'+storyPlaceText.map((name, at) => '<button type="button" data-story-at="'+at+'" aria-label="'+name+'">'+(at === 0 ? 'Not started' : at === 6 ? 'Finished' : at)+'</button>').join('')+'</div></section>';
 // For the reminder list and the home strip (app-progress.js): the next gate, while its list is not finished.

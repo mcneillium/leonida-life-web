@@ -27,6 +27,10 @@ const editorialStationPlaylists = {
   "THE CHAMBER 106.6": "37i9dQZF1DWSRdro1ZJ0nG"
 };
 const radioCredits=broadcastCredits.filter(row=>['Radio station','Radio programme'].includes(row.kind));
+function stationCredit(station) {
+  const title = station.title.toUpperCase();
+  return radioCredits.find(row => row.title === title || row.title.startsWith(title + ' '));
+}
 // Spotify's GTA VI launch announcement links directly to this editorial playlist.
 const officialSoundtrack = '37i9dQZF1DX6RSJAsEDz7H';
 const webRadio = location.hostname !== 'appassets.androidplatform.net' && !window.LeonidaFiles;
@@ -67,6 +71,7 @@ function startFullRadio(source) {
   if (fullRadio) stopFullRadio();
   if (['loading','playing'].includes(radioPhase)) stationToggle(currentStation().id);
   radioPhase = 'idle';
+  continuousRadio = false;
   fullRadio = source;
   const local = source.kind === 'recording';
   deck.querySelector('#deck-title').textContent = source.title;
@@ -168,7 +173,7 @@ function mountRadioDirectory() {
     const tracks = row.tracks || [], hosts = row.hosts || [];
     panel.innerHTML = '<div class="air-station">'+(sample?picture(sample.art,'','air-cover',false):'<div class="air-wordmark" aria-hidden="true">'+esc(dialTitle)+'</div>')+
       '<div class="air-copy"><h2>'+esc(dialTitle)+'</h2>'+(hosts.length?'<p>'+esc(hosts.join(' · '))+'</p>':'')+
-      (sample?action('tune',sample.id===currentStation().id && radioPhase!=='idle'?stationAction():'Play preview','primary',sample.id,'play'):'')+
+      (sample?action('tune',sample.id===currentStation().id && radioPhase!=='idle'?stationAction():'Play preview','primary',sample.id,'play'):'<p>This entry has no station preview.</p>')+
       (playlist && webRadio?'<button type="button" id="load-playlist" class="button">'+(editorial?'Spotify editorial playlist':'Community station playlist')+'</button>':'')+
       '</div></div>'+
       (tracks.length?'<details class="air-tracks"><summary>Track list ('+tracks.length+')</summary><ol>'+tracks.map(([title,artist])=>'<li><strong>'+esc(title)+'</strong><span>'+esc(artist||'')+'</span></li>').join('')+'</ol></details>':'')+
@@ -184,7 +189,11 @@ function mountRadioDirectory() {
       if (file) loadRecording(file);
       input.value = '';
     };
+    return sample;
   }
-  dial.onchange = selectStation;
+  dial.onchange = () => {
+    const next = selectStation();
+    if (next && next.id !== currentStation().id && ['loading','playing'].includes(radioPhase)) stationToggle(next.id);
+  };
   selectStation();
 }

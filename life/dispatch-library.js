@@ -329,7 +329,7 @@ async function dispatchEvidence(question,ids,context,prior){
   if(pin && catalogVisible({data:{pin}})){
     const notes=[dispatchPinNote(pin)];
     if(/nearby|nearest|around|next stop/i.test(question)){
-      const found=new Set(state.discoveryFound);
+      const found=discoveryFinds();
       const nearby=discoveryRecords().landmarks.filter(p=>p.id!==pin.id && p.name!==pin.name && !discoveryLater(p) && catalogVisible({data:{pin:p}}) && !found.has(p.id))
         .sort((a,b)=>Math.hypot(a.x-pin.x,a.y-pin.y)-Math.hypot(b.x-pin.x,b.y-pin.y)).slice(0,3);
       for(const p of nearby)notes.push(dispatchPinNote(p,discoveryDirections(pin,p)+' from '+discoveryName(pin)+' in a straight line.'));

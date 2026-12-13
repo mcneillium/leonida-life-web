@@ -367,7 +367,7 @@ function dispatchStoryFresh() {
 // A follow-up is about the last question that had an answer. A miss in between does not lose the subject.
 const dispatchPrior = () => dispatchTurns.slice().reverse().find(turn => turn.result && turn.result.intent !== 'sources' && !turn.result.none && !turn.result.hiddenAll && (turn.result.known !== false || turn.result.query)) || null;
 // `records`: the question came by link, so only the app's own records may answer it, whatever engine is chosen.
-async function askDispatch(question, { records = false } = {}) {
+async function askDispatch(question, { records = false, selectedOriginAnswer = null } = {}) {
   question = question.trim().slice(0, 700);
   dispatchStoryFresh();
   if (!question || dispatchRun) return;
@@ -404,7 +404,7 @@ async function askDispatch(question, { records = false } = {}) {
   try {
     if (ids.some(id => id !== 'vi') && !baseComplete) await baseLoad();
     if (controller.signal.aborted) return;
-    const result = turn.result = await dispatchLook(question, ids, initialContext, prior, named);
+    const result = turn.result = selectedOriginAnswer || await dispatchLook(question, ids, initialContext, prior, named);
     if(controller.signal.aborted)return;
     if (asked !== dispatchStoryKey()) { dispatchStoryFresh(); dispatchRefresh(); return; }
     const notes = turn.notes = result.lookup || [];
@@ -498,6 +498,7 @@ function intelReadTurn(turn, auto = false) {
   intelQuiet();
   if (again) return intelPaint();
   if (state.audio.mute) { if (!auto) notifyUser('Turn off Mute all audio in Sound settings to listen.'); return; }
+  pauseRadio();
   const text = turn.result ? intelSpeech(turn.result) : turn.answer; stopReading();
   if (window.LeonidaFiles?.readScript) { if (!window.LeonidaFiles.readScript(text)) { if (!auto) notifyUser('Android speech is unavailable. Check the text-to-speech engine in device settings.'); return; } intelReading = turn; }
   else {
@@ -508,12 +509,12 @@ function intelReadTurn(turn, auto = false) {
   }
   intelPaint();
 }
-// The browser's own speech service, where there is one. The Android app has no microphone permission, so it has no button.
+// Intel uses the browser's speech service on the website. Android reserves local voice input for Cheats.
 const IntelHearing = !packagedAndroid && isSecureContext ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
 function intelListen() {
   if (intelListening) { intelQuiet(); return intelComposer(); }
   if (shellPrefs().intelMic !== true) { const note = main.querySelector('.intel-mic-note'); note.hidden = false; note.querySelector('button').focus(); return; }
-  intelQuiet(); stopReading();
+  intelQuiet(); stopReading(); pauseRadio();
   const hearing = new IntelHearing(), input = main.querySelector('#dispatch-input'); let heard = '', failed = '';
   hearing.lang = /^en/i.test(navigator.language) ? navigator.language : 'en-GB'; hearing.interimResults = true; hearing.maxAlternatives = 1;
   hearing.onresult = event => { heard = [...event.results].map(result => result[0].transcript).join(' ').trim(); if (input.isConnected) { input.value = heard; intelGrow(input); } };
@@ -548,7 +549,7 @@ function dispatchBubble(t) {
   const chips = offers.length ? '<div class="intel-chips" role="group" aria-label="Ask next">'+offers.slice(0, 4).map(text => '<button type="button" data-action="dispatch-prompt" data-id="'+esc(text)+'">'+esc(text)+'</button>').join('')+'</div>' : '';
   return (
     '<article class="dispatch-turn intel-turn"><h2 class="dispatch-question">' + esc(t.question) + '</h2><div class="intel-answer">' +
-    (t.answer ? (result ? result.modelText ? '<p class="dispatch-answer intel-headline">'+esc(t.answer)+'</p>'+intelNotes(result) : intelAnswerMarkup(result, {chips}) : '<p class="dispatch-answer intel-headline is-unknown">'+esc(t.answer)+'</p>') : '<p class="intel-wait">'+esc(waiting ? dispatchStatus || 'Looking…' : 'Stopped.')+'</p>') +
+    (t.answer ? (result ? result.modelText ? '<p class="dispatch-answer intel-headline">'+esc(t.answer)+'</p>'+intelNotes(result) : intelAnswerMarkup(result, {chips,active:last && !dispatchRun}) : '<p class="dispatch-answer intel-headline is-unknown">'+esc(t.answer)+'</p>') : '<p class="intel-wait">'+esc(waiting ? dispatchStatus || 'Looking…' : 'Stopped.')+'</p>') +
     (t.recall && t.label.includes('AI') && !result?.modelText
       ? '<p class="intel-note">Includes what the model remembers. Check details against a reference.</p>'
       : '') +
@@ -695,6 +696,13 @@ const dispatchActions = {
   'dispatch-model-cancel':()=>fieldModelDownload?.abort(),
   'dispatch-model-remove':()=>removeFieldModel(),
   'dispatch-prompt': (_, q) => askDispatch(q),
+  'intel-set-origin': (button, id) => {
+    if (!dispatchStoryFresh()) { intelPaint(); return; }
+    const query = dispatchTurns.at(-1)?.result?.query;
+    if (!query || !button.closest('.intel-start-picker') || dispatchRun) return;
+    const choice = intelSelectedOrigin(query, button.dataset.kind, id);
+    if (choice) askDispatch('Measure from '+choice.label, {records:true, selectedOriginAnswer:intelClean(intelGuard(choice.answer))});
+  },
   'intel-read': (_, index) => { const turn = dispatchTurns[Number(index)]; if (turn) intelReadTurn(turn); main.querySelector('[data-action=intel-read][data-id="'+Number(index)+'"]')?.focus({preventScroll:true}); },
   'intel-mic': () => intelListen(),
   'intel-mic-yes': () => { setShellPref('intelMic', true); const box = main.querySelector('#intel-voice'); if (box) box.checked = true; main.querySelector('.intel-mic-note').hidden = true; intelListen(); },
@@ -725,7 +733,13 @@ document.addEventListener('submit', (e) => {
     if(question.trim() && !dispatchRun){input.value='';intelGrow(input);askDispatch(question);}
   }
 });
-document.addEventListener('input', (e) => { if (e.target.id === 'dispatch-input') intelGrow(e.target); });
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'dispatch-input') intelGrow(e.target);
+  if (e.target.id === 'intel-start-search') {
+    if (!dispatchStoryFresh()) { intelPaint(); return; }
+    e.target.parentElement.querySelector('.intel-start-choices').innerHTML = intelAvailableOrigins(e.target.value);
+  }
+});
 // Enter asks, Shift and Enter starts a new line.
 document.addEventListener('keydown', (e) => {
   if (e.target.id === 'dispatch-input' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); }

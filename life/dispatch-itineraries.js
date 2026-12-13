@@ -36,12 +36,12 @@ function dispatchItinerary(question,context){
   const requested=normalise(question).match(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:stop|stops|places?|restaurants?|shops?|bridges?|murals?|landmarks?)\b/);
   const count=requested?(numbers[requested[1]] ?? Number(requested[1])):3;
   if(count<1 || count>10)return info('Choose between 1 and 10 stops for a suggested route.');
-  const found=new Set(state.discoveryFound);
+  const found=discoveryFinds();
   const matchArea=p=>!area || [p.district,...p.area.split(',')].some(s=>normalise(s)===normalise(area));
-  const pins=(kinds.length?source.rows:source.landmarks).filter(p=>
-    (!kinds.length || kinds.includes(p.kind)) && p.id!==focus?.id && !found.has(p.id) &&
+  const pins=uniqueDiscoveryPlaces((kinds.length?source.rows:source.landmarks).filter(p=>
+    (!kinds.length || kinds.includes(p.kind)) && discoveryPlaceKey(p.id)!==discoveryPlaceKey(focus?.id) && !found.has(p.id) &&
     (!subtypesAsked.length || subtypesAsked.some(([,pattern])=>pattern.test(normalise((shown=>[shown.name,shown.type,shown.description,shown.service])(discoveryShown(p)).join(' '))))) &&
-    p.confidence!=='unverified' && matchArea(p) && !discoveryLater(p) && catalogVisible({data:{pin:p}}));
+    p.confidence!=='unverified' && matchArea(p) && !discoveryLater(p) && catalogVisible({data:{pin:p}})));
   if(!pins.length)return info('No unmarked '+topic.toLowerCase()+' pins matched '+where+' with your current visibility settings.');
   const center=discoveryData.districts.find(([name])=>area && normalise(name)===normalise(area));
   let cursor=focus || (center?{x:center[1],y:center[2]}:

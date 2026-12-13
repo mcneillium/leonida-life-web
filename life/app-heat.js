@@ -10,7 +10,7 @@ function nearestOrigin() {
 }
 // The closest pins of one type to a point, nearest first. Straight-line distance in map units.
 function nearestPins(type, from, count = 1) {
-  return discoveryRows().filter(row => row.type === type)
+  return discoveryRows().filter(row => row.type === type && row.id !== from.id && !discoveryLater(row))
     .map(row => ({row, distance:Math.hypot(row.x - from.x, row.y - from.y)}))
     .sort((a, b) => a.distance - b.distance).slice(0, count);
 }
@@ -78,6 +78,29 @@ hubScreens.heat = app => {
 // "Nearest" on the map: quick buttons in the Info tab when no pin is open. Each opens the closest pin of its type
 // to the centre of the map view and says how far it is.
 const mapNearestTypes = [["Pay 'n' Spray",'Pay ’n’ Spray'],['Ammu-Nation','Ammu-Nation'],['Safehouse','Safehouse'],['Gas station','Gas station'],['ATM','ATM'],['Clothes shop','Clothes shop'],['Hair salon','Hair salon'],['Mod shop','Mod shop']];
+function mapNearbyServices() {
+  return '<details class="map-nearby"><summary>Find nearby services</summary>' +
+    '<label for="map-nearby-service">Service</label><select id="map-nearby-service"><option value="">Choose a service</option>' +
+    mapNearestTypes.map(([type,label]) => '<option value="'+esc(type)+'">'+esc(label)+'</option>').join('')+
+    '</select><p role="status"></p><ol></ol></details>';
+}
+function mapNearbyResults(select, origin) {
+  const panel = select.closest('.map-nearby');
+  const hits = select.value ? nearestPins(select.value, origin, 3) : [];
+  const start = origin.id ? discoveryName(origin) : 'this map point';
+  panel.querySelector('[role=status]').textContent = !select.value ? '' : hits.length
+    ? 'Closest by straight-line distance from '+start
+    : 'No other pins for this service at your story setting.';
+  panel.querySelector('ol').innerHTML = hits.map(({row}) => {
+    const name=discoveryName(row);
+    const repeated=hits.some(hit => hit.row.id !== row.id && discoveryName(hit.row) === name);
+    // For repeated labels such as "ATM", add a named landmark within about 300 metres.
+    const landmark=repeated && discoveryNearestLandmark(row, 300/32);
+    return '<li><a href="'+discoveryPinHref(row.id)+'" data-discovery="pin" data-pin="'+esc(row.id)+'"><strong>'+
+      esc(landmark ? name+' near '+discoveryName(landmark) : name)+'</strong><small>'+
+      esc([discoveryArea(row),discoveryDirections(origin,row)].filter(Boolean).join(' · '))+'</small></a></li>';
+  }).join('');
+}
 function mapNearestMarkup() {
   return '<div class="map-nearest"><h3>Nearest to the centre of the map</h3><div class="map-nearest-row">'+mapNearestTypes.map(([type, label]) =>
     '<button type="button" data-discovery="nearest" data-type="'+esc(type)+'">'+esc(label)+'</button>').join('')+'</div>' +

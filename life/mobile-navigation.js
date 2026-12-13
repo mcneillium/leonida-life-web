@@ -112,7 +112,10 @@ window.addEventListener('popstate',event=>{
       return;
     }
   }
-  if (event.state?.studioDrawer && mobileNavigation.matches) {
+  if (event.state?.studioDrawer && event.state.drawerKind==='apps') {
+    event.stopImmediatePropagation();
+    openUtility('apps');
+  } else if (event.state?.studioDrawer && mobileNavigation.matches) {
     event.stopImmediatePropagation();
     if (event.state.drawerKind==='search') searchReturn();
     else if (sheetKinds.has(event.state.drawerKind)) history.back(); // Forward onto a closed sheet's entry: what it showed is gone, so stay on the page
@@ -126,7 +129,7 @@ window.addEventListener('popstate',event=>{
     // Forward from a list, Back from a menu group left behind a page chosen in it, or the device was turned.
     if (utilityDialog.open && (utilityKind==='search' || utilityKind==='menu') && mobileNavigation.matches) utilityDialog.close();
     // A sheet with no entry of its own (a wide screen, or one opened by code long after a tap) must not stay over a page that is changing.
-    else if (utilityDialog.open && sheetKinds.has(utilityKind)) utilityDialog.close();
+    else if (utilityDialog.open && (utilityKind==='apps' || sheetKinds.has(utilityKind))) utilityDialog.close();
   }
 },true);
 // Show the menu as its history entry has it: the first list, or one group.
@@ -142,7 +145,9 @@ function showPauseEntry(group) {
   if (utilityDialog.dataset.pauseGroup!==group) utilityDialog.querySelector('[data-pause-group="'+CSS.escape(group)+'"]')?.click();
 }
 utilityDialog.addEventListener('close',()=>{
-  if (utilityDialog.open) return;
+  // A rapid Back, Forward, Escape sequence can deliver two queued close events together.
+  // Only the first may step off the current dialog entry.
+  if (utilityDialog.open || drawerLeaving) return;
   if (history.state?.studioDrawer && drawerOrigin===location.href) {
     const steps=history.state.pauseGroup ? 2 : 1;
     drawerLeaving={steps,from:location.href,aside:''};
@@ -155,6 +160,7 @@ utilityDialog.addEventListener('close',()=>{
 let drawerUnwind='';
 function restoreMobileDrawer() {
   if (!history.state?.studioDrawer) return;
+  if (history.state.drawerKind==='apps') { openUtility('apps'); return; }
   if (history.state.drawerKind==='search' || sheetKinds.has(history.state.drawerKind)) {
     drawerUnwind=location.href;
     history.back();

@@ -1915,10 +1915,11 @@ function map3dOverlays(gl, cam, light) {
 // Pins, counts, names, the light on the chosen place and its card. Also writes the list taps are tested against.
 function map3dStanding(gl, cam, mood) {
   const v = discoveryView, trail = discoveryTrailRows(v), tour = map3d.tour, star = tour ? tour.rows[tour.index] : v.active;
+  const peer = discoveryPlacePeer(v, star);
   map3d.spriteCount = 0;
   if (map3d.treeKey?.matches !== v.matches || map3d.treeKey.star !== star || map3d.treeKey.trail !== trail.key || map3d.treeKey.found !== v.found) {
     map3d.treeKey = {matches:v.matches, star, trail:trail.key, found:v.found};
-    map3d.tree = map3dTree(v.matches.filter(row => row !== star && !trail.set.has(row)), v.found);
+    map3d.tree = map3dTree(v.matches.filter(row => row !== star && row !== peer && !trail.set.has(row)), v.found);
   }
   const lean = Math.min(1, cam.sinp / .5), stemOf = size => (10 + 20 * size) * lean, near = clamp(.74 + .09 * Math.log2(v.zoom), .74, 1), sizeOf = depth => clamp((cam.d / depth) ** .62, .5, 1.28) * near;
   // Markers lose strength with distance, never so much that a near one is hard to read.
@@ -1954,7 +1955,7 @@ function map3dStanding(gl, cam, mood) {
   for (const {label, box, air} of names) { map3dPut(label, box[0], box[1], box[2] - box[0], box[3] - box[1], map3dWhite, air); boxes.push(box); }
   map3dNames(cam, v, star, boxes, heads);
   trail.rows.forEach((row, i) => {
-    if (row === star) return;
+    if (row === star || row === peer) return;
     const [sx, sy, depth] = map3dProject(cam, row.x, row.y);
     if (depth < cam.d * .06 || sx < -30 || sx > cam.w + 30 || sy < -10 || sy > cam.h + 80) return;
     const size = sizeOf(depth), air = Math.max(.5, airOf(depth)), high = stemOf(size), sprite = map3dStop(i + 1), ink = [1, .7, .47];
@@ -2005,7 +2006,8 @@ function map3dStar(cam, v, row, trail, mood, hits, {solid, glow, dark, lean}) {
   if (!mood.lamps) map3dPut(beam, sx - 30 * size, sy - tall, 60 * size, tall, mood.beam, .85 * lean);
   map3dPut(beam, sx - 34 * size, sy - tall, 68 * size, tall, mood.beam, .95 * lean, 1);
   map3dPut(ring, sx - 34 * size, sy - 34 * size * flat, 68 * size, 68 * size * flat, dark, .6); map3dPut(ring, sx - 32 * size, sy - 32 * size * flat, 64 * size, 64 * size * flat);
-  const stop = trail.rows.indexOf(row), done = v.found.has(row.id), sprite = stop < 0 ? map3dPin(row, done) : map3dStop(stop + 1), high = 30 * size * lean;
+  const peer = discoveryPlacePeer(v,row), stop = trail.rows.findIndex(item => item === row || item === peer);
+  const done = v.found.has(row.id), sprite = stop < 0 ? map3dPin(row, done) : map3dStop(stop + 1), high = 30 * size * lean;
   if (!sprite) return;
   const w = sprite.w * size * 1.08, h = sprite.h * size * 1.08, y = sy - high - h + 1;
   map3dPut(solid, sx - 2, sy - high, 4, high, dark, .8); map3dPut(solid, sx - 1, sy - high, 2, high);

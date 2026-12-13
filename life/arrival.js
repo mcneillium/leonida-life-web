@@ -11,11 +11,38 @@ function shellPrefs(){
   try{const saved=JSON.parse(localStorage.getItem(SHELL_KEY)||'{}');return {...shellDefaults,...(saved && typeof saved==='object' && !Array.isArray(saved)?saved:{}),...shellVisit};}
   catch{return {...shellDefaults,...shellVisit};}
 }
+// Source screenshot suffix, display name and horizontal centre of its portrait crop.
+const hdPhoneWallpapers = [
+  ["vice-city-27", "City lights", 0.53],
+  ["leonida-keys-06", "Keys iguana", 0.74],
+  ["leonida-keys-04", "Underwater", 0.53],
+  ["ambrosia-04", "Industrial sunset", 0.40],
+  ["grassrivers-03", "Airboat overhead", 0.48],
+  ["mount-kalaga-national-park-05", "Woodland creek", 0.58]
+];
+const phoneWallpapers = [
+  ['vice-city','Vice City'],['leonida-keys','Leonida Keys'],['grassrivers','Grassrivers'],['port-gellhorn','Port Gellhorn'],
+  ['ambrosia','Ambrosia'],['mount-kalaga','Mount Kalaga'],['night','Night drive'], ...hdPhoneWallpapers,
+];
+function phoneWallpaper() {
+  const choice = shellPrefs().wallpaper;
+  return phoneWallpapers.some(([id]) => id === choice) ? choice : 'vice-city';
+}
+function phoneWallpaperImage(id, thumbnail = false) {
+  if (id === 'night') return 'radial-gradient(120% 80% at 80% 0%,#ff5fa255,transparent 60%),radial-gradient(90% 70% at 0% 100%,#2fd3c455,transparent 60%),linear-gradient(160deg,#2a1450,#0f1030 55%,#0a0a18)';
+  if (hdPhoneWallpapers.some(([key]) => key === id)) {
+    return 'url(life/assets/phone-wallpapers/'+id+(thumbnail ? '-thumb' : '')+'.webp)';
+  }
+  return 'url(life/assets/arrival-cast/scene-'+id+'.webp)';
+}
 function setShellPref(key,value){
-  shellVisit[key]=value;
-  const next={...shellPrefs(),[key]:value};
+  return setShellPrefs({[key]:value},key);
+}
+function setShellPrefs(changes,key){
+  Object.assign(shellVisit,changes);
+  const next=shellPrefs();
   try{localStorage.setItem(SHELL_KEY,JSON.stringify(next));}catch{/* Private browsing keeps the choice for this visit only. */}
-  window.dispatchEvent(new CustomEvent('leonida:prefs',{detail:{key,value}}));
+  window.dispatchEvent(new CustomEvent('leonida:prefs',{detail:{key,value:next[key]}}));
   return next;
 }
 
@@ -356,6 +383,12 @@ function rooftopPicture(className,small=false) {
 }
 
 let endStudioIntro;
+function firstRadioOpening() {
+  try {
+    // Older installations already have a playthrough or device preferences. Keep their sound choices.
+    return ![SHELL_KEY,'leonida-life-v2','leonida-handbook-v1','leonida-active-save','leonida-sound'].some(key=>localStorage.getItem(key)!==null);
+  } catch { return false; }
+}
 function showLeonidaArrival(replay=false) {
   const prefs=shellPrefs();
   if(!replay){
@@ -364,6 +397,11 @@ function showLeonidaArrival(replay=false) {
       if(sessionStorage.getItem('leonida.cast.seen'))return;
       sessionStorage.setItem('leonida.cast.seen','1');
     }catch { /* The opening can also run without device storage. */ }
+  }
+  const welcomeRadio=!replay && firstRadioOpening() && !navigator.connection?.saveData;
+  if(replay){
+    delete window.leonidaWelcomeRadioPending;
+    window.dispatchEvent(new Event('leonida:opening-replay'));
   }
   document.querySelector('.cast-arrival [data-enter]')?.click();
   // The opening can be the first thing drawn, before the launcher is mounted: the text zoom factor its stylesheet
@@ -385,7 +423,7 @@ function showLeonidaArrival(replay=false) {
     '<button type="button" data-next aria-label="Next scene">'+glyph('<path d="m9.5 6 6 6-6 6"/>')+'</button>'+
     '<span class="cast-count" aria-live="off"></span></div>'+
     '<div class="cast-pips" aria-hidden="true">'+scenes.map(()=>'<i></i>').join('')+'</div></section>'+
-    '<footer><button type="button" class="cast-enter" data-enter autofocus>Enter Leonida'+glyph('<path d="M5 12h14m-6-6 6 6-6 6"/>')+'</button>'+
+    '<footer><button type="button" class="cast-enter" data-enter autofocus><span>Enter Leonida</span>'+glyph('<path d="M5 12h14m-6-6 6 6-6 6"/>')+'</button>'+
     '<label class="cast-skip"><input type="checkbox" data-skip-intro'+(prefs.intro?'':' checked')+'> Skip this opening next time</label>'+
     '<small>Unofficial fan companion. Not affiliated with Rockstar Games or Take-Two Interactive.</small></footer>';
   const frames=dialog.querySelector('.cast-frames'),title=dialog.querySelector('h2'),kicker=dialog.querySelector('.cast-kicker');
@@ -449,11 +487,12 @@ function showLeonidaArrival(replay=false) {
     sound.dataset.state=state;
     sound.querySelector('span').textContent=state==='off'?'Music off':state==='waiting'?'Tap for music':'Music on';
     sound.setAttribute('aria-label',state==='off'?'Turn opening music on':'Turn opening music off');
+    dialog.querySelector('[data-enter] span').textContent=welcomeRadio && shellPrefs().music?'Enter with radio':'Enter Leonida';
   }
   function dismiss(){
     if(!dialog.isConnected)return;
     events.abort();clearTimeout(timer);unwatch();
-    leonidaScore.stop(1.4);
+    leonidaScore.stop(window.leonidaWelcomeRadioPending ? 0 : 1.4);
     dialog.classList.add('is-leaving');
     const finish=()=>{if(dialog.open)dialog.close();dialog.remove();};
     if(motion.matches)finish();else setTimeout(finish,420);
@@ -465,7 +504,17 @@ function showLeonidaArrival(replay=false) {
     if(leonidaScore.status()==='off'){setShellPref('music',true);leonidaScore.start();}
     else{setShellPref('music',false);leonidaScore.stop(.5);}
   });
-  on(dialog.querySelector('[data-enter]'),'click',()=>{tap();dismiss();});
+  on(dialog.querySelector('[data-enter]'),'click',event=>{
+    const tune=event.isTrusted && welcomeRadio && shellPrefs().music && !navigator.connection?.saveData;
+    if(tune){
+      setShellPref('radioWelcomeSeen',true);
+      window.leonidaWelcomeRadioPending=true;
+      window.addEventListener('pagehide',()=>{delete window.leonidaWelcomeRadioPending;},{once:true});
+    }
+    tap();dismiss();
+    // The instant web opening can run before the station player has loaded.
+    if(tune)window.dispatchEvent(new Event('leonida:welcome-radio'));
+  });
   on(dialog.querySelector('[data-skip-intro]'),'change',event=>setShellPref('intro',!event.target.checked));
   on(dialog.querySelector('[data-next]'),'click',()=>go(1));
   on(dialog.querySelector('[data-prev]'),'click',()=>go(-1));

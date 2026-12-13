@@ -96,7 +96,7 @@ function briefingFile(item) {
 async function briefingPlay(id) {
   const item = briefingById(id), audio = briefingPlayer();
   if (!item || !briefingOpen(item)) return;
-  if (typeof player !== 'undefined') player.pause();
+  pauseRadio();
   if (typeof recording !== 'undefined') recording.pause?.();
   if (typeof stopReading === 'function') stopReading();
   if (briefingShow.id !== id || !audio.getAttribute('src')) {

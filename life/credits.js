@@ -46,7 +46,7 @@ const creditGroups = [
     ['Kenney', 'https://kenney.nl/assets/interface-sounds', 'Interface sounds.', 'CC0'],
     ['Nicolae Berbece and Paul Paun', 'https://thoseawesomeguys.com/prompts/', 'Controller button symbols.', 'CC0'],
     ['Lucide', 'https://lucide.dev/', 'Some map symbols.', 'ISC'],
-    ['ElevenLabs', 'https://elevenlabs.io/', 'The computer-generated library voice that reads the Briefing. It is not an actor or a character from the game.'],
+    ['ElevenLabs', 'https://elevenlabs.io/', 'Julian Ross, The Radio Host, is the computer-generated library voice for Briefing and the cheat reader.'],
     ['DINOv2, by Meta', 'https://github.com/facebookresearch/dinov2', 'The network that Lens was trained from.', 'Apache 2.0', 'life/lens/LICENCES.txt'],
     ['ONNX Runtime, by Microsoft', 'https://github.com/microsoft/onnxruntime', 'Runs Lens on your device.', 'MIT', 'life/lens/LICENCES.txt'],
     ['Tesseract.js-core, by the Tesseract.js contributors', 'https://github.com/naptha/tesseract.js-core', 'The text reader for photographs in Lens.', 'Apache 2.0', 'life/lens/OCR-LICENCES.txt'],

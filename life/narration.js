@@ -120,6 +120,7 @@ function mountVoicePanel(){
     stopReading();const text=script.value.trim().slice(0,2000);
     if(!text){status.textContent='Enter a script to read.';script.focus();return;}
     if(state.audio.mute){status.textContent='Turn off Mute all audio in Sound settings to listen.';return;}
+    pauseRadio();
     const generation=voiceGeneration;
     try{
       if(select.value.startsWith('remote-')){

@@ -1268,5 +1268,73 @@ const floridaPhotos = [
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
     "source": "https://www.flickr.com/photos/southbeachcars/53633246122/",
     "sourceTitle": "Kaseya Center Downtown Miami FL, 5 April 2024"
+  },
+  {
+    "id": "e11even-miami",
+    "placeId": "place-e11even",
+    "collection": "florida",
+    "title": "E11EVEN streetscape",
+    "region": "Miami",
+    "caption": "A blue mural for E11EVEN Hotel & Residences lines the street near the nightclub.",
+    "dimensions": [
+      2048,
+      1536
+    ],
+    "author": "Phillip Pessar",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:E11EVEN.jpg",
+    "sourceTitle": "E11EVEN.jpg"
+  },
+  {
+    "id": "everglades-city-hall",
+    "placeId": "place-everglades-city",
+    "collection": "florida",
+    "title": "Everglades City Hall",
+    "region": "Everglades",
+    "caption": "A palm-lined path leads to the white columns of the former courthouse.",
+    "dimensions": [
+      2048,
+      1536
+    ],
+    "author": "Ebyabe",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Everglades_City_FL_old_crths01.jpg",
+    "sourceTitle": "Everglades City FL old crths01.jpg"
+  },
+  {
+    "id": "macarthur-causeway",
+    "placeId": "place-macarthur-causeway",
+    "collection": "florida",
+    "title": "MacArthur Causeway",
+    "region": "Biscayne Bay",
+    "caption": "The causeway crosses the bay beside the cruise terminal and container cranes.",
+    "dimensions": [
+      2048,
+      1523
+    ],
+    "author": "Averette",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:MacArthur_Causeway_20100520.jpg",
+    "sourceTitle": "MacArthur Causeway 20100520.jpg"
+  },
+  {
+    "id": "one-biscayne-tower",
+    "placeId": "place-one-biscayne-tower",
+    "collection": "florida",
+    "title": "One Biscayne Tower",
+    "region": "Miami",
+    "caption": "Seen from the pavement, vertical bands of dark windows run up the tower.",
+    "dimensions": [
+      1536,
+      2048
+    ],
+    "author": "Jedi94 at English Wikipedia",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:One_Biscayne_Tower_-_Facade.jpg",
+    "sourceTitle": "One Biscayne Tower - Facade.jpg"
   }
 ];

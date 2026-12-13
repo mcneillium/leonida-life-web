@@ -47,6 +47,18 @@ function youForget() { youKeep({seen:[], words:[], not:[], likes:[]}); setShellP
 const youConsole = () => shellPrefs().platform === 'xbox' ? 'xbox' : 'ps5';
 const youConsoleChosen = () => shellPrefs().consoleSet === true || shellPrefs().platform === 'xbox';
 
+// The Home shortcut uses the current playthrough's existing local memory and honours its off switch.
+function youFrequentApp(excluded) {
+  const memory = youMemory();
+  const eligible = id => phoneAppById.has(id) && !excluded.has(id);
+  if (!memory.off) {
+    const ranked = memory.seen.filter(([key]) => key.startsWith('app/') && eligible(key.slice(4)))
+      .sort((a,b) => b[1] - a[1] || b[2] - a[2]);
+    if (ranked.length) return ranked[0][0].slice(4);
+  }
+  return ['missions','story','progress','collectibles','trophies','routes','vehicles','radio','cheats','activities'].find(eligible);
+}
+
 // What a key stands for now, or null when the story setting hides it or it is gone.
 function youEntry(key) {
   const [type, id] = key.split('/');
@@ -99,7 +111,7 @@ let youTimer = 0;
 function youNote() {
   clearTimeout(youTimer);
   const hash = location.hash, id = hash.match(/^#catalog\/gtabase\/([0-9a-f]{20})/)?.[1], app = phoneAppForRoute();
-  const key = id ? 'base/'+id : ['guide', 'mission'].includes(route?.detail?.type) ? itemKey(route.detail) : app && youTopicOf('app/'+app.id) ? 'app/'+app.id : '';
+  const key = id ? 'base/'+id : ['guide', 'mission'].includes(route?.detail?.type) ? itemKey(route.detail) : app && phoneAppById.has(app.id) ? 'app/'+app.id : '';
   if (!key || youMemory().off) return;
   youTimer = setTimeout(() => {
     const memory = youMemory();

@@ -46,7 +46,7 @@ var lensNow = {phase:'empty', source:null, box:null, moved:false, places:null, t
 // A canvas of no size holds no picture.
 var lensWipe = canvas => { if (canvas) canvas.width = canvas.height = 0; };
 function lensNewPicture(source, phase, box = null) {
-  if (lensReader) lensReader.scene = null;
+  if (lensReader) { lensReader.scene = null; lensReader.feedback = ''; }
   if (lensNow.source !== source) lensWipe(lensNow.source);
   Object.assign(lensNow, {phase, source, box, moved:false, places:null, talk:null, message:'', seen:null, scanned:false});
 }
@@ -247,6 +247,20 @@ var lensMisses = 0;                                              // how many tim
 function lensBegin(order, limits) {
   lensMisses = lensVerdict(order, limits).say === 'none' ? lensMisses + 1 : 0;
   return lensFirstStep({order, limits});
+}
+// Opening the form shares no image, caption or catalogue ID. Its fragment stays in the
+// browser until the player explicitly sends their choices from the studio's form.
+function lensFeedbackLink(context) {
+  if (!context) return '';
+  const revision = context.startsWith('scene/') ? 'lf2' : 'lf1';
+  return '<a class="lens-feedback" href="'+betaSignupURL+'/lens-feedback#'+revision+'/'+context+
+    '" target="_blank" rel="noopener noreferrer">Rate this Lens result<span class="sr-only"> (opens the feedback form)</span></a>';
+}
+function lensVehicleFeedback(talk) {
+  if (!talk || talk.say === 'hidden' || !talk.order?.length) return '';
+  const band = Math.max(0, Math.min(9, Math.floor(talk.order[0].score * 10)));
+  const kind = talk.say === 'sure' ? 'single' : talk.say === 'maybe' ? 'choices' : 'empty';
+  return lensFeedbackLink('vehicle/'+kind+'/'+band);
 }
 var lensHiddenNow = () => [...lensIndex.records, ...lensIndex.also].filter(id => !lensAllowed(id)).join();
 function lensFirstStep(talk) {
@@ -545,6 +559,47 @@ function lensPages(f) {
 }
 var lensCardRow = row => Array.isArray(row) ? '<div><dt>'+row[0]+'</dt><dd>'+row[1]+'</dd></div>'
   : '<div class="lens-meter"><dt>'+row.label+'</dt><dd>'+row.value.toFixed(1)+'</dd><i aria-hidden="true" style="--n:'+Math.max(0, Math.min(10, row.value))+'"></i></div>';
+function lensMapPlaces(pins) {
+  if (!pins.length) return '';
+  const link = (pin, label) => '<a data-lens-pin="'+esc(pin.id)+'" href="'+esc(discoveryPinHref(pin.id))+'">'+label+'</a>';
+  if (pins.length === 1) return link(pins[0], phoneGlyph('pin')+'<span>On the map</span>');
+  const places = pins.map((pin, index) => {
+    const area = discoveryArea(pin), landmark = discoveryNearestLandmark(pin);
+    let detail = '';
+    if (landmark && intelPinOk(landmark)) {
+      const dx = pin.x-landmark.x, dy = pin.y-landmark.y, distance = Math.hypot(dx,dy);
+      const bearing = ['N','NE','E','SE','S','SW','W','NW'][discoveryHeading(dx,dy)];
+      detail = distance < .02 ? 'At '+discoveryName(landmark)
+        : 'About '+discoveryLength(distance)+' '+bearing+' of '+discoveryName(landmark);
+    }
+    const title = [area, 'Pin '+(index+1)].filter(Boolean).join(' · ');
+    return '<li>'+link(pin, '<strong>'+esc(title)+'</strong>'+(detail ? '<small>'+esc(detail)+'</small>' : ''))+'</li>';
+  });
+  return '<details class="lens-map-places"><summary>'+pins.length+' map locations</summary><ol>'+places.join('')+'</ol></details>';
+}
+
+// Tag this particular Lens history entry so Back can return to the pin selected on its card.
+// A live scan replaces its own history entry on leaving. Its return target is the entry before it.
+function lensMapVisit() {
+  const visit = Array.from(crypto.getRandomValues(new Uint32Array(2))).join('-');
+  history.replaceState({...history.state, lensMapVisit:visit}, '');
+  return visit;
+}
+function lensRememberPin(event, link, talk, visit) {
+  if (!link?.dataset.lensPin || !talk || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  talk.mapReturn = {visit:visit || lensMapVisit(), pin:link.dataset.lensPin};
+}
+function lensRestorePin(page) {
+  const handoff = lensNow.talk?.mapReturn;
+  if (!handoff || handoff.visit !== history.state?.lensMapVisit) return;
+  const link = [...page.querySelectorAll('[data-lens-pin]')].find(el => el.dataset.lensPin === handoff.pin);
+  if (!link) return;
+  const places = link.closest('details');
+  if (places) places.open = true;
+  requestAnimationFrame(() => {
+    if (link.isConnected) { link.focus({preventScroll:true}); link.scrollIntoView({block:'center', inline:'nearest'}); }
+  });
+}
 function lensCardMarkup(id, live) {
   const fields = lensFields(id), pages = lensPages(fields), first = pages.findIndex(page => page[2]), pins = lensPins(id), entry = '#catalog/gtabase/'+esc(id);
   const room = phoneAppById.has('showroom') && lensVehicle(id) ? '#app/showroom/'+esc(id) : '';
@@ -558,7 +613,7 @@ function lensCardMarkup(id, live) {
     '<div class="lens-after"><button type="button" data-reply="wrong"><span>Not this one?</span></button>'+(live ? lensAgain : '') +
     (room ? '<a href="'+room+'">'+phoneGlyph('showroom')+'<span>Showroom</span></a>' : '') +
     (live && room ? '' : '<a href="'+entry+'">'+phoneGlyph('guides')+'<span>Full entry</span></a>') +
-    (pins.length ? '<a href="'+esc(discoveryPinHref(pins[0].id))+'">'+phoneGlyph('pin')+'<span>On the map</span></a>' : '')+'</div><div class="lens-listed" data-vehicle="'+esc(id)+'"></div>';
+    lensMapPlaces(pins)+'</div><div class="lens-listed" data-vehicle="'+esc(id)+'"></div>';
 }
 function lensTurn(card, by) {
   const leaves = [...card?.querySelectorAll('dl') || []];
@@ -705,7 +760,143 @@ function lensSceneVector(source, model) {
   return null;
 }
 
-function lensNearestScene(source, index, exactOnly=false) {
+// Estimate the end of a dim display surround along one edge. Use the middle
+// half of each scanline so bars on the other axis do not vote for this edge.
+function lensScreenMargin(pixels, vertical, reverse) {
+  const width = 96, height = 64;
+  const length = vertical ? height : width, cross = vertical ? width : height;
+  const max = Math.floor(length*.29);
+  const colours = [], textures = [], steps = [];
+  const lineOffset = line => (reverse ? length-1-line : line)*(vertical ? width : 1)*4;
+  const stride = vertical ? 4 : width*4;
+  const count = cross/2, start = (cross/4)*stride;
+  for (let n=0; n<=max+2; n++) {
+    const offset = lineOffset(n)+start, prev = n ? lineOffset(n-1)+start : offset;
+    const means = [0,0,0];
+    let difference=0, spread=0;
+    for (let j=0; j<count; j++) {
+      for (let c=0; c<3; c++) {
+        const v = pixels[offset+j*stride+c];
+        means[c] += v;
+        difference += Math.abs(v-pixels[prev+j*stride+c]);
+      }
+    }
+    for (let c=0; c<3; c++) means[c] /= count;
+    for (let j=0; j<count; j++) for (let c=0; c<3; c++)
+      spread += Math.abs(pixels[offset+j*stride+c]-means[c]);
+    colours.push(means.map(v=>v/255));
+    textures.push(spread/(765*count));
+    steps.push(difference/(765*count));
+  }
+  // Logistic fit and acceptance threshold from review/lens-eval/train-margins.py.
+  const weights = [-1.26511,118.21681,1.01724,-41.62918,-8.5032,-25.98106,-24.4155,-7.63373];
+  let bestScore=4.5, margin=0;
+  for (let n=3; n<=max; n++) {
+    const mean=[0,0,0];
+    let variation=0, delta=0;
+    for (let i=0; i<n; i++) for (let c=0; c<3; c++) mean[c]+=colours[i][c]/n;
+    for (let c=0; c<3; c++) {
+      delta+=Math.abs(mean[c]-(colours[n][c]+colours[n+1][c])/2)/3;
+      for (let i=0; i<n; i++) variation=Math.max(variation,Math.abs(colours[i][c]-mean[c]));
+    }
+    const features=[Math.min(steps[n],.13),Math.min((textures[n]+textures[n+1]+textures[n+2])/3,.10),
+      Math.max(...textures.slice(0,n)), Math.min(delta,.15),variation,Math.max(...steps.slice(1,n)),
+      (mean[0]+mean[1]+mean[2])/3];
+    const score=features.reduce((sum,v,i)=>sum+v*weights[i+1],weights[0]);
+    if (score>bestScore) { bestScore=score; margin=n; }
+  }
+  return margin/length;
+}
+
+function lensFramedScreen(source) {
+  const canvas=document.createElement('canvas');
+  canvas.width=96; canvas.height=64;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.imageSmoothingQuality='high';
+  ctx.drawImage(source,0,0,96,64);
+  const pixels=ctx.getImageData(0,0,96,64).data;
+  let left=lensScreenMargin(pixels,false,false), right=lensScreenMargin(pixels,false,true);
+  let top=lensScreenMargin(pixels,true,false), bottom=lensScreenMargin(pixels,true,true);
+  if (!left || !right) left=right=0;
+  if (!top || !bottom) top=bottom=0;
+  if (!left && !top) { lensWipe(canvas); return null; }
+  const w=source.naturalWidth || source.videoWidth || source.width;
+  const h=source.naturalHeight || source.videoHeight || source.height;
+  canvas.width=144; canvas.height=96;
+  ctx.imageSmoothingQuality='high';
+  ctx.drawImage(source,left*w,top*h,(1-left-right)*w,(1-top-bottom)*h,0,0,144,96);
+  return canvas;
+}
+
+// Find a display edge with support across much of the line. Compare the pixels
+// immediately inside and outside it. A bright piece of furniture in the outer
+// part of the photo therefore need not resemble the wall beside the screen.
+function lensDisplayEdge(data, width, height, vertical, reverse) {
+  const depth = vertical ? height : width, cross = vertical ? width : height;
+  const step = (vertical ? width : 1) * (reverse ? -4 : 4);
+  const difference = (a,b) => (Math.abs(data[a]-data[b])+Math.abs(data[a+1]-data[b+1])+Math.abs(data[a+2]-data[b+2]))/3;
+  let best = null, bestScore = 0;
+  const sampleStart = Math.floor(cross*.27), sampleEnd = cross*.73;
+  const minimumSupport = Math.ceil((sampleEnd-sampleStart)/3*.54);
+  for (let tilt = -8; tilt <= 8; tilt++) {
+    const slope = tilt/80;
+    for (let middle = Math.ceil(depth*.055); middle <= depth*.32; middle++) {
+      let score = 0, support = 0;
+      for (let c = sampleStart; c < sampleEnd; c += 3) {
+        const d = Math.round(middle + slope * (c-cross/2));
+        if (d < 4 || d+3 >= depth) continue;
+        const axis = reverse ? depth-1-d : d;
+        const pos = 4*(vertical ? axis*width+c : c*width+axis);
+        const across = difference(pos-2*step,pos+step);
+        const outside = difference(pos-2*step,pos-4*step);
+        if (across > outside+5) support++;
+        score += Math.min(45,across) - Math.min(45,outside)*1.5;
+      }
+      if (score > bestScore && support >= minimumSupport) {
+        bestScore = score;
+        const direction = reverse ? -1 : 1;
+        best = {offset:(reverse ? depth-1-middle : middle)-direction*slope*cross/2, slope:direction*slope};
+      }
+    }
+  }
+  return best;
+}
+
+// Rectify the detected quadrilateral on a small working image. Its pixels stay
+// in memory and the source photo remains available for the text reader.
+function lensStraightenDisplay(source) {
+  const canvas = document.createElement('canvas'), width = 144, height = 96;
+  canvas.width = width; canvas.height = height;
+  const ctx = canvas.getContext('2d',{willReadFrequently:true});
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source,0,0,width,height);
+  const original = ctx.getImageData(0,0,width,height).data;
+  const edges = [[false,false],[false,true],[true,false],[true,true]]
+    .map(([vertical,reverse]) => lensDisplayEdge(original,width,height,vertical,reverse));
+  if (edges.some(edge => !edge)) { lensWipe(canvas); return null; }
+  const [left,right,top,bottom] = edges;
+  function corner(side, end) {
+    const x = (side.offset+side.slope*end.offset)/(1-side.slope*end.slope);
+    return [x,end.offset+end.slope*x];
+  }
+  const [tl,tr,bl,br] = [corner(left,top),corner(right,top),corner(left,bottom),corner(right,bottom)];
+  const output = ctx.createImageData(width,height);
+  for (let y=0; y<height; y++) {
+    const v=(y+.5)/height;
+    const x0=tl[0]+(bl[0]-tl[0])*v, y0=tl[1]+(bl[1]-tl[1])*v;
+    const x1=tr[0]+(br[0]-tr[0])*v, y1=tr[1]+(br[1]-tr[1])*v;
+    for (let x=0; x<width; x++) {
+      const u=(x+.5)/width;
+      const sx=clamp(Math.round(x0+(x1-x0)*u),0,width-1), sy=clamp(Math.round(y0+(y1-y0)*u),0,height-1);
+      const from=(sy*width+sx)*4, to=(y*width+x)*4;
+      output.data[to]=original[from]; output.data[to+1]=original[from+1]; output.data[to+2]=original[from+2]; output.data[to+3]=255;
+    }
+  }
+  ctx.putImageData(output,0,0);
+  return canvas;
+}
+
+function lensCompareScene(source, index, exactOnly=false, cropped=false) {
   const sample = lensSceneSample(source), best = new Map(), learned = [];
   const query = exactOnly ? null : lensSceneVector(source,index.model);
   for (const mission of missions.filter(finderVisible)) {
@@ -738,9 +929,30 @@ function lensNearestScene(source, index, exactOnly=false) {
   const [top,runner] = learned.sort((a,b)=>b.score-a.score).filter((item,i,all)=>
     !i || item.mission!==all[0].mission);
   if (!top || exact && exact.mission!==top.mission) return null;
-  if (exact && exact.distance < .018) return exact;
-  if (top.score < index.limits[0] || runner && top.score-runner.score < index.limits[1]) return null;
+  if (!cropped && exact && exact.distance < .018) return exact;
+  const minimum = cropped ? Math.max(.86,index.limits[0]) : index.limits[0];
+  const lead = cropped ? Math.max(.12,index.limits[1]) : index.limits[1];
+  if (top.score < minimum) return undefined; // A weak full-frame match may have a display border.
+  if (runner && top.score-runner.score < lead) return null;
   return top;
+}
+
+function lensNearestScene(source, index, exactOnly=false) {
+  const direct=lensCompareScene(source,index,exactOnly);
+  if (direct !== undefined || exactOnly) return direct;
+  const screen=lensFramedScreen(source);
+  if (screen) {
+    let match;
+    try { match=lensCompareScene(screen,index,false,true); }
+    finally { lensWipe(screen); }
+    if (match !== undefined) return match;
+  }
+  const display=lensStraightenDisplay(source);
+  if (!display) return null;
+  try {
+    const match=lensCompareScene(display,index,false,true);
+    return match && match.score >= .91 ? match : null;
+  } finally { lensWipe(display); }
 }
 async function lensMatchScene() {
   if (!lensReader || lensReader.stop || !lensNow.source) return;
@@ -752,6 +964,7 @@ async function lensMatchScene() {
   const job = ++lensNow.job, stop = lensReader.stop = new AbortController();
   const timer = setTimeout(()=>stop.abort(),15000);
   lensReader.scene = null;
+  lensReader.feedback = '';
   lensNow.phase = 'busy';
   lensNow.message = '';
   lensPaint(true);
@@ -761,6 +974,7 @@ async function lensMatchScene() {
     const data = await lensUnpack(await lensFile(lensSceneFile, cache, stop.signal, ()=>{}));
     if (job !== lensNow.job) return;
     lensReader.scene = lensNearestScene(lensNow.source, JSON.parse(new TextDecoder().decode(data)));
+    lensReader.feedback = 'scene/'+(lensReader.scene ? 'match' : 'empty')+'/na';
     if (!lensReader.scene) lensNow.message = 'No close scene at your story setting. Try reading the words instead.';
   } catch {
     if (job === lensNow.job) lensNow.message = stop.signal.aborted ? 'Scene comparison stopped.' : 'Couldn’t load the scene index. Try reading the words.';
@@ -848,11 +1062,13 @@ async function lensReadWords() {
   lensNow.phase = 'busy';
   lensNow.message = '';
   lensReader.words = '';
+  lensReader.feedback = '';
   lensPaint(true);
   try {
     const words = await lensReadCaption(stop.signal);
     if (job !== lensNow.job) return;
     lensReader.words = words;
+    lensReader.feedback = 'objective/'+(words ? 'read' : 'empty')+'/na';
     if (!words) lensNow.message = 'No clear words. Move the frame closer to the text or type it below.';
   } catch (error) {
     if (job === lensNow.job && error.name !== 'AbortError') {
@@ -875,7 +1091,7 @@ async function lensReadWords() {
 function lensModeButtons() {
   return '<nav class="lens-modes" aria-label="Lens mode">' +
     '<a href="#app/lens"'+(!lensReader ? ' aria-current="page"' : '')+'>'+phoneGlyph('vehicles')+'Vehicles</a>' +
-    '<a href="#app/lens/objective"'+(lensReader ? ' aria-current="page"' : '')+'>'+phoneGlyph('guides')+'Objective</a></nav>';
+    '<a href="#app/lens/objective"'+(lensReader ? ' aria-current="page"' : '')+'>'+phoneGlyph('guides')+'Mission objective</a></nav>';
 }
 function lensObjectiveMarkup(error) {
   if (lensNow.phase === 'busy') return '<div class="lens-busy" role="status"><h2>Reading the frame</h2>' +
@@ -894,7 +1110,7 @@ function lensObjectiveMarkup(error) {
     '<button type="button" class="lens-wide" data-lens="scene">Match scene</button><small>Uses the whole picture. Try a straight-on view with the game filling the frame.</small>' :
     '<button type="button" class="lens-wide" data-action="spoilers">Set your chapter to match scenes</button>')+'</div>' : '';
   return lensModeButtons()+'<h2>'+(framed ? 'Frame the words' : 'Read an objective')+'</h2><p class="lens-lede">'+hint+'</p>'+error+lensSceneResult(lensReader.scene)+actions+field+scene+
-    (framed ? '<button type="button" class="lens-link" data-lens="new">New picture</button>' : '') +
+    lensFeedbackLink(lensReader.feedback)+(framed ? '<button type="button" class="lens-link" data-lens="new">New picture</button>' : '') +
     '<p class="lens-promise">Your picture stays on this device.'+(lensInstalled() ? '' : ' The first read downloads a 3.1 MB English reader.')+'</p>';
 }
 function lensReframe(box) {
@@ -920,13 +1136,14 @@ function lensSideMarkup() {
     const take = lensInstalled() ? '' : '<label class="lens-take">'+lensGlyph('camera')+'<span>Take a photo</span><input type="file" accept="image/*" capture="environment" data-lens-file></label>';
     const live = scan ? '<button type="button" class="lens-scan'+(point ? ' lens-main' : '')+'" data-lens="live">'+phoneGlyph('lens')+'<span>'+(point ? 'Scan your TV' : 'Scan your TV with a camera')+'</span></button>' : '';
     return lensModeButtons()+'<div class="lens-top"><p class="lens-say">Beta</p><h2>What am I looking at?</h2></div><p class="lens-lede">'+(point ? 'Point your camera at a vehicle on the TV and Lens suggests what it might be.' : 'Give Lens a screenshot of a vehicle, or a photo of your TV, and it suggests what it might be.')+' It often can’t tell. Best from the front or side, in daylight.</p>'+error +
-      '<div class="lens-start">'+(point ? live+choose+take : choose+'<p class="lens-keys">Or paste one with <kbd>Ctrl</kbd> <kbd>V</kbd>, or drop it here.</p>'+take+live)+'</div>'+promise+lensMatchLink;
+      '<div class="lens-start">'+(point ? live+choose+take : choose+'<p class="lens-keys">Or paste one with <kbd>Ctrl</kbd> <kbd>V</kbd>, or drop it here.</p>'+take+live)+'</div>'+promise+
+      '<button type="button" class="lens-link" data-lens="example">Try an example picture</button>'+lensMatchLink;
   }
   if (phase === 'busy') return '<div class="lens-busy" role="status"><h2 data-lens-step>'+esc(lensNow.step || 'Looking')+'</h2>'+(lensFetching() ? '<div class="lens-load"><progress max="1" value="'+lensGetting.part+'" aria-label="Download"></progress><p data-lens-got>'+lensGot()+'</p><button type="button" data-lens="stop">Cancel</button></div>' : '')+'</div>';
   const again = '<button type="button" class="lens-main lens-wide" data-lens="look" data-lens-again'+(lensNow.moved ? '' : ' hidden')+'>'+lensGlyph('again')+'Look again</button>';
   const tools = '<div class="lens-tools">'+(lensNow.scanned ? '<button type="button" data-lens="live">'+lensGlyph('again')+'Scan again</button>' : '')+'<button type="button" data-lens="new">'+lensGlyph('picture')+'New picture</button></div>';
   if (phase === 'framed') return '<h2>Frame one vehicle</h2><p class="lens-lede">Drag the frame round it, or tap it.</p>'+error+'<button type="button" class="lens-main lens-wide" data-lens="look">'+(first && !lensGetting ? 'Download Lens and identify ('+lensMegabytes()+' MB)' : 'Identify')+'</button>'+tools+promise+(message ? lensSearchMarkup() : '');
-  const talk = lensTalkMarkup(lensNow.talk, false);
+  const talk = lensTalkMarkup(lensNow.talk, false)+lensVehicleFeedback(lensNow.talk);
   return error+again+tools+'<div class="lens-result">'+(lensNow.talk.pick ? '' : '<figure class="lens-own"><canvas class="lens-mine" width="480" height="270" role="img" aria-label="Your picture"></canvas><figcaption>Yours</figcaption></figure>')+talk+'</div>';
 }
 
@@ -964,6 +1181,10 @@ function lensPlace() {
 }
 function lensMoved() {
   lensNow.moved = true;
+  if (lensReader?.feedback?.startsWith('objective/')) {
+    lensReader.feedback = '';
+    lensPage()?.querySelector('.lens-feedback')?.remove();
+  }
   if (lensReader?.words) {
     lensReader.words = '';
     const input = lensPage()?.querySelector('#lens-words');
@@ -1075,6 +1296,7 @@ function lensWire(page) {
   const point = event => { const area = plate.getBoundingClientRect(); return [(event.clientX - area.left) / area.width, (event.clientY - area.top) / area.height]; };
   page.addEventListener('click', event => {
     const act = event.target.closest('[data-lens]'), pick = event.target.closest('[data-lens-pick]');
+    lensRememberPin(event, event.target.closest('[data-lens-pin]'), lensNow.talk);
     if (act) lensActs[act.dataset.lens]?.();
     else if (lensCardTap(event.target) || lensSearchTap(event.target)) return;
     else if (pick && !lensNow.talk) navigate('#catalog/gtabase/'+pick.dataset.lensPick);
@@ -1239,10 +1461,10 @@ function lensNoScan() {
 function lensOpenLive() {
   if (!lensCanScan() || lensLive) return;
   // An address of its own, so that the phone's Back leaves the camera and not the app. Opening that address does not open the camera.
-  const from = location.hash, pushed = from !== '#app/lens/scan';
+  const from = location.hash, pushed = from !== '#app/lens/scan', mapVisit = lensMapVisit();
   lensOpening = true; navigate('#app/lens/scan', false, {lensScan:true}); lensOpening = false;
   lensPage().insertAdjacentHTML('beforeend', lensLiveMarkup());
-  const page = lensPage().querySelector('.lens-live'), live = lensLive = {page, video:page.querySelector('video'), still:page.querySelector('.lens-still'), from, pushed, undo:false, stream:null, size:null, box:null, asked:0, asking:-1, away:0, late:false, black:false, taking:0, frames:[], talk:null};
+  const page = lensPage().querySelector('.lens-live'), live = lensLive = {page, video:page.querySelector('video'), still:page.querySelector('.lens-still'), from, pushed, mapVisit, undo:false, stream:null, size:null, box:null, asked:0, asking:-1, away:0, late:false, black:false, taking:0, frames:[], talk:null};
   // navigate() changes the address without an event, so the screen itself is watched.
   live.gone = new MutationObserver(() => { if (!page.isConnected) lensCloseLive(); });
   live.gone.observe(main, {childList:true, subtree:true});
@@ -1493,7 +1715,7 @@ async function lensJudge(live, frames, place) {
 var lensAgain = '<button type="button" data-live="again">'+lensGlyph('again')+'<span>Scan again</span></button>';
 var lensAdjust = '<button type="button" data-live="adjust">'+lensGlyph('frame')+'<span>Frame it by hand</span></button>';
 function lensShowTalk() {
-  const {talk, page} = lensLive, markup = lensTalkMarkup(talk, true), lost = ['none', 'hidden'].includes(talk.say);
+  const {talk, page} = lensLive, markup = lensTalkMarkup(talk, true)+lensVehicleFeedback(talk), lost = ['none', 'hidden'].includes(talk.say);
   page.querySelector('.lens-aim').classList.toggle('is-found', !lost);
   lensTell('');
   if (talk.pick) lensSheet(markup, 'card');
@@ -1531,6 +1753,7 @@ function lensFollow(event, link) {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault(); event.stopPropagation();
   const {pushed} = lensLive;
+  lensRememberPin(event, link, lensLive.talk, lensLive.mapVisit);
   lensKeep(); navigate(link.getAttribute('href'), pushed);
 }
 // Back is tapped twice by many. The second tap would press what has come to lie under the finger, so for a moment that spot is dead.
@@ -1559,6 +1782,7 @@ function lensWireLive(live) {
   shoot.addEventListener('contextmenu', event => event.preventDefault());   // a long press on a phone
   page.addEventListener('click', event => {
     const act = event.target.closest('[data-live]'), link = event.target.closest('a');
+    if (link?.classList.contains('lens-feedback')) { event.stopPropagation(); return; }
     if (link) { lensFollow(event, link); return; }
     event.stopPropagation();
     if (act) lensLiveActs[act.dataset.live]?.(event);
@@ -1637,11 +1861,11 @@ hubScreens.lens = (app, parts = []) => {
   main.innerHTML = '<article class="lens'+(lensReader ? ' lens-objective' : '')+'" style="'+appPaint(app)+'"><h1 class="sr-only">Lens</h1>' +
     '<section class="lens-finder" aria-label="Your picture"><div class="lens-plate"><canvas class="lens-picture" width="16" height="9" role="img" aria-label="The picture you gave Lens"></canvas>' +
     '<div class="lens-shade"><div class="lens-frame" tabindex="0" role="group" aria-label="Frame. Arrow keys move it, Enter '+(lensReader ? 'reads the words' : 'identifies what is inside')+'.">'+lensCorners.map((name, i) => '<button type="button" class="lens-grip" data-corner="'+i+'" aria-label="'+name+' of the frame. Arrow keys resize it."></button>').join('')+'<span class="lens-sweep"></span></div></div>' +
-    '<div class="lens-idle"><img src="'+lensExample+'" alt="A swamp buggy parked by a shed, in the game"><div class="lens-mark" aria-hidden="true"><i></i><i></i><i></i><i></i>'+(lensReader ? '<span>Line up the text here</span>' : '')+'</div>' +
-    (lensReader ? '' : '<button type="button" data-lens="example">Try this one</button>')+'</div></div></section><section class="lens-side"></section></article>';
+    '<div class="lens-idle"><img src="'+lensExample+'" alt="A swamp buggy parked by a shed, in the game"><div class="lens-mark" aria-hidden="true"><i></i><i></i><i></i><i></i>'+(lensReader ? '<span>Line up the text here</span>' : '')+'</div></div></div></section><section class="lens-side"></section></article>';
   lensPage().querySelector('.lens-idle img').addEventListener('error', event => event.target.closest('.lens-idle').classList.add('is-bare'));
   lensWire(lensPage()); lensSeen();
   lensPaint();
+  lensRestorePin(lensPage());
   if (lensReturn) { lensReturn = false; requestAnimationFrame(() => (lensPage()?.querySelector('.lens-scan') || lensPage()?.querySelector('.lens-side button'))?.focus({preventScroll:true})); }
   if (!lensReader) lensStored().then(stored => { if (!lensReader && stored !== lensNow.stored) { lensNow.stored = stored; if (['empty', 'framed'].includes(lensNow.phase)) lensPaint(); } });
 };

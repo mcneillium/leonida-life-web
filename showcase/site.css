@@ -287,6 +287,10 @@ h2 {
   width: 100%;
   height: auto;
 }
+.home-preview {
+  width: min(100%, 19rem);
+  margin-inline: auto;
+}
 .story {
   max-width: 32rem;
 }

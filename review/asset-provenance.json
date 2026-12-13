@@ -6075,5 +6075,173 @@
     ],
     "sha256": "39eedb7608036baeb457d68abfbaa82a288a427bb62ac521358a627deabfa120",
     "bytes": 31022
+  },
+  {
+    "local": "life/assets/florida/e11even-miami.webp",
+    "author": "Phillip Pessar",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "origin": "https://commons.wikimedia.org/wiki/File:E11EVEN.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/8/89/E11EVEN.jpg",
+    "title": "E11EVEN.jpg",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      2048,
+      1536
+    ],
+    "sha256": "a5ab07d5f2d95f85ff71aab286db34c4b6261adcfb426cb1f1b59b1511471a66",
+    "bytes": 435862,
+    "sourceSha256": "5d2e4d44b2e8deee3ef5f985e8ec1a040e4fffe6d87f11ac97cc80ece6bbbbe9",
+    "checked": "2026-12-12"
+  },
+  {
+    "local": "life/assets/florida/e11even-miami-thumb.webp",
+    "author": "Phillip Pessar",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "origin": "https://commons.wikimedia.org/wiki/File:E11EVEN.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/8/89/E11EVEN.jpg",
+    "title": "E11EVEN.jpg",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      400,
+      300
+    ],
+    "sha256": "18338586ff2ae5d35fb3ceef9fbae36635f2122768abe2c8a17ae1c8edf982ed",
+    "bytes": 17330,
+    "sourceSha256": "5d2e4d44b2e8deee3ef5f985e8ec1a040e4fffe6d87f11ac97cc80ece6bbbbe9",
+    "checked": "2026-12-12"
+  },
+  {
+    "local": "life/assets/florida/everglades-city-hall.webp",
+    "author": "Ebyabe",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "origin": "https://commons.wikimedia.org/wiki/File:Everglades_City_FL_old_crths01.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/d/d5/Everglades_City_FL_old_crths01.jpg",
+    "title": "Everglades City FL old crths01.jpg",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      2048,
+      1536
+    ],
+    "sha256": "2db3c8d6a4643b2473ddad1d19683860dfc7592cbcb5d7d183c7491823c47ead",
+    "bytes": 629810,
+    "sourceSha256": "e51d20a64029aec679e46875b609f4051ed69b5ceda92b9b3d232139bd17c292",
+    "checked": "2026-12-12"
+  },
+  {
+    "local": "life/assets/florida/everglades-city-hall-thumb.webp",
+    "author": "Ebyabe",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "origin": "https://commons.wikimedia.org/wiki/File:Everglades_City_FL_old_crths01.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/d/d5/Everglades_City_FL_old_crths01.jpg",
+    "title": "Everglades City FL old crths01.jpg",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      400,
+      300
+    ],
+    "sha256": "b8a904a86c9d8bc296c85c566c0faa1d9e40410d494c40b183dcae1c0d2c369f",
+    "bytes": 20300,
+    "sourceSha256": "e51d20a64029aec679e46875b609f4051ed69b5ceda92b9b3d232139bd17c292",
+    "checked": "2026-12-12"
+  },
+  {
+    "local": "life/assets/florida/macarthur-causeway.webp",
+    "author": "Averette",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "origin": "https://commons.wikimedia.org/wiki/File:MacArthur_Causeway_20100520.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/e/e9/MacArthur_Causeway_20100520.jpg",
+    "title": "MacArthur Causeway 20100520.jpg",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      2048,
+      1523
+    ],
+    "sha256": "8e80c386f32d8d79c157ec3fcb55d52ec3087d203ce97912914b63afe3e5ac22",
+    "bytes": 587786,
+    "sourceSha256": "79eba5b95b7cd9351a860d8a5abdd16e567007aa4e9ff2f76975b99592465d02",
+    "checked": "2026-12-12"
+  },
+  {
+    "local": "life/assets/florida/macarthur-causeway-thumb.webp",
+    "author": "Averette",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "origin": "https://commons.wikimedia.org/wiki/File:MacArthur_Causeway_20100520.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/e/e9/MacArthur_Causeway_20100520.jpg",
+    "title": "MacArthur Causeway 20100520.jpg",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      400,
+      297
+    ],
+    "sha256": "4084325939b8d1b714623c819298aafcac322d2095dc4f4efbd6fc0d22786ce2",
+    "bytes": 19356,
+    "sourceSha256": "79eba5b95b7cd9351a860d8a5abdd16e567007aa4e9ff2f76975b99592465d02",
+    "checked": "2026-12-12"
+  },
+  {
+    "local": "life/assets/florida/one-biscayne-tower.webp",
+    "author": "Jedi94 at English Wikipedia",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "origin": "https://commons.wikimedia.org/wiki/File:One_Biscayne_Tower_-_Facade.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/8/8d/One_Biscayne_Tower_-_Facade.jpg",
+    "title": "One Biscayne Tower - Facade.jpg",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      1536,
+      2048
+    ],
+    "sha256": "c1b326ec0dbfc1f0841cb445ecffd4934469d04e2c7d28ddee406a4a44419fe0",
+    "bytes": 168752,
+    "sourceSha256": "f0516e0c82ffd41781582acea073782e5007ca2c9afaeaa1d9776824a9336fad",
+    "checked": "2026-12-12"
+  },
+  {
+    "local": "life/assets/florida/one-biscayne-tower-thumb.webp",
+    "author": "Jedi94 at English Wikipedia",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "origin": "https://commons.wikimedia.org/wiki/File:One_Biscayne_Tower_-_Facade.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/8/8d/One_Biscayne_Tower_-_Facade.jpg",
+    "title": "One Biscayne Tower - Facade.jpg",
+    "usage": "Real Florida gallery and location record",
+    "changes": [
+      "Resized and encoded as WebP."
+    ],
+    "dimensions": [
+      300,
+      400
+    ],
+    "sha256": "77297b9cded7ee3446a6535af36ada8bc649c7e3511a99e6411f2067b42e26b8",
+    "bytes": 11430,
+    "sourceSha256": "f0516e0c82ffd41781582acea073782e5007ca2c9afaeaa1d9776824a9336fad",
+    "checked": "2026-12-12"
   }
 ]

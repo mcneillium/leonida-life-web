@@ -32,7 +32,7 @@ function rememberMapMemory() {
   // A shared view link is a one-off; coming back should restore the camera, not replay the link.
   // With the memory off (For you) what was typed is not kept either.
   const hash = /^#discover\/(view|checklist)\//.test(location.hash) || off && /^#discover\/search\//.test(location.hash) ? '#discover' : location.hash;
-  try { localStorage.setItem(MAP_MEMORY_KEY, JSON.stringify({hash, view:{theme, district, query, layer, picked, legend, shade, hide, photosOnly, limit, x, y, zoom}, three:map3dMemory(), run:mapRunMemory(view)})); }
+  try { localStorage.setItem(MAP_MEMORY_KEY, JSON.stringify({hash, view:{theme, district, query, layer, picked, legend, shade, hide, photosOnly, limit, x, y, zoom, exploreFilters:view.exploreFilters}, three:map3dMemory(), run:mapRunMemory(view)})); }
   catch { /* The map still works without device storage. */ }
 }
 
@@ -131,6 +131,7 @@ function mapSheet(state, tab) {
     for (const handle of ws.sheet.querySelectorAll('[data-mw=peek]')) handle.setAttribute('aria-expanded', String(state !== 'peek' && state !== 'closed'));
     ws.page.querySelector('[data-mw=panel]')?.setAttribute('aria-pressed', String(state !== 'closed'));
   }
+  ws.sheet.querySelector('.mw-grip').setAttribute('aria-label', discoveryView?.active && page.dataset.sheet === 'peek' ? 'Place details' : 'Resize the map panel');
   mapPadSync();
 }
 // Called by the map whenever its selection, results or pane change.
@@ -138,6 +139,7 @@ function mapWorkspaceSync(pane) {
   const ws = mapWorkspace, view = discoveryView;
   if (!ws || !view || view.page !== ws.page) return;
   const row = view.active, count = (view.stack || view.matches).length;
+  ws.sheet.toggleAttribute('data-has-place', !!row);
   const peek = ws.sheet.querySelector('.mw-peek-text');
   const inLayer = view.widened ? '' : view.layer, asked = view.query ? '“'+view.query+'”' : '';
   const run = view.run && !view.stack && mapRunCurrent(view) ? mapRunRows(view) : [];
@@ -145,11 +147,14 @@ function mapWorkspaceSync(pane) {
   // A place's set count stays in sight under its name ("1 of 547 found"), not only in the notice after a tap.
   const setRows = row && view.found && !discoveryHeld(row) ? discoveryRows().filter(other => discoveryLayer(other) === discoveryLayer(row)) : [];
   const setCount = setRows.length ? setRows.filter(other => view.found.has(other.id)).length.toLocaleString('en-GB')+' of '+setRows.length.toLocaleString('en-GB')+' found' : '';
-  peek.innerHTML = row ? '<strong>'+esc(discoveryName(row))+'</strong><small>'+esc([setCount, discoveryType(row), discoveryArea(row)].filter(Boolean).join(' · '))+'</small>' :
+  peek.innerHTML = row ? '<strong>'+esc(discoveryName(row))+'</strong><small>'+esc([setCount, discoveryType(row), discoveryArea(row)].filter(Boolean).join(' · '))+'</small><span class="mw-landscape-details">Place details</span>' :
     view.previewTrail ? '<strong>'+esc(view.previewTrail.name)+'</strong><small>Shared itinerary</small>' :
     view.point ? '<strong>Map point</strong><small>'+esc(view.point.x)+' / '+esc(view.point.y)+'</small>' :
     run.length ? '<strong>Your run: '+run.length+' '+(run.length === 1 ? 'stop' : 'stops')+'</strong><small>About '+discoveryLength(mapRunLength(view.run.from, run))+' in straight lines</small>' :
     '<strong>'+count.toLocaleString('en-GB')+' '+(count === 1 ? 'location' : 'locations')+'</strong><small>'+esc(layerName || 'All locations')+(view.district ? ' · '+esc(view.district) : '')+'</small>';
+  for (const command of ['explore','complete']) {
+    ws.sheet.querySelector('[data-mw='+command+']').setAttribute('aria-pressed', String((command === 'complete') === !!view.exploreFilters));
+  }
   ws.sheet.querySelector('.mw-clear').hidden = !(row || view.point);
   ws.sheet.querySelector('.mw-near').hidden = !!(row || view.point || view.previewTrail || view.stack || run.length || !count);
   ws.sheet.querySelector('.mw-filter-head .mw-reset').hidden = !(view.district || view.hide || view.photosOnly || view.query || view.layer || view.legend);
@@ -206,7 +211,7 @@ function mountMapWorkspace(view) {
 
   const bar = document.createElement('div');
   bar.className = 'mw-search';
-  bar.innerHTML = '<span class="mw-search-glyph" aria-hidden="true">'+phoneGlyph('search')+'</span>' +
+  bar.innerHTML = '<button type="button" class="mw-icon mw-back" data-action="phone-back" aria-label="Back">'+phoneGlyph('back')+'</button><span class="mw-search-glyph" aria-hidden="true">'+phoneGlyph('search')+'</span>' +
     '<button type="button" class="mw-icon" data-mw="filters" aria-label="Filters and map style">'+phoneGlyph('filter')+'<b class="mw-filter-count" hidden></b></button>';
   search.placeholder = 'Search the map';
   search.setAttribute('aria-label', 'Search the map');
@@ -234,7 +239,7 @@ function mountMapWorkspace(view) {
   sheet.className = 'mw-sheet';
   sheet.setAttribute('aria-label', 'Map panel');
   const tabs = [['info','Info','info'],['results','Results','list'],['filters','Filters','filter'],['more','More','more']];
-  sheet.innerHTML = '<div class="mw-head"><button type="button" class="mw-grip" data-mw="peek" aria-label="Resize the map panel" aria-expanded="false"><i aria-hidden="true"></i></button>' +
+  sheet.innerHTML = '<div class="mw-head"><button type="button" class="mw-grip" data-mw="peek" aria-label="Resize the map panel" aria-expanded="false"><i aria-hidden="true"></i><span>Place details</span></button>' +
     '<div class="mw-peek"><button type="button" class="mw-peek-text" data-mw="peek"></button>' +
     '<button type="button" class="mw-near" data-mw="nearby" aria-label="Nearest to map centre" hidden>'+phoneGlyph('fit')+'Nearest</button>' +
     '<button type="button" class="mw-found" data-mw="found" aria-label="Found" aria-pressed="false" hidden></button><button type="button" class="mw-icon mw-clear" data-mw="clear" aria-label="Clear selection" hidden>'+phoneGlyph('close')+'</button></div>' +
@@ -251,6 +256,9 @@ function mountMapWorkspace(view) {
   const extra = q('.discovery-extra');
   extra.open = true;
   panel('filters').innerHTML = '<div class="mw-filter-head"><h3>Show on map</h3><button class="mw-reset" type="button" data-mw="reset">Clear filters</button></div>';
+  panel('filters').insertAdjacentHTML('afterbegin', '<section class="mw-modes" aria-label="Map shortcuts"><h3>Map shortcuts</h3><div>'+
+    '<button type="button" data-mw="explore">Explore</button><button type="button" data-mw="complete">Completionist</button>'+
+    '<a href="#app/second">Playing now</a></div><small>Completionist hides found pins and shades districts. Explore restores your filters. Playing now opens Second Screen.</small></section>');
   panel('filters').append(extra, styleGroup);
   panel('filters').insertAdjacentHTML('beforeend', map3dPanel());
   // More: what the 1.x page had as small links under the map, as rows. One link to the map editions, not two.
@@ -333,7 +341,22 @@ function mountMapWorkspace(view) {
       q('#discovery-hide').click();
       q('[data-mw="unfound"]')?.focus({preventScroll:true});
     }
+    else if (command === 'complete' || command === 'explore') {
+      if (command === 'complete') {
+        view.exploreFilters ||= {hide:view.hide, shade:view.shade};
+        view.hide = true;
+        view.shade = true;
+      } else if (view.exploreFilters) {
+        Object.assign(view, view.exploreFilters);
+        view.exploreFilters = null;
+      }
+      rememberDiscovery();
+      discoveryRefresh();
+      mapSheet(command === 'complete' ? 'half' : phoneDesktop() ? 'closed' : 'peek', 'results');
+      view.canvas.focus({preventScroll:true});
+    }
     else if (command === 'reset') {
+      view.exploreFilters = null;
       Object.assign(view, {query:'', layer:'', picked:false, district:'', legend:'', hide:false, photosOnly:false, nearFrom:null});
       discoveryFilterChanged();
       mapWorkspaceReveal('results');
@@ -344,6 +367,10 @@ function mountMapWorkspace(view) {
     else if (command === 'legend') q('.legend-launch')?.click();
     else if (command === 'immersive') setImmersive(document.body.dataset.mapChrome !== 'hidden');
     else if (command === 'panel') mapSheet(page.dataset.sheet === 'closed' ? 'half' : 'closed');
+    else if (command === 'peek' && page.dataset.sheet === 'peek' && view.active) {
+      mapSheet('half', 'info');
+      q('#discovery-record-heading')?.focus({preventScroll:true});
+    }
     else if (command === 'peek') mapSheet(page.dataset.sheet === 'peek' ? 'half' : page.dataset.sheet === 'half' && !phoneDesktop() && !mapLowLandscape.matches ? 'full' : 'peek');
     else if (command === 'clear') { discoveryFilterChanged(); if (!phoneDesktop()) mapSheet('peek', 'results'); }
     else if (command === 'found') {
@@ -513,7 +540,7 @@ function mapRunBuild(view) {
   const plan = view.plan, from = plan.start === 'pin' && plan.pin ? plan.pin : plan.centre;
   const reach = plan.reach / 32, away = row => Math.hypot(row.x - from.x, row.y - from.y);
   // A pin whose name is kept for later in the story would be a stop nobody can look for. The pin it starts from is a stop too.
-  const rows = view.matches.filter(row => row !== from && !discoveryLater(row) && (!plan.unfound || !view.found.has(row.id)) && (!reach || away(row) <= reach)), first = from === plan.pin ? 1 : 0;
+  const rows = view.matches.filter(row => discoveryPlaceKey(row.id) !== discoveryPlaceKey(from.id) && !discoveryLater(row) && (!plan.unfound || !view.found.has(row.id)) && (!reach || away(row) <= reach)), first = from === plan.pin ? 1 : 0;
   plan.candidates = rows.length + first; plan.of = mapRunFilters(view);
   const chosen = new Set([...rows].sort((a, b) => away(a) - away(b)).slice(0, plan.stops - first)), listed = rows.filter(row => chosen.has(row));
   if (first) listed.unshift(plan.pin);

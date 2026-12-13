@@ -80,6 +80,9 @@ function renderCastProfile(person, game) {
     }).join('') + '</div></section><nav class="cast-turn" aria-label="Browse characters">' +
     (previous ? castLink(castProfileHash(previous,game),'← ' + previous.name) : '') +
     (next ? castLink(castProfileHash(next,game), next.name + ' →') : '') + '</nav></article>';
+  const original = androidPhotoPack()?.[person.art.file];
+  if (original && !navigator.connection?.saveData)
+    upgradePhoto(main.querySelector('.cast-feature img'), original, () => true);
 }
 const cityReturns = [
   { city: 'Liberty City', ids: ['gta', 'lcs', 'advance', 'iii', 'iv', 'lost', 'tony', 'ctw'] },

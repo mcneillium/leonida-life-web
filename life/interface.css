@@ -1820,11 +1820,14 @@ thead th {
 .mini-label {
   text-align: left;
   min-height: 44px;
-  min-width: 118px;
+  min-width: 44px;
   font-size: 0.8rem;
   line-height: 1.28;
   overflow-wrap: anywhere;
 }
+#mini .icon-button { flex: 0 0 44px; min-height: 44px; }
+#mini .icon-button svg { width: 20px; height: 20px; }
+@media(max-width:380px) { #mini img { display:none; } }
 .mute-button[aria-pressed='true'] {
   color: var(--ll-coral);
   border-color: var(--ll-coral);

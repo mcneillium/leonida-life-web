@@ -138,6 +138,7 @@ function sessionDoorways() {
     namedView('friends', 'Friends') +
     namedView('routes', 'Route book') +
     namedView('tonight', 'Tonight in Leonida') +
+    '<a class="button" href="#app/second">Second Screen</a>' +
     namedView('wardrobe', look ? 'Resume ' + look.name : 'Build a look') +
     namedView('profiles', activeProfile()?.name || 'Profiles') +
     '</div>'
@@ -571,7 +572,15 @@ function coveragePanel() {
     '</dl>'
   );
 }
-function renderTonight() {
+document.addEventListener('click', event => {
+  const preset = event.target.closest('[data-night-time]');
+  const minutes = document.getElementById('night-minutes');
+  if (!preset || !minutes) return;
+  minutes.value = preset.dataset.nightTime;
+  minutes.dispatchEvent(new Event('change', {bubbles:true}));
+  main.querySelector('[data-night-time="'+preset.dataset.nightTime+'"]')?.focus({preventScroll:true});
+});
+function tonightSuggestions() {
   const look = state.looks.find((l) => l.id === state.activeLook);
   const candidates = state.queue
     .filter((s) => !s.done && allowed(byKey(s.key), state))
@@ -592,7 +601,46 @@ function renderTonight() {
           readProgress(i).first,
       ),
     );
-  const list = [...new Set(candidates)].slice(0, state.minutes <= 15 ? 1 : state.minutes <= 30 ? 2 : 4);
+  let goalGuides;
+  if (state.goal === 'Continue the story') {
+    goalGuides = missions.filter(mission => missionEvidence[mission.source]?.kind === 'Story mission')
+      .map(mission => findItem('guide', mission.guide));
+  } else if (state.goal === 'Work towards 100%') {
+    goalGuides = completionGroups.map(group => findItem('guide', group.guide));
+  } else if (state.goal === 'Money') {
+    goalGuides = companionGuides.filter(guide => /\b(?:cash|money|savings|income|earn|payouts?)\b/i.test(guide.title));
+  }
+  const pool = (goalGuides || candidates).filter(item => item && allowed(item, state) &&
+    (!goalGuides || (readProgress(item).first && !sessionStop(item)?.done)));
+  const limit = Math.max(1, Math.min(12, Math.floor((Number(state.minutes) || 30) / 15)));
+  const list = [...new Set(pool)].slice(0, limit);
+  return {list, focused:Boolean(goalGuides)};
+}
+function paintTonightSuggestions() {
+  const {list, focused} = tonightSuggestions();
+  const rows = document.getElementById('night-suggestions');
+  if (!list.length) {
+    rows.textContent = focused ? 'No unfinished guides for this goal at your current spoiler setting.' : 'No matching stops yet. Save a look or add a guide.';
+    return;
+  }
+  if (!rows.children.length) rows.textContent = '';
+  // Keep existing buttons attached when a custom budget commits on blur. The user may be tapping a stop at that moment.
+  for (const [index, item] of list.entries()) {
+    const key = itemKey(item);
+    const saved = sessionStop(item);
+    if (rows.children[index]?.dataset.nightKey !== key) {
+      while (rows.children.length > index) rows.lastElementChild.remove();
+      rows.insertAdjacentHTML('beforeend', '<div class="night-stop" data-night-key="'+esc(key)+'">'+resultRow(item)+
+        '<small></small>'+action('add', 'Add stop', 'quiet', key)+'</div>');
+    }
+    const row = rows.children[index];
+    row.querySelector(':scope > small').textContent = item.store ? 'A shop for your look or shopping queue.' : item.mystery ? 'An unfinished discovery.' :
+      saved ? 'Saved in your session.' : focused ? 'Suggested for your goal.' : 'A guide in your selected region.';
+    row.querySelector(':scope > [data-action=add]').textContent = saved ? 'In My Session' : 'Add stop';
+  }
+  while (rows.children.length > list.length) rows.lastElementChild.remove();
+}
+function renderTonight() {
   main.innerHTML =
     '<div class="page-shell field-page">' +
     hero(
@@ -603,37 +651,15 @@ function renderTonight() {
     ) +
     '<section class="edition-panel"><div class="form-grid"><label>Goal<select id="night-goal">' +
     choices(
-      ['Explore', 'Finish a look', 'Find a mystery', 'My queue'].map((x) => [x, x]),
+      ['Explore', 'Continue the story', 'Work towards 100%', 'Money', 'Finish a look', 'Find a mystery', 'My queue'].map((x) => [x, x]),
       state.goal,
     ) +
-    '</select></label><label>Time budget<select id="night-minutes">' +
-    choices(
-      [15, 30, 60].map((n) => [String(n), n + ' minutes']),
-      String(state.minutes),
-    ) +
-    '</select></label></div>' +
-    (list.length
-      ? list
-          .map(
-            (i) =>
-              '<div class="night-stop">' +
-              resultRow(i) +
-              '<small>' +
-              esc(
-                i.store
-                  ? 'A shop for your look or shopping queue.'
-                  : i.mystery
-                    ? 'An unfinished discovery.'
-                    : sessionStop(i)
-                      ? 'Saved in your session.'
-                      : 'A guide in your selected region.',
-              ) +
-              '</small>' +
-              action('add', sessionStop(i) ? 'In My Session' : 'Add stop', 'quiet', itemKey(i)) +
-              '</div>',
-          )
-          .join('')
-      : '<p>No matching stops yet. Save a look or add a guide.</p>') +
+    '</select></label><label>Time budget (minutes)<input id="night-minutes" type="number" inputmode="numeric" min="5" max="180" step="1" value="'+esc(String(state.minutes))+'"></label></div>' +
+    '<div class="studio-strip" role="group" aria-label="Time presets">'+[15, 30, 60].map(n =>
+      '<button type="button" class="button'+(n === state.minutes ? ' primary' : '')+'" data-night-time="'+n+
+      '" aria-pressed="'+(n === state.minutes)+'">'+n+' min</button>').join('')+'</div>'+
+    '<p class="fine">Allow one suggestion per 15 minutes, with one for a shorter session. Travel and task times are unmeasured.</p>' +
+    '<div id="night-suggestions"></div>' +
     namedView('session', 'Open My Session', 'primary') +
     '</section>' +
     '<section class="edition-panel"><h2>Field journal</h2>' +
@@ -667,6 +693,7 @@ function renderTonight() {
           .join('')
       : '') +
     '</section></div>';
+  paintTonightSuggestions();
 }
 function storyTracker() {
   const complete = milestones.filter(([label, max]) => (state.milestones[slug(label)] || 0) >= max).length;
@@ -1041,10 +1068,27 @@ document.addEventListener('change', (e) => {
   }
   if (el.id === 'select-profile') activateProfile(roster().find((p) => p.id === el.value));
   if (el.id === 'night-goal' || el.id === 'night-minutes') {
+    const minutes = document.querySelector('#night-minutes');
+    if (!minutes.value || !minutes.checkValidity()) {
+      minutes.value = String(state.minutes);
+      notifyUser('Choose a whole number from 5 to 180 minutes.');
+      return;
+    }
+    const previous = {goal:state.goal, minutes:state.minutes};
     state.goal = document.querySelector('#night-goal').value;
-    state.minutes = Number(document.querySelector('#night-minutes').value);
-    save();
-    renderTonight();
+    state.minutes = minutes.valueAsNumber;
+    if (!save()) {
+      Object.assign(state, previous);
+      notifyUser('Could not save this plan on this device.');
+    }
+    minutes.value = String(state.minutes);
+    document.getElementById('night-goal').value = state.goal;
+    for (const preset of main.querySelectorAll('[data-night-time]')) {
+      const selected = Number(preset.dataset.nightTime) === state.minutes;
+      preset.classList.toggle('primary', selected);
+      preset.setAttribute('aria-pressed', String(selected));
+    }
+    paintTonightSuggestions();
   }
   if (el.id === 'profile-file')
     guarded(async () => {

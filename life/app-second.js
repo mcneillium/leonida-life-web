@@ -144,7 +144,13 @@ function secondGuideNote(guide) {
   const {done, total, first} = readProgress(guide);
   return (guide.category ? guide.category+' · ' : '')+(first ? done+' of '+total+' steps done' : 'All '+total+' steps done');
 }
-const secondStops = trail => typeof readableStops === 'function' ? readableStops(trail) : trail.stops.map(id => discoveryRecords().byId.get(id)).filter(Boolean);
+const secondStops = trail => readableStops(trail);
+// Historical indexed links count visible source rows. Keep those addresses while paging between distinct places.
+function secondRoutePositions(trail) {
+  const visible=fieldVisibleStops(trail), stops=readableStops(trail,visible);
+  const indexAt=n=>Number.isInteger(n) && visible[n-1] ? stops.findIndex(pin=>discoveryPlaceKey(pin.id)===discoveryPlaceKey(visible[n-1].id)) : -1;
+  return {stops,indexAt,position:pin=>visible.indexOf(pin)+1};
+}
 // The same rows and the same spoiler filter as the cheat book at #cheats.
 const secondCodes = () => collection.filter(row => row.sequence); // codes are never hidden; only how each is unlocked is (cheat-book.js)
 
@@ -159,8 +165,11 @@ function secondResumeLink() {
     const guide = secondGuideById(id);
     if (secondGuideOk(guide) && Number.isInteger(n) && guide.steps[n - 1]) return [guide.title, 'Guide · step '+n+' of '+guide.steps.length, secondHash('guide', guide.id, n)];
   } else if (source === 'route') {
-    const trail = activeDiscoveryTrail(), stops = trail && trail.id === id ? secondStops(trail) : [];
-    if (Number.isInteger(n) && stops[n - 1]) return [discoveryName(stops[n - 1]), trail.name+' · stop '+n+' of '+stops.length, secondHash('route', n)];
+    const trail = activeDiscoveryTrail();
+    if (trail?.id === id) {
+      const {stops,indexAt}=secondRoutePositions(trail), i=indexAt(n);
+      if (i>=0) return [discoveryName(stops[i]), trail.name+' · stop '+(i+1)+' of '+stops.length, secondHash('route', n)];
+    }
   } else if (source === 'cheats') {
     const code = secondCodes().find(row => row.id === id);
     if (code) return [code.title, 'Cheat · '+secondPadName(secondPad())+' buttons', secondHash('cheats', code.id)];
@@ -391,18 +400,28 @@ function secondRoute(app, position) {
   const trail = activeDiscoveryTrail();
   const links = [['Route book', 'Saved routes and itineraries', '#routes'], ['Map', 'Choose a pin and select Add to itinerary', '#discover']];
   if (!trail) return secondNotice(app, 'No active route', 'No itinerary is selected on the map. Build one from map pins, or pick one under My itineraries, then come back here.', links);
-  const stops = secondStops(trail), found = new Set(state.discoveryFound || []);
+  const {stops,indexAt,position:sourcePosition} = secondRoutePositions(trail);
+  let found = discoveryFinds();
   if (!stops.length) return secondNotice(app, trail.name, trail.stops.length ? 'Your spoiler settings hide the stops on this itinerary.' : 'This itinerary has no stops yet. Choose a map pin and select Add to itinerary.', links);
-  const asked = Number(position), unfound = stops.findIndex(pin => !found.has(pin.id));
+  const asked = indexAt(Number(position)), unfound = stops.findIndex(pin => !found.has(pin.id));
   secondReader({source:'route', unit:'Stop', kicker:trail.name, items:stops,
-    index:Number.isInteger(asked) && stops[asked - 1] ? asked - 1 : Math.max(unfound, 0),
-    hash:(pin, i) => secondHash('route', i + 1),
-    last:(pin, i) => ['route', trail.id, i + 1],
+    index:asked>=0 ? asked : Math.max(unfound, 0),
+    hash:pin => secondHash('route', sourcePosition(pin)),
+    last:pin => ['route', trail.id, sourcePosition(pin)],
     flag:pin => found.has(pin.id) ? 'Found' : '',
     say:pin => [discoveryName(pin), discoveryType(pin), discoveryArea(pin)].filter(Boolean).join('. '),
     card:pin => '<p class="second-main">'+esc(discoveryName(pin))+'</p><p class="second-sub">'+esc([discoveryType(pin), discoveryArea(pin)].filter(Boolean).join(' · ') || 'Leonida')+'</p>' +
       (discoveryShown(pin).description ? '<p class="second-body">'+esc(discoveryShown(pin).description)+'</p>' : '') +
-      '<p class="second-actions"><a class="second-chip" href="'+esc(discoveryPinHref(pin.id))+'">'+phoneGlyph('pin')+'<span>Show on map</span></a></p>'});
+      '<p class="second-actions"><button type="button" class="second-chip" data-second="found" aria-pressed="'+found.has(pin.id)+'">'+phoneGlyph('check')+
+      '<span>'+(found.has(pin.id) ? 'Undo find' : 'Mark as found')+'</span></button>'+
+      '<a class="second-chip" href="'+esc(discoveryPinHref(pin.id))+'">'+phoneGlyph('pin')+'<span>Show on map</span></a></p>',
+    act:(action, pin) => {
+      if (action !== 'found') return;
+      const next = !found.has(pin.id);
+      if (!discoverySetFound(pin.id, next)) return;
+      found = discoveryFinds();
+      return {step:0, note:next ? 'Location found' : 'Find undone'};
+    }});
 }
 function secondCheat(app, id) {
   const codes = secondCodes(), index = codes.findIndex(row => row.id === id);

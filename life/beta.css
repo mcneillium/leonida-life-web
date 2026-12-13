@@ -308,7 +308,9 @@
 .cheat-sequence li{display:grid;justify-items:center;background:#203038;border:1px solid #4b5f66;border-radius:7px;padding:4px;line-height:1.15}
 .cheat-sequence li[aria-current]{background:#3c2d23;outline:2px solid #ff964b;outline-offset:-2px}.cheat-sequence small{justify-self:start;font:11px monospace;color:#d6dfda}
 .cheat-sequence img{width:40px;height:40px;object-fit:contain}.cheat-sequence .pad-down{transform:rotate(180deg)}.cheat-sequence strong{font-size:.85rem}
-.cheat-actions{display:flex;gap:.5rem}.cheat-actions button{min-height:44px}.cheat-actions button:disabled{opacity:.55}
+.cheat-actions{display:flex;gap:.5rem;flex-wrap:wrap}.cheat-actions button,.cheat-voice button{min-height:44px}.cheat-actions button:disabled{opacity:.55}
+.cheat-voice{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin-bottom:1rem}
+.cheat-pace{display:inline-flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-top:.6rem}.cheat-pace select{min-height:44px;max-width:100%;font:inherit}
 /* The codes as a grouped, tappable list (cheat-book.js). The instant preview of the hosted site takes these rules too. */
 .cheat-layout{display:grid;gap:1.2rem;margin-bottom:1.2rem}.cheat-list{display:grid;gap:.5rem;align-content:start;min-width:0}
 .cheat-group h2{margin:0;font-size:1rem}

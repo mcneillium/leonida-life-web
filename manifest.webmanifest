@@ -93,6 +93,13 @@
       "type": "image/webp",
       "form_factor": "wide",
       "label": "legacy desktop"
+    },
+    {
+      "src": "showcase/home.webp",
+      "sizes": "390x844",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Compact Home with Lens and Intel shortcuts"
     }
   ]
 }

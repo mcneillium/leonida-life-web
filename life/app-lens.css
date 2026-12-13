@@ -44,9 +44,7 @@
 .lens-mark i{position:absolute;width:clamp(20px,5cqw,44px);aspect-ratio:1;border:solid #fff;border-width:3px 0 0 3px}
 .lens-mark i:nth-child(1){left:0;top:0}.lens-mark i:nth-child(2){right:0;top:0;transform:rotate(90deg)}
 .lens-mark i:nth-child(3){right:0;bottom:0;transform:rotate(180deg)}.lens-mark i:nth-child(4){left:0;bottom:0;transform:rotate(270deg)}
-.lens-idle button{position:absolute;right:clamp(10px,2cqw,22px);top:clamp(10px,2cqw,22px);min-height:44px;padding:0 18px;border:1px solid #ffffff59;border-radius:22px;background:#08070dcc;color:var(--sh-text)}
-.lens-idle button:hover{border-color:var(--ink)}
-.lens-idle.is-bare img,.lens-idle.is-bare button{display:none}.lens-idle.is-bare .lens-mark{inset:12%;box-shadow:none}
+.lens-idle.is-bare img{display:none}.lens-idle.is-bare .lens-mark{inset:12%;box-shadow:none}
 .lens.is-over .lens-finder{box-shadow:inset 0 0 0 3px var(--ink)}
 
 /* What Lens says */
@@ -150,8 +148,7 @@
   .lens{display:block;height:auto;min-height:calc(100dvh - var(--bar-actual,var(--sh-bar)));overflow:visible}
   .lens-finder{height:auto;container-type:inline-size;padding:0}
   .lens-plate{width:min(100cqw,calc(54dvh*var(--ratio)))}
-  .lens[data-phase=empty] .lens-plate{width:min(100cqw,calc(max(108px,100dvh - 540px)*var(--ratio)))}
-  .lens-objective[data-phase=empty] .lens-plate{width:100cqw;aspect-ratio:2.7}
+  .lens[data-phase=empty] .lens-finder{display:none}
   .lens-objective .lens-mark{inset:51% 7% 10%}
   .lens-picture,.lens-shade{border-radius:0}
   .lens-side{overflow:visible;padding:20px 18px 34px;background:none}
@@ -183,6 +180,9 @@
 /* A phone held sideways. */
 @media (max-height:540px) and (orientation:landscape){
   .lens{grid-template-columns:minmax(0,1fr) minmax(300px,42%);min-height:0}
+  .lens[data-phase=empty]{grid-template-columns:minmax(0,1fr)}
+  .lens[data-phase=empty] .lens-finder{display:none}
+  .lens[data-phase=empty] .lens-start .lens-main{flex:1 1 150px}
   .lens-finder{padding:10px 10px calc(10px + var(--nav-height,0px) + var(--radio-safe,0px))}
   .lens-side{padding:14px 16px 20px;gap:10px;justify-content:flex-start!important}
   .lens h2{font-size:1.8rem}
@@ -267,6 +267,12 @@
 .lens-listed p{padding:9px 12px;border-radius:6px;background:#0a0910e0;font:500 .9rem/1.3 var(--ll-body);color:#fff6ead1;text-align:center}
 .lens-after .glyph,.lens-tick .glyph{width:19px;height:19px}
 .lens-after>:last-child:nth-child(odd){grid-column:1/-1}
+.lens-map-places{grid-column:1/-1;border:1px solid #ffffff47;border-radius:10px;background:#0a0910e8;color:var(--sh-text)}
+.lens-after:has(>.lens-map-places)>a:nth-last-child(2):nth-child(odd){grid-column:1/-1}
+.lens-map-places summary{padding:12px;min-height:44px;box-sizing:border-box;cursor:pointer;font:650 .94rem/1.35 var(--ll-body)}
+.lens-map-places ol{margin:0;padding:0 10px 8px;list-style:none}
+.lens-after .lens-map-places a{display:grid;justify-content:stretch;gap:3px;align-content:center;min-height:44px;padding:7px 4px;border:0;border-top:1px solid #ffffff38;border-radius:0;background:transparent;overflow-wrap:anywhere}
+.lens-map-places small{font:400 .84rem/1.35 var(--ll-body);color:#fff6ead1}
 .lens-tick[aria-pressed=true]{border-color:var(--ink)!important;color:var(--ink)!important}
 
 @media (max-width:640px) and (orientation:portrait){
@@ -328,3 +334,4 @@
   .lens-grip::before,.lens-mark i,.lens-aim i{border-color:Highlight}
   .lens-meter i{forced-color-adjust:none}
 }
+.lens .lens-feedback{display:flex;align-items:center;justify-content:center;min-height:44px;margin:.4rem 0;color:inherit;font-size:.95rem;text-decoration:underline;text-underline-offset:.2em}

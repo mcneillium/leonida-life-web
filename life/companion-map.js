@@ -36,7 +36,7 @@ function pinPreviewButton(path,title) {
       if(v.overview.naturalWidth) c.drawImage(v.overview,g.left+discoveryWorld.x*g.scale,g.top+discoveryWorld.y*g.scale,
         discoveryWorld.w*g.scale,discoveryWorld.h*g.scale);
       drawFieldAtlasTiles(c,g,name=>loadDiscoveryImage(v.images,name,()=>{if(view===v)requestPaint();}),requestPaint,false,v);
-      const scaleText=Math.round(64/g.scale*32)+' game units';
+      const scaleText='about '+discoveryLength(64/g.scale);
       const scaleKey=dialog.querySelector('.pin-map-scale');
       if(scaleKey.textContent!==scaleText)scaleKey.textContent=scaleText;
       const controls=Array.from(dialog.querySelectorAll('.pin-map-tools,.pin-map-scale,.pin-map-north'),el=>
@@ -122,7 +122,7 @@ function pinPreviewButton(path,title) {
       '<span class="pin-map-north" aria-hidden="true">↑ N</span><div class="pin-map-tools"><button type="button" data-pin-zoom="in" aria-label="Zoom in">+</button><button type="button" data-pin-zoom="out" aria-label="Zoom out">−</button>'+
       '<button type="button" data-pin-zoom="centre" aria-label="Centre on location">'+icon('recenter')+'</button></div><span class="pin-map-scale" aria-hidden="true"></span></div>'+
       '<section class="pin-map-notes" aria-label="Location details">'+(offer?'<p class="pin-map-item">'+esc(styleTitle(style))+' · '+esc(offer.price)+(offer.precise?'':' · Availability at this branch unconfirmed')+'</p>':'')+
-      '<p>'+esc(note)+'</p><dl><dt>Map X / Y</dt><dd>'+pin.x+' / '+pin.y+'</dd><dt>Game X / Y</dt><dd>'+discoveryNumber(pin.x*32-16384)+' / '+discoveryNumber(16384-pin.y*32)+'</dd></dl>'+
+      '<p>'+esc(note)+'</p><details><summary>Coordinates</summary><dl><dt>Map X / Y</dt><dd>'+pin.x+' / '+pin.y+'</dd><dt>Game X / Y</dt><dd>'+discoveryNumber(pin.x*32-16384)+' / '+discoveryNumber(16384-pin.y*32)+'</dd></dl></details>'+
       (pin.shot?'<figure><img decoding="async" src="'+esc(discoveryCaptureBase+encodeURIComponent(pin.shot))+'" alt="'+esc(title)+' location capture"><figcaption>Gameplay photograph at this pin</figcaption></figure>':'')+
       '<p class="pin-map-status">Community-reported position'+(pin.confidence==='unverified'?' · unverified':'')+'</p>'+
       '<a class="button" href="'+esc(path)+'" data-pin-atlas>Open full map '+icon('waypoint')+'</a></section></div>';

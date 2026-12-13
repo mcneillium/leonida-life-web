@@ -12,9 +12,9 @@ function hubSetMapHash([kind, value]) {
   return '#discover/view/'+new URLSearchParams({x:String(x), y:String(y), z:'1', layer:value});
 }
 function hubSets(app) {
-  const found = new Set(state.discoveryFound || []);
+  const found = discoveryFinds();
   return (app.sets || []).map((set, index) => {
-    const rows = hubSetRows(set);
+    const rows = uniqueDiscoveryPlaces(hubSetRows(set));
     return {index, set, label:set[2] || set[1], rows, found:rows.filter(row => found.has(row.id)).length};
   }).filter(entry => entry.rows.length);
 }
@@ -56,8 +56,9 @@ const hubSetCovers = entry => {
 };
 // Doors from a reference app to the app that does more with the same records. Shown first; left out if the app is not there.
 const hubDoors = {
-  vehicles:[['Showroom', 'Vehicles on a lit stage, with ratings and prices side by side', '#app/showroom', 'showroom']],
-  missions:[['What can I miss?', 'Chapters: what closes, when, and what to do before it', '#app/story', 'story']],
+  vehicles:[['Showroom', 'Compare performance, registration costs and seating', '#app/showroom', 'showroom']],
+  missions:[['What can I miss?', 'Chapters: what closes, when, and what to do before it', '#app/story', 'story'],
+    ['Second Screen', 'Follow one guide step at a time while you play', '#app/second/guide', 'second']],
 };
 const hubLinks = app => [...(hubDoors[app.id] || []).filter(door => phoneAppById.has(door[3])), ...(app.links || [])];
 let hubListState = {key:'', query:'', district:'', limit:60, hideFound:false};
@@ -71,14 +72,17 @@ function renderAppHub() {
   const sets = hubSets(app);
   const picked = setIndex !== undefined ? sets.find(entry => String(entry.index) === setIndex) : null;
   if (picked) return renderHubList(app, picked);
-  const total = sets.reduce((sum, entry) => sum + entry.rows.length, 0), found = sets.reduce((sum, entry) => sum + entry.found, 0);
+  const places = uniqueDiscoveryPlaces(sets.flatMap(entry => entry.rows)), visited = discoveryFinds();
+  const total = places.length, found = places.reduce((n, row) => n + Number(visited.has(row.id)), 0);
+  const mapProgress = total ? '<div class="hub-progress"><strong>'+found.toLocaleString('en-GB')+'<small> / '+total.toLocaleString('en-GB')+'</small></strong><span>map locations found</span>'+hubMeter(found, total)+'</div>' : '';
+  const mixed = id === 'missions' || id === 'vehicles';
   const links = hubLinks(app);
   main.innerHTML = '<article class="hub" style="'+appPaint(app)+'">' +
     '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p><h1>'+esc(app.name)+'</h1><p>'+esc(app.description)+'</p></div>' +
-    (total ? '<div class="hub-progress"><strong>'+found.toLocaleString('en-GB')+'<small> / '+total.toLocaleString('en-GB')+'</small></strong><span>found on this playthrough</span>'+hubMeter(found, total)+'</div>' : '') + '</header>' +
+    (mixed ? '' : mapProgress) + '</header>' +
     (links.length ? '<section class="hub-links" aria-label="Sections">'+links.map(([title, note, hash]) =>
       '<a class="hub-link" href="'+esc(hash)+'"><span><strong>'+esc(title)+'</strong><small>'+esc(note)+'</small>'+(hubLibraryCount(hash) ? '<em>'+esc(hubLibraryCount(hash))+'</em>' : '')+hubLibraryCovers(hash)+'</span>'+phoneGlyph('chevron')+'</a>').join('')+'</section>' : '') +
-    (sets.length ? '<section class="hub-sets" aria-labelledby="hub-sets-title"><h2 id="hub-sets-title">On the map</h2><ul>'+sets.map(entry =>
+    (sets.length ? '<section class="hub-sets" aria-labelledby="hub-sets-title"><h2 id="hub-sets-title">On the map</h2>'+(mixed ? mapProgress : '')+'<ul>'+sets.map(entry =>
       '<li><a class="hub-set" href="#app/'+app.id+'/'+entry.index+'"><span class="hub-set-name"><strong>'+esc(entry.label)+'</strong><small>'+entry.found+' of '+entry.rows.length.toLocaleString('en-GB')+' found</small>'+hubMeter(entry.found, entry.rows.length)+hubSetCovers(entry)+'</span></a>' +
       '<a class="hub-map" href="'+esc(hubSetMapHash(entry.set))+'" aria-label="Show '+esc(entry.label)+' on the map">'+phoneGlyph('pin')+'<span>Map</span></a></li>').join('')+'</ul>' +
       '<p class="hub-note">Positions are community-reported and credited in the map. Check individual reports in game.</p></section>' : '') +
@@ -99,7 +103,7 @@ function renderHubList(app, entry) {
     discoveryHiddenNote(entry.rows, row => entry.set[0] === 'layer' ? discoveryLayer(row) === entry.set[1] : row.type === entry.set[1])+'<ol class="hub-rows"></ol><p class="hub-note">Positions are community-reported. Check individual reports in game.</p></article>';
   const list = main.querySelector('.hub-rows'), progress = main.querySelector('.hub-list-progress');
   const draw = () => {
-    const found = new Set(state.discoveryFound || []), query = normalise(hubListState.query);
+    const found = discoveryFinds(), query = normalise(hubListState.query);
     const rows = entry.rows.filter(row => (!query || discoveryWords(row).includes(query)) && (!hubListState.district || row.district === hubListState.district) && (!hubListState.hideFound || !found.has(row.id)));
     const done = entry.rows.filter(row => found.has(row.id)).length;
     progress.innerHTML = '<strong>'+done+' of '+entry.rows.length.toLocaleString('en-GB')+' found</strong>'+hubMeter(done, entry.rows.length);
@@ -120,11 +124,7 @@ function renderHubList(app, entry) {
   list.addEventListener('change', event => {
     const id = event.target.dataset.hubFound;
     if (!id) return;
-    const previous = state.discoveryFound, next = new Set(previous);
-    if (event.target.checked) next.add(id); else next.delete(id);
-    state.discoveryFound = [...next];
-    if (!save()) { state.discoveryFound = previous; notifyUser('Could not save this on this device.'); }
-    else phoneTap(12);
+    if (discoverySetFound(id, event.target.checked)) phoneTap(12);
     const focus = id;
     draw();
     list.querySelector('[data-hub-found="'+CSS.escape(focus)+'"]')?.focus({preventScroll:true});
@@ -146,13 +146,19 @@ function renderSettings() {
     row('Replay the opening', '', open('Play now', 'data-action="studio-replay"')) +
     row('Interface sounds and radio', 'Volume for taps, cues and station previews.', open('Sound settings', 'data-preferences="sound"')) + '</section>' +
     '<section class="set-group" aria-labelledby="set-phone"><h2 id="set-phone">Phone</h2>' +
+    row('Classic pages', 'Show apps on swipeable Home pages in your saved order. Turn off for the All apps drawer.', toggle('classicPages', classicPhonePages(), 'Classic pages')) +
     '<div class="set-row set-stack"><span><strong>Wallpaper</strong></span><div class="set-walls" role="radiogroup" aria-label="Wallpaper">'+phoneWallpapers.map(([id, name]) =>
-      '<button type="button" role="radio" aria-checked="'+(phoneWallpaper() === id)+'" tabindex="'+(phoneWallpaper() === id ? 0 : -1)+'" data-wallpaper="'+id+'" data-shell-wall="'+id+'"><i aria-hidden="true"></i><span>'+esc(name)+'</span></button>').join('')+'</div></div>' +
+      '<button type="button" role="radio" aria-checked="'+(phoneWallpaper() === id)+'" tabindex="'+(phoneWallpaper() === id ? 0 : -1)+'" data-wallpaper="'+id+'" data-shell-wall="'+id+'"><i aria-hidden="true" style="background-image:'+phoneWallpaperImage(id, true)+'"></i><span>'+esc(name)+'</span></button>').join('')+'</div></div>' +
     '<div class="set-row set-stack"><span><strong>Dock</strong><small>Choose up to four apps to keep at the bottom of the home screen.</small></span><div class="set-dock">'+phoneApps.map(app =>
       '<label><input type="checkbox" data-shell-dock="'+app.id+'"'+(dock.includes(app.id) ? ' checked' : '')+'><span>'+esc(app.name)+'</span></label>').join('')+'</div></div>' +
     '<div class="set-row set-stack"><span><strong>Icon shape</strong><small>The outline of every app icon, here and across the app.</small></span><div class="set-shapes" role="radiogroup" aria-label="Icon shape">'+phoneIconShapes.map(([id, name]) =>
       '<button type="button" role="radio" aria-checked="'+(phoneIconShape() === id)+'" tabindex="'+(phoneIconShape() === id ? 0 : -1)+'" data-shell-shape="'+id+'"><i class="shell-chip" data-icon-shape="'+id+'" aria-hidden="true">'+phoneGlyph('settings')+'</i><span>'+esc(name)+'</span></button>').join('')+'</div></div>' +
-    row('Show app names', 'Smaller icons with each app’s name underneath.', toggle('appNames', prefs.appNames === true, 'Show app names')) +
+    '<details class="set-order"><summary>Reorder apps on Classic pages</summary><div>'+
+    '<label>App<select data-order-app></select></label><label>Move to<select data-order-pos></select></label>'+
+    '<button type="button" class="button" data-order-move>Move app</button>'+
+    '<button type="button" class="button ghost" data-order-reset>Restore default order</button>'+
+    '<small role="status" data-order-status></small></div></details>' +
+    row('Show app names', 'Show a caption on every Classic pages icon.', toggle('appNames', prefs.appNames === true, 'Show app names')) +
     ('vibrate' in navigator || phoneHapticBridge() ? row('Haptic feedback', 'A short vibration on taps, where the device supports it.', toggle('haptics', prefs.haptics, 'Haptic feedback')) : '') +
     ('wakeLock' in navigator ? row('Keep the screen awake', 'Handy while the phone sits beside your controller.', toggle('wake', prefs.wake, 'Keep the screen awake')) : '') +
     row('Colour scheme', '', open('Choose', 'data-preferences="palette"')) + '</section>' +
@@ -178,6 +184,27 @@ function renderSettings() {
     row('Version', 'Leonida Life '+leonidaVersion+'. Saved data from earlier versions carries over.', '') +
     '<p class="hub-note">Leonida Life is an unofficial fan companion by ELPABLO Studios. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive. Grand Theft Auto and related marks belong to their owners.</p></section></article>';
   const page = main.querySelector('.settings');
+  const which = page.querySelector('[data-order-app]'), where = page.querySelector('[data-order-pos]');
+  const drawOrder = selected => {
+    const ids = phoneGridOrder();
+    which.replaceChildren(...ids.map(id => new Option(phoneAppById.get(id).name,id)));
+    where.replaceChildren(...ids.map((id,i) => new Option('Page '+(1+Math.floor(i/16))+' · '+(1+i%16)+' · '+phoneAppById.get(id).name,String(i))));
+    if (ids.includes(selected)) which.value = selected;
+    where.selectedIndex = which.selectedIndex;
+  };
+  drawOrder();
+  which.onchange = () => { where.selectedIndex = which.selectedIndex; };
+  page.querySelector('.set-order').addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const reset = button.hasAttribute('data-order-reset'), id = which.value;
+    const order = phoneGridOrder().filter(value => value !== id);
+    order.splice(where.selectedIndex,0,id);
+    setShellPref('gridOrder',reset ? [] : order);
+    drawOrder(id);
+    page.querySelector('[data-order-status]').textContent = reset ? 'Default order restored.' :
+      phoneAppById.get(id).name+' moved to page '+(1+Math.floor(which.selectedIndex/16))+', position '+(1+which.selectedIndex%16)+'.';
+  });
   page.addEventListener('change', event => {
     const target = event.target;
     if (target.dataset.shellPref) {
@@ -187,7 +214,8 @@ function renderSettings() {
       const picked = [...page.querySelectorAll('[data-shell-dock]:checked')].map(box => box.dataset.shellDock);
       if (picked.length > 4) { target.checked = false; notifyUser('The dock holds four apps. Remove one first.'); return; }
       if (!picked.length) { target.checked = true; notifyUser('Keep at least one app in the dock.'); return; }
-      setShellPref('dock', picked);
+      const homePins = phonePinLayout().home.map(id => picked.includes(id) ? null : id);
+      setShellPrefs({dock:picked, dockEdited:true, homePins}, 'dock');
     }
   });
   page.addEventListener('input', event => {

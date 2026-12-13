@@ -191,14 +191,21 @@ function libraryViewer(host, row, heatmap) {
     generation++;
     dialog.classList.remove('actual-size');
     zoom.textContent = 'Actual size';
-    img.src = gtaBasePhoto(list[at].asset);
-    const photo = publishedPhoto(img.getAttribute('src'));
-    original = photo ? 'https://mcneillium.github.io/leonida-life-media/life/assets/hd/'+photo.id+'-original.jpg' : '';
+    const file = gtaBasePhoto(list[at].asset), photo = publishedPhoto(file);
+    const packaged = androidPhotoPack();
+    const cloud = packaged?.[file] || (photo?.detailFile && packaged?.[ASSETS+photo.detailFile[0]]);
+    img.src = photoCardFile(file);
+    original = photo ? 'https://mcneillium.github.io/leonida-life-media/life/assets/hd/'+photo.id+'-original.jpg' : cloud || '';
     img.alt = list[at].alt;
     caption = [list.length > 1 ? (at + 1)+' of '+list.length : '', list[at].caption].filter(Boolean).join(' · ');
     said.textContent = caption;
     for (const button of pages) button.hidden = list.length < 2;
     fit();
+    if (packaged && !navigator.connection?.saveData && (cloud || file !== img.getAttribute('src'))) {
+      const request = generation;
+      upgradePhoto(img, cloud || file, () => request === generation && dialog.open,
+        () => { said.textContent = [caption, 'HD unavailable. Showing the saved preview.'].filter(Boolean).join(' · '); });
+    }
   };
   const open = (from, i) => { list = from; if (!dialog.open) dialog.showModal(); show(i); };
   img.onload = fit;
@@ -269,7 +276,7 @@ function drawLibraryRecord(host, row, data, openHeatmap) {
     [ours || !officialFrame(asset) ? text : '', officialFrame(asset) ? 'Official picture' : ''].filter(Boolean).join(' · ');
   const shot = (photo, i) => {
     const text = caption(photo), name = i ? photo[1] && ours && text || row[1]+', '+(text ? text.toLowerCase()+' ' : 'picture ')+(i + 1) : row[1];
-    return '<figure><button class="base-shot" type="button" data-photo="'+photo[0]+'" aria-label="Enlarge '+esc(name)+'">'+picture(gtaBasePhoto(photo[0]), name, '', i > 0, '(max-width: 800px) 95vw, min(60vw, 800px)')+'</button>'+(text ? '<figcaption>'+esc(text)+'</figcaption>' : '')+'</figure>';
+    return '<figure><button class="base-shot" type="button" data-photo="'+photo[0]+'" aria-label="Enlarge '+esc(name)+'">'+picture(photoCardFile(gtaBasePhoto(photo[0])), name, '', i > 0, '(max-width: 800px) 95vw, min(60vw, 800px)')+'</button>'+(text ? '<figcaption>'+esc(text)+'</figcaption>' : '')+'</figure>';
   };
   const related = data.related.map(key => gtaBaseById.get(key)).filter(other => other && other[0] !== id && other[4] !== 'Map' && gtaBaseVisible(other))
     .sort((a, b) => (a[3] !== row[3]) - (b[3] !== row[3]) || (libraryKind(a) === 'Guide') - (libraryKind(b) === 'Guide'));

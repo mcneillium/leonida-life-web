@@ -68,8 +68,29 @@ function publishedPhoto(src) {
   const match = /^([\w-]+)-(?:screen|thumb)\.webp$/.exec(src.slice(folder.length));
   return match && photoRenditions.get(match[1]);
 }
+// Only Android packaging supplies this table. Ordinary image markup can use the
+// same filenames for its offline previews that the website uses for full photos.
+function androidPhotoPack() {
+  return typeof androidPhotoOriginals === 'undefined' ? null : androidPhotoOriginals;
+}
+function photoCardFile(src) {
+  const photo = androidPhotoPack() && publishedPhoto(src);
+  return photo ? 'https://mcneillium.github.io/leonida-life-media/life/assets/hd/'+photo.id+'-thumb.webp' : src;
+}
+// Keep the current pixels visible throughout a download or decode failure.
+async function upgradePhoto(image, file, current, failed) {
+  const larger = new Image();
+  larger.src = file;
+  try {
+    await larger.decode();
+  } catch {
+    if (image.isConnected && current()) failed?.();
+    return;
+  }
+  if (image.isConnected && current()) image.src = file;
+}
 function photoCandidates(photo, large) {
-  if (!photo || navigator.connection?.saveData) return '';
+  if (!photo || androidPhotoPack() || navigator.connection?.saveData) return '';
   const base = 'https://mcneillium.github.io/leonida-life-media/life/assets/hd/'+photo.id+'-';
   const choices = [[base+'thumb.webp', photo.sizes.thumb[0]], [base+'screen.webp', photo.sizes.screen[0]]];
   if (large && photo.detailFile) choices.push([ASSETS+photo.detailFile[0], photo.detailFile[1]]);
@@ -730,6 +751,7 @@ function renderDetail(item, resume = false) {
         itemKey(item),
         'session',
       ) +
+      (secondGuideOk(item) ? '<a class="button" href="'+esc(secondHash('guide',item.id))+'">Second Screen</a>' : '') +
       '<button type="button" class="button" data-preferences="narration">Read aloud</button>' +
       action('close-detail', atlas ? 'Back to map' : 'Back', '', '', 'atlas') +
       '</div>' +

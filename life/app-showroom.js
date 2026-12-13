@@ -1018,7 +1018,7 @@ hubScreens.showroom = (app, parts) => {
   function paintData() {
     data.innerHTML = !comparing ? showroomFacts(current(), index) : ids.length > 1 ? showroomVersus(ids.map(id => showroomById.get(id)))
       : '<div class="show-versus"><p class="show-empty">Choose '+(ids.length ? 'another vehicle' : 'two or three vehicles')+' from the row below to see them side by side.</p></div>';
-    data.innerHTML += '<p class="show-credit">'+showroomCredit()+'</p>';
+    data.innerHTML += '<details class="show-sources"><summary>Image and data sources</summary><p class="show-credit">'+showroomCredit()+'</p></details>';
     data.scrollTop = 0;
     paintTight();
   }
@@ -1059,6 +1059,9 @@ hubScreens.showroom = (app, parts) => {
     const cover = gtaBaseById.get(row.id)?.[5];
     plain.hidden = Boolean(view) || comparing;
     plain.innerHTML = plain.hidden ? '' : cover ? '<figure>'+picture(gtaBasePhoto(cover), row.name, '', false)+'</figure>' : offline ? '' : '<p>'+phoneGlyph('vehicles')+'No photograph of this vehicle is recorded yet.</p>';
+    const img = plain.querySelector('img');
+    const original = img && androidPhotoPack()?.[img.getAttribute('src')];
+    if (original && !navigator.connection?.saveData) upgradePhoto(img, original, () => !plain.hidden);
     if (offline && !plain.hidden && !cover) paintLack(1);
   }
   // The pictures of what is on the stage did not come, whether it is the moving stage, the still one or a photograph in

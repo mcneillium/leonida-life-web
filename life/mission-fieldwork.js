@@ -276,7 +276,7 @@ function shoppingMapDirectory() {
 
 function discoveryNotebook() {
   const notes = privateMapNotebook();
-  const saved = state.discoveryFound;
+  const saved = [...discoveryFoundIds()];
   if (!saved?.length) return notes;
   const catalog = discoveryRecords();
   const groups = new Map();
@@ -297,7 +297,7 @@ document.addEventListener('toggle', event => {
   const details = event.target;
   if (!details.matches?.('details[data-found-layer][open]')) return;
   const catalog = discoveryRecords();
-  const visits = state.discoveryFound.map(id=>catalog.byId.get(id)).filter(row=>row && !discoveryHeld(row) && discoveryLayer(row)===details.dataset.foundLayer);
+  const visits = [...discoveryFoundIds()].map(id=>catalog.byId.get(id)).filter(row=>row && !discoveryHeld(row) && discoveryLayer(row)===details.dataset.foundLayer);
   details.querySelector('ul').innerHTML = visits.reverse().map(row=>'<li><a href="' + discoveryPinHref(row.id) + '">' +
     esc(discoveryName(row)) + '</a> <small>' + esc(discoveryArea(row)) + '</small></li>').join('');
 }, true);

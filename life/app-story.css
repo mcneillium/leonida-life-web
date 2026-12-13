@@ -194,6 +194,17 @@
 .phone-story-row button:is(:first-child,:last-child){flex-basis:44px;padding:0;font:650 calc(.72rem*var(--sh-unzoom))/1.1 var(--ll-body);letter-spacing:-.02em}
 .phone-story-go{display:none;min-width:0;align-self:stretch;align-content:center;padding:0 0 0 14px;border-radius:17px;color:#fff;text-decoration:none;-webkit-user-drag:none}
 .phone-story-go strong{font:700 calc(1rem*var(--sh-unzoom))/1.2 var(--ll-body);text-decoration:underline;text-decoration-color:#ff8d7a;text-decoration-thickness:2px;text-underline-offset:4px}
+.phone-story{background:linear-gradient(112deg,#342232f7,#171422f7 66%);border-color:#aa829a75;box-shadow:0 3px 10px #100c1733}
+.phone-story h2,.phone-story .phone-story-go{align-items:center;column-gap:9px}
+.phone-story h2{display:flex}
+.phone-story :is(h2,.phone-story-go)>.glyph{flex:none;width:24px;height:24px;color:#ffc7b7}
+.phone-story .phone-story-go{grid-template-columns:auto minmax(0,1fr)}
+.phone-story-go strong{text-decoration:none}
+.phone-story-all span{border-color:#ceb2c84f;border-radius:12px;color:#f6d9e4}
+.phone-story-row{border-radius:13px;background:#0c0a1380}
+.phone-story-row button{border-radius:12px;background:linear-gradient(#ffffff14,#ffffff08) padding-box;border:1px solid #bf9bae45}
+.phone-story-row button:is(:first-child,:last-child){color:#f0cfc3;background:#63425652}
+.phone-story-row button:active,.phone-story-row button:focus-visible{background:#954f66;color:#fff}
 .phone-home .phone-story :is(button,a):focus-visible{outline-offset:-3px}
 /* "Finished" asks once more, in the same box. "Go back" stands where "Finished" was, so a double tap changes nothing. */
 .phone-story.is-ending>:not(.story-sure){display:none}
@@ -210,7 +221,7 @@
   .phone-home:has(.phone-story) .phone-map-copy .phone-meter{display:none}
 }
 @container phone (max-height:770px){
-  .phone-home:has(.phone-story) .phone-map-widget{display:none}
+  .phone-home:not([data-layout=compact]):has(.phone-story) .phone-map-widget{display:none}
   .phone-story{height:127.28px}
 }
 @container phone (max-height:690px){
@@ -221,8 +232,8 @@
 @container phone (max-height:600px){.phone-story{height:58px}}
 /* Held sideways there is no map card: the link shares the search bar's line. */
 @media (pointer:coarse) and (max-height:540px) and (orientation:landscape){
-  .phone-home:has(.phone-story) .phone-searchbar{width:calc(50% - 5px)}
-  .phone-story{width:calc(50% - 5px);height:46px;margin:-51px 0 -3px auto;border-radius:23px}
+  .phone-home:not([data-layout=compact]):has(.phone-story) .phone-searchbar{width:calc(50% - 5px)}
+  .phone-home:not([data-layout=compact]) .phone-story{width:calc(50% - 5px);height:46px;margin:-51px 0 -3px auto;border-radius:23px}
   .phone-story-go{border-radius:22px}
 }
 @media (max-height:540px) and (orientation:landscape){

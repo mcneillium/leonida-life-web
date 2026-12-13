@@ -1,10 +1,6 @@
 // The in-game phone: status bar, launcher, dock and the navigation chrome around every app.
 // Phones and small tablets become the phone (no drawn bezel). Larger screens get a
 // phone device that slides over the map, toggled with P and remembered between visits.
-const phoneWallpapers = [
-  ['vice-city','Vice City'],['leonida-keys','Leonida Keys'],['grassrivers','Grassrivers'],['port-gellhorn','Port Gellhorn'],
-  ['ambrosia','Ambrosia'],['mount-kalaga','Mount Kalaga'],['night','Night drive'],
-];
 const phoneShell = {overlay:false, launchFrom:null, wake:null, battery:null, device:null, nav:null};
 const phoneDesktop = () => !mobileNavigation.matches;
 // Until the player chooses, the phone starts open only where it leaves room for the map.
@@ -21,11 +17,8 @@ function phoneTap(ms = 8) {
 }
 // The text zoom factor for the launcher's chrome (--sh-unzoom) is measured by applyPhoneTextZoom() in life/arrival.js,
 // which the opening needs too and which is the one file the hosted instant shell also carries.
-function phoneWallpaper() {
-  const choice = shellPrefs().wallpaper;
-  return phoneWallpapers.some(([id]) => id === choice) ? choice : 'vice-city';
-}
 function phoneDock() {
+  if (!classicPhonePages()) return phonePinLayout().dock.filter(Boolean);
   // Search was an app until 2.5 and is in many saved docks. Intel, which answers questions, takes its place.
   const dock = shellPrefs().dock, saved = (Array.isArray(dock) ? dock : []).map(id => id === 'search' ? 'dispatch' : id);
   const valid = [...new Set(saved)].filter(id => phoneAppById.has(id)).slice(0, 4);
@@ -75,15 +68,85 @@ function phoneAppIcon(app, extra = '') {
     (badge ? '<span class="sr-only">, '+esc(badge.text)+'</span>' : '')+'</a>';
 }
 function phoneFoundSummary() {
-  const total = discoveryRows().length, found = new Set(state.discoveryFound || []).size;
+  const visible = uniqueDiscoveryPlaces(discoveryRows()), visited = discoveryFinds();
+  const total = visible.length, found = visible.reduce((sum, row) => sum + Number(visited.has(row.id)), 0);
   return {total, found, share: total ? found / total : 0};
+}
+function phoneGridOrder() {
+  const saved = shellPrefs().gridOrder;
+  const defaults = [...phoneApps].sort((a,b) => a.page - b.page).map(app => app.id);
+  if (!Array.isArray(saved)) return defaults;
+  return [...new Set([...saved.filter(id => phoneAppById.has(id)), ...defaults])];
+}
+const classicPhonePages = () => shellPrefs().classicPages === true;
+function classicPhoneGrid() {
+  const ordered = phoneGridOrder().map(id => phoneAppById.get(id));
+  const pages = Array.from({length:Math.ceil(ordered.length / 16)}, (_, i) => ordered.slice(i * 16, (i+1) * 16));
+  return '<div class="phone-pages" tabindex="-1">' + pages.map((apps, index) =>
+    '<section class="phone-grid" aria-label="'+(index ? 'More apps' : 'Apps')+'">'+apps.map(app => phoneAppIcon(app)).join('')+'</section>').join('') + '</div>' +
+    '<div class="phone-dots" role="tablist" aria-label="App pages">'+pages.map((_, index) =>
+      '<button type="button" role="tab" data-phone-page="'+index+'" aria-selected="'+(index === 0)+'" aria-label="App page '+(index + 1)+'"></button>').join('')+'</div>' +
+    '<p class="phone-name" aria-hidden="true"'+(shellPrefs().iconHold === true ? '' : ' data-hint="Hold an icon to see its name"')+'></p>';
+}
+function compactPhoneTools() {
+  return '<div class="phone-tools">'+[['lens','Scan with Lens'],['dispatch','Ask Intel']].map(([id,label]) => {
+    const app = phoneAppById.get(id);
+    return '<a data-action="phone-launch" data-id="'+id+'" href="'+esc(app.route)+'" style="'+appPaint(app)+'">'+
+      phoneGlyph(app.icon)+'<span>'+label+'</span></a>';
+  }).join('')+'</div>'+phonePinRow('home')+'<button class="phone-apps-button" type="button" data-action="phone-apps" aria-haspopup="dialog">'+
+    '<span class="phone-up" aria-hidden="true">⌃</span> All apps</button>';
+}
+function phoneDrawerContent() {
+  const sorted = [...phoneApps].sort((a,b) => a.name.localeCompare(b.name,'en-GB',{numeric:true}));
+  return '<label class="search-box">'+phoneGlyph('search')+
+    '<input type="search" data-app-filter aria-label="Find an app" placeholder="Find an app" maxlength="100" autocomplete="off"></label>'+
+    '<button type="button" data-pin-arrange aria-pressed="false">Arrange apps</button>'+
+    '<div class="phone-drawer-grid">'+sorted.map(app => phoneAppIcon(app)).join('')+'</div>'+
+    '<p class="phone-drawer-empty" role="status" hidden>No matching apps.</p>';
+}
+function wirePhoneDrawer() {
+  wirePhonePinDrawer();
+  const input = utilityDialog.querySelector('[data-app-filter]');
+  const grid = utilityDialog.querySelector('.phone-drawer-grid');
+  const links = [...grid.querySelectorAll('.phone-app')];
+  const empty = utilityDialog.querySelector('.phone-drawer-empty');
+  input.addEventListener('input', () => {
+    const query = input.value.trim().toLocaleLowerCase();
+    for (const link of links) link.hidden = !phoneAppById.get(link.dataset.id).name.toLocaleLowerCase().includes(query);
+    empty.hidden = links.some(link => !link.hidden);
+  });
+  input.addEventListener('keydown', event => {
+    if (event.isComposing) return;
+    if (event.key === 'Enter') {
+      const query = input.value.trim().toLocaleLowerCase();
+      const exact = links.find(link => !link.hidden && phoneAppById.get(link.dataset.id).name.toLocaleLowerCase() === query);
+      if (!exact) return;
+      event.preventDefault();
+      exact.click();
+      return;
+    }
+    const first = links.find(link => !link.hidden);
+    if (!first || event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    first.focus();
+  });
+  grid.addEventListener('keydown', event => {
+    if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)) return;
+    const visible = links.filter(link => !link.hidden), at = visible.indexOf(document.activeElement);
+    if (at < 0) return;
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const next = {ArrowLeft:at-1,ArrowRight:at+1,ArrowUp:at-columns,ArrowDown:at+columns,Home:0,End:visible.length-1};
+    event.preventDefault();
+    visible[Math.max(0,Math.min(visible.length-1,next[event.key]))].focus();
+  });
 }
 function phoneHomeMarkup() {
   const {clock, date} = phoneTime(), progress = phoneFoundSummary(), memory = mapMemory()?.view;
   const world = discoveryWorld, x = memory ? (memory.x - world.x) / world.w : .5, y = memory ? (memory.y - world.y) / world.h : .5;
-  const pages = [...new Set(phoneApps.map(app => app.page))].sort().map(page => phoneApps.filter(app => app.page === page));
-  return '<div class="phone-home" data-wallpaper="'+phoneWallpaper()+'"'+(phoneNamesOn() ? ' data-names' : '')+'>' +
-    '<div class="phone-wall" aria-hidden="true"></div>' +
+  const classic = classicPhonePages();
+  const wallpaper = phoneWallpaper();
+  return '<div class="phone-home" data-layout="'+(classic ? 'classic' : 'compact')+'" data-wallpaper="'+wallpaper+'"'+(phoneNamesOn() ? ' data-names' : '')+'>' +
+    '<div class="phone-wall" style="background-image:'+phoneWallpaperImage(wallpaper)+'" aria-hidden="true"></div>' +
     '<header class="phone-greet"><p data-phone-date>'+esc(date)+'</p><p class="phone-clock" data-phone-clock>'+clock+'</p></header>' +
     // One search on each screen: this bar on a phone's home screen, the button in the top bar everywhere else.
     (phoneDesktop() ? '' : '<button type="button" class="phone-searchbar" data-action="search">'+phoneGlyph('search')+'<span>Search or ask a question</span></button>') +
@@ -95,12 +158,8 @@ function phoneHomeMarkup() {
     '<span class="phone-map-go" aria-hidden="true">'+phoneGlyph('expand')+'</span></a>' +
     // The one-time "How far are you?" card (app-story.js) stands where the reminder would until it is answered or put away.
     (typeof storyAsking === 'function' && storyAsking() ? storyAskCard() : phoneReminderStrip() || youStrip()) +
-    '<div class="phone-pages" tabindex="-1">' + pages.map((apps, index) =>
-      '<section class="phone-grid" aria-label="'+(index ? 'More apps' : 'Apps')+'">'+apps.map(app => phoneAppIcon(app)).join('')+'</section>').join('') + '</div>' +
-    '<div class="phone-dots" role="tablist" aria-label="App pages">'+pages.map((_, index) =>
-      '<button type="button" role="tab" data-phone-page="'+index+'" aria-selected="'+(index === 0)+'" aria-label="App page '+(index + 1)+'"></button>').join('')+'</div>' +
-    '<p class="phone-name" aria-hidden="true"'+(shellPrefs().iconHold === true ? '' : ' data-hint="Hold an icon to see its name"')+'></p>' +
-    '<nav class="phone-dock" aria-label="Pinned apps">'+phoneDock().map(id => phoneAppIcon(phoneAppById.get(id), ' in-dock')).join('')+'</nav></div>';
+    (classic ? classicPhoneGrid() : compactPhoneTools()) +
+    (classic ? '<nav class="phone-dock" aria-label="Pinned apps">'+phoneDock().map(id => phoneAppIcon(phoneAppById.get(id), ' in-dock')).join('')+'</nav>' : phonePinRow('dock'))+'</div>';
 }
 // The icons carry no captions. As on the phone in the game, one app at a time is highlighted and its name is shown in
 // one place (.phone-name, above the dock). An app is highlighted while the mouse is on it or the keyboard is. On a touch
@@ -215,7 +274,28 @@ function wirePhoneNames(home) {
 }
 function wirePhoneHome(root) {
   const pages = root.querySelector('.phone-pages'), dots = [...root.querySelectorAll('[data-phone-page]')];
-  if (!pages) return;
+  if (!pages) {
+    const home = root.querySelector('.phone-home'), button = home.querySelector('[data-action="phone-apps"]');
+    wirePhonePinGestures(home);
+    let start = null;
+    // Accept an upward stroke on the wallpaper or its drawer button. Interactive cards keep their own taps.
+    home.addEventListener('touchstart', event => {
+      const target = event.target.closest('a,button,input,select,summary');
+      const canScrollDown = home.scrollHeight - home.scrollTop - home.clientHeight > 1;
+      start = event.touches.length === 1 && !canScrollDown && (!target || target === button) ? event.touches[0] : null;
+    }, {passive:true});
+    home.addEventListener('touchcancel', () => { start = null; });
+    home.addEventListener('touchend', event => {
+      if (!start) return;
+      const end = event.changedTouches[0], rise = start.clientY - end.clientY, across = Math.abs(end.clientX - start.clientX);
+      start = null;
+      if (rise < 40 || rise <= across) return;
+      if (event.cancelable) event.preventDefault();
+      button.focus({preventScroll:true});
+      openUtility('apps');
+    }, {passive:false});
+    return;
+  }
   const rest = wirePhoneNames(root.querySelector('.phone-home'));
   let shown = 0;
   pages.addEventListener('scroll', () => {
@@ -264,6 +344,13 @@ function shellTabTitle() {
   const record = gtaBaseById.get(location.hash.match(/^#catalog\/gtabase\/([0-9a-f]{20})/)?.[1]), named = record && gtaBaseVisible(record) ? record[1]+' · ' : '';
   document.title = named ? named+'Leonida Life' : view === 'welcome' || view === 'discover' && !mobileNavigation.matches || title === 'Leonida Life' ? shellBaseTitle : title+' · Leonida Life';
 }
+function phoneShortcuts() {
+  return ['lens', 'dispatch'].map(id => {
+    const app = phoneAppById.get(id);
+    return '<button type="button" class="shell-shortcut" data-nav="'+id+'" data-action="phone-shortcut" data-id="'+id+'"'+
+      (phoneAppForRoute()?.id === id ? ' aria-current="page"' : '')+'>'+phoneGlyph(app.icon)+'<span>'+esc(app.name)+'</span></button>';
+  }).join('');
+}
 function renderShellHeader() {
   const bar = document.querySelector('#topbar'), view = route.view, app = phoneAppForRoute();
   const chip = app ? '<span class="shell-chip" style="'+appPaint(app)+'">'+phoneGlyph(app.icon)+'</span>' : '';
@@ -276,7 +363,7 @@ function renderShellHeader() {
     bar.innerHTML = '<a class="shell-brand" href="#discover" data-action="phone-home" title="Home (H)"><img src="life/assets/leonida-life.svg" alt="Leonida Life home"></a>' +
       '<div class="shell-crumb">'+(view === 'discover' ? '' : '<button type="button" class="shell-round" data-action="phone-back" aria-label="Back">'+phoneGlyph('back')+'</button>') +
       chip+'<strong>'+esc(title)+'</strong></div>' +
-      '<div class="shell-actions"><button type="button" class="shell-search" data-action="search">'+phoneGlyph('search')+'<span>Search everything</span><kbd>Ctrl K</kbd></button>' +
+      '<div class="shell-actions">'+phoneShortcuts()+'<button type="button" class="shell-search" data-action="search" aria-label="Search everything" title="Search everything (Ctrl K)">'+phoneGlyph('search')+'<span>Search everything</span><kbd>Ctrl K</kbd></button>' +
       '<button type="button" class="shell-round" data-action="phone-map" aria-label="Map (M)" title="Map (M)"'+(view === 'discover' ? ' aria-current="page"' : '')+'>'+phoneGlyph('map')+'</button>' +
       '<button type="button" class="shell-round shell-you" data-action="phone-you" aria-label="For you" title="For you"'+(phoneAppForRoute()?.id === 'you' ? ' aria-current="page"' : '')+'>'+phoneGlyph('you')+'</button>' +
       '<button type="button" class="shell-round shell-phone-toggle" data-action="phone-toggle" aria-label="Phone (P)" title="Phone (P)" aria-pressed="'+phoneOpen()+'">'+phoneGlyph('phone')+'</button></div>';
@@ -296,10 +383,26 @@ function syncPhoneShell() {
   const view = route?.view, open = phoneOpen();
   document.body.dataset.phone = open ? 'open' : 'closed';
   document.body.dataset.form = phoneDesktop() ? 'desktop' : 'phone';
+  const classic = classicPhonePages();
+  document.body.dataset.launcherLayout = classic ? 'classic' : 'compact';
+  const personalHome = view === 'phone' && !classic;
+  const frequent = phoneShell.nav.querySelector('[data-nav="frequent"]');
+  frequent.hidden = !personalHome;
+  if (personalHome) {
+    const layout = phonePinLayout();
+    const id = youFrequentApp(new Set(['lens','map','dispatch', ...layout.home, ...layout.dock]));
+    const app = phoneAppById.get(id);
+    if (app && frequent.dataset.id !== id) {
+      frequent.dataset.id = id;
+      frequent.innerHTML = phoneGlyph(app.icon)+'<span>'+esc(app.name)+'</span>';
+    }
+  }
   for (const button of phoneShell.nav.querySelectorAll('[data-nav]')) {
+    if (button.dataset.nav === 'dispatch') button.hidden = personalHome;
     // There is nowhere to go back to from the home screen.
-    if (button.dataset.nav === 'back') button.hidden = view === 'phone';
-    const current = button.dataset.nav === (view === 'phone' ? 'home' : view === 'discover' ? 'map' : phoneAppForRoute()?.id === 'you' ? 'you' : '');
+    if (button.dataset.nav === 'back') button.hidden = !classic || view === 'phone';
+    if (button.dataset.nav === 'you') button.hidden = !classic;
+    const current = button.dataset.nav === (view === 'phone' ? 'home' : view === 'discover' ? 'map' : phoneAppForRoute()?.id);
     if (current) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
   }
   const device = phoneShell.device;
@@ -328,7 +431,7 @@ function setPhoneOpen(open) {
   syncPhoneShell();
   if (!open) return;
   // The launcher opens on the page that holds the open app, with the focus on its icon; otherwise on the first icon.
-  const at = phoneShell.device.querySelector('.phone-grid .phone-app[aria-current=page]') || phoneShell.device.querySelector('.phone-app');
+  const at = phoneShell.device.querySelector('.phone-grid .phone-app[aria-current=page],.phone-apps-button') || phoneShell.device.querySelector('.phone-app');
   const pages = phoneShell.device.querySelector('.phone-pages'), grid = at?.closest('.phone-grid');
   if (pages && grid) pages.scrollTo({left: pages.clientWidth * [...pages.children].indexOf(grid), behavior: 'auto'});
   at?.focus({preventScroll:true});
@@ -355,6 +458,7 @@ function phoneBack() {
 function phoneLaunch(link, id) {
   const app = phoneAppById.get(id);
   if (!app) return;
+  if (utilityDialog.open && utilityKind === 'apps') utilityDialog.close();
   phoneTap();
   if (app.action === 'search') return openUtility('search');
   const box = link.querySelector('.phone-icon')?.getBoundingClientRect();
@@ -394,7 +498,8 @@ function mountPhoneShell() {
   nav.id = 'phone-nav';
   nav.setAttribute('aria-label', 'Phone navigation');
   nav.innerHTML = [['back','Back','back','phone-back'],['home','Home','home','phone-home'],['map','Map','map','phone-map'],['you','For you','you','phone-you']]
-    .map(([key, label, glyph, act]) => '<button type="button" data-nav="'+key+'" data-action="'+act+'">'+phoneGlyph(glyph)+'<span>'+label+'</span></button>').join('');
+    .map(([key, label, glyph, act]) => '<button type="button" data-nav="'+key+'" data-action="'+act+'">'+phoneGlyph(glyph)+'<span>'+label+'</span></button>').join('') + phoneShortcuts()+
+    '<button type="button" data-nav="frequent" data-action="phone-shortcut" hidden></button>';
   const device = phoneShell.device = document.createElement('aside');
   device.id = 'phone-device';
   device.setAttribute('aria-label', 'Phone');
@@ -416,7 +521,9 @@ function mountPhoneShell() {
     if (phoneDesktop() && phoneOpen() && !phoneShell.device.contains(document.activeElement)) drawPhoneDevice();
   });
   window.addEventListener('leonida:prefs', event => {
-    if (['wallpaper','dock'].includes(event.detail.key)) refreshPhoneHome();
+    if (['wallpaper','dock','gridOrder','classicPages','homePins'].includes(event.detail.key)) refreshPhoneHome();
+    if (['homePins','dock'].includes(event.detail.key)) syncPhoneShell();
+    if (event.detail.key === 'classicPages') syncPhoneShell();
     if (event.detail.key === 'iconShape') applyPhoneIconShape();
     // Every launcher that is drawn follows the switch at once, on the page it is showing; one drawn later reads the preference.
     if (event.detail.key === 'appNames') for (const home of document.querySelectorAll('.phone-home')) home.toggleAttribute('data-names', phoneNamesOn());
@@ -455,7 +562,12 @@ function mountPhoneShell() {
 }
 
 const phoneActions = {
+  'phone-apps': button => { button.focus({preventScroll:true}); openUtility('apps'); },
   'phone-launch': phoneLaunch,
+  'phone-shortcut': (button, id) => {
+    if (phoneAppForRoute()?.id !== id) phoneLaunch(button, id);
+    else if (phoneOpen()) setPhoneOpen(false);
+  },
   'phone-you': () => navigate('#app/you'),
   'phone-home': () => { phoneTap(); phoneGoHome(); },
   'phone-map': () => { phoneTap(); if (phoneDesktop() && route?.view === 'discover') setPhoneOpen(false); else phoneGoMap(); },

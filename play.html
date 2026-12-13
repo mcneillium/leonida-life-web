@@ -2,7 +2,7 @@
 <html lang="en-GB" data-edition="portfolio" data-pocket-parts="7">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src &#x27;self&#x27;; script-src &#x27;sha256-tZ0HGkeujeL3Lhq/7VD7JIeUB3xlrks4ZqN7jdJ86LQ=&#x27; &#x27;self&#x27; &#x27;wasm-unsafe-eval&#x27;; worker-src &#x27;self&#x27; blob:; style-src &#x27;self&#x27; &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; https://mcneillium.github.io/leonida-life-media/ data: blob:; media-src &#x27;self&#x27; https://mcneillium.github.io/leonida-life-media/ https://mcneillium.github.io/leonida-life-radio/ blob:; connect-src &#x27;self&#x27; https://mcneillium.github.io/leonida-life-media/ blob: https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/ https://*.cdn.hf.co https://leonida-life-friends.paulmartinmcneill.workers.dev https://leonida-life-beta.paulmartinmcneill.workers.dev; object-src &#x27;none&#x27;; frame-src https://open.spotify.com/embed/playlist/; base-uri &#x27;none&#x27;; form-action &#x27;self&#x27;" />
+    <meta http-equiv="Content-Security-Policy" content="default-src &#x27;self&#x27;; script-src &#x27;sha256-fXlC6LQr47xUra0ic20XlvWlth/urEJ3paS/ElSJdWY=&#x27; &#x27;self&#x27; &#x27;wasm-unsafe-eval&#x27;; worker-src &#x27;self&#x27; blob:; style-src &#x27;self&#x27; &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; https://mcneillium.github.io/leonida-life-media/ data: blob:; media-src &#x27;self&#x27; https://mcneillium.github.io/leonida-life-media/ https://mcneillium.github.io/leonida-life-radio/ blob:; connect-src &#x27;self&#x27; https://mcneillium.github.io/leonida-life-media/ blob: https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/ https://*.cdn.hf.co https://leonida-life-friends.paulmartinmcneill.workers.dev https://leonida-life-beta.paulmartinmcneill.workers.dev; object-src &#x27;none&#x27;; frame-src https://open.spotify.com/embed/playlist/; base-uri &#x27;none&#x27;; form-action &#x27;self&#x27;" />
     <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#111315" />
@@ -183,6 +183,7 @@
     
     
     
+    
   <style>/* First paint while the full companion downloads. It mirrors the shell: a slim bar, a full-window map, floating controls. */
 body:not([data-view]){margin:0;background:#0b0a12;color:#f6f1ff;font:16px/1.4 system-ui,sans-serif}
 body:not([data-view])>.skip-link:not(:focus),body:not([data-view]) #topbar:empty{display:none}
@@ -191,6 +192,8 @@ body:not([data-view])>.skip-link:not(:focus),body:not([data-view]) #topbar:empty
 #quick-atlas .fast-bar{position:fixed;inset:0 0 auto 0;z-index:5;display:flex;justify-content:space-between;align-items:center;height:var(--fa-bar);padding:0 14px;border-bottom:1px solid var(--fa-line);background:var(--fa-glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 #quick-atlas a,#quick-atlas summary,#quick-atlas button{color:inherit}
 #quick-atlas a,#quick-atlas summary{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:650}
+#quick-atlas .fast-shortcuts{display:flex;gap:4px;margin-left:auto;margin-right:8px}
+#quick-atlas .fast-shortcuts a{justify-content:center;min-width:44px;padding:0 8px;border-radius:22px;background:var(--fa-glass)}
 #quick-atlas .fast-brand img{height:30px;width:auto;display:block}
 #quick-atlas summary{padding:0 16px;min-height:38px;border:1px solid var(--fa-line);border-radius:19px;background:#ffffff12;cursor:pointer;list-style:none;font-size:.86rem}
 #quick-atlas summary::-webkit-details-marker{display:none}
@@ -224,6 +227,8 @@ body:not([data-view])>.skip-link:not(:focus),body:not([data-view]) #topbar:empty
 #quick-atlas[data-boot=phone] .fast-splash{position:fixed;inset:0;display:grid;place-items:center;background:#1b1230 center/cover no-repeat}
 #quick-atlas .fast-splash::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0b0a12b3,#0b0a1233 40%,#0b0a12d9)}
 #quick-atlas .fast-splash img{position:relative;width:min(56vw,240px);height:auto;filter:drop-shadow(0 8px 30px #000a)}
+#quick-atlas .fast-splash nav:not([hidden]){position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#quick-atlas .fast-splash nav a{display:grid;place-items:center;min-height:44px;padding:0 12px;border-radius:16px;color:#fff;background:#151220ed;text-decoration:none}
 /* The home screen says it is unofficial in its status bar (.phone-carrier in life/phone.css); the wait before it says the same. */
 #quick-atlas[data-boot=phone] .fast-splash{align-content:center;justify-items:center;gap:16px}
 #quick-atlas .fast-splash span{position:relative;font:700 .75rem/1 system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#fff;text-shadow:0 1px 3px #000c}
@@ -377,7 +382,7 @@ dialog.cast-arrival[open]{display:flex;flex-direction:column}
     <a class="skip-link" href="#main" data-action="skip-content">Skip to content</a>
     <header class="topbar" id="topbar"></header>
     <main id="main" tabindex="-1"><div id="quick-atlas"><header class="fast-bar"><a class="fast-brand" href="#discover" aria-label="Leonida Life map"><img src="life/assets/leonida-life.svg" alt="Leonida Life" width="120" height="30"></a>
-      <details><summary>Menu</summary><nav aria-label="Companion destinations">
+      <div class="fast-shortcuts"><a href="#app/lens">Lens</a><a href="#assistant">Intel</a></div><details><summary>Menu</summary><nav aria-label="Companion destinations">
       <a href="#discover">Map</a><a href="#phone">Phone home</a><a href="#online">GTA Online</a><a href="#welcome" data-replay-opening>Replay character opening</a><a href="#about">About ELPABLO Studios</a>
       <a href="#catalog">Browse</a><a href="#catalog/group/Clothes">Clothes</a><a href="#catalog/group/Hairstyles">Hairstyles</a><a href="#radio">Radio</a><a href="#cheats">Cheat codes</a><a href="#guides">Guides</a><a href="#session">My Session</a>
       </nav></details></header>
@@ -421,10 +426,11 @@ dialog.cast-arrival[open]{display:flex;flex-direction:column}
       <div class="fast-zoom"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button>
       <button aria-label="Fit map">⛶</button></div><span class="fast-north">↑ N</span></div>
       <output id="fast-caption" aria-live="polite"></output></section>
-      <div class="fast-splash"><img src="life/assets/leonida-life.svg" alt="" width="240" height="60"><span>Unofficial fan app</span></div>
+      <div class="fast-splash"><img src="life/assets/leonida-life.svg" alt="" width="240" height="60"><span>Unofficial fan app</span>
+      <nav hidden aria-label="Phone shortcuts"><a href="#discover">Map</a><a href="#app/lens">Scan with Lens</a><a href="#assistant">Ask Intel</a></nav></div>
       <p id="fast-status" role="status">Loading the full catalog…</p><button id="fast-retry" hidden>Retry catalog</button></div></main><script>(() => {
   'use strict';
-  const atlas = {"extent":[192,192,448,640],"places":[["landmark-007","Ocean View Hotel",573.3,492,"Vice Beach"],["haircut-004","Barnacle Beauties",411.9,721,"Key Lento"],["landmark-001","Ambrosia Raceway Park",419.4,364.4,"Ambrosia"],["landmark-002","Brian's Boat Works & Marina",432.1,695.2,"Key Lento"],["landmark-003","Fleeca Field",461.8,479.6,"Vice City"],["landmark-004","Gellhorn International Raceway",301,440.2,"Port Gellhorn"],["landmark-006","Leonida Penitentiary",428.3,604.2,"Hamlet"],["landmark-008","Mount Kalaga National Park",404.8,312.9,""],["landmark-009","Port Vice City",537.9,525.8,""],["landmark-011","Vice City International Airport",444.8,534.8,"Vice City"],["landmark-012","Megamundo Building",497.3,521.3,"Vice City"],["landmark-013","Evergreen Shopping Mall",494.7,384.8,"Waning Sands"],["landmark-017","Stockyard Walls",501.6,455.8,"Vice City"],["landmark-018","Naval Air Station",294.5,712.6,""],["landmark-019","Grassrivers",408.9,646.4,""],["landmark-021","Vice City Oceanarium",514.5,566.7,""],["landmark-022","Thrillbilly Mud Club",381.2,371,"Ambrosia"],["landmark-023","Vice City Sign",394.2,526.3,"Vice City"],["landmark-024","Catalan Key Lighthouse",499.6,601.1,""],["landmark-025","Allied Crystal",425.2,387.8,"Ambrosia"],["landmark-035","Bocamar Bridge",301.7,369.4,"Port Gellhorn"],["landmark-037","Rivo Bridge",508.7,478.7,"Vice City"],["landmark-040","Dexter's Appartment",556.7,443.3,"Vice Beach"],["waink-curiosity-036","Dilapidated Spy Ship",338.4,722.3,""],["landmark-043","Marshland Animal Park",401.6,600.8,"Hamlet"],["landmark-044","Trash Island",260.125,378.125,"Port Gellhorn"],["landmark-045","Isolated Lighthouses",441.03125,772.0625,""],["landmark-046","Nudist Resort",435.3125,688.5,"Key Lento"],["landmark-047","Dome Depot",361.40625,564.5,""],["landmark-052","Capri Concert Hall",294.9375,503.71875,"Capri"],["landmark-054","Sandbar Party",467.09375,672.4375,""],["landmark-056","Lake Tallaloko",461.3125,292.15625,""],["landmark-058","Lighthouse (north)",387.375,242.75,""],["L96","Hospital",544.4,446.2,"Vice Beach"],["L120","Vice Beach Marina",554.4,515.5,"Ocean Beach, Vice Beach"],["L127","Tennis Stadium",502.3,570.3,"Vice City"],["L160","Construction Site",510.6,380.1,"Waning Sands"],["L264","Radio Mast",432.5,585.3,"Hamlet"],["L278","Warehouse",365,454.1,"Kelly County"],["L280","Water Tower",352.6,461.7,"Kelly County"],["L304","Starlet Motel",344.7,403.8,"Port Gellhorn"],["L312","Bridge",326.6,361.6,"Port Gellhorn"],["L322","Dry Dock",269.8,366.4,"Port Gellhorn"],["L393","Bite House",347.8,617.9,"Watson Bay"],["L402","Tucker's Tower",386,416.3,"Kelly County"],["L445","Presidential Bunker",518.5,347,"Leonard County"],["L472","Waste Transfer Services",438.5,429.7,"Ambrosia"],["L512","Thrillbilly Mud Club",386.8,363.4,"Route 32, Kelly County"],["L535","Refinery",277.1,348.7,"Port Gellhorn"],["L631","Spaceship House",336,298.2,"Leonida"],["L835","Giant Fish Building",454.5,277.6,"Leonida"],["L884","Water Tower",427.9,463.9,"Leonard County"],["L1007","Mariana Island",283.9,634.2,"Mariana County"],["L1064","Capri City Jackals Stadium",311.7,518.6,"Capri"],["L1068","Bobcat Key",309.4,559.7,"Mariana County"],["L1188","Gas Station",384.5,586.6,"Watson Bay"],["L1427","Boat Ramp",358.7,736.5,"Abismo Key"],["L1461","Vake Island",399.3,759.8,"Mariana County"],["L1553","Emerald Springs",386.4,462.5,""],["L1556","Gulf of Leonida",204.7,473.9,""],["L1557","Atlantic Ocean",610.4,474.3,""],["L1559","Dudz Island",324,664.4,"Mariana County"],["L1567","Racetrack",501.6,357.6,"Leonard County"],["L1817","Sandbars",222.7,411.6,"Kelly County"],["L1920","River",441.1,273.3,"Lummox County"],["L2033","Riquezas Keys",259.4,681.3,"Mariana County"],["L2598","Overkeel",475.3,273.9,"Lummox County"],["L2755","Berth",274.1,451.5,"Kelly County"]],"districts":[["Vice City",503.9,489.7],["Vice Beach",558.6,485.3],["Gloriana Key",533.3,557],["Hamlet",421.4,610.6],["Capri",289.3,506.8],["Key Lento",437,700.4],["Watson Bay",358.9,619.5],["Port Gellhorn",305.8,379.8],["Ambrosia",415.8,380.8],["Waning Sands",503.1,387.4]],"tiles":["320-192","384-192","448-192","256-256","320-256","384-256","448-256","512-256","192-320","256-320","320-320","384-320","448-320","512-320","192-384","256-384","320-384","384-384","448-384","512-384","576-384","192-448","256-448","320-448","384-448","448-448","512-448","576-448","192-512","256-512","320-512","384-512","448-512","512-512","576-512","192-576","256-576","320-576","384-576","448-576","512-576","192-640","256-640","320-640","384-640","448-640","192-704","256-704","320-704","384-704","448-704"],"tile":64,"overview":"data:image/webp;base64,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","overviewDensity":3.0,"runtime":"life/companion-15f2a3a918ec46a9.js","tables":["life/catalog-3aae9a134242b268.json","life/catalog-c03da524eaf7a9ae.json","life/catalog-6474557b05081db9.json","life/catalog-5be17bdd2e981a84.json","life/catalog-479d634e4a31f974.json","life/catalog-00d06947ce1986b9.json","life/catalog-85c1cc5e6f83ff8f.json","life/catalog-5c7f924ba2382651.json"],"stylesheet":"companion-d34fe79cd92999a6.css"};
+  const atlas = {"extent":[192,192,448,640],"places":[["landmark-007","Ocean View Hotel",573.3,492,"Vice Beach"],["haircut-004","Barnacle Beauties",411.9,721,"Key Lento"],["landmark-001","Ambrosia Raceway Park",419.4,364.4,"Ambrosia"],["landmark-002","Brian's Boat Works & Marina",432.1,695.2,"Key Lento"],["landmark-003","Fleeca Field",461.8,479.6,"Vice City"],["landmark-004","Gellhorn International Raceway",301,440.2,"Port Gellhorn"],["landmark-006","Leonida Penitentiary",428.3,604.2,"Hamlet"],["landmark-008","Mount Kalaga National Park",404.8,312.9,""],["landmark-009","Port Vice City",537.9,525.8,""],["landmark-011","Vice City International Airport",444.8,534.8,"Vice City"],["landmark-012","Megamundo Building",497.3,521.3,"Vice City"],["landmark-013","Evergreen Shopping Mall",494.7,384.8,"Waning Sands"],["landmark-017","Stockyard Walls",501.6,455.8,"Vice City"],["landmark-018","Naval Air Station",294.5,712.6,""],["landmark-019","Grassrivers",408.9,646.4,""],["landmark-021","Vice City Oceanarium",514.5,566.7,""],["landmark-022","Thrillbilly Mud Club",381.2,371,"Ambrosia"],["landmark-023","Vice City Sign",394.2,526.3,"Vice City"],["landmark-024","Catalan Key Lighthouse",499.6,601.1,""],["landmark-025","Allied Crystal",425.2,387.8,"Ambrosia"],["landmark-035","Bocamar Bridge",301.7,369.4,"Port Gellhorn"],["landmark-037","Rivo Bridge",508.7,478.7,"Vice City"],["landmark-040","Dexter's Appartment",556.7,443.3,"Vice Beach"],["waink-curiosity-036","Dilapidated Spy Ship",338.4,722.3,""],["landmark-043","Marshland Animal Park",401.6,600.8,"Hamlet"],["landmark-044","Trash Island",260.125,378.125,"Port Gellhorn"],["landmark-045","Isolated Lighthouses",441.03125,772.0625,""],["landmark-046","Nudist Resort",435.3125,688.5,"Key Lento"],["landmark-047","Dome Depot",361.40625,564.5,""],["landmark-052","Capri Concert Hall",294.9375,503.71875,"Capri"],["landmark-054","Sandbar Party",467.09375,672.4375,""],["landmark-056","Lake Tallaloko",461.3125,292.15625,""],["landmark-058","Lighthouse (north)",387.375,242.75,""],["L96","Hospital",544.4,446.2,"Vice Beach"],["L120","Vice Beach Marina",554.4,515.5,"Ocean Beach, Vice Beach"],["L127","Tennis Stadium",502.3,570.3,"Vice City"],["L160","Construction Site",510.6,380.1,"Waning Sands"],["L264","Radio Mast",432.5,585.3,"Hamlet"],["L278","Warehouse",365,454.1,"Kelly County"],["L280","Water Tower",352.6,461.7,"Kelly County"],["L304","Starlet Motel",344.7,403.8,"Port Gellhorn"],["L312","Bridge",326.6,361.6,"Port Gellhorn"],["L322","Dry Dock",269.8,366.4,"Port Gellhorn"],["L393","Bite House",347.8,617.9,"Watson Bay"],["L402","Tucker's Tower",386,416.3,"Kelly County"],["L445","Presidential Bunker",518.5,347,"Leonard County"],["L472","Waste Transfer Services",438.5,429.7,"Ambrosia"],["L512","Thrillbilly Mud Club",386.8,363.4,"Route 32, Kelly County"],["L535","Refinery",277.1,348.7,"Port Gellhorn"],["L631","Spaceship House",336,298.2,"Leonida"],["L835","Giant Fish Building",454.5,277.6,"Leonida"],["L884","Water Tower",427.9,463.9,"Leonard County"],["L1007","Mariana Island",283.9,634.2,"Mariana County"],["L1064","Capri City Jackals Stadium",311.7,518.6,"Capri"],["L1068","Bobcat Key",309.4,559.7,"Mariana County"],["L1188","Gas Station",384.5,586.6,"Watson Bay"],["L1427","Boat Ramp",358.7,736.5,"Abismo Key"],["L1461","Vake Island",399.3,759.8,"Mariana County"],["L1553","Emerald Springs",386.4,462.5,""],["L1556","Gulf of Leonida",204.7,473.9,""],["L1557","Atlantic Ocean",610.4,474.3,""],["L1559","Dudz Island",324,664.4,"Mariana County"],["L1567","Racetrack",501.6,357.6,"Leonard County"],["L1817","Sandbars",222.7,411.6,"Kelly County"],["L1920","River",441.1,273.3,"Lummox County"],["L2033","Riquezas Keys",259.4,681.3,"Mariana County"],["L2598","Overkeel",475.3,273.9,"Lummox County"],["L2755","Berth",274.1,451.5,"Kelly County"]],"districts":[["Vice City",503.9,489.7],["Vice Beach",558.6,485.3],["Gloriana Key",533.3,557],["Hamlet",421.4,610.6],["Capri",289.3,506.8],["Key Lento",437,700.4],["Watson Bay",358.9,619.5],["Port Gellhorn",305.8,379.8],["Ambrosia",415.8,380.8],["Waning Sands",503.1,387.4]],"tiles":["320-192","384-192","448-192","256-256","320-256","384-256","448-256","512-256","192-320","256-320","320-320","384-320","448-320","512-320","192-384","256-384","320-384","384-384","448-384","512-384","576-384","192-448","256-448","320-448","384-448","448-448","512-448","576-448","192-512","256-512","320-512","384-512","448-512","512-512","576-512","192-576","256-576","320-576","384-576","448-576","512-576","192-640","256-640","320-640","384-640","448-640","192-704","256-704","320-704","384-704","448-704"],"tile":64,"overview":"data:image/webp;base64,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","overviewDensity":3.0,"runtime":"life/companion-f7193a37275b8cd7.js","tables":["life/catalog-3aae9a134242b268.json","life/catalog-c03da524eaf7a9ae.json","life/catalog-6474557b05081db9.json","life/catalog-5be17bdd2e981a84.json","life/catalog-479d634e4a31f974.json","life/catalog-00d06947ce1986b9.json","life/catalog-85c1cc5e6f83ff8f.json","life/catalog-3eee9d25d4ced3c6.json"],"stylesheet":"companion-1f52fc21f507ced5.css"};
   const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const normalise=value=>String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   // Generated by life/build-arrival-scenes.py from Rockstar Games release screenshots (https://www.rockstargames.com/VI/media/screenshots).
@@ -442,11 +448,38 @@ function shellPrefs(){
   try{const saved=JSON.parse(localStorage.getItem(SHELL_KEY)||'{}');return {...shellDefaults,...(saved && typeof saved==='object' && !Array.isArray(saved)?saved:{}),...shellVisit};}
   catch{return {...shellDefaults,...shellVisit};}
 }
+// Source screenshot suffix, display name and horizontal centre of its portrait crop.
+const hdPhoneWallpapers = [
+  ["vice-city-27", "City lights", 0.53],
+  ["leonida-keys-06", "Keys iguana", 0.74],
+  ["leonida-keys-04", "Underwater", 0.53],
+  ["ambrosia-04", "Industrial sunset", 0.40],
+  ["grassrivers-03", "Airboat overhead", 0.48],
+  ["mount-kalaga-national-park-05", "Woodland creek", 0.58]
+];
+const phoneWallpapers = [
+  ['vice-city','Vice City'],['leonida-keys','Leonida Keys'],['grassrivers','Grassrivers'],['port-gellhorn','Port Gellhorn'],
+  ['ambrosia','Ambrosia'],['mount-kalaga','Mount Kalaga'],['night','Night drive'], ...hdPhoneWallpapers,
+];
+function phoneWallpaper() {
+  const choice = shellPrefs().wallpaper;
+  return phoneWallpapers.some(([id]) => id === choice) ? choice : 'vice-city';
+}
+function phoneWallpaperImage(id, thumbnail = false) {
+  if (id === 'night') return 'radial-gradient(120% 80% at 80% 0%,#ff5fa255,transparent 60%),radial-gradient(90% 70% at 0% 100%,#2fd3c455,transparent 60%),linear-gradient(160deg,#2a1450,#0f1030 55%,#0a0a18)';
+  if (hdPhoneWallpapers.some(([key]) => key === id)) {
+    return 'url(life/assets/phone-wallpapers/'+id+(thumbnail ? '-thumb' : '')+'.webp)';
+  }
+  return 'url(life/assets/arrival-cast/scene-'+id+'.webp)';
+}
 function setShellPref(key,value){
-  shellVisit[key]=value;
-  const next={...shellPrefs(),[key]:value};
+  return setShellPrefs({[key]:value},key);
+}
+function setShellPrefs(changes,key){
+  Object.assign(shellVisit,changes);
+  const next=shellPrefs();
   try{localStorage.setItem(SHELL_KEY,JSON.stringify(next));}catch{/* Private browsing keeps the choice for this visit only. */}
-  window.dispatchEvent(new CustomEvent('leonida:prefs',{detail:{key,value}}));
+  window.dispatchEvent(new CustomEvent('leonida:prefs',{detail:{key,value:next[key]}}));
   return next;
 }
 
@@ -787,6 +820,12 @@ function rooftopPicture(className,small=false) {
 }
 
 let endStudioIntro;
+function firstRadioOpening() {
+  try {
+    // Older installations already have a playthrough or device preferences. Keep their sound choices.
+    return ![SHELL_KEY,'leonida-life-v2','leonida-handbook-v1','leonida-active-save','leonida-sound'].some(key=>localStorage.getItem(key)!==null);
+  } catch { return false; }
+}
 function showLeonidaArrival(replay=false) {
   const prefs=shellPrefs();
   if(!replay){
@@ -795,6 +834,11 @@ function showLeonidaArrival(replay=false) {
       if(sessionStorage.getItem('leonida.cast.seen'))return;
       sessionStorage.setItem('leonida.cast.seen','1');
     }catch { /* The opening can also run without device storage. */ }
+  }
+  const welcomeRadio=!replay && firstRadioOpening() && !navigator.connection?.saveData;
+  if(replay){
+    delete window.leonidaWelcomeRadioPending;
+    window.dispatchEvent(new Event('leonida:opening-replay'));
   }
   document.querySelector('.cast-arrival [data-enter]')?.click();
   // The opening can be the first thing drawn, before the launcher is mounted: the text zoom factor its stylesheet
@@ -816,7 +860,7 @@ function showLeonidaArrival(replay=false) {
     '<button type="button" data-next aria-label="Next scene">'+glyph('<path d="m9.5 6 6 6-6 6"/>')+'</button>'+
     '<span class="cast-count" aria-live="off"></span></div>'+
     '<div class="cast-pips" aria-hidden="true">'+scenes.map(()=>'<i></i>').join('')+'</div></section>'+
-    '<footer><button type="button" class="cast-enter" data-enter autofocus>Enter Leonida'+glyph('<path d="M5 12h14m-6-6 6 6-6 6"/>')+'</button>'+
+    '<footer><button type="button" class="cast-enter" data-enter autofocus><span>Enter Leonida</span>'+glyph('<path d="M5 12h14m-6-6 6 6-6 6"/>')+'</button>'+
     '<label class="cast-skip"><input type="checkbox" data-skip-intro'+(prefs.intro?'':' checked')+'> Skip this opening next time</label>'+
     '<small>Unofficial fan companion. Not affiliated with Rockstar Games or Take-Two Interactive.</small></footer>';
   const frames=dialog.querySelector('.cast-frames'),title=dialog.querySelector('h2'),kicker=dialog.querySelector('.cast-kicker');
@@ -880,11 +924,12 @@ function showLeonidaArrival(replay=false) {
     sound.dataset.state=state;
     sound.querySelector('span').textContent=state==='off'?'Music off':state==='waiting'?'Tap for music':'Music on';
     sound.setAttribute('aria-label',state==='off'?'Turn opening music on':'Turn opening music off');
+    dialog.querySelector('[data-enter] span').textContent=welcomeRadio && shellPrefs().music?'Enter with radio':'Enter Leonida';
   }
   function dismiss(){
     if(!dialog.isConnected)return;
     events.abort();clearTimeout(timer);unwatch();
-    leonidaScore.stop(1.4);
+    leonidaScore.stop(window.leonidaWelcomeRadioPending ? 0 : 1.4);
     dialog.classList.add('is-leaving');
     const finish=()=>{if(dialog.open)dialog.close();dialog.remove();};
     if(motion.matches)finish();else setTimeout(finish,420);
@@ -896,7 +941,17 @@ function showLeonidaArrival(replay=false) {
     if(leonidaScore.status()==='off'){setShellPref('music',true);leonidaScore.start();}
     else{setShellPref('music',false);leonidaScore.stop(.5);}
   });
-  on(dialog.querySelector('[data-enter]'),'click',()=>{tap();dismiss();});
+  on(dialog.querySelector('[data-enter]'),'click',event=>{
+    const tune=event.isTrusted && welcomeRadio && shellPrefs().music && !navigator.connection?.saveData;
+    if(tune){
+      setShellPref('radioWelcomeSeen',true);
+      window.leonidaWelcomeRadioPending=true;
+      window.addEventListener('pagehide',()=>{delete window.leonidaWelcomeRadioPending;},{once:true});
+    }
+    tap();dismiss();
+    // The instant web opening can run before the station player has loaded.
+    if(tune)window.dispatchEvent(new Event('leonida:welcome-radio'));
+  });
   on(dialog.querySelector('[data-skip-intro]'),'change',event=>setShellPref('intro',!event.target.checked));
   on(dialog.querySelector('[data-next]'),'click',()=>go(1));
   on(dialog.querySelector('[data-prev]'),'click',()=>go(-1));
@@ -1114,23 +1169,138 @@ const cheatGroupOf=row=>(cheatGroups.find(([,test])=>test.test(row.title))||['Mo
 const cheatSpawn=row=>/^spawn /i.test(row.title), cheatSpawnName=row=>row.title.replace(/^spawn (a )?/i,'');
 const cheatOrder=rows=>[...rows.filter(row=>!cheatSpawn(row)),...rows.filter(cheatSpawn).sort((a,b)=>cheatSpawnName(a).localeCompare(cheatSpawnName(b),'en'))];
 
+function cheatSpokenQuery(text) {
+  return String(text).slice(0,200).toLowerCase().replace(/[?!.,]/g,' ')
+    .replace(/\b(?:could you|can you|i would like|i need|i want|what(?:'s| is)|give me|tell me|show me|read me|how do i|please|the|a|an|cheat codes?|cheats?|codes?|for|to)\b/g,' ')
+    .replace(/\barmor\b/g,'armour').replace(/\bammunition\b/g,'ammo').replace(/\s+/g,' ').trim()
+    .replace(/^unlimited ammo$/,'infinite ammo').replace(/^(?:fix|repair) (?:my )?car$/,'repair vehicle')
+    .replace(/^(?:more|extra) (?:cash|money)$/,'money');
+}
+
 function drawCheatBook(main,all,visible) {
   main.innerHTML='<section class="page-shell cheat-book">'+'<header><p class="kicker">Story mode</p><h1>Cheat codes</h1><p>Keep this open beside your controller. Read each row from left to right.</p></header>'+
     '<div class="cheat-filters"><label>Find a cheat<input type="search" placeholder="Money, weather, a vehicle…" maxlength="100"></label>'+
     '<label>Controller<select name="controller"><option value="ps5">PlayStation 5</option><option value="xbox">Xbox Series X|S</option></select></label></div>'+
+    '<div class="cheat-voice"><button type="button" class="button" data-cheat-mic>Ask for a cheat</button> <span class="cheat-voice-status" role="status"></span></div>'+
     '<div class="cheat-layout"><nav class="cheat-list" aria-label="GTA VI codes"></nav><div class="cheat-reader"></div></div>'+
     '<p><a class="button" href="#classic-codes">San Andreas cheat book · PlayStation and PC</a></p></section>';
   const page=main.querySelector('.cheat-book'), reader=page.querySelector('.cheat-reader');
   const search=page.querySelector('input'), controller=page.querySelector('[name=controller]'), list=page.querySelector('.cheat-list');
   const names=[...cheatGroups.map(group=>group[0]),'More codes'];
   let revealed=false, step=0, current=all[0]?.id||'';
+  const mic=page.querySelector('[data-cheat-mic]'), status=page.querySelector('.cheat-voice-status');
+  const native=window.LeonidaFiles;
+  let generation=0, timer=0, audio=null, hearing=null, nativeRequest='', reading=false, awaitingChoice=false, pace='steady';
+  // The hosted instant reader can open before the full app loads the player's sound settings.
+  let previewMute;
+  function muted() {
+    if(typeof state!=='undefined')return !!state.audio?.mute;
+    if(previewMute===undefined){
+      try{
+        const owner=localStorage.getItem('leonida-device-owner');
+        const locked=owner && !sessionStorage.getItem('leonida-unlocked-'+owner) && localStorage.getItem('leonida-trusted-owner')!==owner;
+        const key=(!locked && localStorage.getItem('leonida-active-save')) || 'leonida-life-v2';
+        previewMute=!!JSON.parse(localStorage.getItem(key)||'null')?.audio?.mute;
+      }catch{previewMute=false;}
+    }
+    return previewMute;
+  }
+  const usable=()=>page.isConnected && !document.hidden;
+  function stopVoice() {
+    generation++;clearTimeout(timer);
+    if(audio){audio.onended=null;audio.onerror=null;audio.pause();}
+    if(hearing){hearing.onend=hearing.onresult=hearing.onerror=null;hearing.abort();hearing=null;}
+    if(nativeRequest){native?.cancelCheatListening?.(nativeRequest);nativeRequest='';delete mic.dataset.voiceRequest;}
+    reading=false;awaitingChoice=false;mic.textContent='Ask for a cheat';
+    const button=reader.querySelector('[data-cheat="speak"]');if(button)button.textContent='Read inputs';
+  }
+  function cue(name,done) {
+    const token=generation;
+    if(!usable() || muted()){stopVoice();status.textContent='Reading stopped.';return;}
+    if(!audio)audio=new Audio();
+    const failed=()=>{if(token===generation){stopVoice();status.textContent='Voice playback unavailable. Use Next input.';}};
+    audio.onerror=failed;
+    audio.onended=()=>{if(token===generation && usable())done();};
+    audio.src='life/assets/cheat-voice/'+name+'.mp3';
+    audio.play().catch(failed);
+  }
+  function readInputs(intro=false) {
+    stopVoice();
+    if(muted()){status.textContent='Turn off Mute all audio to hear the code.';return;}
+    const item=all.find(row=>row.id===current);if(!item)return;
+    if(typeof pauseRadio==='function')pauseRadio();
+    reading=true;if(step>=item.sequence.length)step=0;
+    status.textContent='Reading '+item.title+'.';paint();
+    const token=generation;
+    function sayStep() {
+      if(token!==generation || !usable())return;
+      cue(item.sequence[step].toLowerCase(),()=>{
+        if(pace==='tap'){status.textContent='Choose Next input when ready.';return;}
+        timer=setTimeout(()=>{
+          if(token!==generation || !usable())return;
+          step++;
+          if(step===item.sequence.length){stopVoice();status.textContent='Sequence complete.';paint();return;}
+          paint();sayStep();
+        },pace==='slow'?2300:1100);
+      });
+    }
+    if(intro)cue('found',sayStep);else sayStep();
+  }
+  function heard(transcript) {
+    stopVoice();
+    const query=cheatSpokenQuery(transcript), exact=all.find(row=>normalise(row.title)===normalise(query));
+    const matches=query ? (exact?[exact]:all.filter(row=>cheatMatches(row,query))) : [];
+    if(!query){status.textContent='Try saying a cheat name, such as “money”.';return;}
+    awaitingChoice=matches.length>1;
+    search.value=exact?exact.title:query;current=matches.length===1?matches[0].id:'';step=0;choose();
+    if(matches.length===1){reader.scrollIntoView({block:'nearest'});readInputs(true);return;}
+    status.textContent=awaitingChoice?'Choose which matching code to read.':'No matching cheat. Try another name.';
+    if(!muted())cue(awaitingChoice?'choose':'missing',()=>{});
+  }
+  function listen() {
+    if(hearing||nativeRequest){stopVoice();status.textContent='Listening cancelled.';return;}
+    stopVoice();if(typeof pauseRadio==='function')pauseRadio();
+    const token=generation;
+    const fail=message=>{if(token===generation){stopVoice();status.textContent=message;}};
+    try {
+      if(native?.canHearCheat?.()){
+        nativeRequest=crypto.randomUUID();mic.dataset.voiceRequest=nativeRequest;native.listenForCheat(nativeRequest);
+      }else{
+        const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+        if(!isSecureContext||!Speech||!('processLocally' in Speech.prototype)){
+          status.textContent='On-device voice search is unavailable here. Type a cheat name.';return;
+        }
+        hearing=new Speech();hearing.processLocally=true;hearing.lang='en-US';hearing.continuous=false;hearing.interimResults=false;
+        hearing.onresult=event=>{if(token===generation&&usable())heard(event.results[0][0].transcript);};
+        hearing.onerror=event=>fail(event.error==='not-allowed'?'Microphone access was denied. Type a cheat name.':
+          event.error==='language-not-supported'?'English on-device recognition is unavailable. Type a cheat name.':'Could not hear a cheat. Try again or type its name.');
+        hearing.onend=()=>fail('No cheat heard. Try again or type its name.');hearing.start();
+      }
+      mic.textContent='Cancel listening';status.textContent='Listening on this device…';
+      timer=setTimeout(()=>fail('Listening timed out. Try again or type a cheat name.'),30000);
+    }catch{fail('On-device voice search is unavailable. Type a cheat name.');}
+  }
+  mic.onclick=listen;
+  const events=new AbortController();
+  window.addEventListener('cheat-heard',event=>{
+    const reply=event.detail;
+    if(!nativeRequest||reply?.id!==nativeRequest||!usable())return;
+    if(reply.text){heard(reply.text);return;}
+    stopVoice();status.textContent=reply.error==='permission'?'Microphone access was denied. Type a cheat name.':'Could not hear a cheat. Try again or type its name.';
+  },{signal:events.signal});
+  const inactive=()=>{stopVoice();status.textContent='';};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)inactive();},{signal:events.signal});
+  window.addEventListener('pagehide',inactive,{signal:events.signal});
+  window.addEventListener('hashchange',inactive,{signal:events.signal});
+  const removed=new MutationObserver(()=>{if(!page.isConnected){inactive();removed.disconnect();events.abort();}});
+  removed.observe(document.body,{childList:true,subtree:true});
   const open=new Set([all[0]?cheatGroupOf(all[0]):'']);
   const chip=row=>'<button type="button" data-code="'+esc(row.id)+'" aria-pressed="'+(row.id===current)+'">'+esc(row.title)+'</button>';
   // With something typed the matches are one flat list; with nothing typed the codes are in their groups, opened by their
   // headings, one at a time so the list stays short on a phone. The code being read keeps its place if it still matches, as the old dropdown did.
   function choose() {
     const rows=all.filter(row=>cheatMatches(row,search.value));
-    if(!rows.some(row=>row.id===current)){current=rows[0]?.id||'';step=0;}
+    if(!awaitingChoice && !rows.some(row=>row.id===current)){current=rows[0]?.id||'';step=0;}
     if(search.value.trim()) list.innerHTML=rows.length?'<p class="cheat-count" role="status">'+rows.length+(rows.length===1?' code matches':' codes match')+'</p><div class="cheat-chips">'+rows.map(chip).join('')+'</div>':'';
     else {
       const reading=all.find(row=>row.id===current);if(reading){open.clear();open.add(cheatGroupOf(reading));}
@@ -1146,18 +1316,24 @@ function drawCheatBook(main,all,visible) {
     const item=all.find(row=>row.id===current);
     for(const button of list.querySelectorAll('[data-code]'))button.setAttribute('aria-pressed',String(button.dataset.code===current));
     if(!item){
-      reader.innerHTML='<p role="status">No matching codes. Try "money", "wanted", "weapons", "spawn" or "filter".</p>';
+      reader.innerHTML=awaitingChoice?'<p>Choose a matching code to hear its inputs.</p>':'<p role="status">No matching codes. Try "money", "wanted", "weapons", "spawn" or "filter".</p>';
       return;
     }
     const xbox=controller.value==='xbox', seq=item.sequence;
     const shown=revealed||visible(item);
+    const focus=reader.contains(document.activeElement)?document.activeElement.dataset.cheat:null;
     reader.innerHTML='<article><p class="cheat-back"><button type="button" class="button quiet" data-cheat="list">All codes</button></p><h2>'+esc(item.title)+'</h2><p>'+esc(cheatSummary(item,shown))+'</p>'+
       (shown||cheatSummary(item,false)===item.summary?'':'<p class="cheat-hidden">How this code is unlocked is hidden by your spoiler setting. <button class="button quiet" data-cheat="reveal">Show it for this visit</button></p>')+
       '<p>Open the phone with D-pad Up. Hold <kbd>'+(xbox?'LB':'L1')+'</kbd> and press <kbd>'+(xbox?'RB':'R1')+'</kbd>, then enter the sequence.</p>'+
       cheatSequence(seq,controller.value,step)+
       '<p class="cheat-progress" aria-live="polite">'+(step<seq.length?'Step '+(step+1)+' of '+seq.length+' · '+esc(seq[step]):'Sequence complete')+'</p>'+
       '<div class="cheat-actions"><button class="button" data-cheat="previous" '+(!step?'disabled':'')+'>Previous</button>'+
-      '<button class="button primary" data-cheat="'+(step===seq.length?'restart':'next')+'">'+(step===seq.length?'Start again':'Next input')+'</button></div></article>';
+      '<button class="button primary" data-cheat="'+(step===seq.length?'restart':'next')+'">'+(step===seq.length?'Start again':'Next input')+'</button>'+
+      '<button type="button" class="button" data-cheat="speak">'+(reading?'Stop reading':'Read inputs')+'</button></div>'+
+      '<label class="cheat-pace">Reading pace <select name="cheat-pace"><option value="steady">Steady</option><option value="slow">Slow</option><option value="tap">Wait for Next input</option></select></label></article>';
+    const speed=reader.querySelector('[name="cheat-pace"]');speed.value=pace;
+    speed.onchange=()=>{pace=speed.value;if(reading)readInputs();reader.querySelector('[name="cheat-pace"]').focus({preventScroll:true});};
+    if(focus)reader.querySelector('[data-cheat="'+focus+'"]:not(:disabled)')?.focus({preventScroll:true});
   }
   page.addEventListener('click',event=>{
     const group=event.target.closest('[data-group]'), code=event.target.closest('[data-code]');
@@ -1173,7 +1349,9 @@ function drawCheatBook(main,all,visible) {
       return;
     }
     if(code){
+      const speak=awaitingChoice;inactive();
       current=code.dataset.code;step=0;paint();
+      if(speak)readInputs(true);
       // On a phone the code is below the list: bring it up and put the reader there. Side by side, the list keeps focus.
       const box=reader.getBoundingClientRect();
       if(box.top>innerHeight*.6||box.top<0){
@@ -1183,6 +1361,8 @@ function drawCheatBook(main,all,visible) {
       return;
     }
     const action=event.target.closest('[data-cheat]')?.dataset.cheat;if(!action)return;
+    if(action==='speak'){if(reading){stopVoice();status.textContent='Reading stopped.';}else readInputs();return;}
+    const continueReading=reading;inactive();
     if(action==='list'){
       // Back to the code that was chosen, in its group or among the matches.
       const chosen=list.querySelector('[data-code][aria-pressed=true]')||list.querySelector('button')||search;
@@ -1190,13 +1370,14 @@ function drawCheatBook(main,all,visible) {
     }
     if(action==='reveal'){revealed=true;paint();reader.querySelector('h2')?.setAttribute('tabindex','-1');reader.querySelector('h2')?.focus({preventScroll:true});return;}
     step=action==='restart'?0:step+(action==='next'?1:-1);paint();
+    if(continueReading && step<(all.find(row=>row.id===current)?.sequence.length||0))readInputs();
     const target=reader.querySelector('[data-cheat="'+action+'"]:not(:disabled)')||reader.querySelector('.primary');
     target?.focus({preventScroll:true});
   });
   // Not youConsole(): the instant preview of the hosted site has this file without app-you.js.
   controller.value=shellPrefs().platform==='xbox'?'xbox':'ps5';
-  controller.onchange=()=>{setShellPref('platform',controller.value);setShellPref('consoleSet',true);paint();};
-  search.oninput=choose; page.addEventListener('storychange',paint); choose();
+  controller.onchange=()=>{inactive();setShellPref('platform',controller.value);setShellPref('consoleSet',true);paint();};
+  search.oninput=()=>{inactive();choose();};page.addEventListener('storychange',()=>{inactive();paint();});choose();
 }
 
   const root = document.getElementById('quick-atlas');
@@ -1212,7 +1393,6 @@ function drawCheatBook(main,all,visible) {
   const baseTitle = window.leonidaBaseTitle = document.title;
   const splash = root.querySelector('.fast-splash');
   const phoneLayout = matchMedia('(max-width: 820px), (pointer: coarse) and (max-width: 1024px) and (max-height: 540px)').matches;
-  const wallpaper = /^[a-z-]+$/.test(shellPrefs().wallpaper||'') && shellPrefs().wallpaper!=='vice-dusk' ? shellPrefs().wallpaper : 'vice-city';
   const caption = root.querySelector('output');
   const overview = new Image();
   let detailedOverview;
@@ -1313,7 +1493,10 @@ function drawCheatBook(main,all,visible) {
     const map=hash==='#discover'||!!selected;
     root.toggleAttribute('data-other',!map);
     // With no destination a phone opens on its home screen: hold the wallpaper until the launcher is ready.
-    if(!hash||hash==='#phone'||hash==='#main'){root.dataset.boot='phone';splash.style.backgroundImage=wallpaper==='night'?'linear-gradient(160deg,#2a1450,#0f1030 55%,#0a0a18)':'url(life/assets/arrival-cast/scene-'+wallpaper+'.webp)';}
+    if(!hash||hash==='#phone'||hash==='#main'){
+      root.dataset.boot='phone';splash.style.backgroundImage=phoneWallpaperImage(phoneWallpaper());
+      splash.querySelector('nav').hidden=shellPrefs().classicPages===true;
+    }
     else delete root.dataset.boot;
     if(map) {
       camera={...centre};
@@ -1464,7 +1647,9 @@ function drawCheatBook(main,all,visible) {
 .cheat-sequence li{display:grid;justify-items:center;background:#203038;border:1px solid #4b5f66;border-radius:7px;padding:4px;line-height:1.15}
 .cheat-sequence li[aria-current]{background:#3c2d23;outline:2px solid #ff964b;outline-offset:-2px}.cheat-sequence small{justify-self:start;font:11px monospace;color:#d6dfda}
 .cheat-sequence img{width:40px;height:40px;object-fit:contain}.cheat-sequence .pad-down{transform:rotate(180deg)}.cheat-sequence strong{font-size:.85rem}
-.cheat-actions{display:flex;gap:.5rem}.cheat-actions button{min-height:44px}.cheat-actions button:disabled{opacity:.55}
+.cheat-actions{display:flex;gap:.5rem;flex-wrap:wrap}.cheat-actions button,.cheat-voice button{min-height:44px}.cheat-actions button:disabled{opacity:.55}
+.cheat-voice{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin-bottom:1rem}
+.cheat-pace{display:inline-flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-top:.6rem}.cheat-pace select{min-height:44px;max-width:100%;font:inherit}
 /* The codes as a grouped, tappable list (cheat-book.js). The instant preview of the hosted site takes these rules too. */
 .cheat-layout{display:grid;gap:1.2rem;margin-bottom:1.2rem}.cheat-list{display:grid;gap:.5rem;align-content:start;min-width:0}
 .cheat-group h2{margin:0;font-size:1rem}
