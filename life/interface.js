@@ -256,7 +256,12 @@ function applyRoute() {
   if (next.view === 'assistant' && previous?.view === 'assistant') renderDispatch();
   if (next.view==='routes' && previous?.view==='routes')renderRouteBook();
   if (next.view === 'friends' && previous?.view === 'friends') renderFriends();
-  if (next.view === 'app' && previous?.view === 'app') { renderHeader(); renderAppHub(); phoneRevealApp(main.firstElementChild); scrollTo(0, 0); }
+  if (next.view === 'app' && previous?.view === 'app') {
+    const oldScreen = main.firstElementChild;
+    renderHeader(); renderAppHub();
+    // A filter that updated its list in place keeps its focus and scroll position.
+    if (main.firstElementChild !== oldScreen) { phoneRevealApp(main.firstElementChild); scrollTo(0, 0); }
+  }
   if (next.view === previous?.view && ['catalog','hd'].includes(next.view)) renderHeader();
   if (next.view===previous?.view && ['garage','classic-codes'].includes(next.view)) renderReferenceCollection(next.view);
   if (next.view !== 'welcome') state.intro = true;

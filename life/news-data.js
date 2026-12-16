@@ -1,13 +1,22 @@
-// News for the News app (#app/news). Every Rockstar row was opened and read on the `checked` date on Rockstar
+// News for the News app (#app/news). The latest editorial check is dated below. Each game story comes from Rockstar
 // Newswire, or on Rockstar Support for patch notes, and is summarised in our own words; nothing comes from rumours, leaks or forums.
 // kind: 'game' (the game itself), 'music', 'store' (Rockstar Store), or 'app' (Leonida Life's own updates, from
 // CHANGELOG.md; these have no url). `due` is the date something announced is expected, for the Coming up list.
 // To add a row: open the source, write the summary in your own words, put the row in date order (newest first),
 // move `checked` on, and record the source in DATA_SOURCES.md.
 const newsFacts = {
-  checked: '2026-12-07',
+  checked: '2026-12-15',
   more: 'https://www.rockstargames.com/newswire',
   rows: [
+    {id:'app-283', date:'2026-12-13', kind:'app', title:'Make Home your own',
+      summary:'In Leonida Life 2.8.3 beta, hold an icon in All apps and drag it to Home or the dock. Drop it on another shortcut to swap places. Prefer tapping? Choose Arrange apps instead.',
+      source:'Leonida Life', url:null},
+    {id:'score-release', date:'2026-12-11', kind:'music', title:'The GTA VI score is out now',
+      summary:'You can now listen to the music Justice wrote for Grand Theft Auto VI away from the game. The digital release runs to 51 tracks and is available to stream or download.',
+      source:'Rockstar Newswire', url:'https://www.rockstargames.com/newswire/article/178oa87k22o9k5'},
+    {id:'patch-930-dec', date:'2026-12-08', kind:'game', title:'Autosaves and mission progress in the December patch notes',
+      summary:'The 8 December notes for Title Update 930.087.001 cover autosaves that failed and missions that could get stuck on PS5 and Xbox Series X|S. The notes also cover heat haze and characters disappearing or overlapping.',
+      source:'Rockstar Support', url:'https://support.rockstargames.com/articles/2Xfk96a8GyQSMKFrogTzNL/gtavi-title-update-930-087-001-notes-ps5-xbox-series-x-or-s'},
     {id:'app-240', date:'2026-12-08', kind:'app', title:'Leonida Life 2.4 beta: Lens, Showroom, Intel and a 3D map',
       summary:'Lens (beta) suggests which vehicle is on your TV or in a picture. Showroom puts vehicles on a stage with their figures. Intel (beta), which was Dispatch, answers questions about GTA VI in your own words. The map tilts, turns and flies along a run you plan. Briefing has short spoken guides, and Chapters hides later names until you get there.',
       source:'Leonida Life', url:null},
@@ -59,8 +68,8 @@ const newsFacts = {
     {id:'preload-dates', date:'2026-11-03', kind:'game', title:'Pre-load dates and size',
       summary:'Pre-loading began on 10 November: at midnight local time on PS5 and at midnight GMT on Xbox. Boxed codes reached shops from 12 November, and the download needs up to 212 GB.',
       source:'Rockstar Newswire', url:'https://www.rockstargames.com/newswire/article/k4ak9okk485712'},
-    {id:'score', date:'2026-10-29', kind:'music', due:'2026-12-11', dueText:'11 December 2026', title:'Original Score by Justice',
-      summary:'The French duo Justice wrote the game’s score, which shifts with the way you play. A 30-track album comes out on 11 December on streaming, CD and vinyl, with the single “Pusher” featuring Gesaffelstein.',
+    {id:'score', date:'2026-10-29', kind:'music', title:'First single from the original score',
+      summary:'The French duo Justice wrote a score that shifts with the way you play. The October announcement introduced the single “Pusher” featuring Gesaffelstein and set a December date for the album.',
       source:'Rockstar Newswire', url:'https://www.rockstargames.com/newswire/article/39ak8a12395591'},
     {id:'launch-trailer', date:'2026-10-15', kind:'game', title:'The launch trailer',
       summary:'Rockstar released the launch trailer, set to Justice’s “Flower in a Hurricane” with Tame Impala, SZA and King Gizzard & The Lizard Wizard.',

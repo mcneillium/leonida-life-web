@@ -20,9 +20,12 @@ const hdPhoneWallpapers = [
   ["grassrivers-03", "Airboat overhead", 0.48],
   ["mount-kalaga-national-park-05", "Woodland creek", 0.58]
 ];
+const illustratedPhoneWallpapers = [
+  ['palm-sunset','Palm sunset'],['beach-dusk','Beach dusk'],['motel-glow','Motel glow']
+];
 const phoneWallpapers = [
   ['vice-city','Vice City'],['leonida-keys','Leonida Keys'],['grassrivers','Grassrivers'],['port-gellhorn','Port Gellhorn'],
-  ['ambrosia','Ambrosia'],['mount-kalaga','Mount Kalaga'],['night','Night drive'], ...hdPhoneWallpapers,
+  ['ambrosia','Ambrosia'],['mount-kalaga','Mount Kalaga'],['night','Night drive'], ...hdPhoneWallpapers, ...illustratedPhoneWallpapers,
 ];
 function phoneWallpaper() {
   const choice = shellPrefs().wallpaper;
@@ -30,7 +33,7 @@ function phoneWallpaper() {
 }
 function phoneWallpaperImage(id, thumbnail = false) {
   if (id === 'night') return 'radial-gradient(120% 80% at 80% 0%,#ff5fa255,transparent 60%),radial-gradient(90% 70% at 0% 100%,#2fd3c455,transparent 60%),linear-gradient(160deg,#2a1450,#0f1030 55%,#0a0a18)';
-  if (hdPhoneWallpapers.some(([key]) => key === id)) {
+  if (hdPhoneWallpapers.some(([key]) => key === id) || illustratedPhoneWallpapers.some(([key]) => key === id)) {
     return 'url(life/assets/phone-wallpapers/'+id+(thumbnail ? '-thumb' : '')+'.webp)';
   }
   return 'url(life/assets/arrival-cast/scene-'+id+'.webp)';
@@ -75,7 +78,7 @@ function applyPhoneTextZoom(){
 // nothing to license.
 // One engine per page: the instant shell and the full app each include this file and must share the same score.
 const leonidaScore=window.leonidaScoreEngine||(window.leonidaScoreEngine=(()=>{
-  const tempo=108,beat=60/tempo,barLength=beat*4,sixteenth=beat/4;
+  const tempo=108,beat=60/tempo,barLength=beat*4,sixteenth=beat/4,openingFade=.24;
   // [bass root, pad voicing] as MIDI notes.
   const chords=[[37,[53,56,60,63,65]],[39,[55,58,63,65,70]],[36,[51,55,58,60,67]],[41,[56,60,63,67,68]]];
   // The theme: four bars of [note, start beat, length in beats]. The second time round its last bar climbs instead of resolving.
@@ -278,16 +281,38 @@ const leonidaScore=window.leonidaScoreEngine||(window.leonidaScoreEngine=(()=>{
       level.gain.linearRampToValueAtTime(0,t+seconds);
       source.connect(filter);filter.connect(level);level.connect(tone);level.connect(reverb);source.start(t);source.stop(t+seconds+.05);
     }
-    // Bars 0-3 are the opening (the sea and the pads, then the arpeggio, then a rise and a tom fill). After that a
+    // A short electric piano call above the surf, with space for the dotted-eighth echoes.
+    // Each note has its own decaying FM tine so the attack glints and the sustain mellows.
+    const openingKeys=[
+      [[65,0,1.4],[72,.75,.6],[75,1.5,1.5],[72,3.25,.6]],
+      [[70,0,1.8],[67,1.5,.8],[65,2.25,1.4]],
+      [[63,0,1.4],[67,.75,.6],[72,1.5,1.4],[70,3,.65]],
+      [[68,0,.95],[67,.75,.65],[65,1.5,2.4]]];
+    function keys(index,t,volume){
+      for(const [note,start,length] of openingKeys[index]){
+        const at=t+start*beat,release=at+length*beat,end=release+.53,f=hz(note);
+        const key=voice('sine',f,at,end),tine=voice('sine',f*2.005,at,end);
+        const depth=ctx.createGain(),level=ctx.createGain(),pan=panner((note-69)*.037);
+        depth.gain.setValueAtTime(f*.92,at);depth.gain.exponentialRampToValueAtTime(f*.035,at+.32);
+        tine.connect(depth);depth.connect(key.frequency);
+        const peak=volume*(length<1?.7:1);
+        level.gain.setValueAtTime(0,at);level.gain.linearRampToValueAtTime(peak,at+.012);
+        level.gain.exponentialRampToValueAtTime(peak*.32,release);
+        level.gain.exponentialRampToValueAtTime(.0001,end-.01);
+        key.connect(level);level.connect(pan);pan.connect(pump);pan.connect(reverb);pan.connect(echo);
+      }
+    }
+    // Bars 0-3 are the opening (piano, sea and pads, then the arpeggio, a rise and a tom fill). After that a
     // 32-bar cycle: the band, the band with the theme, stabs with the second arpeggio, the theme again with its
     // climbing ending, and a filtered breakdown back on the beach.
     function bar(index,t){
       const [root,notes]=chords[index%4];
       if(index<4){
         tone.frequency.setTargetAtTime(18000,t,.1);
-        pad(notes,t,.6,.085);
-        surf(t,.07);
-        if(index>=2)arp(notes,t,0,.035);
+        pad(notes,t,.6,.077);
+        keys(index,t,.16);
+        surf(t,.055);
+        if(index>=2)arp(notes,t,0,.029);
         if(index===3){wash(t+beat*2,beat*2,.08);[50,47,43,40].forEach((note,i)=>tom(t+(12+i)*sixteenth,note));}
         return;
       }
@@ -301,6 +326,7 @@ const leonidaScore=window.leonidaScoreEngine||(window.leonidaScoreEngine=(()=>{
       if(!breakdown)beatBar(t,index,cycle%8===7,cycle%8===0);
       else{
         pump.gain.setValueAtTime(1,t);
+        keys(cycle-28,t,.115);
         surf(t,.05);
         if(cycle===31)wash(t,barLength,.12);
       }
@@ -336,7 +362,8 @@ const leonidaScore=window.leonidaScoreEngine||(window.leonidaScoreEngine=(()=>{
     if(!wanted || !ctx || ctx.state!=='running')return;
     // After a stop the suspended context still holds the bars queued during the fade: start the new run after them.
     if(!timer){index=0;nextBar=Math.max(ctx.currentTime+.1,nextBar);timer=setInterval(pulse,110);pulse();}
-    level(shellPrefs().musicVolume*.62,1.8);
+    // The pickup starts after 100 ms. Let its first note through while the pads swell underneath.
+    level(shellPrefs().musicVolume*.62,openingFade);
     announce();
   }
   function disarm(){
@@ -372,7 +399,7 @@ const leonidaScore=window.leonidaScoreEngine||(window.leonidaScoreEngine=(()=>{
     if(!ctx || !wanted)return;
     if(document.hidden)ctx.suspend().catch(()=>{});else ctx.resume().then(begin,()=>{});
   });
-  return {start,stop,status,arrange,setVolume(volume){if(ctx && wanted && ctx.state==='running')level(volume*.62,.2);},
+  return {start,stop,status,arrange,openingFade,setVolume(volume){if(ctx && wanted && ctx.state==='running')level(volume*.62,.2);},
     watch(listener){listeners.add(listener);return()=>listeners.delete(listener);}};
 })());
 

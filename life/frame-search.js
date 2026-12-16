@@ -131,7 +131,8 @@ async function matchCatalogueFrame(file){
       return {kind,entry,variants,offset};
     }).filter(r=>r.entry && (r.kind!=='pin' || r.entry.shot));
   }
-  const matches=[];
+  // The extra pack is optional. A failed or interrupted update keeps the original matcher usable.
+  const matches=await surveyMatch(sample).catch(()=>[]);
   for(const {kind,entry,variants,offset} of preparedFrameIndex){
     if(kind==='pin'?!catalogVisible({data:{pin:entry}}):!storyPhotoShown(entry))continue;
     const score=Math.min(...variants.map(signature=>frameDistance(sample,signature)));
@@ -237,6 +238,7 @@ function mountFrameSearch(){
       if(!matches.length){status.textContent=prefix+'No close match in the photo archive. A different viewpoint may look too different to identify.';return;}
       status.textContent=prefix+(matches.length===1?'One matching archive frame.':matches.length+' possible archive frames. Compare the views below.');
       results.innerHTML=matches.slice(0,4).map(({kind,entry,offset})=>{
+        if(offset===undefined)return surveyResultMarkup({kind,entry});
         const pin=kind==='pin',path=pin?discoveryPinHref(entry.id):hdImagePath(entry);
         const image=pin?discoveryCaptureBase+encodeURIComponent(entry.shot):hdImageFile(entry,'thumb');
         const title=pin?entry.name:entry.title;
@@ -260,7 +262,7 @@ function mountFrameSearch(){
   panel.ondrop=event=>{event.preventDefault();selectFile(event.dataTransfer.files[0]);};
 }
 function renderFrameSearch(header){
-  main.innerHTML=header+'<section class="frame-search"><h2>Find a frame</h2><p>Compare a screenshot with the game photographs and map captures in this archive. Your image stays on this device.</p>'+
+  main.innerHTML=header+'<section class="frame-search"><h2>Find a frame</h2><p>Compare a screenshot with film stills, official photos, map captures and community reports. Your image stays on this device.</p>'+
     '<label class="frame-file">Choose a screenshot<input type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG or WebP · up to 30 MB</small></label>'+
     '<output class="frame-status" tabindex="-1" role="status"></output><div class="frame-crop-tools" hidden>'+
     '<button type="button" class="button frame-crop-open" aria-controls="frame-crop-editor" aria-expanded="false">Crop to the TV screen</button> '+

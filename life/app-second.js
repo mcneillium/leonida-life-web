@@ -193,7 +193,9 @@ function secondNotice(app, title, text, links) {
 function secondHome(app) {
   const resume = secondResumeLink(), guide = secondCurrentGuides()[0], trail = activeDiscoveryTrail(), codes = secondCodes(), minutes = secondSleepMinutes();
   const stops = trail ? secondStops(trail) : [];
+  const session=visionTrail(visionTrip);
   const sources = [
+    ...(session ? [['Resume Intel route', session.name+' / stop '+visionTrip.position+' of '+session.stops.length, secondHash('vision',visionTrip.position)]] : []),
     ['Guide steps', guide ? guide.title+' · '+readProgress(guide).done+' of '+guide.steps.length+' steps done' : 'Pick a guide and read it one step at a time', secondHash('guide')],
     ['Route stops', trail ? trail.name+' · '+(stops.length === 1 ? '1 stop' : stops.length+' stops') : 'No itinerary is selected on the map', secondHash('route')],
     ['Cheats', codes.length ? codes.length+' codes · '+secondPadName(secondPad())+' buttons' : 'Hidden by your spoiler settings', secondHash('cheats')],
@@ -304,7 +306,7 @@ function secondReader(view) {
     next.setAttribute('aria-label', index < total - 1 ? 'Next, '+unit.toLowerCase()+' '+(index + 2)+' of '+total : 'Next. This is the last '+unit.toLowerCase());
     const hash = view.hash(item, index);
     if (location.hash !== hash) history.replaceState(history.state, '', hash);
-    secondRemember(view.last(item, index));
+    if(view.last) secondRemember(view.last(item, index));
     secondFit(stage);
     if (!announce) return;
     live.textContent = [note, place+(flag ? ', '+flag.toLowerCase() : ''), view.say(item, index)].filter(Boolean).join('. ');
@@ -396,8 +398,9 @@ function secondGuide(app, id, position) {
       return {step:done && i < last ? 1 : 0, note:done ? 'Marked done' : 'Unticked'};
     }});
 }
-function secondRoute(app, position) {
-  const trail = activeDiscoveryTrail();
+function secondRoute(app, position, vision=false) {
+  const trail = vision ? visionTrail(visionTrip) : activeDiscoveryTrail();
+  if(vision && !trail)return secondNotice(app, 'Plan expired', 'Open Intel to plan another trip for this playthrough.', [['Intel', 'Choose a starting point', '#app/lens/place']]);
   const links = [['Route book', 'Saved routes and itineraries', '#routes'], ['Map', 'Choose a pin and select Add to itinerary', '#discover']];
   if (!trail) return secondNotice(app, 'No active route', 'No itinerary is selected on the map. Build one from map pins, or pick one under My itineraries, then come back here.', links);
   const {stops,indexAt,position:sourcePosition} = secondRoutePositions(trail);
@@ -406,8 +409,11 @@ function secondRoute(app, position) {
   const asked = indexAt(Number(position)), unfound = stops.findIndex(pin => !found.has(pin.id));
   secondReader({source:'route', unit:'Stop', kicker:trail.name, items:stops,
     index:asked>=0 ? asked : Math.max(unfound, 0),
-    hash:pin => secondHash('route', sourcePosition(pin)),
-    last:pin => ['route', trail.id, sourcePosition(pin)],
+    hash:pin => {
+      if(vision)visionTrip.position=sourcePosition(pin);
+      return secondHash(vision?'vision':'route',sourcePosition(pin));
+    },
+    last:vision?null:pin => ['route', trail.id, sourcePosition(pin)],
     flag:pin => found.has(pin.id) ? 'Found' : '',
     say:pin => [discoveryName(pin), discoveryType(pin), discoveryArea(pin)].filter(Boolean).join('. '),
     card:pin => '<p class="second-main">'+esc(discoveryName(pin))+'</p><p class="second-sub">'+esc([discoveryType(pin), discoveryArea(pin)].filter(Boolean).join(' · ') || 'Leonida')+'</p>' +
@@ -451,7 +457,7 @@ hubScreens.second = (app, parts) => {
   secondReaderEnd();
   secondOpen();
   if (source === 'guide') return first ? secondGuide(app, first, second) : secondGuidePicker(app);
-  if (source === 'route') return secondRoute(app, first);
+  if (source === 'route' || source === 'vision') return secondRoute(app, first, source==='vision');
   if (source === 'cheats') return first ? secondCheat(app, first) : secondCheatPicker(app);
   secondHome(app);
 };

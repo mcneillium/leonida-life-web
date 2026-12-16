@@ -33,7 +33,7 @@ function youBook() {
 // What is stored may be damaged or from a later version: only what has the right shape is used.
 function youMemory() {
   const row = youBook()[STATE_KEY], saved = row && typeof row === 'object' ? row : {}, list = value => Array.isArray(value) ? value : [];
-  return {off:saved.off === true, likes:list(saved.likes).filter(id => youChoices.includes(id)),
+  return {vision:visionVotes(saved.vision), off:saved.off === true, likes:list(saved.likes).filter(id => youChoices.includes(id)),
     seen:list(saved.seen).filter(entry => Array.isArray(entry) && typeof entry[0] === 'string' && entry[1] > 0 && Number.isFinite(entry[2])).slice(0, youSeenMost),
     words:list(saved.words).filter(word => typeof word === 'string' && word).slice(0, youWordsMost), not:list(saved.not).filter(key => typeof key === 'string').slice(0, youNotMost)};
 }
@@ -43,7 +43,7 @@ function youKeep(change) {
   youWeights = null;
 }
 // The console and the map's last search go too: "everything" has to mean that.
-function youForget() { youKeep({seen:[], words:[], not:[], likes:[]}); setShellPref('platform', 'ps5'); setShellPref('consoleSet', false); forgetMapSearch(); searchLists.clear(); }
+function youForget() { visionClearLikes(); youKeep({seen:[], words:[], not:[], likes:[], vision:[]}); setShellPref('platform', 'ps5'); setShellPref('consoleSet', false); forgetMapSearch(); searchLists.clear(); }
 const youConsole = () => shellPrefs().platform === 'xbox' ? 'xbox' : 'ps5';
 const youConsoleChosen = () => shellPrefs().consoleSet === true || shellPrefs().platform === 'xbox';
 
@@ -180,14 +180,15 @@ function renderYou(app) {
     (recent.length ? block('recent', 'Pick up again', '<ul class="you-list">'+recent.map(entry => card(entry)).join('')+'</ul>') : '') +
     block('ideas', 'Suggested for you', ideas.length ? '<ul class="you-list">'+ideas.map(entry => card(entry, true)).join('')+'</ul>' : '<p class="you-empty">You have opened everything we would suggest for now. Choose another interest, or look through <a href="'+baseGuidesPath+'">all the guides</a>.</p>') +
     (reminders.length ? block('reminders', 'Do not forget', '<ul class="you-list">'+reminders.map(entry => card({href:entry.href, title:entry.title, kind:entry.brow+' · '+entry.note, photo:''})).join('')+'</ul><p><a class="button ghost" href="#app/reminders">All reminders</a></p>') : '') +
+    block('dna', 'Player DNA', visionDNA(memory)) +
     block('memory', 'What the app remembers',
       '<div class="set-row"><span><strong>Remember what I open and search for</strong><small>Used for this page, the home screen and the order of search results.</small></span><label class="set-switch"><input type="checkbox" role="switch" data-you-on'+(memory.off ? '' : ' checked')+' aria-label="Remember what I open and search for"><i aria-hidden="true"></i></label></div>' +
       '<p class="you-kept">'+(memory.off ? 'Off. Your console and interests are still used.' : 'Now: '+youCount(memory.seen.filter(entry => !entry[0].startsWith('app/')).length, 'page')+', '+youCount(memory.seen.filter(entry => entry[0].startsWith('app/')).length, 'app')+', '+youCount(memory.words.length, 'search', 'searches')+' and '+youCount(memory.likes.length, 'interest')+'.')+' It stays on this device and is never sent anywhere. Each playthrough has its own; only the console is shared.</p>' +
       '<p><button type="button" class="button ghost" data-you="forget">Forget everything</button></p>') + '</article>';
   main.querySelector('.you').addEventListener('click', youClick);
   main.querySelector('[data-you-on]').addEventListener('change', event => {
-    youKeep(event.target.checked ? {off:false} : {off:true, seen:[], words:[]});
-    if (!event.target.checked) { forgetMapSearch(); searchLists.clear(); }
+    youKeep(event.target.checked ? {off:false} : {off:true, seen:[], words:[], vision:[]});
+    if (!event.target.checked) { visionClearLikes(); forgetMapSearch(); searchLists.clear(); }
     notifyUser(event.target.checked ? 'The app remembers from now on.' : 'Off. What was remembered has been deleted.');
     youRedraw('[data-you-on]');
   });

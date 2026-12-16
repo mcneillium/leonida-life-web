@@ -215,6 +215,7 @@ function resetDispatch() {
   stopDispatch();
   if (dispatchStoryFresh()) dispatchCleared = '';
   dispatchTurns = [];
+  visionTrip=null;
   dispatchGame = 'auto';
   dispatchRecall = false;
 }
@@ -330,6 +331,11 @@ async function dispatchFind(question, ids, context, prior, named) {
   if (context) {
     const row = context.kind === 'record' && context.game === 'vi' ? intelIndex().byId.get(context.id) : null;
     const fits = prior?.context === context.kind+context.id ? last : row ? {query:{type:'item', table:intelTableOf(row), id:row.id, keys:[], mode:''}, items:[intelRecordItem(row, '')], links:[]} : null;
+    if(context.kind==='pin' && vi && !named.titled) {
+      const anchor=visionById(context.id);
+      const nearby=anchor && await visionService(question,anchor,fits);
+      if(nearby)return nearby;
+    }
     const answer = intelEngine(question, fits);
     if (answer?.known && (row || !dispatchPoints.test(question) && ['rank', 'list', 'compare', 'cheat', 'heat', 'next', 'missing', 'progress'].includes(answer.intent))) return intelAnswer(question, {prior:fits});
     return intelAnswer(question, {prior:last, ids, context, older:true});
@@ -404,7 +410,7 @@ async function askDispatch(question, { records = false, selectedOriginAnswer = n
   try {
     if (ids.some(id => id !== 'vi') && !baseComplete) await baseLoad();
     if (controller.signal.aborted) return;
-    const result = turn.result = selectedOriginAnswer || await dispatchLook(question, ids, initialContext, prior, named);
+    const result = turn.result = selectedOriginAnswer || (!named.titled && ids.join()==='vi' && visionQuestion(question,initialContext)) || await dispatchLook(question, ids, initialContext, prior, named);
     if(controller.signal.aborted)return;
     if (asked !== dispatchStoryKey()) { dispatchStoryFresh(); dispatchRefresh(); return; }
     const notes = turn.notes = result.lookup || [];
@@ -549,7 +555,8 @@ function dispatchBubble(t) {
   const chips = offers.length ? '<div class="intel-chips" role="group" aria-label="Ask next">'+offers.slice(0, 4).map(text => '<button type="button" data-action="dispatch-prompt" data-id="'+esc(text)+'">'+esc(text)+'</button>').join('')+'</div>' : '';
   return (
     '<article class="dispatch-turn intel-turn"><h2 class="dispatch-question">' + esc(t.question) + '</h2><div class="intel-answer">' +
-    (t.answer ? (result ? result.modelText ? '<p class="dispatch-answer intel-headline">'+esc(t.answer)+'</p>'+intelNotes(result) : intelAnswerMarkup(result, {chips,active:last && !dispatchRun}) : '<p class="dispatch-answer intel-headline is-unknown">'+esc(t.answer)+'</p>') : '<p class="intel-wait">'+esc(waiting ? dispatchStatus || 'Looking…' : 'Stopped.')+'</p>') +
+    (t.answer ? (result ? result.modelText ? '<p class="dispatch-answer intel-headline">'+esc(t.answer)+'</p>'+intelNotes(result) : intelAnswerMarkup(result, {chips:result.vision?'':chips,active:last && !dispatchRun}) : '<p class="dispatch-answer intel-headline is-unknown">'+esc(t.answer)+'</p>') : '<p class="intel-wait">'+esc(waiting ? dispatchStatus || 'Looking…' : 'Stopped.')+'</p>') +
+    (result?.vision && last && !dispatchRun ? visionMarkup(result.vision)+chips : '') +
     (t.recall && t.label.includes('AI') && !result?.modelText
       ? '<p class="intel-note">Includes what the model remembers. Check details against a reference.</p>'
       : '') +
@@ -582,8 +589,9 @@ function intelTurnsMarkup() {
   const fresh = !dispatchTurns.length, offer = !dispatchRun && (fresh || context && dispatchTurns.at(-1).context !== context.kind+context.id);
   return (dispatchCleared && fresh ? '<div class="intel-cleared"><p>Your story setting changed, so the last conversation was cleared.</p><button type="button" data-action="dispatch-prompt" data-id="'+esc(dispatchCleared)+'">Ask again: '+esc(dispatchCleared)+'</button></div>' : '') +
     dispatchTurns.map(dispatchBubble).join('') +
+    (offer && context?.kind==='pin' && visionById(context.id) ? '<div class="intel-chips"><button type="button" data-action="dispatch-prompt" data-id="What have I missed nearby?">Unmarked nearby</button><button type="button" data-action="dispatch-prompt" data-id="I have 20 minutes">Plan 20 minutes</button></div>' : '') +
     (offer && fresh && !context && ['auto','vi'].includes(dispatchGame)
-      ? '<a class="intel-lens" href="#app/lens/objective">'+phoneGlyph('lens')+'<span><strong>Find my place with Lens</strong><small>Use a screenshot or photo to find your mission.</small></span><span aria-hidden="true">›</span></a>' : '') +
+      ? '<a class="vision-launch" href="#app/lens/place">'+phoneGlyph('pin')+'<span><strong>Where am I?</strong><small>Match a photo or choose a place to plan a route.</small></span><span aria-hidden="true">&#8250;</span></a><a class="intel-lens" href="#app/lens/objective">'+phoneGlyph('lens')+'<span><strong>Find my place with Lens</strong><small>Use a screenshot or photo to find your mission.</small></span><span aria-hidden="true">›</span></a>' : '') +
     (offer && prompts.length ? '<section class="dispatch-prompts intel-prompts" aria-label="Questions to start with">'+prompts.map(({text, glyph}) => '<button type="button" data-action="dispatch-prompt" data-id="'+esc(text)+'">'+phoneGlyph(glyph)+'<span>'+esc(text)+'</span></button>').join('')+'</section>' : '');
 }
 const intelGrow = input => { input.style.height = 'auto'; if (input.value) input.style.height = Math.min(input.scrollHeight + 2, 132)+'px'; };

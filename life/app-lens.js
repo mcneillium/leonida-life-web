@@ -42,13 +42,14 @@ var lensGlyph = key => '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true
 
 // What is on the screen. Kept for the visit, so that opening a record and coming back finds the same result. `talk` is the
 // question being asked about the picture, see "The questions".
+var lensOwner=STATE_KEY;
 var lensNow = {phase:'empty', source:null, box:null, moved:false, places:null, talk:null, message:'', seen:null, scanned:false, job:0};
 // A canvas of no size holds no picture.
 var lensWipe = canvas => { if (canvas) canvas.width = canvas.height = 0; };
 function lensNewPicture(source, phase, box = null) {
-  if (lensReader) { lensReader.scene = null; lensReader.feedback = ''; }
+  if (lensReader) { lensReader.scene = null; lensReader.archive = null; lensReader.feedback = ''; }
   if (lensNow.source !== source) lensWipe(lensNow.source);
-  Object.assign(lensNow, {phase, source, box, moved:false, places:null, talk:null, message:'', seen:null, scanned:false});
+  Object.assign(lensNow, {phase, source, box, angle:null, vector:null, moved:false, places:null, talk:null, message:'', seen:null, scanned:false});
 }
 
 // ---- The network and the index ----------------------------------------------------------------------------------------
@@ -392,7 +393,7 @@ var lensCandidate = group => { const {id} = group.list[0], note = lensUnder(grou
 var lensSearchMarkup = () => '<div class="lens-search"><div class="lens-find"><label><span>Search by name or real car</span><input type="search" autocomplete="off" spellcheck="false" maxlength="60" placeholder="For example, Dominator or Mustang"></label><button type="button" class="lens-shut" hidden>Cancel</button></div>' +
   '<p class="lens-quiet lens-count" role="status"></p><div class="lens-row lens-found"></div></div>';
 var lensNoneButton = '<button type="button" class="lens-no" data-reply="none">None of these</button>';
-var lensMatchLink = '<a class="lens-link" href="#hd/match">Looking for a place? Find this exact screenshot</a>';
+var lensMatchLink = '<a class="lens-link" href="#hd/match">Match a map photo or film frame</a>';
 var lensOnly = 'This mode only recognises vehicles.';
 // The question, or the card once the player has answered it. `live` is the scan's small panel; the picture route has more room.
 // The buttons that answer stand in a foot of their own, which stays in view while the pictures scroll.
@@ -408,7 +409,7 @@ function lensTalkMarkup(talk, live) {
   if (step === 'versions') {
     const plain = group.list.find(item => lensIndex.plain.includes(item.id));
     return asked('<h2>'+(lacks ? 'The closest we have. Which one?' : talk.from ? 'Which one?' : plain ? 'Looks like '+esc(lensWithArticle(lensShortName(plain.id)))+'. Which one?' : 'Looks like one of these. Which one?')+'</h2>' +
-      (lacks ? no+'</p>' : '<p class="lens-quiet">'+group.list.length+' versions share this shape.</p>')+'<div class="lens-row">'+group.list.map(item => lensChoice(item.id)).join('')+'</div>', lensNoneButton);
+      (lacks ? no+'</p>' : '<p class="lens-quiet">'+group.list.length+' versions share this shape.</p>')+'<div class="lens-row">'+lensPersonalCars(group.list).map(item => lensChoice(item.id)).join('')+'</div>', lensNoneButton);
   }
   if (step === 'three') return asked('<h2>Could be one of these</h2><p class="lens-quiet">Pick the one you are looking at.</p><div class="lens-three'+(live ? ' lens-small' : '')+'">'+open.slice(0, 3).map(live ? lensBest : lensCandidate).join('')+'</div>', lensNoneButton);
   if (step === 'more') {
@@ -613,7 +614,7 @@ function lensCardMarkup(id, live) {
     '<div class="lens-after"><button type="button" data-reply="wrong"><span>Not this one?</span></button>'+(live ? lensAgain : '') +
     (room ? '<a href="'+room+'">'+phoneGlyph('showroom')+'<span>Showroom</span></a>' : '') +
     (live && room ? '' : '<a href="'+entry+'">'+phoneGlyph('guides')+'<span>Full entry</span></a>') +
-    lensMapPlaces(pins)+'</div><div class="lens-listed" data-vehicle="'+esc(id)+'"></div>';
+    lensMapPlaces(pins)+'</div>'+lensLocalChoice(id,live)+'<div class="lens-listed" data-vehicle="'+esc(id)+'"></div>';
 }
 function lensTurn(card, by) {
   const leaves = [...card?.querySelectorAll('dl') || []];
@@ -679,7 +680,7 @@ var lensTextFiles = {
   english:['life/lens/ocr-english-f22e6d9b28.dat', 1967599, 'f22e6d9b2804c62b69c5d2afd9007724469ded1c523f939be743bf829fcf9c6d']
 };
 var lensReader = null;
-var lensSceneFile = ['life/lens/scenes-5ac69ac2df.dat',185145,'5ac69ac2dfd3b151eb6dc5e693d8ba0248e45e5ea3ecd420a6821db38d09fa6b'];
+var lensSceneFile = ['life/lens/scenes-5f3425ba0b.dat',184949,'5f3425ba0bc35df88c4e629345fea8f1e733ba80be74037654a83fcae9b136d1'];
 // Compare a full screenshot only on request. A close reference frame can help when the
 // bottom line is dialogue. The crop, sample and distances stay out of saved data.
 function lensSceneSample(source) {
@@ -964,6 +965,7 @@ async function lensMatchScene() {
   const job = ++lensNow.job, stop = lensReader.stop = new AbortController();
   const timer = setTimeout(()=>stop.abort(),15000);
   lensReader.scene = null;
+  lensReader.archive = null;
   lensReader.feedback = '';
   lensNow.phase = 'busy';
   lensNow.message = '';
@@ -987,6 +989,55 @@ async function lensMatchScene() {
       lensPage()?.querySelector('.lens-error,.lens-scene')?.scrollIntoView({block:'nearest'});
     }
   }
+}
+async function lensMatchArchive() {
+  if (!lensReader || lensReader.stop || !lensNow.source) return;
+  const job=++lensNow.job, reader=lensReader, stop=reader.stop=new AbortController();
+  reader.archive=reader.scene=null;
+  // The shared catalogue can keep loading for Photos. Cancel just this request immediately.
+  const timeout=setTimeout(()=>stop.abort(),15000);
+  stop.signal.addEventListener('abort',()=>{
+    clearTimeout(timeout);
+    if(job!==lensNow.job || reader!==lensReader)return;
+    lensNow.job++;
+    reader.stop=null;
+    lensNow.phase='framed';
+    lensNow.message='Archive comparison stopped.';
+    lensPaint(true);
+  },{once:true});
+  reader.feedback=lensNow.message='';
+  lensNow.phase='busy';
+  lensPaint(true);
+  try {
+    const picture=await new Promise(resolve=>lensNow.source.toBlob(resolve,'image/png'));
+    if(job!==lensNow.job || stop.signal.aborted)return;
+    if(!picture)throw Error('No picture');
+    const hits=await matchCatalogueFrame(picture);
+    if(job!==lensNow.job || stop.signal.aborted)return;
+    reader.archive=hits.slice(0,3);
+    if(!hits.length)lensNow.message='No close archive match. Try a straighter picture or crop the TV screen in Photos.';
+  } catch {
+    if(job===lensNow.job)lensNow.message='Couldn’t compare this picture. Try again in Photos.';
+  } finally {
+    clearTimeout(timeout);
+    if(job===lensNow.job && reader===lensReader){
+      reader.stop=null;
+      lensNow.phase='framed';
+      lensPaint(true);
+      lensPage()?.querySelector('.lens-error,.lens-scene')?.scrollIntoView({block:'nearest'});
+    }
+  }
+}
+function lensArchiveResults(hits) {
+  if(!hits?.length)return '';
+  const links=hits.map(hit=>{
+    const {kind,entry}=hit;
+    const info=hit.offset===undefined ? surveyHit(hit) : kind==='pin' ?
+      storyPinShown(entry) && discoveryThumbOk(entry) && {title:entry.name,href:discoveryPinHref(entry.id)} :
+      storyPhotoShown(entry) && {title:entry.title,href:hdImagePath(entry)};
+    return info ? '<a class="lens-wide lens-main" href="'+esc(info.href)+'">'+esc((kind==='report'?'Reported · ':'')+info.title)+lensGlyph('next')+'</a>' : '';
+  }).join('');
+  return links ? '<div class="lens-scene" role="status"><p>Possible archive match</p>'+links+'</div>' : '';
 }
 function lensSceneResult(scene) {
   if (!scene || !finderVisible(scene.mission) || !storyTextOk(scene.title)) return '';
@@ -1088,10 +1139,11 @@ async function lensReadWords() {
     }
   }
 }
-function lensModeButtons() {
+function lensModeButtons(place=false) {
   return '<nav class="lens-modes" aria-label="Lens mode">' +
-    '<a href="#app/lens"'+(!lensReader ? ' aria-current="page"' : '')+'>'+phoneGlyph('vehicles')+'Vehicles</a>' +
-    '<a href="#app/lens/objective"'+(lensReader ? ' aria-current="page"' : '')+'>'+phoneGlyph('guides')+'Mission objective</a></nav>';
+    '<a href="#app/lens"'+(!place && !lensReader ? ' aria-current="page"' : '')+'>'+phoneGlyph('vehicles')+'Vehicles</a>' +
+    '<a href="#app/lens/objective"'+(!place && lensReader ? ' aria-current="page"' : '')+'>'+phoneGlyph('guides')+'Mission objective</a>' +
+    '<a href="#app/lens/place"'+(place ? ' aria-current="page"' : '')+'>'+phoneGlyph('pin')+'Places</a></nav>';
 }
 function lensObjectiveMarkup(error) {
   if (lensNow.phase === 'busy') return '<div class="lens-busy" role="status"><h2>Reading the frame</h2>' +
@@ -1105,12 +1157,14 @@ function lensObjectiveMarkup(error) {
   const field = '<div class="lens-words"><label for="lens-words"><span>'+(lensReader.words ? 'Check the words before searching' : 'Or type the objective')+'</span>' +
     '<textarea id="lens-words" autocomplete="off" spellcheck="false" rows="2" maxlength="160" placeholder="Mission name or words on screen">'+esc(lensReader.words)+'</textarea></label>' +
     '<button type="button" class="lens-wide lens-main" data-lens="find"'+(lensReader.words.trim() ? '' : ' disabled')+'>Find my place'+lensGlyph('next')+'</button></div>';
-  const hint = framed ? 'Drag the corners around one line of English text.' : 'Choose a game screenshot or a photo of your TV. Read English text or match the whole scene.';
+  const matched=lensArchiveResults(lensReader.archive);
+  const hint = matched ? 'Lens compared the whole picture. Open a result to check it.' : framed ? 'Match the whole picture, or frame one line of English text to read it.' : 'Choose a game screenshot or a photo of your TV. Read English text or match the whole scene.';
   const scene = framed ? '<div class="lens-scene-tools">'+(storyAllows(1) ?
     '<button type="button" class="lens-wide" data-lens="scene">Match scene</button><small>Uses the whole picture. Try a straight-on view with the game filling the frame.</small>' :
     '<button type="button" class="lens-wide" data-action="spoilers">Set your chapter to match scenes</button>')+'</div>' : '';
-  return lensModeButtons()+'<h2>'+(framed ? 'Frame the words' : 'Read an objective')+'</h2><p class="lens-lede">'+hint+'</p>'+error+lensSceneResult(lensReader.scene)+actions+field+scene+
-    lensFeedbackLink(lensReader.feedback)+(framed ? '<button type="button" class="lens-link" data-lens="new">New picture</button>' : '') +
+  return lensModeButtons()+'<h2>'+(matched ? 'Check the match' : framed ? 'Check your picture' : 'Read an objective')+'</h2><p class="lens-lede">'+hint+'</p>'+error+lensSceneResult(lensReader.scene)+matched+
+    (framed ? '<button type="button" class="lens-wide" data-lens="archive">Match map or film frame</button>' : '')+
+    actions+field+scene+lensFeedbackLink(lensReader.feedback)+(framed ? '<button type="button" class="lens-link" data-lens="new">New picture</button>' : '') +
     '<p class="lens-promise">Your picture stays on this device.'+(lensInstalled() ? '' : ' The first read downloads a 3.1 MB English reader.')+'</p>';
 }
 function lensReframe(box) {
@@ -1144,7 +1198,9 @@ function lensSideMarkup() {
   const tools = '<div class="lens-tools">'+(lensNow.scanned ? '<button type="button" data-lens="live">'+lensGlyph('again')+'Scan again</button>' : '')+'<button type="button" data-lens="new">'+lensGlyph('picture')+'New picture</button></div>';
   if (phase === 'framed') return '<h2>Frame one vehicle</h2><p class="lens-lede">Drag the frame round it, or tap it.</p>'+error+'<button type="button" class="lens-main lens-wide" data-lens="look">'+(first && !lensGetting ? 'Download Lens and identify ('+lensMegabytes()+' MB)' : 'Identify')+'</button>'+tools+promise+(message ? lensSearchMarkup() : '');
   const talk = lensTalkMarkup(lensNow.talk, false)+lensVehicleFeedback(lensNow.talk);
-  return error+again+tools+'<div class="lens-result">'+(lensNow.talk.pick ? '' : '<figure class="lens-own"><canvas class="lens-mine" width="480" height="270" role="img" aria-label="Your picture"></canvas><figcaption>Yours</figcaption></figure>')+talk+'</div>';
+  const angle=lensNow.angle ? '<p class="lens-quiet">Comparing two angles. New picture starts over.</p>' :
+    lensNow.vector ? '<label class="lens-angle lens-wide">'+lensGlyph('picture')+'<span>Add another angle of this vehicle</span><input type="file" accept="image/jpeg,image/png,image/webp" data-angle></label>' : '';
+  return error+again+tools+'<div class="lens-result">'+(lensNow.talk.pick ? '' : '<figure class="lens-own"><canvas class="lens-mine" width="480" height="270" role="img" aria-label="Your picture"></canvas><figcaption>Yours</figcaption></figure>')+talk+'</div>'+angle;
 }
 
 // Puts lensNow on the screen. The finder is kept and changed in place; the side is written afresh.
@@ -1202,7 +1258,7 @@ function lensMoved() {
 
 // ---- What the player does -----------------------------------------------------------------------------------------------
 
-async function lensTake(file) {
+async function lensTake(file,angle=null) {
   if (lensReader?.stop) { lensReader.stop.abort(); lensReader.stop = null; }
   const job = ++lensNow.job;
   try {
@@ -1210,6 +1266,7 @@ async function lensTake(file) {
     if (job !== lensNow.job) { lensWipe(source); return; }
     if (lensReader) { lensObjectiveFrame(source); lensPaint(true); return; }
     lensNewPicture(source, 'framed', lensMiddle());
+    lensNow.angle=angle;
     lensNow.stored = await lensStored();
     if (job !== lensNow.job) return;
     // Once Lens is on the device there is nothing to agree to, so it looks straight away.
@@ -1249,7 +1306,7 @@ async function lensRun() {
     step('Comparing');
     const box = [...lensNow.box], look = await lensLook(box);
     if (!current()) return;
-    Object.assign(lensNow, {phase:'done', talk:lensBegin(lensRank(look.vector, lensNow.places), lensIndex.limits), seen:box, moved:false});
+    Object.assign(lensNow, {phase:'done', vector:look.vector, talk:lensBegin(lensRank(lensFuse(look.vector,lensNow.angle), lensNow.places), lensIndex.limits), seen:box, moved:false});
     lensPaint(true); lensShowResult();
   } catch (error) {
     if (!current()) return;
@@ -1264,6 +1321,7 @@ function lensShowResult() {
 }
 var lensActs = {
   scene:lensMatchScene,
+  archive:lensMatchArchive,
   live:() => { if (lensNow.scanned) lensActs.new(); lensOpenLive(); },
   bottom:() => lensReframe(lensCaptionBox),
   middle:() => lensReframe(lensAimText),
@@ -1303,6 +1361,10 @@ function lensWire(page) {
     else if (pick || event.target.closest('[data-reply]')) { lensReply(lensNow.talk, event.target); lensPaint(true); lensShowResult(); }
   });
   page.addEventListener('change', event => {
+    if(event.target.matches('[data-angle]')){
+      const photo=event.target.files[0];if(photo && lensNow.vector)lensTake(photo,lensNow.vector);
+      return;
+    }
     if (!event.target.matches('[data-lens-file]')) return;
     const file = event.target.files[0];
     event.target.value = '';
@@ -1847,7 +1909,20 @@ window.addEventListener('resize', () => {
 // The network holds a fair amount of memory, so it goes a minute after the player leaves and starts again from the cache.
 // navigate() makes no event, so the screen is watched.
 var lensLeave = 0;
+function lensProfileFresh() {
+  if(lensPlaceReturn && lensPlaceReturn.key!==visionKey())lensPlaceReturn=null;
+  if(lensOwner===STATE_KEY)return;
+  lensOwner=STATE_KEY;
+  ++lensNow.job;
+  lensReader?.stop?.abort();
+  lensReader=null;
+  lensNewPicture(null,'empty');
+  lensMisses=0;
+  if(lensLive)lensCloseLive();
+}
 function lensLeaving() {
+  lensProfileFresh();
+  lensPlaceAway();
   clearTimeout(lensLeave);
   if (lensReader && !lensPage()) lensMode(false);
   if (lensAwake() && !lensPage()) lensLeave = setTimeout(() => { if (!lensPage()) lensRelease(); }, 60000);
@@ -1855,8 +1930,10 @@ function lensLeaving() {
 new MutationObserver(lensLeaving).observe(main, {childList:true});
 
 hubScreens.lens = (app, parts = []) => {
+  lensProfileFresh();
   if (lensStepBack()) return;
   lensNoScan();
+  if(parts[0]==='place')return lensPlaces(app);
   if (!lensOpening) lensMode(parts[0] === 'objective');
   main.innerHTML = '<article class="lens'+(lensReader ? ' lens-objective' : '')+'" style="'+appPaint(app)+'"><h1 class="sr-only">Lens</h1>' +
     '<section class="lens-finder" aria-label="Your picture"><div class="lens-plate"><canvas class="lens-picture" width="16" height="9" role="img" aria-label="The picture you gave Lens"></canvas>' +
@@ -1869,3 +1946,233 @@ hubScreens.lens = (app, parts = []) => {
   if (lensReturn) { lensReturn = false; requestAnimationFrame(() => (lensPage()?.querySelector('.lens-scan') || lensPage()?.querySelector('.lens-side button'))?.focus({preventScroll:true})); }
   if (!lensReader) lensStored().then(stored => { if (!lensReader && stored !== lensNow.stored) { lensNow.stored = stored; if (['empty', 'framed'].includes(lensNow.phase)) lensPaint(); } });
 };
+
+// Intel Vision is a separate Lens mode. Keep only candidate IDs after each comparison.
+var lensPlaceSession=null, lensPlaceReturn=null;
+function lensPlaceEnd(session=lensPlaceSession) {
+  if(!session)return;
+  ++session.run;
+  clearTimeout(session.next);
+  clearTimeout(session.expire);
+  session.cover?.disconnect();
+  session.video.srcObject?.getTracks().forEach(track=>track.stop());
+  session.video.srcObject=null;
+  session.video.hidden=session.stop.hidden=true;
+  session.start.disabled=false;
+}
+function lensPlaceAway() {
+  const s=lensPlaceSession;
+  if(!s)return;
+  if(!s.page.isConnected || document.hidden || s.key!==visionKey() || document.querySelector('dialog[open]')){
+    lensPlaceEnd(s);
+    s.status.textContent='Paused. Start again when you’re ready.';
+    if(!s.page.isConnected || s.key!==visionKey())lensPlaceSession=null;
+  }
+}
+document.addEventListener('visibilitychange',lensPlaceAway);
+window.addEventListener('pagehide',()=>lensPlaceEnd());
+function lensPlaceList(session,pins,label) {
+  const {results,status}=session;
+  status.textContent=label;
+  session.ids=pins.map(p=>p.id);
+  results.innerHTML=pins.map(p=>'<div class="vision-pick"><a href="#assistant/pin/'+encodeURIComponent(p.id)+'"><strong>'+
+    esc(discoveryName(p))+'</strong><small>'+esc(discoveryArea(p) || discoveryType(p))+
+    (pins.some(other=>other!==p && discoveryName(other)===discoveryName(p) && discoveryArea(other)===discoveryArea(p))?' &middot; '+esc(discoveryNumber(p.x)+', '+discoveryNumber(p.y)):'')+'</small><span>Use in Intel →</span></a>'+
+    '<a href="'+esc(discoveryPinHref(p.id))+'">Map</a></div>').join('');
+  if(pins.length)requestAnimationFrame(()=>{
+    if(!results.isConnected)return;
+    const input=session.page.querySelector('#vision-name');
+    if(document.activeElement!==input)status.scrollIntoView({block:'center'});
+    else if(results.firstElementChild?.getBoundingClientRect().bottom>(window.visualViewport?.height || innerHeight)-90)
+      input.scrollIntoView({block:'center',behavior:'instant'});
+  });
+  if(pins.length && session.guess && !youMemory().off)results.insertAdjacentHTML('beforeend',
+    '<div class="vision-votes"><span>How was the first match?</span><button data-rating="yes">Correct</button>'+
+    '<button data-rating="near">Close</button><button data-rating="no">Wrong</button><small>Ratings stay on this device.</small></div>');
+}
+async function lensPlaceMatch(source,map) {
+  if(map) {
+    const match=await visionLocate(source);
+    if(!visionAcceptMap(match))return [];
+    return uniqueDiscoveryPlaces(discoveryRows().filter(p=>visionDistance(p,match)<7 && visionPin(p))
+      .sort((a,b)=>visionDistance(a,match)-visionDistance(b,match))).slice(0,3);
+  }
+  const crop=lensFramedScreen(source);
+  try {
+    for(const picture of [source,crop].filter(Boolean)){
+      const file=await new Promise(resolve=>picture.toBlob(resolve,'image/png'));
+      const hits=await matchCatalogueFrame(file);
+      if(!hits.length || hits[0].score>.029)continue;
+      const pins=hits.filter(hit=>hit.kind==='pin' && hit.score<=.029 && hit.score<=hits[0].score+(hits[0].kind==='pin' ? .009 : .002) &&
+        discoveryThumbOk(hit.entry) && visionPin(hit.entry)).map(hit=>hit.entry);
+      if(pins.length)return lensPersonalPlaces(uniqueDiscoveryPlaces(pins)).slice(0,3);
+    }
+    return [];
+  } finally {lensWipe(crop);}
+}
+function lensPlaces(app) {
+  lensPlaceEnd();
+  main.innerHTML='<article class="vision-page" style="'+appPaint(app)+'"><div class="vision-wrap">'+
+    '<div class="vision-intro">'+lensModeButtons(true)+'<p class="vision-kicker">Intel Vision · Beta</p><h1>Where am I?</h1>'+
+    '<p>Find a starting point in Leonida. Confirm a match to ask Intel about places nearby or plan a short route.</p>'+
+    '<div class="vision-scope" aria-hidden="true">'+phoneGlyph('pin')+'</div></div>'+
+    '<section aria-label="Find a place"><div class="vision-choice"><button aria-pressed="true" data-view="scene">Scene</button>'+
+    '<button aria-pressed="false" data-view="map">Map crop</button></div><p class="vision-note"></p>'+
+    '<video autoplay muted playsinline hidden></video><div class="vision-controls">'+
+    '<button data-live>Scan live</button><button data-end hidden>Stop</button><button data-open>Choose photo</button>'+
+    '<input type="file" accept="image/jpeg,image/png,image/webp" hidden></div>'+
+    '<small>Camera and photos stay on this device. No GPS.</small>'+
+    '<label for="vision-name">Or enter a landmark</label><input id="vision-name" type="search" maxlength="100" autocomplete="off" placeholder="Try Ocean View Hotel">'+
+    '<p class="vision-status" role="status"></p><div class="vision-results"></div></section></div></article>';
+  const page=main.querySelector('.vision-page'), get=q=>page.querySelector(q);
+  const s=lensPlaceSession={page,key:visionKey(),run:0,video:get('video'),start:get('[data-live]'),stop:get('[data-end]'),
+    results:get('.vision-results'),status:get('[role=status]'),map:false};
+  const input=get('#vision-name'),file=get('[type=file]');
+  const valid=run=>s.run===run && s===lensPlaceSession && page.isConnected && s.key===visionKey();
+  const clear=()=>{lensPlaceEnd(s);s.results.replaceChildren();s.status.textContent='';s.guess='';s.correcting='';input.value='';};
+  const mode=map=>{
+    clear();s.map=map;
+    page.querySelectorAll('[data-view]').forEach(button=>button.setAttribute('aria-pressed',(button.dataset.view==='map')===map));
+    get('.vision-note').textContent=map?'Choose a north-up crop of the Field Atlas overview. Include roads and coastline. Rotated game radar is unsupported.':
+      'Fill the frame with a known view. Lens compares it with archived map photos. A different angle may have no match.';
+    s.start.hidden=map || !lensCanScan() || !navigator.mediaDevices?.getUserMedia;
+  };
+  const restored=lensPlaceReturn;
+  lensPlaceReturn=null;
+  mode(!!restored?.map);
+  if(restored && restored.key===s.key) {
+    const pins=restored.ids.map(visionById).filter(Boolean);
+    if(restored.guess && pins[0]?.id===restored.guess)s.guess=restored.guess;
+    if(pins.length)lensPlaceList(s,pins,'Choose your starting point.');
+  }
+  get('[data-view=map]').onclick=()=>mode(true);
+  get('[data-view=scene]').onclick=()=>mode(false);
+  input.oninput=()=>{
+    lensPlaceEnd(s);s.guess='';
+    const query=normalise(input.value);
+    const pins=query.length<2?[]:uniqueDiscoveryPlaces(discoveryRows().filter(p=>normalise(p.name).includes(query) && visionPin(p))
+      .sort((a,b)=>Number(normalise(b.name)===query)-Number(normalise(a.name)===query))).slice(0,5);
+    lensPlaceList(s,pins,pins.length?'Choose your starting point.':query.length<2?'Type two or more letters.':'No visible place matches. Try a shorter name.');
+    if(s.correcting && !youMemory().off)for(const link of s.results.querySelectorAll('a[href^="#assistant"]')){
+      const button=document.createElement('button');
+      button.dataset.correct=decodeURIComponent(link.hash.split('/').pop());button.textContent='Save correction';
+      link.parentNode.after(button);
+    }
+  };
+  s.results.onclick=event=>{
+    if(event.target.closest('a[href^="#discover/"]') && valid(s.run))
+      lensPlaceReturn={key:s.key,ids:s.ids,map:s.map,guess:s.guess};
+    const button=event.target.closest('button');
+    if(!button || !valid(s.run) || youMemory().off)return;
+    if(button.dataset.correct && s.correcting && visionById(button.dataset.correct)){
+      visionVote('place',s.correcting.rating,s.correcting.id,button.dataset.correct);
+      s.correcting=null;s.results.querySelectorAll('[data-correct]').forEach(b=>b.remove());
+      s.status.textContent='Correction saved on this device.';
+    } else if(button.dataset.rating && s.guess){
+      const rating=button.dataset.rating;
+      if(rating==='yes') {
+        visionVote('place',rating,s.guess);button.parentElement.textContent='Saved on this device.';
+      } else {
+        s.correcting={id:s.guess,rating};
+        visionVote('place',rating,s.guess);
+        s.results.replaceChildren();input.focus();s.status.textContent='Rating saved. Enter the right landmark to add a correction.';
+      }
+    }
+  };
+  const show=(pins,map)=>{
+    lensPlaceEnd(s);
+    s.guess=pins[0]?.id;
+    lensPlaceList(s,pins,pins.length?(map?'Estimated centre. Choose a nearby pin.':'Possible photo match. Confirm your starting point.'):
+      map?'No reliable map match. Try a larger north-up overview crop or enter a landmark.':'No close photo found. Try a different view or enter a landmark.');
+  };
+  get('[data-open]').onclick=()=>{clear();file.value='';file.click();};
+  file.onchange=async()=>{
+    if(!file.files[0])return;
+    clear();const run=s.run;
+    s.status.textContent='Comparing on this device…';
+    let canvas;
+    try {
+      const photo=file.files[0];file.value='';canvas=await lensOpen(photo);
+      if(!valid(run))return;
+      const pins=await lensPlaceMatch(canvas,s.map);
+      if(valid(run))show(pins,s.map);
+    } catch {if(valid(run))s.status.textContent='Couldn’t compare that photo. Choose a clear JPEG, PNG or WebP, or enter a landmark.';}
+    finally {lensWipe(canvas);}
+  };
+  s.stop.onclick=()=>{clear();s.status.textContent='Camera stopped.';};
+  s.start.onclick=async()=>{
+    clear();const run=s.run;
+    s.start.disabled=true;s.stop.hidden=false;
+    s.cover=new MutationObserver(lensPlaceAway);
+    s.cover.observe(document.body,{attributes:true,attributeFilter:['open'],subtree:true,childList:true});
+    s.status.textContent='Waiting for the camera…';
+    s.expire=setTimeout(()=>{if(valid(run))show([],false);},30000);
+    try {
+      const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280}}});
+      if(!valid(run) || document.hidden){stream.getTracks().forEach(track=>track.stop());return;}
+      s.video.srcObject=stream;s.video.hidden=false;
+      await s.video.play();
+      let previous='';
+      const sample=async()=>{
+        if(!valid(run))return;
+        const canvas=document.createElement('canvas');
+        try {
+          canvas.width=640;canvas.height=Math.round(640*s.video.videoHeight/s.video.videoWidth);
+          canvas.getContext('2d').drawImage(s.video,0,0,canvas.width,canvas.height);
+          const pins=await lensPlaceMatch(canvas,false);
+          if(!valid(run))return;
+          if(pins.length && previous===pins[0].id){show(pins,false);return;}
+          previous=pins[0]?.id;
+          s.status.textContent=previous?'Hold still to confirm…':'Looking for a recorded view. Keep the screen in frame.';
+          s.next=setTimeout(sample,900);
+        } catch {if(valid(run))show([],false);}
+        finally {lensWipe(canvas);}
+      };
+      await sample();
+    } catch {
+      if(valid(run)){lensPlaceEnd(s);s.status.textContent='Camera unavailable. Choose a photo or enter a landmark.';}
+    }
+  };
+}
+
+function lensFuse(vector,angle) {
+  if(!angle || angle.length!==vector.length)return vector;
+  const sum=Float32Array.from(vector,(n,i)=>n+angle[i]), size=Math.hypot(...sum);
+  return size>1e-5?sum.map(n=>n/size):vector;
+}
+// Corrections can reorder visible alternatives, never manufacture a match or raise its confidence.
+function lensPreference(kind,first,ids) {
+  const memory=youMemory();
+  if(!first || memory.off || ids.length<2)return ids;
+  const counts=new Map(ids.map(id=>[id,0]));
+  for(const [type,rating,guess,correct] of memory.vision){
+    if(kind!==type || guess!==first)continue;
+    const chosen=correct || (rating==='yes'?guess:'');
+    if(counts.has(chosen))counts.set(chosen,counts.get(chosen)+1);
+  }
+  return ids.slice().sort((a,b)=>counts.get(b)-counts.get(a));
+}
+function lensPersonalPlaces(pins) {
+  const ids=lensPreference('place',pins[0]?.id,pins.map(p=>p.id));
+  return ids.map(id=>pins.find(p=>p.id===id));
+}
+function lensPersonalCars(rows) {
+  const ids=lensPreference('car',rows[0]?.id,rows.map(p=>p.id));
+  return ids.map(id=>rows.find(p=>p.id===id));
+}
+function lensLocalChoice(id,live) {
+  const talk=live?lensLive?.talk:lensNow.talk;
+  if(!talk?.order || youMemory().off || !lensAllowed(id))return '';
+  const first=lensVerdict(talk.order,talk.limits).open[0]?.list[0]?.id;
+  if(!first || !['sure','maybe'].includes(talk.say))return '';
+  return '<button class="lens-wide" type="button" data-learn-car="'+esc(id)+'" data-guess="'+esc(first)+'">'+
+    (first===id?'Remember this match':'Remember this correction')+' on this device</button>';
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-learn-car]');
+  if(!button)return;
+  const {learnCar:id,guess}=button.dataset;
+  if(lensAllowed(id) && lensAllowed(guess) && visionVote('car',id===guess?'yes':'no',guess,id)){
+    button.disabled=true;button.textContent='Saved in For you';
+  }
+},true);

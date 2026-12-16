@@ -249,6 +249,11 @@ var showroomSetShader = showroomShared+`
 in vec2 uv; out vec4 colour;
 uniform vec2 size, origin; uniform float unit, turn; uniform int scene; uniform float detail, reach;
 
+uniform sampler2D paving;
+uniform bool hasPaving;
+vec3 surfaceDetail(vec2 q){
+  return hasPaving ? texture(paving,q).rgb - .5 : vec3(0.);
+}
 // A point of the floor behind the screen point p, or z = 1 above the far edge.
 vec3 floorAt(vec2 p){ float z = p.y * EYE / (p.y - K * EYE); return vec3(p.x * (EYE - z) / EYE, z, step(p.y, K * EYE - .004)); }
 float segment(vec2 p, vec2 a, vec2 b){ vec2 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0., 1.)); }
@@ -273,7 +278,10 @@ vec3 night(vec2 p){
     float near = 1. - smoothstep(1.5, 9., -q.y);
     wet = smoothstep(.36, .60, fbm(q * 1.5 + 3.1));
     rip = ((noise(q * vec2(24., 9.)) - .5) * .018 + (noise(q * vec2(7., 3.)) - .5) * .020) * near;
-    float grain = mix(.5, fbm(q * 13.), near);
+    vec3 detailMap = surfaceDetail(q * 1.65);
+    wet = clamp(wet - detailMap.b * .34, 0., 1.);
+    rip += detailMap.g * .012 * near;
+    float grain = mix(.5, fbm(q * 13.) + detailMap.r * .65, near);
     vec3 ground = vec3(.010, .007, .019) * (.4 + grain) + haze * mix(.25, .6, wet) * .5;
     ground += (pink * exp(-abs(q.x + 1.1) * 1.7) + teal * exp(-abs(q.x - 1.1) * 1.7)) * .035 * (.25 + grain);
     c = mix(ground, c, smoothstep(.10, .0, horizon - p.y));
@@ -375,7 +383,8 @@ vec3 sunset(vec2 p){
     mirror += vec3(1.6, .6, .16) * exp(-abs(m.x - sun.x) * 3.4) * exp(-away * 1.9) * .75;
     c = vec3(.070, .036, .050) * (.55 + stone * .6);
     c += mirror * mix(.13, .34, damp) * exp(-away * .75);
-    c *= 1. - joint * .5;
+    vec3 timber = surfaceDetail(q * vec2(.78,1.16));
+    c *= 1. + timber.r * .43 + timber.g * .18 - timber.b * .12 - joint * (hasPaving ? .12 : .5);
     c += vec3(1.1, .40, .16) * exp(-abs(p.y - edge) * 260.) * .5;
     float r = ring(q, .86, .0035);
     c += vec3(1.2, .55, .22) * r * .55;
@@ -406,7 +415,8 @@ vec3 studio(vec2 p){
   if (p.y < bend) {
     c *= 1. - ring(q, .86, .0028) * .42;
     c += vec3(.10) * ring(q, .866, .0012);
-    c *= .97 + .06 * noise(q * 60.);
+    vec3 concrete = surfaceDetail(q * .85);
+    c *= .97 + .06 * noise(q * 60.) + concrete.r * .18 + concrete.g * .15 - concrete.b * .08;
   }
   return c;
 }
@@ -453,7 +463,8 @@ void main(){
 }`;
 var showroomCarShader = showroomShared+`
 in vec2 uv; in float high; in vec2 spot; out vec4 colour;
-uniform sampler2D picture, relief; uniform vec4 panels, shape; uniform vec3 pose; uniform vec2 texel;
+uniform sampler2D picture, relief, studioLight; uniform bool hasStudioLight;
+uniform vec4 panels, shape; uniform vec3 pose; uniform vec2 texel;
 uniform int part, scene, water; uniform float fade, sweep, crisp, solid, time_, scale, shine;
 // The slopes are stored small: a wide soft read keeps the picture's compression out of the light.
 float panel(float n, vec2 p);
@@ -476,7 +487,13 @@ vec3 around(vec3 r){
     vec3 c = mix(vec3(1.25, .42, .16), vec3(.20, .07, .28), smoothstep(.02, .75, r.y)) * smoothstep(-.08, .10, r.y);
     return c + vec3(3.2, 1.5, .5) * pow(max(dot(r, sun), 0.), 18.);
   }
-  float box = smoothstep(.40, .52, r.y) * smoothstep(.97, .85, r.y) * smoothstep(.85, .70, abs(r.x));
+  if (hasStudioLight) {
+    vec2 coord = vec2(.5 + atan(r.x, r.z + .00001) / 6.2831853, acos(clamp(r.y, -1., 1.)) / 3.1415927);
+    float lamp = textureLod(studioLight, coord, .65).r;
+    float fill = textureLod(studioLight, coord, 2.6).r;
+    return vec3(.91, .96, 1.) * (1.85 * lamp * lamp + .26 * fill * fill) + .02;
+  }
+  float box = smoothstep(.40, .52, r.y) * (1. - smoothstep(.85, .97, r.y)) * (1. - smoothstep(.70, .85, abs(r.x)));
   return vec3(1.25) * box + vec3(.55) * smoothstep(.13, .05, abs(abs(r.x) - .80)) * smoothstep(-.2, .0, r.y) + .03;
 }
 void main(){
@@ -501,6 +518,7 @@ void main(){
   vec2 s = slopes(p) * .82;
   vec3 n = normalize(vec3(s.x, -s.y, sqrt(max(.04, 1. - dot(s, s)))));
   n = vec3(n.x * pose.y + n.z * pose.x, n.y, n.z * pose.y - n.x * pose.x);
+  n = normalize(vec3(n.x, n.y - pose.z * n.z, n.z + pose.z * n.y));
   vec3 r = vec3(2. * n.z * n.x, 2. * n.z * n.y, 2. * n.z * n.z - 1.);
   float rim = pow(1. - clamp(n.z, 0., 1.), 3.), up = n.y * .5 + .5;
   vec3 light;
@@ -528,7 +546,7 @@ void main(){
 var showroomLevels = {
   low:{ratio:1, set:.5, follow:false, mesh:[56, 36], mirror:false, detail:0, crisp:0},
   medium:{ratio:1.5, set:.6, follow:true, mesh:[96, 60], mirror:true, detail:1, crisp:.2},
-  high:{ratio:2, set:1, follow:true, mesh:[160, 96], mirror:true, detail:1, crisp:.3},
+  high:{ratio:2, set:1, follow:true, mesh:[192, 112], mirror:true, detail:1, crisp:.3},
 };
 var showroomTurnLimit = .27;
 
@@ -572,7 +590,44 @@ function showroomStage(host, hooks) {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     kit = {quad, set:program(showroomPlainVertex, showroomSetShader), copy:program(showroomPlainVertex, showroomCopyShader), car:program(showroomCarVertex, showroomCarShader),
       mesh:null, meshLevel:'', setTexture:gl.createTexture(), setFrame:gl.createFramebuffer(), setSize:''};
+    kit.floors = new Map();
+    kit.probe = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, kit.probe);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, null);
     setDirty = true;
+  }
+  async function surface(target, index) {
+    target.floors.set(index,null);
+    let bitmap;
+    try {
+      bitmap=await showroomBitmap(surveyRoot+'floor'+index+'.webp');
+      if (closed || lost || kit!==target) return;
+      const tile=upload(bitmap,true);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+      target.floors.set(index,tile);
+      setDirty=true;
+      wake();
+    } catch { /* The shader retains its procedural surface. */ }
+    finally { bitmap?.close?.(); }
+  }
+  async function illuminate(target) {
+    target.requested = true;
+    try {
+      const response = await fetch(ASSETS+'studio-light.dat');
+      if (!response.ok) return;
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (closed || lost || kit !== target || bytes.length !== 128 * 64) return;
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, target.probe);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 128, 64, 0, gl.RED, gl.UNSIGNED_BYTE, bytes);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.activeTexture(gl.TEXTURE0);
+      target.ready = true;
+      wake();
+    } catch { /* The procedural softboxes work without the probe. */ }
   }
   function mesh() {
     if (kit.meshLevel === level) return kit.mesh;
@@ -692,7 +747,15 @@ function showroomStage(host, hooks) {
       gl.uniform1f(kit.set.at('turn'), turn * .34);
       gl.uniform1f(kit.set.at('detail'), work.detail);
       gl.uniform1f(kit.set.at('reach'), region.reach || 2.3);
-      gl.uniform1i(kit.set.at('scene'), showroomScenes.findIndex(([id]) => id === scene));
+      const index=showroomScenes.findIndex(([id]) => id === scene);
+      if (level!=='low' && !kit.floors.has(index)) surface(kit,index);
+      const tile=level!=='low' && kit.floors.get(index);
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D,tile || kit.probe);
+      gl.uniform1i(kit.set.at('paving'),3);
+      gl.uniform1i(kit.set.at('hasPaving'),tile ? 1 : 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1i(kit.set.at('scene'),index);
       gl.bindVertexArray(kit.quad);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       pose.setTurn = turn;
@@ -710,6 +773,11 @@ function showroomStage(host, hooks) {
     const {view, pictures} = actor, work = showroomLevels[level], car = kit.car, shape = mesh();
     const turn = pose.turn + actor.extraTurn;
     gl.useProgram(car.made);
+    if (scene === 'studio' && level !== 'low' && !kit.requested) illuminate(kit);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, kit.probe);
+    gl.uniform1i(car.at('studioLight'), 2);
+    gl.uniform1i(car.at('hasStudioLight'), kit.ready && level !== 'low' ? 1 : 0);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, pictures.relief);
     gl.activeTexture(gl.TEXTURE0);

@@ -53,13 +53,15 @@ function hdTiles(items) {
 function renderHdGallery() {
   const maps = fieldMapEditions;
   const requested = location.hash.split('/')[1];
-  const section = ['maps', 'landmarks','florida','release','wallpapers','match','scenes','trophies'].includes(requested) ? requested : 'studio';
+  const section = ['maps', 'landmarks','florida','release','wallpapers','field','films','match','scenes','trophies'].includes(requested) ? requested : 'studio';
   const collections = [['studio', 'Featured'], ['release','Official photographs'], ['landmarks', 'Landmark photographs'], ['maps', 'Map editions'],['wallpapers','Wallpapers'],['match','Match a screenshot']];
-  collections.splice(1,0,['scenes','Only in Leonida'],['florida','Real Florida']);
+  collections.splice(1,0,['field','Field reports'],['films','Film stills'],['scenes','Only in Leonida'],['florida','Real Florida']);
   const tabs = '<nav class="hd-collections" aria-label="Image collections">' + collections.map(([id, name]) =>
     '<a href="#hd/' + id + '" data-action="drawer-link"' + (id === section ? ' aria-current="page"' : '') + '>' +
     esc(name) + '</a>').join('') + '</nav>';
   const header = '<div class="page-shell hd-page'+(section === 'florida' ? ' hd-florida' : '')+'">' + pageHeading('FIELD PHOTOGRAPHY & CARTOGRAPHY', 'Leonida in HD',
+    section === 'field' ? 'Explore player sightings. Reported points are separate from your completion checklist.' :
+    section === 'films' ? 'Browse selected stills from five official films. Match a screenshot to find its time in a film.' :
     section === 'scenes' ? 'Open an official scene at its original size or play an animation from the GTA VI website.' :
     section === 'maps' ? 'Inspect the road network, compare mapping editions and explore a satellite mosaic at its original scale.' :
     section === 'florida' ? 'Explore real Florida through the places players recognise in Leonida.' :
@@ -72,6 +74,7 @@ function renderHdGallery() {
     if (!current || tabs.scrollWidth <= tabs.clientWidth) return;
     tabs.scrollLeft += current.getBoundingClientRect().left - tabs.getBoundingClientRect().left - (tabs.clientWidth - current.offsetWidth) / 2;
   });
+  if(section==='field' || section==='films'){renderSurvey(header,section);return;}
   if(section==='match'){if(utilityKind==='hd' && utilityDialog.open)closeUtility();renderFrameSearch(header);return;}
   if(section==='scenes'){renderPublisherScenes(header);return;}
   // The trophy cabinet became the Trophies app in 2.1; its old links still work.

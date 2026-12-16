@@ -152,7 +152,7 @@ function finderPlan(mission, index) {
   return '<section class="find-plan"><p class="story-brow">'+esc(chapterName(mission.chapter))+' · '+(done ? 'Recorded as done' : 'Current mission')+
     '</p><h2>'+esc(mission.title)+'</h2>'+(hint ? '<p class="find-hint">'+esc(hint)+'</p>' : '')+image+
     (need ? '<p class="find-note">Check the requirements · '+esc(baseText(requirement))+'</p>' : '')+
-    (tip ? '<details class="find-tip"><summary>Show a hint</summary><p>'+esc(tip.body)+'</p></details>' : '')+
+    finderCoach(mission,objective,tip)+
     '<div class="find-actions"><a class="button primary" href="#assistant/step/'+mission.id+'/'+(objective?.index ?? -1)+'">Ask Intel about this step</a>'+
     links.map(link => '<a class="button ghost" href="'+esc(link.href)+'">'+esc(link.label)+'</a>').join('')+
     '</div><a class="find-after" href="'+finderPath+'/'+mission.id+'/after">I finished this · What comes next? '+phoneGlyph('chevron')+'</a></section>';
@@ -237,4 +237,21 @@ function renderMissionFinder(app, parts) {
   if (!meaningReady() && !navigator.connection?.saveData) meaningLoad().then(ok => {
     if (ok && input.isConnected && input.value.trim()) draw();
   });
+}
+
+function finderCoach(mission,objective,tip) {
+  if(!objective || !finderVisible(mission))return '';
+  const rows=finderObjectives(mission), at=rows.findIndex(r=>r.key===objective.key);
+  if(at<0)return '';
+  const done=new Set(state.missionObjectives[mission.id] || []);
+  const earlier=rows.slice(0,at).filter(r=>!done.has(r.key)).at(-1);
+  const prior=earlier?'<p>Check the previous unticked objective · '+esc(earlier.label)+'</p>':'';
+  const detail=tip?'<details class="find-tip"><summary>Show a hint</summary><p>'+esc(tip.body)+'</p></details>':'';
+  const nudge=tip?.title && normalise(tip.title)!==normalise(objective.label)?'<p>'+esc(tip.title)+'</p>':'';
+  const next=rows.slice(at+1).find(r=>!done.has(r.key));
+  return '<section class="vision-coach"><strong>Mission Coach</strong><p>Objective '+(at+1)+' of '+rows.length+
+    (done.has(objective.key)?' · Ticked':' · In progress')+'</p>'+
+    (nudge || prior?'<details><summary>Give me a nudge</summary>'+prior+nudge+'</details>':'')+
+    detail+(next?'<details><summary>Preview the next unticked step</summary><p>'+esc(next.label)+'</p><a href="'+
+      finderPath+'/'+encodeURIComponent(mission.id)+'/'+next.index+'">Focus on this step</a></details>':'')+'</section>';
 }

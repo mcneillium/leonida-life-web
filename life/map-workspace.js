@@ -48,7 +48,8 @@ function mapPadTarget() {
   if (document.body.dataset.mapChrome === 'hidden') return MAP_ZERO_PAD;
   if (phoneDesktop()) {
     const panel = page.dataset.sheet === 'closed' ? 0 : ws.sheet.offsetLeft + ws.sheet.offsetWidth + ws.toggle.offsetWidth;
-    return {top:0, bottom:0, left:panel, right:phoneOpen() ? phoneShell.device.offsetWidth + 40 : 0};
+    const top = ws.chips.offsetHeight ? Math.max(0, ws.chips.offsetTop + ws.chips.offsetHeight - ws.stage.offsetTop + 12) : 0;
+    return {top, bottom:0, left:panel, right:phoneOpen() ? phoneShell.device.offsetWidth + 40 : 0};
   }
   if (mapLowLandscape.matches) return page.dataset.sheet === 'peek' ? {top:56, right:0, bottom:58, left:0} : {top:0, right:0, bottom:0, left:ws.sheet.offsetLeft + ws.sheet.offsetWidth};
   const stage = ws.stage.clientHeight, shown = page.dataset.sheet === 'peek' ? 96 : Math.min(stage * .5, 460), top = 64;
@@ -67,7 +68,7 @@ function mapPadAhead(work) {
 function mapControlRoom() {
   const ws = mapWorkspace, full = document.body.dataset.mapChrome === 'hidden';
   if (!ws || discoveryView.legendDialog?.open) return {top:0, right:0, bottom:0};
-  if (phoneDesktop()) return {top:full ? 68 : ws.chips.offsetTop + ws.chips.offsetHeight - ws.stage.offsetTop, right:70, bottom:0};
+  if (phoneDesktop()) return {top:full ? 68 : 0, right:70, bottom:0};
   const chips = full || getComputedStyle(ws.chips).display === 'none' ? 0 : ws.chips.offsetTop + ws.chips.offsetHeight - 8;
   return {top:Math.max(0, chips - mapFocusPad().top), right:ws.stage.clientWidth - ws.stage.querySelector('.discovery-map-buttons').offsetLeft, bottom:full ? 66 : 0};
 }
@@ -147,8 +148,10 @@ function mapWorkspaceSync(pane) {
   // A place's set count stays in sight under its name ("1 of 547 found"), not only in the notice after a tap.
   const setRows = row && view.found && !discoveryHeld(row) ? discoveryRows().filter(other => discoveryLayer(other) === discoveryLayer(row)) : [];
   const setCount = setRows.length ? setRows.filter(other => view.found.has(other.id)).length.toLocaleString('en-GB')+' of '+setRows.length.toLocaleString('en-GB')+' found' : '';
+  const reported=surveyPointReport(view.point);
   peek.innerHTML = row ? '<strong>'+esc(discoveryName(row))+'</strong><small>'+esc([setCount, discoveryType(row), discoveryArea(row)].filter(Boolean).join(' · '))+'</small><span class="mw-landscape-details">Place details</span>' :
     view.previewTrail ? '<strong>'+esc(view.previewTrail.name)+'</strong><small>Shared itinerary</small>' :
+    reported ? '<strong>'+esc(reported.name)+'</strong><small>Community report · '+esc(reported.category)+'</small>' :
     view.point ? '<strong>Map point</strong><small>'+esc(view.point.x)+' / '+esc(view.point.y)+'</small>' :
     run.length ? '<strong>Your run: '+run.length+' '+(run.length === 1 ? 'stop' : 'stops')+'</strong><small>About '+discoveryLength(mapRunLength(view.run.from, run))+' in straight lines</small>' :
     '<strong>'+count.toLocaleString('en-GB')+' '+(count === 1 ? 'location' : 'locations')+'</strong><small>'+esc(layerName || 'All locations')+(view.district ? ' · '+esc(view.district) : '')+'</small>';
@@ -337,9 +340,10 @@ function mountMapWorkspace(view) {
     if (run) { mapRunAction(view, run.dataset.mwRun, run); return; }
     const command = event.target.closest('[data-mw]')?.dataset.mw;
     if (command === 'nearby' || command === 'distance') sortNearby(command === 'nearby' || !view.nearFrom);
-    else if (command === 'unfound') {
-      q('#discovery-hide').click();
-      q('[data-mw="unfound"]')?.focus({preventScroll:true});
+    else if (command === 'unfound' || command === 'photos') {
+      q(command === 'photos' ? '#discovery-photos' : '#discovery-hide').click();
+      if (command === 'photos' && view.photosOnly && !phoneDesktop()) mapSheet('full','results');
+      q('[data-mw="'+command+'"]')?.focus({preventScroll:true});
     }
     else if (command === 'complete' || command === 'explore') {
       if (command === 'complete') {
@@ -497,7 +501,9 @@ function mapResultsTools(view) {
   const plan = view.matches.length || view.plan ? '<button type="button" data-mw-run="open" aria-expanded="'+!!(view.plan && (view.plan.open || mapRunCurrent(view)))+'">'+phoneGlyph('routes')+'Plan a run</button>' : '';
   return scope+'<div class="map-tools">' +
     '<button type="button" data-mw="distance" aria-pressed="'+!!view.nearFrom+'" aria-label="Nearest to map centre">'+phoneGlyph('fit')+'Nearest</button>' +
+    '<button type="button" data-mw="photos" aria-pressed="'+view.photosOnly+'">'+phoneGlyph('photos')+'With photos</button>' +
     '<button type="button" data-mw="unfound" aria-pressed="'+view.hide+'">'+phoneGlyph('check')+'Hide found</button>'+plan+'</div>' +
+    (view.photosOnly ? '<a class="survey-map-link" href="#hd/field">Browse community photo reports '+phoneGlyph('photos')+'</a>' : '')+
     (view.nearFrom ? '<div class="mw-origin">From the last map centre<button type="button" data-mw="nearby">Update here</button></div>' : '') +
     (view.plan ? mapRunMarkup(view) : '');
 }
@@ -734,7 +740,10 @@ function mapExplorationMarkup(view) {
     '<label class="discovery-check"><input type="checkbox" role="switch" data-mw-shade'+(view.shade ? ' checked' : '')+'> Shade the map by how much is found</label>' +
     '<ul>'+[...list].sort((a, b) => b.found / b.total - a.found / a.total || b.total - a.total).map(entry => {
       const ink = 'rgb('+mapShadeInk(entry.found / entry.total).join()+')';
-      return '<li><button type="button" data-mw-explore="'+esc(entry.name)+'"><span>'+esc(entry.name)+'</span><b>'+mapShareText(entry)+'</b><i aria-hidden="true"><em style="width:'+(entry.found / entry.total * 100).toFixed(1)+'%;background:'+ink+'"></em></i></button></li>';
+      const pin = view.source.byId.get(districtPhotoPins[entry.name]);
+      const image = pin && !discoveryHeld(pin) && discoveryThumbOk(pin)
+        ? '<img data-thumb alt="" loading="lazy" decoding="async" src="'+ASSETS+'discovery/districts/'+encodeURIComponent(pin.id)+'.webp">' : '';
+      return '<li><button type="button" data-mw-explore="'+esc(entry.name)+'">'+image+'<span>'+esc(entry.name)+'</span><b>'+mapShareText(entry)+'</b><i aria-hidden="true"><em style="width:'+(entry.found / entry.total * 100).toFixed(1)+'%;background:'+ink+'"></em></i></button></li>';
     }).join('')+'</ul><p>Tap a district to see its collectibles. '+(outside.total ? mapShareText(outside)+' more are outside these districts. ' : '')+'Counts are the pins on this map, which players reported.</p></section>';
 }
 function mapExploreGo(view, name) {

@@ -823,7 +823,7 @@ function openUtility(kind, data = null) {
   const titles = {
     palette:'Colour scheme',typeface:'Title font',narration:'Voice studio',
     menu: 'Pause menu',
-    apps: 'All apps',
+    apps: data?.addHome ? 'Add app to Home' : 'All apps',
     regions: 'Pick a postcard',
     search: 'Search Leonida Life',
     spoilers: 'Spoiler settings',
@@ -849,7 +849,7 @@ function openUtility(kind, data = null) {
       '<p class="qr-note">Unofficial fan-made app by ELPABLO Studios. Not affiliated with Rockstar Games or Take-Two.</p></div>',
     palette:()=>appearancePanel('palette'),typeface:()=>appearancePanel('typeface'),narration:voicePanel,
     menu: pauseMenuShell,
-    apps: phoneDrawerContent,
+    apps: () => phoneDrawerContent(data?.addHome),
     regions: () =>
       '<div class="postcard-grid picker-grid">' +
       regions.map(regionCard).join('') +
@@ -928,7 +928,7 @@ function openUtility(kind, data = null) {
   utilityDialog.scrollTop = 0;
   if (kind === 'menu') mountPauseMenu();
   else if (kind === 'apps') {
-    wirePhoneDrawer();
+    wirePhoneDrawer(data?.addHome);
     // Keep the grid visible on touch devices until a player chooses to type.
     const first = matchMedia('(hover:hover) and (pointer:fine)').matches ? '[data-app-filter]' : '[data-action="close-utility"]';
     utilityDialog.querySelector(first).focus({preventScroll:true});

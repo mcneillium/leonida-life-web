@@ -6,6 +6,13 @@ model-*.dat
   Licence 2.0. The weights were changed by further training, two small layers were added and the numbers are stored as
   bytes. Source: https://github.com/facebookresearch/dinov2 and https://huggingface.co/timm
 
+scenes-5f3425ba0b.dat
+  The first four convolution stages start from selected Mirage filters by Cactus Compute, Inc.
+  https://huggingface.co/Cactus-Compute/mirage/tree/3d03cee88c0acbe4e71b94b567ab14e6e55f40c9
+  Apache License 2.0, reproduced below. Modified by ELPABLO Studios on 16 December 2026.
+  We narrowed and combined filters, trained all layers for scene retrieval, then quantised the weights.
+  The licence applies to the starting weights. Image provenance is recorded in DATA_SOURCES.md.
+
 engine-*.js, runtime-*.dat
   onnxruntime-web 1.18.0, the plain SIMD WebAssembly build, unchanged (the .dat is ort-wasm-simd.wasm, gzipped).
   Copyright Microsoft Corporation, published under the MIT Licence. Source: https://github.com/microsoft/onnxruntime

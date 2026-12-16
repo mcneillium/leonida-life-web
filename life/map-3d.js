@@ -623,7 +623,7 @@ function map3dTell() {
   const note = document.createElement('div');
   note.className = 'map3d-tell'; note.setAttribute('role', 'status');
   v.page.append(note);
-  note.innerHTML = '<p>The flat map at an angle. No hills are drawn. Buildings are blocks, all raised by the same made-up amount: an impression, not real heights. '+(matchMedia('(pointer:coarse)').matches ? 'Two fingers turn and tilt it.' : 'Drag with the right button to turn and tilt it.')+'</p><button type="button" data-map3d="told">OK</button>';
+  note.innerHTML = '<p>'+(matchMedia('(pointer:coarse)').matches ? 'Turn and tilt with two fingers.' : 'Right-drag to turn and tilt.')+' No hills are drawn. Buildings share one illustrative height.</p><button type="button" data-map3d="told">OK</button>';
   map3d.told = true; rememberDiscovery();
   const timer = setTimeout(() => note.remove(), 15000);
   // Leaving the map must not wait for the timer: it would keep the whole page in memory until then.
@@ -949,19 +949,33 @@ void main() {
   block:[map3dLens+`
 layout(location=0) in vec2 aAt; layout(location=1) in vec4 aSide;   // hundredths of a unit from uCorner; the wall's outward side, top or foot, roof
 uniform vec4 uRise; uniform vec3 uSunV; uniform vec2 uCorner;
-out vec2 vD; out float vW, vUp, vLit, vRoof;
+out vec2 vD; out float vW, vUp, vLit, vRoof, vAlong;
 void main() {
   vec3 p = vec3(aAt * .01 + uCorner + aSide.z * uRise.w * uRise.yz, aSide.z * (1. - uRise.w) * uRise.x);
   vUp = aSide.z; vRoof = aSide.w;
+  vAlong = dot(aAt * .01, vec2(-aSide.y, aSide.x) / 127.);
   vLit = max(dot(aSide.xy / 127., normalize(uSunV.xy)), 0.);
   vD = p.xy - uView.zw; gl_Position = lens(p); vW = gl_Position.w;
 }`, map3dLight+`
-uniform vec4 uRise; uniform vec3 uRoof, uWall;
-in vec2 vD; in float vW, vUp, vLit, vRoof;
+uniform vec4 uRise; uniform vec3 uRoof, uWall; uniform float uLamps;
+in vec2 vD; in float vW, vUp, vLit, vRoof, vAlong;
 out vec4 ink;
 void main() {
   if (uRise.w > 0.) { ink = vec4(0.); return; }
-  vec3 c = vRoof > .5 ? uRoof : uWall * (.5 + .72 * vLit) * mix(.6, 1., vUp);
+  // Decorative bays follow each wall in model space. Fade out before they can shimmer at a distance.
+  vec2 bay = vec2(vAlong * 9., vUp * 3.);
+  vec2 footprint = fwidth(bay);
+  float detail = 1. - smoothstep(.14, .48, max(footprint.x, footprint.y));
+  vec3 c = uRoof * (.86 + .001 * vRoof + .12 * uLamps);
+  if (vRoof < .5) {
+    c = uWall * (.52 + .76 * vLit) * mix(.48, 1., vUp);
+    if (detail > .0) {
+      vec2 pane = 1. - smoothstep(vec2(.22,.14), vec2(.39,.34), abs(fract(bay) - .5));
+      float warm = step(.69, fract(dot(floor(bay), vec2(.38197, .71828)))) * uLamps;
+      c = mix(c, mix(c * .44, vec3(1., .71, .38), warm), detail * pane.x * pane.y * .82);
+      c += detail * smoothstep(.89, .98, vUp) * uRoof * .38;
+    }
+  }
   ink = vec4(hazed(c, vD, vW), 1.);
 }`],
   // A flat colour over the whole sheet, let through by the stencil: the coast's shadow on the water, district shading.
@@ -993,7 +1007,8 @@ in vec2 vAt, vD; in float vLen, vW, vRun;
 out vec4 ink;
 void main() {
   float side = length(vec2(max(abs(vAt.x) - vLen, 0.), vAt.y)) / uWide, aa = fwidth(side) + .02;
-  float body = 1. - smoothstep(.62 - aa, .62 + aa, side), edge = 1. - smoothstep(1. - aa * 1.5, 1., side);
+  // Keep an opaque core on foreshortened routes. The blend spans one pixel across the edge.
+  float body = 1. - smoothstep(max(.38, .62 - aa * .5), .62 + aa * .5, side), edge = 1. - smoothstep(1. - aa * 1.5, 1., side);
   // Arrow heads every few widths, pointing the way of travel.
   float beat = fract((vRun + vAt.x - abs(vAt.y) * .9) / (uWide * 7.)), head = smoothstep(.0, .06, beat) * (1. - smoothstep(.3, .36, beat));
   vec3 c = mix(mix(uInkA, uInkB, .5 + .5 * sin(vRun / (uWide * 40.))), vec3(1.), head * .75);
@@ -1183,7 +1198,9 @@ function map3dBlockData() {
       let x = -map3dBlockCorner[0] * 100, y = -map3dBlockCorner[1] * 100;
       xs.length = ys.length = 0;
       for (let i = 0; i < steps.length; i += 2) { xs.push(x += steps[i]); ys.push(y += steps[i + 1]); }
-      for (const i of roof) put(xs[i], ys[i], 0, 0, 1, 1);
+      // Keep zero for walls. One shade per footprint prevents seams at triangle edges.
+      const shade = 1 + Math.abs(xs[0] * 31 + ys[0]) % 126;
+      for (const i of roof) put(xs[i], ys[i], 0, 0, 1, shade);
       let first = 0;
       for (const count of rings || [xs.length]) {
         for (let i = 0; i < count; i++) {
@@ -1228,6 +1245,7 @@ function map3dBlockPass(gl, cam, light) {
   if (!map3d.blocksShown) return;
   const high = map3dBlock.high * rise, len = Math.hypot(mood.sun[0], mood.sun[1]) || 1, reach = high * map3dBlock.reach;
   const at = map3dUse(gl, 'block', cam, light);
+  gl.uniform1f(at.uLamps, mood.lamps);
   gl.uniform2fv(at.uCorner, map3dBlockCorner); gl.uniform3fv(at.uRoof, mood.roof); gl.uniform3fv(at.uWall, mood.wall);
   gl.bindVertexArray(blocks.vao);
   if (light.grade.cast && mood.cast) {
@@ -1611,9 +1629,15 @@ function map3dPin(row, done) {
       ctx.drawImage(image, 0, 0, 42, 48);
       ctx.filter = 'none';
     } else {
-      ctx.fillStyle = done ? '#6c6a78' : paint; ctx.strokeStyle = '#150f20'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
-      ctx.beginPath(); ctx.roundRect(5, 3, 32, 32, 10); ctx.moveTo(15, 35); ctx.lineTo(21, 45); ctx.lineTo(27, 35); ctx.stroke(); ctx.fill();
-      ctx.fillStyle = '#150f20'; ctx.beginPath(); ctx.arc(21, 19, 6, 0, 7); ctx.fill();
+      const tint = done ? '#acabb8' : paint;
+      ctx.fillStyle = tint; ctx.strokeStyle = '#150f20'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(21, 45); ctx.bezierCurveTo(18, 39, 7, 31, 7, 21);
+      ctx.arc(21, 21, 14, Math.PI, 2 * Math.PI); ctx.bezierCurveTo(35, 31, 24, 39, 21, 45); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#191729'; ctx.beginPath(); ctx.arc(21, 21, 11, 0, 7); ctx.fill();
+      ctx.fillStyle = tint;
+      if (paint === map3dGroupInks.Places) {
+        ctx.fillRect(14, 20, 4, 7); ctx.fillRect(19, 14, 4, 13); ctx.fillRect(24, 18, 4, 9);
+      } else { ctx.beginPath(); ctx.arc(21, 21, 5, 0, 7); ctx.fill(); }
     }
     if (done) {
       ctx.fillStyle = '#8ff0cf'; ctx.strokeStyle = '#10231f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(34, 9, 7, 0, 7); ctx.fill(); ctx.stroke();
@@ -1939,7 +1963,7 @@ function map3dStanding(gl, cam, mood) {
     if (air < .08) continue;
     const high = stemOf(size), one = node.n === 1, row = one ? node.rows[0] : null, done = node.done === node.n, ink = one ? map3dInk(row) : countInk, seen = air * (done ? .62 : 1);
     foot(sx, sy, size, ink, seen);
-    stem(sx, sy, high, ink, seen * thinOf(depth));
+    stem(sx, sy, high, ink, seen * thinOf(depth) * .6);
     const sprite = one ? map3dPin(row, done) : map3dCount(node.n, node.done);
     if (!sprite) continue;
     const w = sprite.w * size * (one ? .86 : .92), h = sprite.h * size * (one ? .86 : .92), y = one ? sy - high - h + 1 : sy - high - h * .86;
@@ -2037,7 +2061,7 @@ function map3dWhere(x, y) {
 // District names. Each is centred on its own point inside the district and never moves off it. It is made smaller until
 // its line of letters touches no other district (the sea is allowed); if it still does, it is left out.
 function map3dDistricts(cam, v, star, lean) {
-  const shares = v.shade && mapExploration(), narrow = cam.w < 600, small = narrow || cam.h < 420, taken = small ? mapButtonBoxes() : [], out = [], reach = 5;
+  const shares = v.shade && mapExploration(), narrow = cam.w < 600, small = narrow || cam.h < 420, taken = mapButtonBoxes(), out = [], reach = 5;
   const chosen = star && map3dProject(cam, star.x, star.y);
   for (const [name, x, y] of discoveryData.districts) {
     const [sx, sy, depth] = map3dProject(cam, x, y);
@@ -2063,6 +2087,7 @@ function map3dDistricts(cam, v, star, lean) {
 }
 // Road numbers and places, as the camera comes down. One that would touch a pin or another name is left out.
 function map3dNames(cam, v, star, boxes, heads) {
+  boxes.push(...mapButtonBoxes());
   const put = (kind, text, x, y, reach) => {
     const [sx, sy, depth] = map3dProject(cam, x, y);
     if (depth < cam.d * .1 || depth > cam.d * reach || sx < 0 || sx > cam.w || sy < 0 || sy > cam.h) return;
@@ -2074,7 +2099,8 @@ function map3dNames(cam, v, star, boxes, heads) {
     if (!label) return;
     const w = label.w * size, h = label.h * size, top = kind === 'place' ? sy + 3 : sy - h / 2, box = [sx - w / 2 + 3, top + 3, sx + w / 2 - 3, top + h - 3];
     const on = b => Math.max(0, Math.min(box[2], b[2]) - Math.max(box[0], b[0])) * Math.max(0, Math.min(box[3], b[3]) - Math.max(box[1], b[1]));
-    if (boxes.some(b => on(b) > 0) || heads.reduce((sum, b) => sum + on(b), 0) > 12) return;
+    if (box[0] < 0 || box[2] > cam.w || box[1] < 0 || box[3] > cam.h ||
+        boxes.some(b => on(b) > 0) || heads.reduce((sum, b) => sum + on(b), 0) > 12) return;
     boxes.push(box);
     map3dPut(label, sx - w / 2, top, w, h, map3dWhite, air);
   };

@@ -129,6 +129,7 @@ function discoveryRecords() {
   const hiddenShots = new Set(pictureAudit.hiddenPinShots), unverified = new Set(pinUnverified.split(' '));
   const rows = discoveryData.rows.map(([id,name,type,kind,x,y,area,district,description,shot,confidence,sources]) => {
     if (hiddenShots.has(id)) shot = '';
+    else if (!shot && fieldPhotoPins.has(id)) shot = 'gta6-'+id+'.webp';
     if (pinCorrections[id]) { const [a,b,c] = pinCorrections[id]; type = a || type; kind = b || kind; description = c || description; }
     description = description.replace('Pawn shop that buys collectibles, like cards, doubloons and meteorites.', 'Pawn shop.'+pawnNote);
     const category = discoveryData.kinds[kind]?.[0] || kind;
@@ -656,17 +657,20 @@ function discoveryResults() {
   const count=rows.length.toLocaleString('en-GB');
   view.page.querySelector('[data-pane-choice=list]').textContent='Results ('+count+')';
   const heading=view.stack ? 'Pins at this point' : view.fuzzy?'Closest spelling matches':'Results';
+  const gallery=view.photosOnly && !view.stack && !view.previewTrail;
   list.innerHTML='<div class="discovery-list-title"><h2'+(view.stack || view.fuzzy?'':' class="sr-only"')+'>'+heading+'</h2><span role="status">'+count+' '+(rows.length===1?'result':'results')+'</span></div>'+
     (view.stack?'<button class="discovery-link" data-discovery="all">Back to results</button>':mapResultsTools(view))+
     (view.stack || view.previewTrail?'':discoveryMeant(view.query))+
     (view.stack || !normalise(view.query)?'':'<button type="button" class="discovery-link discovery-everywhere" data-action="search" data-search="'+esc(view.query)+'">Search the whole app for “'+esc(view.query)+'”</button>')+
     discoveryHiddenNote(displayed,row=>!view.previewTrail && (!view.layer || discoveryInLayer(row,view.layer)) && (!view.district || row.district===view.district))+
-    (rows.length?'<ol>'+displayed.map(row=>{
+    (rows.length?'<ol'+(gallery?' class="mw-photo-grid"':'')+'>'+displayed.map(row=>{
       const active=row.id===view.active?.id, found=view.found.has(row.id);
+      const thumb=discoveryThumb(row,'discovery-result-thumb');
+      const fallback=gallery ? '<small class="mw-photo-note">'+(thumb?'Photo unavailable':'Open pin to see photo')+'</small>' : '';
       return '<li><a class="discovery-result'+(found?' is-found':'')+'" href="'+discoveryPinHref(row.id)+'" data-discovery="pin" data-pin="'+esc(row.id)+'"'+(active?' aria-current="location"':'')+'>'+
         '<span class="discovery-result-mark">'+(found?phoneGlyph('check')+'<span class="sr-only">Found </span>':phoneGlyph('pin'))+'</span><span><strong>'+esc(discoveryName(row))+'</strong><small>'+
         esc([discoveryType(row),discoveryArea(row)].filter(Boolean).join(' · '))+'</small>'+
-        (origin?'<small class="mw-distance">'+esc(discoveryDirections(origin,row))+'</small>':'')+'</span>'+discoveryThumb(row,'discovery-result-thumb')+'</a></li>';
+        (origin?'<small class="mw-distance">'+esc(discoveryDirections(origin,row))+'</small>':'')+'</span>'+thumb+fallback+'</a></li>';
     }).join('')+'</ol>':'<div class="discovery-empty"><p>Nothing matches. Try a shorter search or clear the filters.</p><button type="button" class="mw-reset" data-mw="reset">Clear filters</button></div>')+
     (rows.length>view.limit?'<button type="button" class="discovery-more" data-discovery="more">Show more</button>':'');
   mapWorkspaceSync();
@@ -865,7 +869,9 @@ function discoveryDetails() {
   if (view.point) {
     const point=view.point, distance=row=>(row.x-point.x)**2+(row.y-point.y)**2;
     const nearest=discoveryRows().map(row=>({row,d:distance(row)})).sort((a,b)=>a.d-b.d).slice(0,5);
+    const report=surveyPointReport(point);
     panel.innerHTML='<section class="coordinate-result"><h2 id="discovery-coordinate-heading" tabindex="-1">Map point '+esc(point.x)+' / '+esc(point.y)+'</h2>' +
+      (report ? '<a class="survey-map-link" href="'+surveyReportPath(report)+'">Reported here · '+esc(report.name)+'</a>' : '')+
       '<p>Game X / Y · '+discoveryNumber(point.x*32-16384)+' / '+discoveryNumber(16384-point.y*32)+'</p>'+
       '<div class="discovery-sources"><button type="button" data-discovery="recenter">Centre on this point</button><a data-discovery="copy" href="'+esc(location.hash)+'">Copy a link to this spot</a></div><h3>Closest pins</h3><ol>'+
       nearest.map(({row})=>'<li><a data-discovery="pin" data-pin="'+esc(row.id)+'" href="'+discoveryPinHref(row.id)+'">'+esc(discoveryName(row))+'</a> <small>'+discoveryDirections(point,row)+'</small></li>').join('')+'</ol>'+
@@ -1172,9 +1178,10 @@ async function discoveryClick(event) {
 function discoveryGeometry(zoom=discoveryView.zoom) {
   const {canvas,x,y}=discoveryView;
   const w=canvas.clientWidth,h=canvas.clientHeight;
-  const scale=Math.min(w/discoveryWorld.w,h/discoveryWorld.h)*zoom;
   // The camera centres on the part of the canvas that panels do not cover.
   const pad=mapFocusPad(),fw=Math.max(80,w-pad.left-pad.right),fh=Math.max(80,h-pad.top-pad.bottom);
+  // Reserve the filter strip in the desktop overview. The moving phone sheet must never rescale the map.
+  const scale=Math.min(w/discoveryWorld.w,(phoneDesktop()?fh:h)/discoveryWorld.h)*zoom;
   const cx=pad.left+fw/2,cy=pad.top+fh/2;
   return {w,h,scale,left:cx-x*scale,top:cy-y*scale,cx,cy,fw,fh};
 }

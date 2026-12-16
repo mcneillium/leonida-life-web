@@ -5,12 +5,20 @@
 //
 // A row is [name, address, what it gave, licence]. Every outside address in the data tables must belong to a row here.
 const creditGroups = [
+  ['Showroom lighting and surfaces', [
+    ['Poly Haven · Clean Asphalt', 'https://polyhaven.com/a/clean_asphalt', 'Clean Asphalt. Surface detail for Vice night.', 'CC0 1.0', 'https://creativecommons.org/publicdomain/zero/1.0/'],
+    ['Poly Haven · Wood Planks Grey', 'https://polyhaven.com/a/wood_planks_grey', 'Wood Planks Grey. Boardwalk detail for Keys sunset.', 'CC0 1.0', 'https://creativecommons.org/publicdomain/zero/1.0/'],
+    ['Poly Haven · Concrete Wall 007', 'https://polyhaven.com/a/concrete_wall_007', 'Concrete Wall 007. Floor detail for Studio.', 'CC0 1.0', 'https://creativecommons.org/publicdomain/zero/1.0/'],
+    ['Grzegorz Wronkowski · Poly Haven', 'https://polyhaven.com/a/pav_studio_03', 'PAV Studio 03. Adapted into a light map for reflections on vehicle paint and glass.', 'CC0 1.0', 'https://creativecommons.org/publicdomain/zero/1.0/'],
+  ]],
   ['The game', [
     ['Rockstar Games', 'https://www.rockstargames.com/VI', 'The game itself. Official screenshots, artwork, wallpapers, the printed map, character and region profiles, trophy icons, radio and film credits, news posts and support notes. Artwork and printed maps of the earlier games.', 'Belongs to Rockstar Games and Take-Two Interactive'],
     ['Bibliothèque nationale de France', 'https://www.bnf.fr/sites/default/files/2026-12/DP%20-%20BNF%20x%20ROCKSTAR_WEB.pdf', 'Press dossier on the game’s production archive.'],
   ]],
   ['Maps and places', [
-    ['Open GTA 6 Map, by fbritoferreira and contributors', 'https://github.com/fbritoferreira/gta6', 'Map records, day and night artwork, vector layers, pin symbols and coordinates. Adapted: records are grouped, joined and reworded.', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+    ['GTA6Location.org', 'https://gta6location.org/discoveries/millport-musical-road/', 'Location of the reported musical road near Millport.'],
+    ['GTAVillage', 'https://gtavillage.com/gta-6/guides/9850-i-297-musical-road-millport', 'Community account of the road markings on I-297.'],
+    ['Open GTA 6 Map, by fbritoferreira and contributors', 'https://github.com/fbritoferreira/gta6', 'Map data, vector layers, pin symbols and coordinates. Records are grouped, joined and reworded. The map photos, district previews and Lens training views include in-game screenshots owned by Rockstar Games and Take-Two Interactive, excluded from the data licence.', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
     ['GTADB.ORG and contributors', 'https://map.gtadb.org', 'GTA VI Landmarks Data and GTA VI Map Tiles: the road map, landmark pictures, survey positions, satellite mosaic and terrain profiles, with map studies by Yanis and DuPz0r of the GTA VI Mapping Community. Adapted: tiles are grouped for zoom and previews are resized.', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
     ['MapHeist', 'https://mapheist.com/en/data/', 'Which Florida place each Leonida place resembles. Adapted.', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
     ['GTA 6 Map', 'https://www.gta6map.net/', 'Places compared with the map.'],
@@ -47,6 +55,7 @@ const creditGroups = [
     ['Nicolae Berbece and Paul Paun', 'https://thoseawesomeguys.com/prompts/', 'Controller button symbols.', 'CC0'],
     ['Lucide', 'https://lucide.dev/', 'Some map symbols.', 'ISC'],
     ['ElevenLabs', 'https://elevenlabs.io/', 'Julian Ross, The Radio Host, is the computer-generated library voice for Briefing and the cheat reader.'],
+    ['Mirage by Cactus Compute', 'https://huggingface.co/Cactus-Compute/mirage', 'Starting visual filters for the small scene matcher in Lens. We adapted and retrained these filters on our reference views.', 'Apache 2.0', 'life/lens/LICENCES.txt'],
     ['DINOv2, by Meta', 'https://github.com/facebookresearch/dinov2', 'The network that Lens was trained from.', 'Apache 2.0', 'life/lens/LICENCES.txt'],
     ['ONNX Runtime, by Microsoft', 'https://github.com/microsoft/onnxruntime', 'Runs Lens on your device.', 'MIT', 'life/lens/LICENCES.txt'],
     ['Tesseract.js-core, by the Tesseract.js contributors', 'https://github.com/naptha/tesseract.js-core', 'The text reader for photographs in Lens.', 'Apache 2.0', 'life/lens/OCR-LICENCES.txt'],

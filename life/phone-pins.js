@@ -73,15 +73,29 @@ function openPhonePinBoard(id) {
   });
 }
 
-function wirePhonePinDrawer() {
+function wirePhonePinDrawer(addHome = false) {
   utilityDialog.classList.remove('pin-placing');
+  const grid = utilityDialog.querySelector('.phone-drawer-grid');
+  if (addHome) {
+    grid.addEventListener('click', event => {
+      const app = event.target.closest('button.phone-app');
+      if (!app || app.hidden) return;
+      const layout = phonePinLayout(), index = layout.home.indexOf(null);
+      if (index < 0 || phonePinSource(layout,app.dataset.id)) {
+        utilityDialog.close();
+        notifyUser('Home changed. Open All apps to arrange your shortcuts.');
+        return;
+      }
+      finishPhonePin(app.dataset.id,'home',index);
+    });
+    return;
+  }
   const edit = utilityDialog.querySelector('[data-pin-arrange]');
   edit.addEventListener('click', () => {
     const on = edit.getAttribute('aria-pressed') !== 'true';
     edit.setAttribute('aria-pressed',String(on));
     edit.textContent = on ? 'Choose an app to place' : 'Arrange apps';
   });
-  const grid = utilityDialog.querySelector('.phone-drawer-grid');
   grid.addEventListener('click', event => {
     const link = event.target.closest('.phone-app');
     if (!link || edit.getAttribute('aria-pressed') !== 'true') return;

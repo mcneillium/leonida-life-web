@@ -53,7 +53,7 @@ function phoneStatusMarkup() {
     '<span class="phone-status-icons"><span data-phone-network title="'+(navigator.onLine ? 'Online' : 'Offline: saved content only')+'">'+phoneGlyph(navigator.onLine ? 'signal' : 'offline')+'</span>' +
     (level === null ? '' : '<span class="phone-battery" title="Device battery '+level+'%"><i style="width:'+level+'%"></i></span>') + '</span></div>';
 }
-function phoneAppIcon(app, extra = '') {
+function phoneAppIcon(app, extra = '', addHome = false) {
   const current = phoneAppForRoute()?.id === app.id && route?.view !== 'phone';
   // A count, "New" or an in-progress dot from app-progress.js: drawn on the icon, read out after the name.
   const badge = typeof phoneAppBadge === 'function' ? phoneAppBadge(app) : null;
@@ -61,11 +61,14 @@ function phoneAppIcon(app, extra = '') {
   // is said after the name, so the link carries the whole name itself ("Online, preview", "100%, new"): read from its
   // parts it came out as "Preview Online" and "100% , new".
   const said = [app.name, ...(app.flag ? [app.flag.toLowerCase()] : []), ...(badge ? [badge.text] : [])];
-  return '<a class="phone-app'+extra+'" href="'+esc(app.route)+'" data-action="phone-launch" data-id="'+app.id+'" draggable="false" style="'+appPaint(app)+'"' +
-    (said.length > 1 ? ' aria-label="'+esc(said.join(', '))+'"' : '') +
-    (current ? ' aria-current="page"' : '')+' title="'+esc(app.description)+'"><span class="phone-icon">'+phoneGlyph(app.icon) +
+  const tag = addHome ? 'button' : 'a';
+  const action = addHome ? 'type="button" aria-label="'+esc('Add '+app.name+' to Home')+'"' :
+    'href="'+esc(app.route)+'" data-action="phone-launch"'+(said.length > 1 ? ' aria-label="'+esc(said.join(', '))+'"' : '')+
+    (current ? ' aria-current="page"' : '');
+  return '<'+tag+' class="phone-app'+extra+'" '+action+' data-id="'+app.id+'" draggable="false" style="'+appPaint(app)+'"' +
+    ' title="'+esc(app.description)+'"><span class="phone-icon">'+phoneGlyph(app.icon) +
     (app.flag ? '<b class="phone-flag">'+esc(app.flag)+'</b>' : '')+(badge ? badge.mark : '')+'</span><span class="phone-label">'+esc(app.name)+'</span>' +
-    (badge ? '<span class="sr-only">, '+esc(badge.text)+'</span>' : '')+'</a>';
+    (badge ? '<span class="sr-only">, '+esc(badge.text)+'</span>' : '')+'</'+tag+'>';
 }
 function phoneFoundSummary() {
   const visible = uniqueDiscoveryPlaces(discoveryRows()), visited = discoveryFinds();
@@ -93,19 +96,23 @@ function compactPhoneTools() {
     const app = phoneAppById.get(id);
     return '<a data-action="phone-launch" data-id="'+id+'" href="'+esc(app.route)+'" style="'+appPaint(app)+'">'+
       phoneGlyph(app.icon)+'<span>'+label+'</span></a>';
-  }).join('')+'</div>'+phonePinRow('home')+'<button class="phone-apps-button" type="button" data-action="phone-apps" aria-haspopup="dialog">'+
-    '<span class="phone-up" aria-hidden="true">⌃</span> All apps</button>';
+  }).join('')+'</div>'+phonePinRow('home')+'<div class="phone-app-actions">'+
+    '<button class="phone-apps-button" type="button" data-action="phone-apps" aria-haspopup="dialog"><span class="phone-up" aria-hidden="true">⌃</span> All apps</button>'+
+    (phonePinLayout().home.includes(null) ? '<button class="phone-add-app" type="button" data-action="phone-add" aria-haspopup="dialog" aria-label="Add app to Home"><span aria-hidden="true"></span>Add app</button>' : '')+
+    '</div>';
 }
-function phoneDrawerContent() {
-  const sorted = [...phoneApps].sort((a,b) => a.name.localeCompare(b.name,'en-GB',{numeric:true}));
+function phoneDrawerContent(addHome = false) {
+  const layout = phonePinLayout();
+  const sorted = phoneApps.filter(app => !addHome || (!phonePinSource(layout,app.id) && !['lens','dispatch'].includes(app.id)))
+    .sort((a,b) => a.name.localeCompare(b.name,'en-GB',{numeric:true}));
   return '<label class="search-box">'+phoneGlyph('search')+
     '<input type="search" data-app-filter aria-label="Find an app" placeholder="Find an app" maxlength="100" autocomplete="off"></label>'+
-    '<button type="button" data-pin-arrange aria-pressed="false">Arrange apps</button>'+
-    '<div class="phone-drawer-grid">'+sorted.map(app => phoneAppIcon(app)).join('')+'</div>'+
+    (addHome ? '<p class="phone-add-hint">Choose an app to pin above All apps.</p>' : '<button type="button" data-pin-arrange aria-pressed="false">Arrange apps</button>')+
+    '<div class="phone-drawer-grid">'+sorted.map(app => phoneAppIcon(app,'',addHome)).join('')+'</div>'+
     '<p class="phone-drawer-empty" role="status" hidden>No matching apps.</p>';
 }
-function wirePhoneDrawer() {
-  wirePhonePinDrawer();
+function wirePhoneDrawer(addHome = false) {
+  wirePhonePinDrawer(addHome);
   const input = utilityDialog.querySelector('[data-app-filter]');
   const grid = utilityDialog.querySelector('.phone-drawer-grid');
   const links = [...grid.querySelectorAll('.phone-app')];
@@ -563,6 +570,7 @@ function mountPhoneShell() {
 
 const phoneActions = {
   'phone-apps': button => { button.focus({preventScroll:true}); openUtility('apps'); },
+  'phone-add': button => { button.focus({preventScroll:true}); openUtility('apps',{addHome:true}); },
   'phone-launch': phoneLaunch,
   'phone-shortcut': (button, id) => {
     if (phoneAppForRoute()?.id !== id) phoneLaunch(button, id);

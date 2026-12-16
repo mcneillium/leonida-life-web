@@ -136,7 +136,9 @@ const walkthroughPins = {
   'shirleys-errand': {'step-1':['random-event-075'], 'step-2':['liquor-store-002'], 'step-3':['random-event-075']},
   'enc-tree-effigies': {'step-2':['random-event-055'], 'step-3':['random-event-056'], 'step-4':['random-event-057']},
 };
-const scenesByMission = new Map(Object.entries(missionSceneData).map(([title,stages])=>[normalise(title),stages]));
+// A failed optional photo index must not prevent guide text, stops or the rest of the app from loading.
+const scenesByMission = new Map(Object.entries(typeof missionSceneData === 'undefined' ? {} : missionSceneData)
+  .map(([title,stages])=>[normalise(title),stages]));
 // The stable research ID joins the mission data; this published walkthrough is also available in Credits.
 const fishingGuide = findItem('guide','gone-fishing');
 fishingGuide.walkthroughURL = 'https://www.powerpyx.com/gta-6-gone-fishing-walkthrough/';

@@ -64,6 +64,17 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 .phone-home{position:relative;display:flex;flex-direction:column;gap:10px;height:100%;min-height:0;padding:10px 18px 12px;color:#fff;isolation:isolate;overflow:hidden}
 .phone-wall{position:absolute;inset:0;z-index:-1;background:#1b1230 center/cover no-repeat}
 .phone-wall::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0d0a1499 0%,#0d0a1433 24%,#0d0a1466 58%,#0d0a14d9 100%)}
+/* On upright Home screens frame the portrait below the widgets. */
+@container phone (min-height:620px) and (max-aspect-ratio:3/4){
+  .phone-home[data-wallpaper=palm-sunset]{--sky:#925272;--horizon:32cqh}
+  .phone-home[data-wallpaper=beach-dusk]{--sky:#966178;--horizon:31cqh}
+  .phone-home[data-wallpaper=motel-glow]{--sky:#83465f;--horizon:34cqh}
+  .phone-home[data-layout=compact]:is([data-wallpaper=palm-sunset],[data-wallpaper=beach-dusk],[data-wallpaper=motel-glow]) .phone-wall{
+    background-position:center var(--horizon);background-color:var(--sky)}
+  .phone-home[data-layout=compact]:is([data-wallpaper=palm-sunset],[data-wallpaper=beach-dusk],[data-wallpaper=motel-glow]) .phone-wall::after{
+    background:linear-gradient(180deg,#160d27cc,transparent 45%,#100c1844 70%,#0d0a14ef),
+      linear-gradient(180deg,var(--sky) var(--horizon),transparent calc(var(--horizon) + 9cqh))}
+}
 .phone-greet{padding:6px 4px 0;text-shadow:0 2px 12px #000a}
 .phone-greet p{margin:0;font:600 calc(.9rem*var(--sh-unzoom))/1.2 var(--ll-body);opacity:.92}
 .phone-greet .phone-clock{font:700 calc(clamp(3rem,15vw,4.4rem)*var(--sh-unzoom))/.95 var(--ll-display);letter-spacing:calc(.01em/var(--sh-unzoom));opacity:1}
@@ -187,8 +198,13 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 .phone-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:none}
 .phone-tools a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:8px;border:1px solid #ffffff45;border-radius:18px;background:#151421ed;color:#fff;text-align:center;text-decoration:none;font:700 .93rem/1.2 var(--ll-body)}
 .phone-tools .glyph{width:25px;height:25px;flex:none;color:var(--a)}
-.phone-apps-button{display:flex;align-items:center;align-self:center;justify-content:center;gap:8px;min-width:106px;min-height:44px;flex:none;margin-top:auto;padding:6px 16px;border:1px solid #ffffff4a;border-radius:24px;background:#100e1bed;color:#fff;font:650 .9rem/1 var(--ll-body);cursor:pointer}
+.phone-apps-button,.phone-add-app{display:flex;align-items:center;align-self:center;justify-content:center;gap:8px;min-width:106px;min-height:44px;flex:none;padding:6px 16px;border:1px solid #ffffff4a;border-radius:24px;background:#100e1bed;color:#fff;font:650 .9rem/1 var(--ll-body);cursor:pointer}
 .phone-up{width:9px;height:9px;border:solid currentColor;border-width:2px 0 0 2px;transform:translateY(2px) rotate(45deg);font-size:0}
+.phone-app-actions{display:flex;flex:none;flex-wrap:wrap;justify-content:center;align-items:center;align-self:center;gap:8px;margin-top:auto;max-width:100%}
+.phone-add-app{background:#26182bf5;border-color:#ffb3d5aa;color:#ffd8ea}
+.phone-add-app span{width:16px;height:16px;flex:none;background:linear-gradient(currentColor 0 0) center/100% 2px no-repeat,linear-gradient(currentColor 0 0) center/2px 100% no-repeat}
+.phone-add-hint{margin:0 5px;font:500 .9rem/1.35 var(--ll-body);color:var(--sh-dim)}
+.phone-drawer-grid button.phone-app{border:0;background:transparent;cursor:pointer}
 .phone-home[data-layout=compact] .phone-dock{display:grid;width:100%;margin-inline:auto}
 .phone-home[data-layout=compact] .phone-dock .phone-app{align-content:center;gap:4px}
 .phone-home[data-layout=compact] .phone-dock .phone-label,
@@ -197,6 +213,10 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 .phone-home[data-layout=compact] .phone-dock .phone-icon{width:clamp(38px,10cqw,52px)}
 #utility-dialog[data-utility=apps]{display:none;width:min(510px,calc(100% - 24px));height:min(82dvh,700px);max-height:calc(100dvh - 16px);overflow:hidden;border-radius:24px;background:#191620;color:#fff}
 #utility-dialog[data-utility=apps][open]{display:flex;flex-direction:column}
+@media(max-height:420px){
+  #utility-dialog[data-utility=apps]:has(.phone-add-hint){height:calc(100dvh - 16px)}
+  .phone-add-hint{display:none}
+}
 #utility-dialog[data-utility=apps] .dialog-top{flex:none;padding-inline:20px;background:transparent}
 #utility-dialog[data-utility=apps] .utility-body{display:flex;flex-direction:column;min-height:0;padding:12px 12px max(12px,env(safe-area-inset-bottom));gap:10px}
 #utility-dialog[data-utility=apps] .search-box{flex:none;min-height:44px;margin:0 4px;background:#24212c;color:#fff}
@@ -208,7 +228,7 @@ kbd{font:600 .68rem/1 var(--ll-mono);padding:4px 6px;border-radius:6px;backgroun
 .phone-drawer-grid .phone-icon .glyph{width:26px;height:26px}
 .phone-drawer-empty{padding:0 8px}
 .phone-home-pins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;gap:4px;margin:auto 0 0;background:#1b1829a8;border-radius:20px}
-.phone-home-pins+.phone-apps-button{margin-top:0}
+.phone-home-pins+.phone-app-actions{margin-top:0}
 .phone-home-pins .phone-app{min-height:48px;align-content:center;gap:3px}
 .phone-home-pins .phone-icon{width:38px}
 .phone-home-pins .phone-label{position:static;width:auto;height:auto;max-width:100%;clip-path:none;white-space:normal;overflow-wrap:anywhere;text-align:center;font:650 .78rem/1.15 var(--ll-body)}
@@ -300,7 +320,7 @@ body[data-shell=phone] #main:focus,body[data-shell=phone] #main:focus-visible{ou
   .phone-home[data-layout=compact] .phone-map-widget{grid-area:map}
   .phone-home[data-layout=compact] :is(.phone-story,.phone-remind){grid-area:activity}
   .phone-home[data-layout=compact] .phone-remind{display:flex;min-height:58px}
-  .phone-home[data-layout=compact] .phone-apps-button{grid-area:drawer;place-self:center;margin:0}
+  .phone-home[data-layout=compact] .phone-app-actions{grid-area:drawer;place-self:center;margin:0}
   .phone-home[data-layout=compact] .phone-dock{grid-area:dock}
   .phone-home-view .phone-home[data-layout=compact]:has(.phone-home-pins){grid-template-areas:"search tools" "map activity" "pins pins" "drawer dock";grid-template-rows:auto auto 1fr auto}
   .phone-home[data-layout=compact] .phone-home-pins{grid-area:pins;align-self:center;justify-self:center;width:min(340px,100%);margin:0}
