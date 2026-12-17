@@ -5,14 +5,17 @@ const shopAliases = {
   whswehaveshoes:'whs', portgellhornyardsale:'yardsalearthurmorganhat',
 };
 const sellerKey = name => shopAliases[shopKey(name)] || shopKey(name);
-const styleById=new Map([...styleItems,...meowStyleItems].map(item=>[item.id,item]));
-for(const [id,offers] of Object.entries(meowStyleOffers)) {
-  const item=styleById.get(id);
-  for(const offer of offers) {
-    const [shop,area,who,price,,note]=offer;
-    const exists=item.shops.some(([s,a,w,p,,n])=>sellerKey(s)===sellerKey(shop) && a===area &&
-      normalise(w||item.who)===normalise(who||item.who) && (p===undefined?item.price:p)===price && (n||'')===(note||''));
-    if(!exists) item.shops.push(offer);
+const styleById=new Map();
+function indexOffers() {
+  for(const item of [...styleItems,...meowStyleItems]) styleById.set(item.id,item);
+  for(const [id,offers] of Object.entries(meowStyleOffers)) {
+    const item=styleById.get(id);
+    for(const offer of offers) {
+      const [shop,area,who,price,,note]=offer;
+      const exists=item.shops.some(([s,a,w,p,,n])=>sellerKey(s)===sellerKey(shop) && a===area &&
+        normalise(w||item.who)===normalise(who||item.who) && (p===undefined?item.price:p)===price && (n||'')===(note||''));
+      if(!exists) item.shops.push(offer);
+    }
   }
 }
 const styleGroup=item=>item.kind==='Hairstyle'?'Hairstyles':'Clothes';
@@ -29,13 +32,15 @@ function styleCapture(item,who) {
 // Match another colour only when the garment, menu category and character agree.
 const colourReferences=new Map();
 const colourKey=(item,hero)=>JSON.stringify([item.name,item.kind,hero]);
-for(const item of styleById.values()){
-  if(styleGroup(item)!=='Clothes' || !item.variant)continue;
-  for(const photo of meowStylePhotos[item.id]||[]){
-    const heroes=photo.who?[photo.who]:styleHeroes(item);
-    for(const hero of heroes){
-      const key=colourKey(item,hero);
-      if(!colourReferences.has(key))colourReferences.set(key,{...photo,referenceColour:item.variant,who:hero});
+function indexColours() {
+  for(const item of styleById.values()){
+    if(styleGroup(item)!=='Clothes' || !item.variant)continue;
+    for(const photo of meowStylePhotos[item.id]||[]){
+      const heroes=photo.who?[photo.who]:styleHeroes(item);
+      for(const hero of heroes){
+        const key=colourKey(item,hero);
+        if(!colourReferences.has(key))colourReferences.set(key,{...photo,referenceColour:item.variant,who:hero});
+      }
     }
   }
 }
@@ -100,7 +105,13 @@ function linkPilotStyles() {
     linkedGarments.get(key).push(piece.id);
   }
 }
-linkPilotStyles();
+function indexStyles() {
+  for(const index of [styleById,colourReferences,styleQuotes,linkedGarments,garmentStyles]) index.clear();
+  indexOffers();
+  indexColours();
+  linkPilotStyles();
+}
+indexStyles();
 
 function validStyleChecklist(value) {
   return plain(value) && Object.entries(value).every(([key,tick])=>{

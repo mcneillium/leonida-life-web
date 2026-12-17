@@ -11,7 +11,7 @@
 //   page     launcher page (1, 2 or 3)
 //   screen   the app draws its own screen at #app/<id> through hubScreens[id] (set `hub:true` as well)
 // Shown in Settings. Keep in step with versionName in android/build.gradle and the CHANGELOG entry.
-const leonidaVersion = '2.8.5 beta';
+const leonidaVersion = '3.0.0 beta';
 const phoneGlyphs = {
   map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14"/>',
   vehicles:'<path d="M5.200 17H4a1.500 1.500 0 0 1-1.500-1.500V13a1.500 1.500 0 0 1 1.100-1.450l2.900-.850 2.200-4A1.500 1.500 0 0 1 10 6h4.600a1.500 1.500 0 0 1 1.200.600l2.900 4 1.700.450a1.500 1.500 0 0 1 1.100 1.450v3A1.500 1.500 0 0 1 20 17h-1.200m-9 0h4.400M6.500 10.700h12.200"/><circle cx="7.500" cy="17" r="2.300"/><circle cx="16.500" cy="17" r="2.300"/>',
@@ -181,8 +181,8 @@ const phoneApps = [
   {id:'friends',name:'Friends',icon:'friends',route:'#friends',category:'Personal',palette:['#ff8f9f','#c22a5a'],page:2,
     description:'Share a progress card with a friend. Optional.',keywords:'share progress card compare social'},
 
-  {id:'online',name:'Online',icon:'online',route:'#online',category:'Story',palette:['#7af0c0','#147a6a'],page:3,flag:'Preview',
-    description:'What is confirmed so far about online play and GTA+ in GTA VI.',keywords:'gta online multiplayer preview gta+ membership'},
+  {id:'online',name:'Online',icon:'online',route:'#online',category:'Story',palette:['#7af0c0','#147a6a'],page:3,flag:'Preview',aliases:'dlc|add-ons|add ons|addons|multiplayer|gta+|edition bonuses|story expansion',
+    description:'Check multiplayer availability, edition bonuses and GTA+ in GTA VI.',keywords:'gta online multiplayer dlc expansion add ons addons ultimate edition vintage vice city pack membership gta+ bonuses'},
   {id:'database',name:'Database',icon:'database',route:'#database',category:'Reference',palette:['#9fe0e0','#2b7a8a'],page:3,
     description:'Research notes on vehicles, wildlife and more.',keywords:'research data tables records'},
   {id:'classic',name:'Classic Codes',icon:'classic',route:'#classic-codes',category:'Reference',palette:['#b4c3e0','#4a5a85'],page:3,

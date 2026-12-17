@@ -1,0 +1,64 @@
+.journey-back,.journey-offline{display:flex;align-items:center;gap:10px;color:#86efdc;min-height:46px;padding:10px 14px;background:#13323c;border:1px solid #68d8c444;border-radius:14px;font:600 .96rem/1.4 var(--ll-body);overflow-wrap:anywhere;margin-block:10px}
+.journey-back .glyph{height:22px;width:22px;flex-shrink:0}
+.journey-offline[hidden]{display:none}
+.journey-offline{min-height:0;padding-block:6px;font-size:.875rem}
+.intel:has(.vision-route){max-width:1260px;--jr-ink:#101b2a;--jr-mint:#78ead2;--jr-text:#fff6e9;--jr-sub:#bfd0df;--jr-line:#adcde030}
+.intel .vision-route{display:block;padding:clamp(12px,2vw,24px);margin:12px 0 16px;background:linear-gradient(135deg,#172c3e 0%,#101b2a 60%);color:var(--jr-text);border:1px solid #86e3e64a;border-radius:24px;box-shadow:0 16px 44px #0003;container:trip / inline-size}
+.intel .vision-route header{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.journey-tag{color:var(--jr-mint);font:800 .78rem/1.4 var(--ll-body);text-transform:uppercase;letter-spacing:.15em}
+.intel .vision-route header strong{font:700 clamp(1.65rem,4vw,2.5rem)/1.07 var(--ll-display);letter-spacing:.01em}
+.intel .vision-route small{font:500 .91rem/1.4 var(--ll-body);color:var(--jr-sub)}
+.journey-grid,.journey-list,.journey-grid aside{display:grid;min-width:0;align-content:start;gap:10px;margin:0}
+.journey-grid{gap:16px}
+.intel .vision-route .journey-atlas{position:relative;display:block;isolation:isolate;padding:0;overflow:hidden;height:clamp(136px,24dvh,215px);background:#1b4051;border-radius:16px;border:1px solid #b3c3d35a}
+.journey-atlas canvas{display:block;width:100%;height:100%;pointer-events:none}
+.journey-atlas span{position:absolute;bottom:7px;right:7px;padding:7px 10px;border-radius:10px;background:#071524eb;color:#fff6e9;font-size:.875rem}
+.intel .vision-route ol{margin:0}
+.intel .vision-route ol li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 0;border-color:var(--jr-line);scroll-margin-block:90px 182px}
+.intel .vision-route ol li:before{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#263d50;color:var(--jr-text);font-size:.91rem}
+.intel .vision-route ol li.current:before{background:var(--jr-mint);color:var(--jr-ink)}
+.intel .vision-route ol li>a{grid-column:2;min-width:0;min-height:48px;padding:4px 0;justify-content:center;gap:2px;overflow-wrap:anywhere;text-align:left;color:var(--jr-text)}
+.journey-stop strong{font:700 1rem/1.24 var(--ll-body)}
+.intel .vision-route details{margin:0;background:none;border:0;padding:0}
+.intel .vision-route details[open]{grid-column:1/-1;padding:4px}
+.intel .vision-route details[open] summary{margin-bottom:6px}
+.intel .vision-route details>small{display:block;padding-block:12px 6px}
+.intel .vision-route summary,.intel .vision-route button,.intel .vision-route li button{grid-column:auto;display:flex;align-items:center;justify-content:center;min-height:44px;min-width:48px;height:auto;padding:8px 11px;border:1px solid var(--jr-line);background:#ffffff0a;color:var(--jr-text);font:600 .94rem/1.3 var(--ll-body);border-radius:12px;cursor:pointer;overflow-wrap:anywhere;white-space:normal;scroll-margin-block:94px 180px}
+.intel .vision-route summary{color:var(--jr-mint)}
+.intel .vision-route summary:focus-visible,.intel .journey-back:focus-visible{outline:3px solid var(--jr-mint);outline-offset:2px}
+.intel .vision-route :is(button,summary):hover{border-color:var(--jr-mint)}
+.intel .vision-route button[data-route-start]{background:var(--jr-mint);color:#091b22;min-height:48px;font-weight:800}
+.journey-tools,.intel .vision-route footer{display:flex;flex-wrap:wrap;gap:7px}
+.journey-tools button{flex:1 1 104px}
+.intel .vision-route footer{border-top:1px solid var(--jr-line);padding-top:12px;margin-top:10px}
+.intel .vision-route .journey-note{margin:8px 0 0;color:var(--jr-mint);font-size:.94rem}
+.journey-note:empty{display:none}
+.intel:has(.vision-route) #dispatch-form{position:static;background:none}
+@container trip (min-width: 680px){
+  .journey-grid{grid-template-columns:minmax(0,1.15fr) minmax(310px,1fr);gap:24px}
+  .journey-grid aside{position:sticky;top:calc(var(--sh-bar,52px) + 16px);align-self:start}
+  .intel .vision-route .journey-atlas{height:clamp(280px,47dvh,505px)}
+}
+@container trip (max-width: 250px){
+  .intel .vision-route ol li{grid-template-columns:28px minmax(0,1fr)}
+  .intel .vision-route details{grid-column:1/-1}
+}
+@media(forced-colors:active){.journey-atlas span{background:Canvas;color:CanvasText}.intel .vision-route li:before{border:1px solid}}
+.intel .vision-route details:not([open])>:not(summary){display:none}
+.journey-home .phone-map-copy strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.journey-home>.glyph{width:24px;height:24px}
+
+.journey-options{margin:12px 0;background:#122637;color:#fff6ea;border:1px solid #61859270;border-radius:18px;padding:4px 14px}
+.journey-options summary{display:flex;align-items:center;gap:10px;min-height:48px;font-weight:700;color:#82ead6;cursor:pointer}
+.journey-options summary:after{content:'+';margin-left:auto;font-size:1.4em}
+.journey-options[open] summary:after{content:'−'}
+.journey-options .glyph{width:22px;height:22px}
+.journey-options>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;padding:8px 0 14px;align-items:end}
+@media(min-width:355px) and (max-width:590px){.journey-options>div{grid-template-columns:repeat(2,minmax(0,1fr))}.journey-options button{grid-column:1/-1}.journey-options select{font-size:1rem}}
+.journey-options label{display:grid;gap:6px;min-width:0;font-size:.95rem}
+.journey-options select{border:1px solid #7494a9;background:#0a1625;padding:9px;border-radius:12px;color:inherit;font:inherit;width:100%;min-width:0;min-height:48px}
+.journey-options button{min-height:48px;background:#82ead6;color:#081827}
+
+.shorter-trip{display:grid;gap:6px;padding:14px;margin:10px 0;background:#132d36;color:#f7f4ea;border:1px solid #6dceb74f;border-radius:16px}
+.shorter-trip span,.shorter-trip button{color:#86ecd2}.shorter-trip small{font-size:.9rem;line-height:1.4}
+.shorter-trip button{min-height:46px;background:#82ead6;color:#091826;border-radius:14px;border:0;font-weight:700}

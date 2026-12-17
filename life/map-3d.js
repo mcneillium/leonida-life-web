@@ -60,14 +60,14 @@ function map3dRemembered() {
   return saved && typeof saved === 'object' ? saved : {};
 }
 // What map-workspace.js writes beside the map's own memory.
-const map3dMemory = () => ({on:map3d.want, told:map3d.told ? 2 : false, tilt:Math.round(map3d.tilt / map3dTurn), leaned:map3d.leaned, turn:Math.round(map3d.bearing / map3dTurn), quality:map3d.quality, sunset:map3d.sunset});
+const map3dMemory = () => ({on:map3d.want, told:map3d.told ? 2 : false, tilt:Math.round(map3d.tilt / map3dTurn), leaned:map3d.leaned, turn:Math.round(map3d.bearing / map3dTurn), quality:map3d.quality, sunset:map3d.sunset, fronts:map3d.fronts});
 const map3dLive = () => map3d.on && !!discoveryView && !discoveryView.legendDialog?.open;
 const map3dStill = () => reduced.matches;
 
 function map3dStartStep() {
   const fixed = {low:1, medium:2, high:3}[map3d.quality];
   if (fixed) return fixed;
-  return matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 ? 2 : 3;
+  return Math.min(3,qualityTier());
 }
 
 /* ---------- Camera ---------- */
@@ -81,7 +81,7 @@ function map3dCamera(at) {
   if (!g.scale) return null;
   const f = map3dFocal(g), d = f / g.scale, p = (at || map3d).pitch, b = (at || map3d).bearing;
   // Seen from close by, the coast in the raster styles is drawn looser than the outline, so there the step fades away.
-  const edge = discoveryView.theme === 'field' ? 1 : clamp(1 - Math.log2(v.zoom / 9) / 1.3, 0, 1);
+  const edge = fieldVectorStyle(discoveryView.theme) ? 1 : clamp(1 - Math.log2(v.zoom / 9) / 1.3, 0, 1);
   return {edge, w:g.w, h:g.h, cx:g.cx, cy:g.cy, fw:g.fw, fh:g.fh, scale:g.scale, f, d, x:v.x, y:v.y,
     cosb:Math.cos(b), sinb:Math.sin(b), cosp:Math.cos(p), sinp:Math.sin(p), drop:.0034 * d * Math.sin(p) * edge};
 }
@@ -491,6 +491,8 @@ function map3dButtons() {
   for (const item of page.querySelectorAll('[data-map3d-quality]')) item.setAttribute('aria-checked', String(item.dataset.map3dQuality === map3d.quality));
   const sunset = page.querySelector('#map3d-sunset');
   if (sunset) sunset.checked = map3d.sunset;
+  const fronts = page.querySelector('#map3d-fronts');
+  if (fronts) fronts.checked = map3d.fronts;
   map3dCompass(); map3dTiltSlider();
 }
 function map3dCompass() {
@@ -509,6 +511,8 @@ function map3dPanel() {
     '<label class="map3d-tilt" data-needs3d="on"><span>Tilt</span><input type="range" min="'+map3dTilt.min+'" max="'+map3dTilt.max+'" step="1" id="map3d-tilt"></label>' +
     '<div class="map3d-row map3d-turns" data-needs3d="on" role="group" aria-label="Turn the map"><button type="button" data-map3d="left">Turn left</button><button type="button" data-map3d="north">North up</button><button type="button" data-map3d="right">Turn right</button></div>' +
     '<label class="discovery-check map3d-sunset"><input type="checkbox" id="map3d-sunset"> Sunset light</label>' +
+    '<label class="discovery-check map3d-sunset"><input type="checkbox" id="map3d-fronts" aria-describedby="map3d-fronts-note"> Illustrative façades</label>' +
+    '<p class="map3d-note" id="map3d-fronts-note">Zoom in close in 3D to see our own canopies and roof trim on community outlines. These decorative details are imagined.</p>' +
     '<p class="map3d-note">3D is the published map seen at an angle. It is not terrain: no heights for hills or buildings have been published. The ground is flat and no hills are drawn. Building outlines traced by the map\'s community are raised as plain blocks, all by the same made-up amount, so their heights are an impression and not data. The step along the water only marks the coast.</p></section>';
 }
 const map3dCompassButton = () => '<button type="button" class="map3d-compass" data-map3d="north" data-needs3d="on" aria-label="Turn the map back to north. Drag sideways to turn the map, or up and down to tilt it" hidden>'+map3dGlyphs.compass+'</button>';
@@ -518,6 +522,7 @@ function map3dMount(view) {
   const saved = map3dRemembered();
   map3d.quality = map3dQualities.some(([id]) => id === saved.quality) ? saved.quality : 'auto';
   map3d.sunset = saved.sunset === true;
+  map3d.fronts = saved.fronts === true;
   // 2 is the note that mentions the raised blocks. Whoever saw only the earlier one is told once more.
   map3d.told = saved.told === 2;
   map3d.tilt = clamp(Number(saved.tilt) || map3dTilt.rest, map3dTilt.min, map3dTilt.max) * map3dTurn;
@@ -585,6 +590,7 @@ function map3dMount(view) {
   on(page, 'change', event => {
     if (event.target.id === 'map3d-sunset' || event.target.id === 'discovery-theme') map3dStopSpin();
     if (event.target.id === 'map3d-sunset') { map3d.sunset = event.target.checked; rememberDiscovery(); discoveryPaintSoon(); }
+    if (event.target.id === 'map3d-fronts') { map3d.fronts = event.target.checked; rememberDiscovery(); discoveryPaintSoon(); }
     if (event.target.id === 'discovery-theme') map3dButtons();
   });
   on(document, 'keydown', event => {
@@ -599,7 +605,7 @@ function map3dMount(view) {
   on(view.canvas, 'pointerleave', () => { if (map3dLive() && !view.pointers.size) map3dHover(null); });
   on(window, 'online', () => { for (const tile of map3d.tiles?.values() || []) if (tile.failed) { tile.failed = false; tile.state = ''; } if (map3d.on) map3dBlocksWanted(); });
   on(reduced, 'change', map3dButtons);
-  view.abort.signal.addEventListener('abort', () => { map3d.settle = null; map3dStopTour(); map3dFree(); map3d.want = map3d.on = map3d.busy = false; map3d.hover = map3d.pace = map3d.needle = map3d.slider = null; });
+  view.abort.signal.addEventListener('abort', () => { map3dDismissFlat(); map3d.settle = null; map3dStopTour(); map3dFree(); map3d.want = map3d.on = map3d.busy = false; map3d.hover = map3d.pace = map3d.needle = map3d.slider = null; });
   map3dButtons();
   // The opening is a moving picture of its own, and starting 3D behind it would hold it up. The map stays flat until the
   // opening has gone; `want` is set at once, so the choice is still the player's if the app is closed before that.
@@ -640,17 +646,25 @@ async function map3dEnter(moving = true, after) {
   map3dButtons();
   if (moving) rememberDiscovery();
   try {
+    // The hosted build keeps the GPU renderer out of the flat map's startup.
+    if (window.leonidaLoadRenderer) {
+      await window.leonidaLoadRenderer();
+      if (discoveryView !== v || !map3d.want) return;
+    }
     if (!map3d.gl) map3dCreate(v);
     await map3dReady(v);
   } catch (error) {
     if (discoveryView !== v) return;
     map3d.want = map3d.busy = false; map3dTakeoff(null); map3dFree(); map3dButtons(); rememberDiscovery();
-    notifyUser(navigator.onLine === false ? 'The 3D view needs a connection the first time.' : 'The 3D view could not start on this device.');
+    map3d.startError = navigator.onLine === false ? 'The 3D view needs a connection the first time.' : 'The 3D view could not start on this device.';
+    notifyUser(map3d.startError);
     return;
   }
   // The player may have left, or pressed the button again, while the first tile was on its way.
   if (discoveryView !== v || !map3d.want || !map3d.gl) return;
   map3d.busy = false; map3d.settle = null;
+  if (map3d.startError && toast.querySelector('span').textContent === map3d.startError) toast.hidden = true;
+  map3d.startError = null;
   // Pressed again while it was still tilting back: carry on from there.
   const again = map3d.on, lean = again ? map3d.pitch : 0, turn = again ? map3d.bearing : 0;
   discoveryStopMotion(); cancelAnimationFrame(v.frame); v.frame = 0;
@@ -682,6 +696,7 @@ function map3dClosing(v, from) {
   return rows && !mapShowsAll(v, rows, {...from, pitch:0, bearing:0}) ? discoveryFitTarget(rows, rows !== v.matches) : from;
 }
 function map3dLeave(moving = true, message = '') {
+  map3dDismissFlat();
   const v = discoveryView;
   map3dStopTour(); map3dHush();
   map3d.want = map3d.busy = false; map3d.hover = null;
@@ -800,6 +815,35 @@ function map3dEndTour(ms) {
   const done = () => { if (home.flat) map3dLeave(false); else rememberDiscovery(); };
   // Touched on the way back: keep the place the player touched, but not a half-turned view.
   map3dTravel(to, {ms, bearing, pitch, done, settle:() => { Object.assign(map3d, {bearing, pitch}); map3dChanged(); done(); }});
+}
+
+function map3dForget() {
+  for (const tile of map3d.tiles?.values() || []) tile.abort?.abort();
+  for (const item of map3d.uploads || []) item.picture.close?.();
+  map3d.canvas?.remove();
+  Object.assign(map3d, {gl:null, canvas:null, tiles:null, uploads:null, atlas:null, programs:null, noise:null, edges:null, blocks:null, tree:null, treeKey:null, bytes:0, loading:0, job:null, cards:null});
+}
+function map3dFree() {
+  clearTimeout(map3d.freeTimer);
+  const gl = map3d.gl;
+  map3dForget();
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+}
+
+let map3dGroundLoad = null;
+function map3dGroundData() {
+  return map3dGroundLoad ||= fetch(ASSETS+'discovery/ground.json').then(response => { if (!response.ok) throw Error('Ground unavailable'); return response.json(); }).then(data => {
+    const ring = steps => { const out = new Float32Array(steps.length); let x = 0, y = 0; for (let i = 0; i < steps.length; i += 2) { out[i] = (x += steps[i]) / 100; out[i + 1] = (y += steps[i + 1]) / 100; } return out; };
+    map3d.ground = {land:data.land.map(ring), districts:data.districts.map(([name, rings]) => ({name, rings:rings.map(ring)}))};
+    return map3d.ground;
+  }).catch(error => { map3dGroundLoad = null; throw error; });
+}
+
+// Only retire our own action. A newer notice may already own the shared button.
+function map3dDismissFlat() {
+  const button=toast.querySelector('button');
+  if(map3d.flatAction && button.onclick===map3d.flatAction){toast.hidden=true;button.onclick=null;}
+  map3d.flatAction=null;
 }
 
 /* ---------- WebGL: programs and buffers ---------- */
@@ -955,6 +999,15 @@ void main() {
   vUp = aSide.z; vRoof = aSide.w;
   vAlong = dot(aAt * .01, vec2(-aSide.y, aSide.x) / 127.);
   vLit = max(dot(aSide.xy / 127., normalize(uSunV.xy)), 0.);
+  if (uRise.w < 0.) {
+    // Sweep a folded profile along the traced wall. Pull both ends back so
+    // adjoining faces keep separate returns, even around an inside corner.
+    vec2 along = normalize(aSide.zw - aSide.xy), normal = vec2(along.y, -along.x);
+    vec2 edge = gl_VertexID % 2 == 0 ? aSide.xy + along * 2. : aSide.zw - along * 2.;
+    p = vec3(edge * .01 + uCorner + normal * aAt.x * uRise.x, aAt.y * uRise.x);
+    vRoof = -1.; vUp = aAt.y; vAlong = aAt.x;
+    vLit = max(dot(normal, normalize(uSunV.xy)), 0.);
+  }
   vD = p.xy - uView.zw; gl_Position = lens(p); vW = gl_Position.w;
 }`, map3dLight+`
 uniform vec4 uRise; uniform vec3 uRoof, uWall; uniform float uLamps;
@@ -967,7 +1020,13 @@ void main() {
   vec2 footprint = fwidth(bay);
   float detail = 1. - smoothstep(.14, .48, max(footprint.x, footprint.y));
   vec3 c = uRoof * (.86 + .001 * vRoof + .12 * uLamps);
-  if (vRoof < .5) {
+  if (vRoof < 0.) {
+    bool upper = vUp > .6;
+    vec3 enamel = upper ? vec3(.44,.91,.86) : vec3(1.,.49,.4);
+    float rim = smoothstep(.075, .118, vAlong);
+    c = mix(uRoof, enamel, .54) * (.45 + .48 * vLit + .36 * rim);
+    c += enamel * rim * (.22 + .86 * uLamps);
+  } else if (vRoof < .5) {
     c = uWall * (.52 + .76 * vLit) * mix(.48, 1., vUp);
     if (detail > .0) {
       vec2 pane = 1. - smoothstep(vec2(.22,.14), vec2(.39,.34), abs(fract(bay) - .5));
@@ -1075,19 +1134,6 @@ function map3dCreate(view) {
   map3d.blocks = null;
 }
 // Drop every reference; with a live context, give the memory back at once.
-function map3dForget() {
-  for (const tile of map3d.tiles?.values() || []) tile.abort?.abort();
-  for (const item of map3d.uploads || []) item.picture.close?.();
-  map3d.canvas?.remove();
-  Object.assign(map3d, {gl:null, canvas:null, tiles:null, uploads:null, atlas:null, programs:null, noise:null, edges:null, blocks:null, tree:null, treeKey:null, bytes:0, loading:0, job:null, cards:null});
-}
-function map3dFree() {
-  clearTimeout(map3d.freeTimer);
-  const gl = map3d.gl;
-  map3dForget();
-  gl?.getExtension('WEBGL_lose_context')?.loseContext();
-}
-
 // A small repeating patch of ripples, as slopes. Whole numbers of waves, so it has no seam.
 function map3dNoise(gl) {
   const n = 128, waves = [], slopes = new Float32Array(n * n * 2), pixels = new Uint8Array(n * n * 4);
@@ -1113,14 +1159,6 @@ function map3dNoise(gl) {
 /* ---------- Coast and districts ---------- */
 
 // The outlines, unpacked once for the visit. 2D uses the districts too (exploration shading).
-let map3dGroundLoad = null;
-function map3dGroundData() {
-  return map3dGroundLoad ||= fetch(ASSETS+'discovery/ground.json').then(response => { if (!response.ok) throw Error('Ground unavailable'); return response.json(); }).then(data => {
-    const ring = steps => { const out = new Float32Array(steps.length); let x = 0, y = 0; for (let i = 0; i < steps.length; i += 2) { out[i] = (x += steps[i]) / 100; out[i + 1] = (y += steps[i + 1]) / 100; } return out; };
-    map3d.ground = {land:data.land.map(ring), districts:data.districts.map(([name, rings]) => ({name, rings:rings.map(ring)}))};
-    return map3d.ground;
-  }).catch(error => { map3dGroundLoad = null; throw error; });
-}
 // The outlines as the edge shader wants them: every step six times over, once for each corner of its bank. They used to be
 // one instance a step, drawn with drawArraysInstanced. Where the picture is drawn in software that costs by the
 // instance: the three draws of the coast (29,098 steps) took 160 to 200 ms each, nine tenths of a frame at the lowest
@@ -1226,7 +1264,7 @@ function map3dBlocksWanted() {
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.UNSIGNED_SHORT, false, 8, 0);
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.BYTE, false, 8, 4);
     gl.bindVertexArray(null);
-    map3d.blocks = {vao, corners, count};
+    map3d.blocks = {vao, corners, count, bytes};
     discoveryPaintSoon();
   }, () => { if (map3d.blocksAsked === gl) map3d.blocksAsked = null; });
 }
@@ -1234,6 +1272,53 @@ function map3dBlocksWanted() {
 function map3dBlockRise(cam, lean) {
   const t = clamp(Math.log(discoveryView.zoom / map3dBlock.from) / Math.log(map3dBlock.whole / map3dBlock.from), 0, 1);
   return t * t * (3 - 2 * t) * lean;
+}
+// Original folded awnings and stepped cornices. Both use the existing checked
+// block buffer. Only long, local wall segments can get a frontage. The grid is
+// built on the first close-up with the option enabled, never on a flat visit.
+function map3dFronts(gl, blocks, cam, at, high) {
+  if (!blocks.trim) {
+    const grid = new Map(), xy = new Uint16Array(blocks.bytes), side = new Int8Array(blocks.bytes);
+    for (let i = 0; i < blocks.corners;) {
+      if (side[i * 8 + 7]) { i += 3; continue; } // roof triangle
+      const j = i * 4, x = xy[j], y = xy[j+1], u = xy[j+4], v = xy[j+5];
+      i += 6; // two triangles per wall
+      if ((u-x)**2 + (v-y)**2 < 18**2) continue;
+      const key = Math.floor((x+u)/800) + Math.floor((y+v)/800)*256;
+      if (!grid.has(key)) grid.set(key, []);
+      grid.get(key).push(x, y, u, v);
+    }
+    const profile = [[0,.29],[.2,.29],[.2,.35],[-.004,.39],[-.004,.87],[.09,.9],[.09,.93],[.14,.93],[.14,.98],[0,1]];
+    const vao = gl.createVertexArray(), edges = gl.createBuffer(), limit = 1536;
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(profile.flatMap(p=>[...p,...p])), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, edges); gl.bufferData(gl.ARRAY_BUFFER, limit * 8, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_SHORT, false, 8, 0); gl.vertexAttribDivisor(1, 1);
+    blocks.trim = {grid, vao, edges, batch:new Uint16Array(limit * 4), points:profile.length * 2};
+  }
+  const trim = blocks.trim, cx = Math.floor((cam.x-map3dBlockCorner[0])/4), cy = Math.floor((cam.y-map3dBlockCorner[1])/4);
+  const key = cx + cy*256;
+  if (trim.key !== key) {
+    trim.key = key;
+    let used = 0;
+    // Fill from the centre out so a dense neighbourhood keeps the closest façades.
+    for (let r=0;r<=4;r++) for (let x=-r;x<=r;x++) for (let y=-r;y<=r;y++) {
+      if (Math.max(Math.abs(x),Math.abs(y)) !== r || used === trim.batch.length) continue;
+      const cell = trim.grid.get(key+x+y*256);
+      if (!cell) continue;
+      const n = Math.min(cell.length, trim.batch.length-used);
+      trim.batch.set(n===cell.length ? cell : cell.slice(0,n), used); used += n;
+    }
+    trim.count = used/4;
+    gl.bindBuffer(gl.ARRAY_BUFFER, trim.edges);
+    if (used) gl.bufferSubData(gl.ARRAY_BUFFER, 0, trim.batch, 0, used);
+  }
+  if (!trim.count) return;
+  gl.bindVertexArray(trim.vao);
+  gl.uniform4f(at.uRise, high, 0, 0, -1);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, trim.points, trim.count);
 }
 // After the ground and what lies on it, before anything that stands on a stem. One draw for the shadow (medium and high
 // quality only) and one for the blocks. The blocks alone use the depth buffer: among themselves a near wall hides a far
@@ -1262,6 +1347,7 @@ function map3dBlockPass(gl, cam, light) {
   gl.depthMask(true); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
   gl.drawArrays(gl.TRIANGLES, 0, blocks.corners);
+  if (map3d.fronts && cam.scale * high > 5) map3dFronts(gl, blocks, cam, at, high);
   gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
 }
 
@@ -1269,7 +1355,7 @@ function map3dBlockPass(gl, cam, light) {
 
 // Every style is cut the same way: 1024 pixels cover 256 / 2^z map units. Daylight and After dark are files. The others
 // are drawn into tiles here, from the same geometry and pictures the 2D map uses.
-const map3dTop = style => style === 'field' ? 6 : style === 'gtadb-day' ? 4 : 5;
+const map3dTop = style => fieldVectorStyle(style) ? 6 : style === 'gtadb-day' ? 4 : 5;
 const map3dRoot = -2;
 const map3dTileKey = (style, z, x, y) => style+'/'+z+'/'+x+'/'+y;
 function map3dTileExists(style, z, x, y) {
@@ -1297,8 +1383,8 @@ function map3dDrawField(job, until) {
   if (!job.cells) {
     const overview = discoveryImage('overview.webp'), base = map3dUsable(overview) ? overview : window.leonidaAtlasOverview;
     if (!base?.naturalWidth) return null;
-    ctx.fillStyle = '#10222c'; ctx.fillRect(0, 0, g.w, g.h);
-    ctx.drawImage(base, g.left + w.x * g.scale, g.top + w.y * g.scale, w.w * g.scale, w.h * g.scale);
+    ctx.fillStyle = fieldStyles[job.tile.style]?.inks['#10222c'] || '#10222c'; ctx.fillRect(0, 0, g.w, g.h);
+    ctx.drawImage(fieldStylePicture(base, job.tile.style), g.left + w.x * g.scale, g.top + w.y * g.scale, w.w * g.scale, w.h * g.scale);
     job.cells = [];
     const step = discoveryData.tile, x0 = job.x * board.size, y0 = job.y * board.size;
     if (z >= 0) for (let x = Math.floor(x0 / step) * step; x < x0 + board.size; x += step) for (let y = Math.floor(y0 / step) * step; y < y0 + board.size; y += step)
@@ -1309,7 +1395,7 @@ function map3dDrawField(job, until) {
     const left = [];
     for (const [x, y] of job.cells) {
       if (performance.now() > until) { left.push([x, y]); continue; }
-      const name = x+'-'+y, drawn = paintFieldTile(ctx, name, x, y, discoveryData.tile, g, discoveryPaintSoon);
+      const name = x+'-'+y, drawn = paintFieldTile(ctx, name, x, y, discoveryData.tile, g, discoveryPaintSoon, false, job.tile.style);
       if (drawn && !fieldGeometryCache.get(name)?.layers) { left.push([x, y]); waiting = true; }
     }
     const stuck = left.length === job.cells.length;
@@ -1431,14 +1517,14 @@ function map3dWork(wanted, until) {
   while (map3d.uploads.length && (!sent || performance.now() < until)) { const {tile, picture} = map3d.uploads.shift(); map3dUpload(tile, picture); sent++; }
   for (const tile of wanted) {
     if (tile.state || tile.failed) continue;
-    if (tile.style === 'field') continue;
+    if (fieldVectorStyle(tile.style)) continue;
     if (tile.style === 'street' && typeof streetNetwork === 'undefined') { streetDetail(null, {}); break; } // starts its download
     if (map3d.loading >= 6) break;
     map3dRequest(tile);
   }
   if (map3d.job && (map3d.job.gl !== map3d.gl || (!wanted.includes(map3d.job.tile) && map3d.job.tile.z !== map3dRoot))) { map3d.job.tile.state = ''; map3d.job = null; }
   if (!map3d.job) {
-    const tile = wanted.find(item => item.style === 'field' && !item.state && !item.failed);
+    const tile = wanted.find(item => fieldVectorStyle(item.style) && !item.state && !item.failed);
     if (tile) { tile.state = 'drawing'; map3d.job = {gl:map3d.gl, tile, z:tile.z, x:tile.x, y:tile.y, board:map3dBoard(tile.z, tile.x, tile.y), cells:null}; }
   }
   if (map3d.job && (!sent || performance.now() < until)) {
@@ -1726,7 +1812,7 @@ const map3dMoods = {
   sunset:{zenith:'#45307c', horizon:'#f08a66', glow:'#ffb866', az:-26, el:4, gain:[1.02,.78,.66,0], shade:[.12,.02,.20,.10], tone:2.6, bank:'#9a5a44', rim:'#ffe2ae', rimFade:1, wet:[.45,.75], stars:.15, beam:'#fff0c0', dim:.95, lamps:.45, roof:'#f0c2a4', wall:'#e79a6a', cast:.4},
 };
 function map3dMood(style) {
-  const late = map3d.sunset, name = style === 'night' ? late ? 'afterglow' : 'night' : style === 'field' || style === 'street' ? late ? 'field' : 'dusk' : late ? 'sunset' : 'day', m = map3dMoods[name];
+  const late = map3d.sunset, name = style === 'night' || style === 'neon' ? late ? 'afterglow' : 'night' : style === 'field' || style === 'street' ? late ? 'field' : 'dusk' : late ? 'sunset' : 'day', m = map3dMoods[name];
   if (!m.sun) {
     const az = m.az * map3dTurn, el = m.el * map3dTurn;
     for (const key of ['zenith','horizon','glow','bank','rim','beam','roof','wall']) m[key] = map3dHex(m[key]);
@@ -1811,9 +1897,10 @@ function map3dPaceCheck(pace, gap) {
 // The lowest quality and still under four frames a second. Said once in a visit, with a button: the flat map is drawn
 // another way and is quick on such a device. Nothing is switched for the player, and a flight is left alone.
 function map3dOfferFlat() {
-  if (map3d.offered || map3d.tour || !map3dLive()) return;
+  if (map3d.offered || !map3d.want || map3d.tour || !map3dLive()) return;
   map3d.offered = true;
   notifyUser('3D is slow on this device. The flat map is quicker.', () => { if (map3d.want) map3dLeave(false); }, 'Use the flat map', 12000);
+  map3d.flatAction=toast.querySelector('button').onclick;
 }
 function map3dUse(gl, name, cam, light) {
   const {program, at} = map3d.programs[name], {mood, sea, grade, style} = light;
@@ -1957,6 +2044,7 @@ function map3dStanding(gl, cam, mood) {
   };
   const stem = (x, y, high, ink, air) => { if (high < 2) return; map3dPut(solid, x - 1.75, y - high, 3.5, high, dark, .75 * air); map3dPut(solid, x - .75, y - high, 1.5, high, ink, air); };
   const countInk = [1, .62, .58], names = map3dDistricts(cam, v, star, lean);
+  const anchor = star && map3dProject(cam, star.x, star.y);
   let order = 0;
   for (const {node, sx, sy, depth} of map3dGroups(cam, map3d.tree)) {
     const size = sizeOf(depth), air = airOf(depth);
@@ -1968,14 +2056,15 @@ function map3dStanding(gl, cam, mood) {
     if (!sprite) continue;
     const w = sprite.w * size * (one ? .86 : .92), h = sprite.h * size * (one ? .86 : .92), y = one ? sy - high - h + 1 : sy - high - h * .86;
     // A district's name stays where the district is, so a pin under it steps back. It can still be tapped.
-    const under = names.some(({box}) => sx - w / 2 < box[2] && sx + w / 2 > box[0] && y < box[3] && y + h > box[1]) ? .3 : 1;
+    const behindStar = anchor && anchor[2] > cam.d * .06 && Math.abs(sx - anchor[0]) < w / 2 + 18 && y < anchor[1] + 14 && y + h > anchor[1] - 60 * lean - 16;
+    const under = behindStar ? .08 : names.some(({box}) => sx - w / 2 < box[2] && sx + w / 2 > box[0] && y < box[3] && y + h > box[1]) ? .3 : 1;
     if (mood.lamps && !done) map3dPut(glow, sx - w * 1.05, y + h / 2 - w * 1.05, w * 2.1, w * 2.1, ink, .30 * mood.lamps * seen * under, 1);
     map3dPut(sprite, sx - w / 2, y, w, h, map3dWhite, seen * under);
     if (air > .25) hits.push({px:sx, py:y + h / 2, rx:w / 2, ry:h / 2, ax:sx, ay:sy, x:node.x, y:node.y, get rows() { return map3dNodeRows(node); }, depth, order:-(++order)});
     if (one && row === map3d.hover) map3d.hoverAt = {sx, top:y, size};
   }
   const heads = hits.map(hit => [hit.px - hit.rx, hit.py - hit.ry, hit.px + hit.rx, hit.py + hit.ry]);
-  if (star) { const [sx, sy] = map3dProject(cam, star.x, star.y); heads.push([sx - 36, sy - 60 * lean - 14, sx + 36, sy + 16]); }
+  if (anchor) { const [sx, sy] = anchor; heads.push([sx - 36, sy - 60 * lean - 14, sx + 36, sy + 16]); }
   for (const {label, box, air} of names) { map3dPut(label, box[0], box[1], box[2] - box[0], box[3] - box[1], map3dWhite, air); boxes.push(box); }
   map3dNames(cam, v, star, boxes, heads);
   trail.rows.forEach((row, i) => {

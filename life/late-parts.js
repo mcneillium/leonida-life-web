@@ -21,6 +21,7 @@ const lateFetch = (name, past) => new Promise((done, fail) => {
 });
 // The second try has an address that no cache holds, for a copy that was saved damaged. After that the next call starts again.
 function latePart(name) {
+  if (window.leonidaLoadScreens) return window.leonidaLoadScreens().then(()=>latePart(name));
   return lateLoads[name] ||= lateFetch(name, '').catch(() => lateFetch(name, '?again='+Date.now()))
     .then(() => { lateHere.add(name); }, error => { delete lateLoads[name]; throw error; });
 }
@@ -59,7 +60,11 @@ function intelPinOk(pin) {
 }
 
 // Used by record pages at once, and by Showroom.
-const showroomById = new Map(intelData.vehicles.map(row => [row.id, row]));
+const showroomById = new Map();
+function indexShowroom() {
+  for (const row of intelData.vehicles) showroomById.set(row.id,row);
+}
+if (intelData.vehicles) indexShowroom();
 // For other files: can #app/showroom/<id> open this record? True for a known vehicle the player's spoiler setting allows.
 function showroomHas(id) {
   return showroomById.has(id) && (!gtaBaseById.has(id) || gtaBaseVisible(gtaBaseById.get(id)));

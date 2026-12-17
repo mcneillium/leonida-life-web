@@ -79,6 +79,7 @@
 #shop-filters[hidden],#shop-map-context[hidden] {display:none}
 .shop-detail {display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(1rem,4vw,3rem);align-items:start}
 .shop-gallery figure {margin:0}.shop-gallery img {display:block;width:100%;max-height:64svh;object-fit:contain;background:var(--ll-asphalt)}
+.shop-gallery img.missing-art.needs-connection {min-height:max(64px,4rem)}
 .shop-gallery figcaption,.shop-map-card small,.shop-sellers small {display:block;color:var(--ll-muted);font-size:.85rem;line-height:1.5;margin:.35rem 0}
 .shop-gallery details {margin-block:.75rem}
 .shop-gallery summary {cursor:pointer;padding-block:.75rem}

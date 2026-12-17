@@ -98,7 +98,7 @@ dialog.cast-arrival[open]{display:flex;flex-direction:column}
 .cast-enter:hover{transform:translateY(-2px);box-shadow:0 16px 40px -8px var(--accent),inset 0 1px 0 #fff9}
 .cast-enter:active{transform:scale(.97)}
 .cast-enter svg{transition:transform .2s}.cast-enter:hover svg{transform:translateX(4px)}
-.cast-skip{display:inline-flex;align-items:center;gap:8px;min-height:28px;font:600 calc(.84rem*var(--sh-unzoom,1))/1.2 var(--ll-body,system-ui);color:#fff3e2d9;cursor:pointer;align-self:end}
+.cast-skip{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:600 calc(.84rem*var(--sh-unzoom,1))/1.2 var(--ll-body,system-ui);color:#fff3e2d9;cursor:pointer;align-self:end}
 .cast-skip input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
 .cast-arrival small{font:500 calc(.72rem*var(--sh-unzoom,1))/1.35 var(--ll-body,system-ui);color:#fff3e29e;align-self:start}
 .cast-arrival :focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -106,7 +106,7 @@ dialog.cast-arrival[open]{display:flex;flex-direction:column}
  .cast-arrival h2{font-size:calc(clamp(3.2rem,17.5vw,6rem)*var(--sh-unzoom,1))}
  .cast-arrival>footer{grid-template-columns:1fr;gap:10px}
  .cast-enter{grid-row:auto;width:100%;min-height:58px}
- .cast-skip{justify-self:center;min-height:32px}
+ .cast-skip{justify-self:center;min-height:44px}
  .cast-arrival small{text-align:center}
  .cast-sound span{font-size:calc(.82rem*var(--sh-unzoom,1))}
 }
@@ -121,7 +121,8 @@ dialog.cast-arrival[open]{display:flex;flex-direction:column}
 @media(prefers-reduced-motion:reduce){
  dialog.cast-arrival,.cast-frame img,.cast-light,.cast-grain,.cast-sound-on,.cast-copy.is-in .cast-kicker,.cast-copy.is-in h2 span,.cast-copy.is-in h2 strong{animation:none!important}
  .cast-kicker,.cast-arrival h2 span,.cast-arrival h2 strong{opacity:1}
- .cast-frame{animation-duration:.6s}
+ .cast-frame,.cast-enter,.cast-enter svg,.cast-pips i{animation:none!important;transition:none!important}
+ .cast-frame{opacity:1}
  .cast-frames,.cast-copy{transform:none;transition:none}
  .cast-frame img{transform:scale(1.04)}
 }

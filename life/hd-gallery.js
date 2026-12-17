@@ -1,7 +1,6 @@
 let hdIndex = 0;
 let hdZoom = false;
 const hdFile = (item, size) => 'https://mcneillium.github.io/leonida-life-media/life/assets/hd/' + item.id + '-' + size + '.webp';
-const mapEditionFile = (item, file) => ASSETS + 'map-editions/' + item.id + '/' + file;
 const hdDimensions = item => item.native?.dimensions || item.dimensions;
 const hdSurveyPoint = item => item.gameXY && [(item.gameXY[0]+16384)/32,(16384-item.gameXY[1])/32];
 const hdImagePath = item => '#hd/' + item.collection + '/' + encodeURIComponent(item.id);
@@ -54,11 +53,18 @@ function renderHdGallery() {
   const maps = fieldMapEditions;
   const requested = location.hash.split('/')[1];
   const section = ['maps', 'landmarks','florida','release','wallpapers','field','films','match','scenes','trophies'].includes(requested) ? requested : 'studio';
-  const collections = [['studio', 'Featured'], ['release','Official photographs'], ['landmarks', 'Landmark photographs'], ['maps', 'Map editions'],['wallpapers','Wallpapers'],['match','Match a screenshot']];
-  collections.splice(1,0,['field','Field reports'],['films','Film stills'],['scenes','Only in Leonida'],['florida','Real Florida']);
-  const tabs = '<nav class="hd-collections" aria-label="Image collections">' + collections.map(([id, name]) =>
-    '<a href="#hd/' + id + '" data-action="drawer-link"' + (id === section ? ' aria-current="page"' : '') + '>' +
-    esc(name) + '</a>').join('') + '</nav>';
+  const collections = [
+    ['studio', 'Featured'], ['field','Field reports'], ['films','Film stills'],
+    ['scenes','Only in Leonida'], ['florida','Real Florida'], ['release','Official photographs'],
+    ['landmarks', 'Landmark photographs'], ['maps', 'Map editions'], ['wallpapers','Wallpapers']
+  ];
+  const galleryLink = ([id, name]) => '<a href="#hd/' + id + '" data-action="drawer-link"' +
+    (id === section ? ' aria-current="page"' : '') + '>' +
+    (id === 'match' ? phoneGlyph('lens') : '') + esc(name) + '</a>';
+  const tabs = '<div class="hd-directory"><nav class="hd-collections" aria-label="Image collections">' +
+    '<button type="button" aria-expanded="false" aria-controls="hd-albums">'+phoneGlyph('list')+'Collections</button>'+
+    galleryLink(['match','Match a screenshot'])+'<div class="hd-rail" id="hd-albums">'+
+    collections.map(galleryLink).join('')+'</div></nav></div>';
   const header = '<div class="page-shell hd-page'+(section === 'florida' ? ' hd-florida' : '')+'">' + pageHeading('FIELD PHOTOGRAPHY & CARTOGRAPHY', 'Leonida in HD',
     section === 'field' ? 'Explore player sightings. Reported points are separate from your completion checklist.' :
     section === 'films' ? 'Browse selected stills from five official films. Match a screenshot to find its time in a film.' :
@@ -70,9 +76,29 @@ function renderHdGallery() {
     section === 'wallpapers' ? 'Choose the original artwork composed for your phone or desktop.' : section==='match'?'Identify a saved frame and open its catalogue record.':
     'Tour the six regions in official photographs, wallpaper artwork and films.') + tabs;
   requestAnimationFrame(() => {
-    const tabs = main.querySelector('.hd-collections'), current = tabs?.querySelector('[aria-current]');
-    if (!current || tabs.scrollWidth <= tabs.clientWidth) return;
-    tabs.scrollLeft += current.getBoundingClientRect().left - tabs.getBoundingClientRect().left - (tabs.clientWidth - current.offsetWidth) / 2;
+    const nav = main.querySelector('.hd-collections');
+    if (!nav) return;
+    const toggle = nav.querySelector('button'), rail = nav.querySelector('.hd-rail');
+    function reveal() {
+      const active=rail.querySelector('[aria-current]');
+      if (!active) return;
+      if (rail.scrollWidth>rail.clientWidth)
+        rail.scrollLeft+=active.getBoundingClientRect().left-rail.getBoundingClientRect().left-(rail.clientWidth-active.offsetWidth)/2;
+      if (nav.scrollHeight>nav.clientHeight)
+        nav.scrollTop+=active.getBoundingClientRect().top-nav.getBoundingClientRect().top-(nav.clientHeight-active.offsetHeight)/2;
+    }
+    toggle.onclick=()=>{
+      toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
+      reveal();
+    };
+    nav.onkeydown=e=>{
+      if(e.key==='Escape' && toggle.offsetWidth && toggle.getAttribute('aria-expanded')==='true'){
+        e.preventDefault();
+        toggle.click();
+        toggle.focus();
+      }
+    };
+    reveal();
   });
   if(section==='field' || section==='films'){renderSurvey(header,section);return;}
   if(section==='match'){if(utilityKind==='hd' && utilityDialog.open)closeUtility();renderFrameSearch(header);return;}
@@ -98,9 +124,17 @@ function renderHdGallery() {
       (release ? '<optgroup label="Subjects">'+subjects.map(name=>'<option value="subject:'+esc(name)+'">'+esc(name)+'</option>').join('')+
         '</optgroup><optgroup label="Series">'+groupOptions+'</optgroup>' : groupOptions) +
       '</select></label>' + (landmark ? '<label class="hd-counterpart-filter"><input type="checkbox">With real-world counterpart</label>' : '') +
-      '</div><p class="hd-result-count" role="status"></p><div class="hd-grid"></div></div>';
+      '</div><div class="hd-results-bar"><p class="hd-result-count" role="status"></p>'+
+      '<button class="hd-reset" type="button" hidden>Clear filters</button></div><div class="hd-grid"></div></div>';
     const query = main.querySelector('.hd-filters input'), region = main.querySelector('.hd-filters select');
     const paired = main.querySelector('.hd-counterpart-filter input');
+    const reset = main.querySelector('.hd-reset');
+    reset.onclick=()=>{
+      query.value=region.value='';
+      if(paired)paired.checked=false;
+      filter();
+      query.focus();
+    };
     const saved = history.state?.hdFilters;
     if (saved?.section === section) {
       query.value = saved.query || ''; region.value = saved.region || '';
@@ -108,6 +142,7 @@ function renderHdGallery() {
     }
     function filter() {
       const terms = normalise(query.value).split(/\s+/).filter(Boolean);
+      reset.hidden=!(query.value || region.value || paired?.checked);
       const results = records.filter(item => {
         const pair = hdCounterpart(item);
         const searchable = [item.title, item.series, item.region, item.caption, item.surveyName, pair?.title, pair?.city];
@@ -466,6 +501,20 @@ function mountFieldImage(item) {
   caption.innerHTML = kicker(item.region) + '<h3>' + esc(item.title) + '</h3><p>' + esc(item.caption) +
     '</p><p class="fine">' + (floridaPlace ? 'Real Florida photograph' : esc(pictureKind(item.author))) + ' · ' + hdDimensions(item).join(' × ') + ' px</p>' +
     '<div class="hd-links">' + links + '</div>';
+  const resolution=caption.querySelector('.fine');
+  let detailButton;
+  const removeDetailButton=()=>{
+    if(detailButton && detailButton===document.activeElement)stage.focus({preventScroll:true});
+    detailButton?.remove();
+  };
+  const sourceKind=floridaPlace?'Real Florida photograph':pictureKind(item.author);
+  const showSize=image=>{
+    if(isMap || !image.naturalWidth || abort.signal.aborted)return;
+    if(image===original)removeDetailButton();
+    const label=image===original?'Original':image.naturalWidth>=1600?'HD':'Preview';
+    resolution.textContent=sourceKind+' · '+label+' · '+image.naturalWidth+' × '+image.naturalHeight+' px';
+  };
+  on(preview,'load',()=>showSize(original?.isConnected?original:preview));
   const wallpaper = hdPhoneWallpapers.find(([id]) => item.id === 'rsg-release-' + id);
   if (wallpaper && storyPhotoShown(item)) {
     const button = document.createElement('button');
@@ -521,8 +570,23 @@ function mountFieldImage(item) {
     }
   } else {
     preview.src = screen;
-    if (detail && !isMap && !navigator.connection?.saveData && stage.clientWidth * devicePixelRatio > item.sizes.screen[0])
-      upgradePhoto(preview, detail, () => !abort.signal.aborted);
+    if (detail && !isMap && detail!==screen) {
+      const load=async()=>{
+        if(abort.signal.aborted || original?.isConnected || button.hasAttribute('aria-disabled'))return;
+        button.setAttribute('aria-disabled','true');button.textContent='Loading HD photo…';
+        let failed=false;
+        await upgradePhoto(preview,detail,()=>!abort.signal.aborted && !original?.isConnected,()=>{failed=true;});
+        if(!failed || original?.isConnected || abort.signal.aborted){removeDetailButton();return;}
+        button.textContent='Retry HD photo';button.removeAttribute('aria-disabled');
+        caption.querySelector('.hd-links').append(button);
+      };
+      const button=document.createElement('button');
+      button.type='button';button.className='button ghost';button.textContent='Load HD photo';
+      detailButton=button;
+      on(button,'click',load);
+      if(!navigator.connection?.saveData && stage.clientWidth*devicePixelRatio>item.sizes.screen[0])load();
+      else caption.querySelector('.hd-links').append(button);
+    }
   }
 
   function updateTiles(edition, layer, cache, left, top, shownWidth, shownHeight) {
@@ -606,7 +670,7 @@ function mountFieldImage(item) {
         (scale >= nativeScale || scale * width * Math.min(devicePixelRatio || 1, 2) > (preview.naturalWidth || item.sizes?.screen?.[0] || 0))) {
       original = new Image();
       original.className = 'hd-plane-original'; original.alt = ''; original.draggable = false;
-      original.onload = () => { if (!abort.signal.aborted) plane.append(original); };
+      original.onload = () => { if (!abort.signal.aborted) {plane.append(original);showSize(original);} };
       original.onerror = () => error('Original photograph unavailable. The preview remains visible.');
       original.src = item.file || 'https://mcneillium.github.io/leonida-life-media/life/assets/hd/' + item.id + '-original.jpg';
     }

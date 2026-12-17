@@ -137,8 +137,11 @@ const walkthroughPins = {
   'enc-tree-effigies': {'step-2':['random-event-055'], 'step-3':['random-event-056'], 'step-4':['random-event-057']},
 };
 // A failed optional photo index must not prevent guide text, stops or the rest of the app from loading.
-const scenesByMission = new Map(Object.entries(typeof missionSceneData === 'undefined' ? {} : missionSceneData)
-  .map(([title,stages])=>[normalise(title),stages]));
+const scenesByMission = new Map();
+function indexMissionScenes() {
+  for (const [title,stages] of Object.entries(missionSceneData)) scenesByMission.set(normalise(title),stages);
+}
+if (typeof missionSceneData !== 'undefined') indexMissionScenes();
 // The stable research ID joins the mission data; this published walkthrough is also available in Credits.
 const fishingGuide = findItem('guide','gone-fishing');
 fishingGuide.walkthroughURL = 'https://www.powerpyx.com/gta-6-gone-fishing-walkthrough/';

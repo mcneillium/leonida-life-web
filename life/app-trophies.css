@@ -52,3 +52,30 @@
   .trophy-art{width:52px;height:52px}
   .trophy-button,.trophy-state{min-width:0;flex:1 0 100%}
 }
+
+/* Let the first result share the initial phone viewport with the filters. */
+.trophies .trophy-platform{margin-top:12px;background:var(--coast-inset)}
+.trophies .trophy-summary{margin-top:10px;padding:12px 16px;background:var(--coast-inset);border:1px solid var(--coast-line)}
+.trophies .trophy-meter{margin:8px 0;background:var(--coast-line)}
+.trophies .trophy-meter i{background:var(--coast-sea)}
+.trophies .trophy-filters{margin-top:12px;gap:6px}
+.trophies .trophy-filters a{padding:0 10px;min-width:44px;justify-content:center;border-radius:12px}
+.trophies .trophy-filters a[aria-current=page]{color:var(--coast-surface);background:var(--coast-sea);border-color:var(--coast-sea)}
+.trophies .trophy-find,.trophies .trophy-item,.trophies .trophy-art,.trophies .hub-link{background:var(--coast-inset)}
+.trophies .trophy-find input,.trophies .trophy-item h2{color:var(--coast-ink)}
+.trophies .trophy-find input::placeholder{color:var(--coast-quiet)}
+.trophies .trophy-tools{margin-top:4px}
+.trophies .trophy-item.is-earned{background:color-mix(in srgb,var(--coast-sea) 12%,var(--coast-inset))}
+@media(max-width:640px){
+  #main .trophies .hub-hero{padding:14px}
+  #main .trophies .hub-icon{display:none}
+  #main .trophies .hub-hero>div{grid-column:1/-1}
+}
+@media(min-width:900px){
+  .hub.trophies{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:20px}
+  .hub.trophies>*{grid-column:1/-1;min-width:0}
+  .hub.trophies .trophy-platform{grid-column:1}
+  .hub.trophies .trophy-summary{grid-column:2}
+  .trophies .trophy-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .trophies .trophy-empty{grid-column:1/-1}
+}

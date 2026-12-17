@@ -137,3 +137,108 @@
 .base-library>label{display:inline-flex;align-items:center;gap:.6rem;min-height:44px}
 .base-library>label input{width:1.3rem;height:1.3rem;accent-color:var(--sh-accent)}
 @media(max-width:650px){.base-library .base-filters{display:flex;flex-wrap:wrap;gap:.5rem;margin:.4rem 0}.base-library .base-filters label{flex:1 1 5.4rem;font-size:.84rem}.base-library .base-filters label:nth-child(3){flex:2 1 8.6rem}.base-library .base-filters label:first-child{flex-basis:100%}.base-library .base-filters select{padding:0 .5rem}.base-library .base-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,8.2rem),1fr))}.base-library .base-grid a span{overflow-wrap:anywhere}.base-library .page-heading h1{font-size:2rem}}
+
+/* Coastal reference screens. The existing story-filtered images double as section artwork. */
+#main :is(.hub-catalog,.prog,.trophies) .hub-hero{
+  border-radius:20px;box-shadow:none;gap:16px;
+  background:linear-gradient(110deg,#102337 0%,#132b40 56%,color-mix(in srgb,var(--b) 42%,#162f48))
+}
+#main :is(.hub-catalog,.prog,.trophies) .hub-hero::before{display:none}
+#main :is(.hub-catalog,.prog,.trophies) .hub-brow{color:#82f1d7;opacity:1}
+#main :is(.hub-catalog,.prog,.trophies) .hub-icon{width:clamp(44px,5vw,64px);box-shadow:inset 0 0 0 1px #ffffff4a}
+#main :is(.hub-catalog,.prog,.trophies) h1{overflow-wrap:anywhere;text-wrap:balance}
+.hub-catalog .hub-lead{
+  position:absolute;inset:0 0 0 auto;z-index:-1;width:46%;height:100%;object-fit:cover;
+  mask-image:linear-gradient(to right,transparent,#0009 58%,#000b)
+}
+.hub-catalog .hub-hero:has(.hub-lead)>div:not(.hub-progress){max-width:72%}
+.hub-catalog .hub-hero:has(.hub-lead) .hub-progress{padding:12px;border-radius:14px;background:#0a1729e6}
+.hub-catalog .hub-scan{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:10px 15px;
+  border-radius:14px;background:#81efda;color:#092038;font:700 .94rem/1.2 var(--ll-body);text-decoration:none
+}
+.hub-catalog .hub-scan .glyph{width:22px;height:22px}
+.hub-catalog .hub-scan:is(:hover,:focus-visible){background:#fff}
+.hub-catalog .hub-scan:focus-visible{outline:3px solid #ffce83;outline-offset:4px}
+.hub-catalog .hub-covers img{flex:1 1 0;max-width:100px;width:0;aspect-ratio:3/2}
+.hub-catalog .hub-link em{color:var(--coast-sky);font:600 .8rem/1.4 var(--ll-body);margin-top:4px}
+.hub-catalog .hub-link,.hub-catalog .hub-set,.hub-catalog .hub-map{border-radius:16px}
+.hub-catalog .hub-link{padding:16px}
+.hub-catalog .hub-map{color:var(--coast-sea)}
+@media(max-width:760px){
+  #main .hub-catalog .hub-hero{grid-template-columns:1fr;gap:12px;padding:18px}
+  #main .hub-catalog .hub-icon{display:none}
+  .hub-catalog .hub-hero:has(.hub-lead)>div:not(.hub-progress){max-width:84%;text-shadow:0 1px 5px #071325}
+  .hub-catalog .hub-lead{width:54%;mask-image:linear-gradient(to right,transparent,#0004 62%,#000a)}
+  .hub-catalog .hub-scan{justify-self:start}
+  .hub-catalog .hub-hero .hub-progress{grid-column:1/-1;text-align:left}
+}
+@media(min-width:1000px){
+  #main .hub.hub-catalog:has(.hub-links + .hub-sets){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-items:start}
+  .hub-catalog :is(.hub-hero,.hub-note){grid-column:1/-1}
+  .hub-catalog .hub-sets{margin-top:20px}
+}
+#main :is(.base-library,.base-record,.page-shell:has(.completion-directory),.field-page:has(.studio-layout)){
+  --sh-line:var(--coast-line);--sh-text:var(--coast-ink);--sh-dim:var(--coast-quiet);
+  --ll-muted:var(--coast-quiet);--ll-tide:var(--coast-sea);--ll-peach:var(--coast-coral);
+  color:var(--coast-ink);background:var(--coast-surface);border-radius:22px
+}
+#main :is(.base-library,.base-record,.page-shell:has(.completion-directory),.field-page:has(.studio-layout)) :is(h1,h2,h3){color:var(--coast-ink)}
+#main :is(.base-library,.base-record,.page-shell:has(.completion-directory),.field-page:has(.studio-layout)) .kicker{color:var(--coast-sea)}
+#main .base-library .base-grid a{border-radius:16px;background:var(--coast-inset);color:var(--coast-ink);line-height:1.3}
+#main .base-library .base-grid a:is(:hover,:focus-visible){border-color:var(--coast-sea)}
+#main .base-library .base-grid a img{aspect-ratio:3/2;object-fit:cover}
+#main .base-library .base-filters :is(input,select,option),#main .studio-layout :is(input,select,option){
+  background:var(--coast-inset);color:var(--coast-ink);border-color:var(--coast-line);border-radius:12px
+}
+#main .studio-layout .edition-panel,#main .field-page:has(.studio-layout) .shop-map-index{background:var(--coast-tray);color:var(--coast-ink);border:1px solid var(--coast-line);border-radius:18px}
+#main .studio-layout .wardrobe-row{border-color:var(--coast-line)}
+#main .studio-layout .wardrobe-row small{color:var(--coast-quiet)}
+#main .page-shell:has(.completion-directory) :is(.result-row,.search-box,.chapter-reminders){background:var(--coast-inset);color:var(--coast-ink);border-color:var(--coast-line);border-radius:14px}
+#main .page-shell:has(.completion-directory) :is(.result-main,.search-box input,.result-count,.page-heading p){color:var(--coast-ink)}
+#main .page-shell:has(.completion-directory) .result-main small,#main .page-shell:has(.completion-directory) .search-box input::placeholder{color:var(--coast-quiet)}
+#main .chapter-reminders summary{min-height:44px;align-content:center}
+#main .page-shell:has(.completion-directory) .pills{gap:6px}
+#main [data-action="guide-filter"]{min-width:44px;padding:6px 10px;border-radius:12px;border:1px solid var(--coast-line);color:var(--coast-quiet)}
+#main [data-action="guide-filter"][aria-pressed=true]{color:var(--coast-surface);background:var(--coast-sea)}
+#main [data-action="guide-filter"]::after{display:none}
+
+/* Text above a dark photograph stays light, independent of the surrounding paper. */
+#main .field-page:has(.studio-layout) .edition-hero,
+#main .field-page:has(.studio-layout) .edition-hero h1{color:#f8fbff}
+#main .field-page:has(.studio-layout) .edition-hero .kicker{color:#74f1d3}
+#main .page-shell:has(.completion-directory) summary,
+#main :is(.base-library,.base-record)>a:first-child,
+#main .field-page:has(.studio-layout) :is(.fine,.receipt small,.shop-map-index a:not(.button)){color:var(--coast-ink)}
+#main .base-record #base-detail .base-table tr>:first-child{background:var(--coast-inset)}
+#main .page-shell:has(.completion-directory) .result-actions .icon-button{color:var(--coast-ink);background:var(--coast-surface)}
+#main .page-shell:has(.completion-directory) .pills .pill{box-shadow:none}
+#main .page-shell:has(.completion-directory) .row-icon{color:var(--coast-sea)}
+#main .page-shell:has(.completion-directory) .mission-field{margin-bottom:10px}
+#main .page-shell:has(.completion-directory) .chapter-reminders{padding-block:6px;margin-block:10px}
+#main .page-shell:has(.completion-directory) .result-row{margin-block:8px}
+#main .page-shell:has(.completion-directory) .pills .pill{padding-inline:8px}
+#main :is(.hub-catalog,.trophies,.base-library,.base-record,.field-page:has(.studio-layout),.page-shell:has(.completion-directory)) :is(a,button,input,select,summary):focus-visible{
+  outline:3px solid var(--coast-focus);outline-offset:2px
+}
+
+#main :is(.page-shell:has(.completion-directory),.field-page:has(.studio-layout)) .button.primary,
+#main .base-record .lib-actions .lib-first{background:var(--coast-sea);border-color:var(--coast-sea);color:var(--coast-surface)}
+#main .page-shell:has(.completion-directory) .row-icon{background:var(--coast-surface)}
+#main .hub-catalog .hub-absent a{display:inline-flex;align-items:center;min-height:44px;color:var(--coast-sea)}
+
+/* A missing catalogue can interrupt a full page, search results, or the map sheet. */
+.catalog-wait{
+  display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px;min-width:0;
+  padding:18px;background:var(--coast-surface);color:var(--coast-ink);
+  border:1px solid var(--coast-line);border-radius:16px
+}
+#main>.catalog-wait{max-width:40rem;margin:clamp(24px,8vh,72px) auto;padding:clamp(18px,4vw,32px)}
+:is(#main,#global-results) .catalog-wait p[role=status]{
+  flex:1 1 15rem;margin:0;color:var(--coast-ink);font:500 1rem/1.45 var(--ll-body);overflow-wrap:anywhere
+}
+:is(#main,#global-results) .catalog-wait .button{
+  min-height:44px;margin:0;padding:10px 16px;border-radius:12px;
+  color:var(--coast-surface);background:var(--coast-sea);border:1px solid transparent
+}
+.catalog-wait .button:focus-visible{outline:3px solid var(--coast-focus);outline-offset:3px}

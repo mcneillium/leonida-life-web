@@ -1,9 +1,9 @@
-// Shared by Lens, Intel, Second Screen and For you. Session routes never replace saved trips.
+// Shared by Lens, Intel, Second Screen and For you. Journey progress is separate from saved itineraries.
 let visionTrip = null, visionSequence = 0;
 const visionKey = () => [STATE_KEY,state.spoilers,storyChosen(),storyLevel(),storyChapter()].join('|');
 function visionPin(pin) {
   return !!pin && pin.confidence !== 'unverified' && !discoveryLater(pin) && storyPinShown(pin) &&
-    intelPinOk(pin) && catalogVisible({data:{pin}}) && [discoveryName(pin),discoveryType(pin),discoveryArea(pin)].every(text=>storyTextOk(text));
+    intelPinOk(pin) && [discoveryName(pin),discoveryType(pin),discoveryArea(pin)].every(text=>storyTextOk(text));
 }
 const visionById = id => {
   const pin=discoveryRecords().byId.get(id);
@@ -11,11 +11,11 @@ const visionById = id => {
 };
 const visionDistance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const visionKinds = [
-  ['complete',/card|collect|magazine|stunt|jump|package/],['nature',/fish|animal|wildlife/],
+  ['complete',/card|collect|magazine|stunt|jump|package/],['nature',/fish|animal|wildlife|nature/],
   ['secrets',/secret|egg|mural|streetart|mystery|meteorite|safe$/],['cars',/car|garage|vehicle|auto|gas|fuel/],
   ['style',/clothes|fashion|barber|tattoo/],['explore',/landmark|food|shop|store|bridge|park|sport|named|activity/]
 ];
-const visionTopic = p => visionKinds.find(([,re])=>re.test(p.kind+' '+p.id))?.[0] || 'explore';
+const visionTopic = p => visionKinds.find(([,re])=>re.test(p.kind+' '+p.id+' '+normalise(discoveryType(p))))?.[0] || 'explore';
 const visionTopics = visionKinds.map(([id])=>id);
 function visionVotes(value) {
   return Array.isArray(value) ? value.filter(r=>Array.isArray(r) && r.length===4 &&
@@ -24,7 +24,7 @@ function visionVotes(value) {
 }
 // Online logistic preference model. Replay the bounded window to support forget and switching profiles.
 function visionModel(memory) {
-  const prior=youInterest(), weights=Object.fromEntries(visionTopics.map(t=>[t,Math.min(1.2,prior[t]*.24)]));
+  const weights=Object.fromEntries(visionTopics.map(t=>[t,memory.likes?.includes(t) ? .72 : 0]));
   if(!memory.off) for(const [kind,answer,topic] of memory.vision) {
     if(kind!=='stop' || !visionTopics.includes(topic)) continue;
     weights[topic]+=.65*((answer==='yes'?1:0)-1/(1+Math.exp(-weights[topic])));
@@ -40,119 +40,88 @@ function visionVote(kind,answer,id,correct='') {
   return true;
 }
 function visionClearLikes() {
+  if(visionTrip)visionTrip.liked=[];
   for(const turn of dispatchTurns)if(turn.result?.vision)turn.result.vision.liked=[];
 }
 function visionDNA(memory) {
   const order=Object.entries(visionModel(memory)).sort((a,b)=>b[1]-a[1]).filter(([,w])=>w>0);
   const votes=memory.off?[]:memory.vision;
   return '<div class="vision-dna">'+(memory.off?'Learning is off. Routes still use your chosen interests and map progress.':
-    '<p>'+(order.length?'Your routes favour '+order.slice(0,3).map(([id])=>esc(youTopics[id].name)).join(' · ')+'.':'Like a stop or skip it to shape your next route.')+'</p>'+
-    '<p>Uses your interests, recent activity and up to 60 choices on this device. Lens remembers ratings and corrections by record ID only. No photos are saved.</p>'+
+    '<p>'+(order.length?'Your routes favour '+order.slice(0,3).map(([id])=>esc(youTopics[id].name)).join(' · ')+'.':'Choose More like this or Fewer like this to shape future journeys.')+'</p>'+
+    '<p>Uses your selected interests and up to 60 choices on this device. Lens remembers ratings and corrections by record ID only. No photos are saved.</p>'+
     (votes.length?'<p>'+votes.length+' choices saved. <button class="button ghost" data-vision-reset>Clear choices</button></p>':''))+'</div>';
 }
-function visionRank(origin,skip=[]) {
+function visionRank(origin,skip=[],district='') {
   const found=discoveryFinds(), model=visionModel(youMemory()), excluded=new Set([origin.id,...skip].map(discoveryPlaceKey));
   const pool=discoveryRows().filter(p=>!found.has(p.id) && !found.has(discoveryPlaceKey(p.id)) && p.kind!=='weapon' && !excluded.has(discoveryPlaceKey(p.id)) &&
-    visionDistance(origin,p)<=48 && visionDistance(origin,p)>.1 && visionPin(p));
+    (district?p.district===district:visionDistance(origin,p)<=48) && visionDistance(origin,p)>.1 && visionPin(p));
   return uniqueDiscoveryPlaces(pool).map(pin=>{
     const distance=visionDistance(pin,origin), topic=visionTopic(pin);
     return {pin,topic,distance,score:Math.log1p(distance)-.6*model[topic]};
   }).sort((a,b)=>a.score-b.score || a.pin.id.localeCompare(b.pin.id));
 }
 // Exact shortest open path over our small shortlist. No road or traffic information is inferred.
-function visionOrder(start,rows) {
+function visionOrder(start,rows,end=null) {
   let length=Infinity, best=[];
   function visit(last,left,order,distance) {
     if(distance>=length)return;
-    if(!left.length){best=order;length=distance;return;}
+    if(!left.length) {
+      const total=distance+(end?visionDistance(last,end.pin):0);
+      if(total<length){best=end?[...order,end]:order;length=total;}
+      return;
+    }
     left.forEach((r,i)=>visit(r.pin,left.filter((_,j)=>i!==j),[...order,r],distance+visionDistance(last,r.pin)));
   }
   visit(start,rows,[],0);
   return {rows:best,length};
 }
-function visionPlan(origin,minutes,skip=[]) {
-  const pool=visionRank(origin,skip), selected=[], count=Math.max(1,Math.min(6,Math.floor(minutes/5)));
-  while(pool.length && selected.length<count) {
-    const cost=r=>r.score+.65*selected.filter(s=>s.pin.kind===r.pin.kind).length;
-    pool.sort((a,b)=>cost(a)-cost(b));
-    selected.push(pool.shift());
-  }
-  const {rows,length}=visionOrder(origin,selected);
-  return {token:++visionSequence,key:visionKey(),origin:origin.id,minutes,skip,ids:rows.map(r=>r.pin.id),length,
-    liked:[]};
-}
 function visionTrail(trip) {
   if(!trip || trip.key!==visionKey() || !visionById(trip.origin) || !trip.ids.length || !trip.ids.every(visionById))return null;
   return {name:'Intel · '+trip.minutes+' min',stops:trip.ids.slice()};
 }
-function visionQuestion(question,context) {
+function visionQuestion(question,context,previous=null,allowRetry=true) {
   if(context?.kind!=='pin')return null;
   const pin=visionById(context.id);
   if(!pin)return null;
-  const words=normalise(question), time=words.match(/\b(\d+)\s*min(?:ute)?s?\b/);
+  const follow=previous?.origin===pin.id && visionTrail(previous);
+  const phrase=normalise(question);
+  const constraints=journeyConstraints(phrase,pin),finish=constraints.finish;
+  const words=constraints.words
+    .replace(/\bwhat (?:havent i|have i not) found\b/g,'unfound')
+    .replace(/\b(?:no spoilers|spoiler free|avoid spoilers)\b/g,'avoid story spoilers').trim();
+  const revise=follow && (Boolean(finish || constraints.district) && !words || /^(?:make (?:it|that)|only |same (?:but|route)|focus on |(?:photos|nature|vehicles|cars|collectibles|variety) instead|just |change (?:it )?to )/.test(words));
+  const time=words.match(/\b(\d+)\s*min(?:ute)?s?\b/);
   const plan=/\b(?:what (?:have i |did i |am i )?(?:missed|miss|missing)|unfound|unmarked|nearby discoveries|explore nearby|plan my time|what can i do (?:nearby|here))\b/.test(words);
   const where=/^where am i(?: now)?$/.test(words);
   const timed=time && /^(?:(?:i|ive|we|weve) (?:only )?(?:have|got) |plan (?:a )?|give me |what can (?:i|we) do (?:here |nearby )?in )?\d+\s*min(?:ute)?s?\b/.test(words);
-  if(!where && !plan && !timed)return null;
-  const extra=words.replace(/\b(?:where am i|what (?:have i |did i |am i )?(?:missed|miss|missing)|what can (?:i|we) do|unfound|unmarked|nearby discoveries|explore nearby|plan my time|give me|plan a|plan|now|here|around here|nearby|from here|stops|places|please|route|i|ive|we|weve|only|got|have|in|for|and|\d+\s*min(?:ute)?s?)\b/g,' ').trim();
-  if(extra)return {intent:'vision',known:true,engine:'intel',notes:[],items:[],chips:[],
+  const retryIntent=()=>{
+    const retry=allowRetry && journeyIntent(question,!!follow);
+    return retry?visionQuestion(retry,context,previous,false):null;
+  };
+  if(!where && !plan && !timed && !revise && !(follow && finish))return retryIntent();
+  if((words.match(/\b\d+\s*min(?:ute)?s?\b/g)||[]).length>1 ||
+     (words.match(/\b(?:collectibles?|collectables?|vehicles?|cars?|nature|wildlife|photos?|variety)\b/g)||[]).length>1 ||
+     /(?:^|\s)-\d|\d[.,-]\d/.test(question))
+    return {intent:'vision',known:true,engine:'intel',notes:[],items:[],links:[],
+      headline:'Choose one time in whole minutes and one focus for this journey.',chips:['I have 10 minutes','I have 20 minutes for photos']};
+  const goal=words.match(/\b(collectibles?|collectables?|vehicles?|cars?|nature|wildlife|photos?|variety)\b/)?.[1];
+  const focus=revise && !goal?previous.goal:/^collect/.test(goal)?'complete':/^(car|vehicle)/.test(goal)?'cars':/^(wildlife|nature)/.test(goal)?'nature':/^photo/.test(goal)?'photos':'variety';
+  const extra=(revise?words.replace(/\b(?:same but|same route(?: but)?|instead|make it|make that|change it to|change to|just)\b/g,' '):words).replace(/\b(?:collectibles?|collectables?|cars?|vehicles?|nature|wildlife|photos?|variety|focus on|with|only|prioritise|show me|look for|hunt for|avoid story spoilers)\b/g,' ').replace(/\b(?:where am i|what (?:have i |did i |am i )?(?:missed|miss|missing)|what can (?:i|we) do|unfound|unmarked|nearby discoveries|explore nearby|plan my time|give me|plan a|plan|now|here|around here|nearby|from here|stops|places|please|route|i|ive|we|weve|only|got|have|in|for|and|\d+\s*min(?:ute)?s?)\b/g,' ').trim();
+  if(extra)return retryIntent() || {intent:'vision',known:true,engine:'intel',notes:[],items:[],chips:[],
     headline:'This plan starts at '+discoveryName(pin)+'. Choose a starting point for the new area or ask for a time here.',
     links:[{label:'Choose a starting point',href:'#app/lens/place'}]};
-  const minutes=time?Number(time[1]):20;
-  const trip=where || minutes<5 || minutes>120?null:visionPlan(pin,minutes);
+  const minutes=time?Number(time[1]):revise||finish && follow?previous.minutes:20;
+  const district=constraints.district || (revise && previous.district) || '';
+  const destination=finish || (revise && previous.finish) || '';
+  const trip=where || minutes<5 || minutes>120?null:visionPlan(pin,minutes,revise?previous.skip.slice():[],focus,destination,district);
   const headline=where?'Your starting point is '+discoveryName(pin)+' · '+discoveryArea(pin)+'.':
     !trip?'Choose between 5 and 120 minutes.':trip.ids.length?
-    'Explore near '+discoveryName(pin)+'.':
-    'No new stops close to this point at your current story setting.';
+    (district?'Explore '+district+' from ':'Explore near ')+discoveryName(pin)+'.':
+    trip.finish?'I couldn’t find a matching route ending at '+journeyEnds[trip.finish]+'. Try a different starting point or goal.':
+    'No matching stops nearby. Try another goal or starting point.';
   return {intent:'vision',known:true,engine:'intel',notes:[],items:[],headline,vision:trip,links:[{label:'Starting point',href:discoveryPinHref(pin.id)}],
-    chips:['What have I missed nearby?','I have 10 minutes','I have 30 minutes'].filter(x=>normalise(x)!==words)};
-}
-function visionMarkup(trip) {
-  const trail=visionTrail(trip);
-  if(!trail)return '';
-  const memory=youMemory(),model=visionModel(memory),found=discoveryFinds();
-  const remaining=trip.ids.filter(id=>!found.has(id)).length;
-  const resume=trip.token===visionTrip?.token && visionTrip.position;
-  return '<div class="vision-route" data-plan="'+trip.token+'"><p><b>'+trip.minutes+' min</b> · '+discoveryLength(trip.length)+' straight line</p>'+
-    '<p>'+remaining+' of '+trip.ids.length+' left. Allow 5 minutes per stop, up to six stops. Travel time varies.</p>'+
-    '<div><a href="'+esc(discoveryTrailHash(trail))+'">Preview on map</a>'+
-    '<button type="button" data-route-start>'+(resume?'Resume':'Start')+' Second Screen</button></div><ol>'+
-    trip.ids.map(id=>{
-      const pin=visionById(id);
-      return '<li><a href="'+esc(discoveryPinHref(id))+'">'+esc(discoveryName(pin))+'<small>'+esc(discoveryType(pin))+
-        (found.has(id)?' &middot; Found':model[visionTopic(pin)]>.2 && !memory.off?' · Fits your interests':'')+'</small></a>'+
-        (memory.off?'':'<button type="button" data-route-like="'+esc(id)+'" aria-label="More like '+esc(discoveryName(pin))+'"'+
-          (trip.liked.includes(id)?' disabled>Liked':'>More like this')+'</button>')+
-        '<button type="button" data-route-skip="'+esc(id)+'" aria-label="Skip '+esc(discoveryName(pin))+'">Skip</button></li>';
-    }).join('')+'</ol></div>';
-}
-function visionRouteAction(button) {
-  const card=button.closest('.vision-route');
-  if(!card)return;
-  const trip=dispatchTurns.find(t=>t.result?.vision && t.result.vision.token===Number(card.dataset.plan))?.result.vision;
-  if(!visionTrail(trip))return;
-  const id=button.dataset.routeLike || button.dataset.routeSkip;
-  if(button.hasAttribute('data-route-start')) {
-    const position=visionTrip?.token===trip.token?visionTrip.position:1;
-    visionTrip={...trip,position};
-    navigate('#app/second/vision/'+position);
-  } else if(trip.ids.includes(id)) {
-    const yes=button.hasAttribute('data-route-like');
-    if(!yes && trip.skip.length>=60)return notifyUser('Ask Intel for a fresh route.');
-    if(yes && trip.liked.includes(id))return;
-    visionVote('stop',yes?'yes':'no',visionTopic(visionById(id)));
-    if(yes){trip.liked.push(id);button.textContent='Liked';button.disabled=true;return;}
-    const updated=visionPlan(visionById(trip.origin),trip.minutes,[...trip.skip,id]);
-    Object.assign(trip,updated,{liked:trip.liked});
-    card.dataset.plan=trip.token;
-    if(!updated.ids.length) {
-      card.innerHTML='<p role="status">No other unmarked stops nearby. Try another starting point.</p>';
-      return;
-    }
-    card.innerHTML=new DOMParser().parseFromString(visionMarkup(trip),'text/html').body.firstElementChild.innerHTML;
-    card.querySelector('a')?.focus();
-    notifyUser('Route updated');
-  }
+    chips:trip?.ids.length?['Make it 10 minutes','Make it 30 minutes','Only collectibles','Only photos'].filter(x=>normalise(x)!==words):
+      ['What have I missed nearby?','I have 10 minutes','I have 30 minutes']};
 }
 document.addEventListener('click',event=>{
   const button=event.target.closest('button');

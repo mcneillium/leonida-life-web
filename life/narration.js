@@ -1,3 +1,4 @@
+const friendEndpoint = 'https://leonida-life-friends.paulmartinmcneill.workers.dev/card';
 let voiceCancel=null;
 let voiceAudio=null;
 let voiceGeneration=0;

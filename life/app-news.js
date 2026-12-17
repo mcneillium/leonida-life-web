@@ -27,8 +27,9 @@ function newsItem(row, seen, lead) {
     '<time datetime="'+esc(row.date)+'">'+esc(newsDate(row.date))+'</time>' +
     (fresh ? '<span class="news-new">New</span>' : '')+'</p>' +
     '<h2 id="news-'+esc(row.id)+'">'+esc(row.title)+'</h2>'+(lead ? '</div>' : '')+'<p>'+esc(row.summary)+'</p>' +
+    (row.id==='app-285'?'<div class="news-trail"><a href="#app/lens/place">'+phoneGlyph('lens')+'Open Places</a><a href="#assistant">'+phoneGlyph('dispatch')+'Ask Intel</a></div>':'')+
     (row.url ? '<p class="news-source"><span>Official</span>' +
-      '<a class="news-out" href="'+esc(row.url)+'" target="_blank" rel="noopener noreferrer">Open the post<span class="sr-only">: '+esc(row.title)+'</span></a></p>' : '<p class="news-source">Leonida Life changelog'+(row.id === 'app-283' ? '<a class="news-out" href="#phone">Open Home</a>' : '')+'</p>') +
+      '<a class="news-out" href="'+esc(row.url)+'" target="_blank" rel="noopener noreferrer">Open the post<span class="sr-only">: '+esc(row.title)+'</span></a></p>' : '<p class="news-source">Leonida Life changelog'+(row.verified?' · Checked '+esc(newsDate(row.verified)):'')+(row.id === 'app-283' ? '<a class="news-out" href="#phone">Open Home</a>' : '')+'</p>') +
     '</article></li>';
 }
 
@@ -40,7 +41,7 @@ hubScreens.news = (app, parts) => {
   const seen = current?.dataset.seen ?? shellPrefs().newsSeen ?? '';
   const upcoming = rows.filter(row => row.due && row.due >= today).sort((a, b) => a.due.localeCompare(b.due));
   if (!current) main.innerHTML = '<article class="hub news" data-seen="'+esc(seen)+'" style="'+appPaint(app)+'">' +
-    '<header class="news-masthead"><h1>'+esc(app.name)+'</h1><p>Checked <time datetime="'+newsFacts.checked+'">'+esc(newsDate(newsFacts.checked))+'</time></p></header>' +
+    '<header class="news-masthead"><h1>'+esc(app.name)+'</h1><p>Game posts checked <time datetime="'+newsFacts.checked+'">'+esc(newsDate(newsFacts.checked))+'</time></p></header>' +
     '<nav class="news-kinds" aria-label="Show news about">' +
     newsKinds.map(item => '<a data-kind="'+item.id+'" href="#app/news'+(item.id === 'all' ? '' : '/'+item.id)+'">'+esc(item.name)+'</a>').join('') +
     '</nav>' +

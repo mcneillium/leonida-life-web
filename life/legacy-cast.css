@@ -144,3 +144,72 @@
   .cast-shelf header { align-items: center; }
   .cast-shelf header > a { font-size: .88rem; }
 }
+
+/* Coastal release archive and passport */
+.museum:has(.museum-exhibit),.museum.cast-room{max-width:96rem;padding-top:clamp(16px,3vw,40px)}
+.museum .museum-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(12rem,21rem) auto;align-items:end;gap:14px}
+.museum-head h1,.cast-room-header h1{font-size:clamp(2.25rem,5vw,4.1rem);margin:4px 0}
+.museum-head .kicker,.cast-room-header .kicker{color:#83efd8}
+.museum .museum-head label{min-width:0;font:600 .9rem/1.35 var(--ll-body)}
+.museum .museum-head select,.museum .cast-filters :is(select,input){
+  width:100%;min-width:0;min-height:46px;padding:9px 12px;border-radius:12px;
+  font:500 1rem/1.3 var(--ll-body);color:var(--coast-ink);background:var(--coast-inset);border:1px solid var(--coast-line)
+}
+.passport-jump,.museum .cast-entry a,.museum .era-tabs button,.museum .passport button{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  min-width:0;min-height:46px;padding:8px 12px;border-radius:12px;border:1px solid var(--coast-line);background:var(--coast-surface);
+  color:var(--coast-ink);font:600 .95rem/1.25 var(--ll-body);text-align:center;text-decoration:none;overflow-wrap:anywhere
+}
+.passport-jump{color:var(--coast-sea)}
+.passport-jump svg{width:21px;height:21px;flex:none}
+.museum .cast-entry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:20px 0 10px}
+.museum .cast-entry a{color:var(--coast-sky)}
+.museum .era-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border:0;margin:8px 0 14px}
+.museum .era-tabs button{background:var(--coast-inset)}
+.museum .era-tabs button[aria-pressed=true],.museum .passport button[aria-current=step]{
+  border-color:var(--coast-sea);color:var(--coast-sea);box-shadow:inset 0 -3px currentColor
+}
+.museum .museum-exhibit,.museum .museum-challenge,.museum .cast-tile,.museum .cast-filters{
+  color:var(--coast-ink);background:var(--coast-surface);border-radius:18px;border:1px solid var(--coast-line)
+}
+.museum-exhibit .museum-cover{color:#fff}
+.museum-exhibit .museum-cover p{color:#fff;text-shadow:0 1px 4px #000}
+.museum-exhibit .museum-year{font-weight:700;border-radius:8px;background:#081321db;border-color:#f7ebc5a1}
+.museum .museum-story{line-height:1.55;min-width:0}
+.museum .museum-story p{color:var(--coast-quiet);margin:.8em 0 0}
+.museum .museum-story .museum-cast,.museum-challenge .kicker,.museum .cast-tile-copy small{color:var(--coast-sea)}
+.museum .museum-controls{margin:14px 0 20px;gap:8px}
+.museum .museum-controls .button,.museum .museum-challenge .button{border-radius:12px;min-height:46px;white-space:normal}
+.museum .museum-controls .button:not(.primary){background:var(--coast-inset);color:var(--coast-ink);border-color:var(--coast-line)}
+.museum .museum-controls .button.primary,.museum-challenge .button{background:#81ecd7;color:#0b2931;border:1px solid transparent}
+.museum .passport>div{gap:8px}
+.museum .passport h2{scroll-margin-top:calc(var(--sh-bar) + 22px)}
+.museum .passport ol{grid-template-columns:repeat(auto-fit,minmax(min(9.5rem,100%),1fr))}
+.museum .passport button{display:grid;gap:5px;align-content:start;justify-content:start;text-align:left;min-height:76px}
+.museum .passport small{color:var(--coast-quiet);font-variant-numeric:tabular-nums}
+.museum .cast-filters{padding:14px;margin:14px 0}
+.museum .cast-filters label{color:var(--coast-ink);font-weight:600;flex-grow:1}
+.museum :is(.cast-tile,.passport button,.cast-entry a,.era-tabs button,.passport-jump):hover{border-color:var(--coast-sea)}
+.museum :is(.cast-tile,.passport button,.cast-entry a,.era-tabs button,.passport-jump,.cast-filters input,.cast-filters select,#museum-select):focus-visible{outline:3px solid var(--coast-focus);outline-offset:-4px}
+@media(min-width:1240px){
+  .cast-room .cast-grid{grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))}
+  .cast-room .cast-tile{max-width:26rem}
+}
+@media(max-width:860px){
+  .museum .museum-head{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .museum-head>div{grid-column:1/-1}
+  .museum .cast-entry{display:flex;flex-wrap:wrap;gap:8px;padding:3px 0;margin:10px 0 6px}
+  .museum .cast-entry a{flex:1 1 auto;max-width:100%;font-size:.9rem;justify-content:center}
+  .museum .era-tabs button{padding:8px 5px;font-size:.88rem}
+  .museum .museum-controls .button{flex:1 1 auto}
+}
+@media(max-width:530px){
+  .museum .era-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .museum .passport-jump{font-size:.86rem;padding-inline:8px}
+  .museum .museum-head select{padding-inline:6px}
+  .museum .museum-cover.cast-covered{gap:.5rem;min-height:212px;padding:15px}
+  .museum .museum-cover h2{font-size:clamp(2rem,9vw,2.7rem);overflow-wrap:anywhere}
+  .museum .museum-cover p{font-size:.94rem}
+  .museum .museum-cover .kicker{font-size:.74rem}
+  .museum .passport ol{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

@@ -37,6 +37,16 @@ function phoneIconShape() {
   return phoneIconShapes.some(([id]) => id === choice) ? choice : 'circle';
 }
 function applyPhoneIconShape() { document.documentElement.dataset.iconShape = phoneIconShape(); }
+const phoneAppearances = [['midnight','Midnight'],['daylight','Daylight'],['auto','Automatic']];
+function phoneAppearance() {
+  const id = shellPrefs().appearance;
+  return phoneAppearances.some(([key]) => id === key) ? id : 'midnight';
+}
+function applyPhoneAppearance() {
+  const choice = phoneAppearance();
+  document.documentElement.dataset.appearance = choice === 'auto'
+    ? (matchMedia('(prefers-color-scheme: light)').matches ? 'daylight' : 'midnight') : choice;
+}
 function phoneTime() {
   const now = new Date();
   return {clock: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}),
@@ -49,9 +59,12 @@ function phoneTime() {
 function phoneStatusMarkup() {
   const {clock} = phoneTime(), battery = phoneShell.battery;
   const level = battery ? Math.round(battery.level * 100) : null;
-  return '<div class="phone-status"><time data-phone-clock>'+clock+'</time><span class="phone-carrier">Unofficial fan app<span class="sr-only">. Not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive.</span></span>' +
-    '<span class="phone-status-icons"><span data-phone-network title="'+(navigator.onLine ? 'Online' : 'Offline: saved content only')+'">'+phoneGlyph(navigator.onLine ? 'signal' : 'offline')+'</span>' +
-    (level === null ? '' : '<span class="phone-battery" title="Device battery '+level+'%"><i style="width:'+level+'%"></i></span>') + '</span></div>';
+  const native = !phoneDesktop() && !!window.LeonidaFiles;
+  return '<div class="phone-status'+(native?' native-status':'')+'">'+
+    (native?'<strong>Leonida Life</strong>':'<time data-phone-clock>'+clock+'</time>')+
+    '<span class="phone-carrier">Unofficial fan app<span class="sr-only">. Not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive.</span></span>' +
+    '<span class="phone-status-icons"><span data-phone-network'+(native && navigator.onLine?' hidden':'')+' title="'+(navigator.onLine ? 'Online' : 'Offline: saved content only')+'">'+phoneGlyph(navigator.onLine ? 'signal' : 'offline')+'</span>' +
+    (level === null || native ? '' : '<span class="phone-battery" title="Device battery '+level+'%"><i style="width:'+level+'%"></i></span>') + '</span></div>';
 }
 function phoneAppIcon(app, extra = '', addHome = false) {
   const current = phoneAppForRoute()?.id === app.id && route?.view !== 'phone';
@@ -107,7 +120,11 @@ function phoneDrawerContent(addHome = false) {
     .sort((a,b) => a.name.localeCompare(b.name,'en-GB',{numeric:true}));
   return '<label class="search-box">'+phoneGlyph('search')+
     '<input type="search" data-app-filter aria-label="Find an app" placeholder="Find an app" maxlength="100" autocomplete="off"></label>'+
-    (addHome ? '<p class="phone-add-hint">Choose an app to pin above All apps.</p>' : '<button type="button" data-pin-arrange aria-pressed="false">Arrange apps</button>')+
+    (addHome ? '<p class="phone-add-hint">Choose an app to pin above All apps.</p>' :
+      '<div class="phone-drawer-tools"><select data-app-group aria-label="Filter apps by group">'+
+      '<option value="">All apps A–Z</option><option value="pinned">Pinned</option><option value="recent">Recent</option>'+
+      [...new Set(sorted.map(app => app.category))].sort().map(name=>'<option value="group:'+esc(name)+'">'+esc(name)+'</option>').join('')+
+      '</select><button type="button" data-pin-arrange aria-pressed="false">Arrange apps</button></div>')+
     '<div class="phone-drawer-grid">'+sorted.map(app => phoneAppIcon(app,'',addHome)).join('')+'</div>'+
     '<p class="phone-drawer-empty" role="status" hidden>No matching apps.</p>';
 }
@@ -117,11 +134,36 @@ function wirePhoneDrawer(addHome = false) {
   const grid = utilityDialog.querySelector('.phone-drawer-grid');
   const links = [...grid.querySelectorAll('.phone-app')];
   const empty = utilityDialog.querySelector('.phone-drawer-empty');
-  input.addEventListener('input', () => {
+  const groups = utilityDialog.querySelector('[data-app-group]');
+  function filter(event) {
     const query = input.value.trim().toLocaleLowerCase();
-    for (const link of links) link.hidden = !phoneAppById.get(link.dataset.id).name.toLocaleLowerCase().includes(query);
+    const selected = groups?.value || '';
+    const memory = selected === 'recent' ? youMemory() : null;
+    const recent = new Map(memory && !memory.off ? memory.seen
+      .filter(([key]) => key.startsWith('app/') && phoneAppById.has(key.slice(4)))
+      .map(([key,,time]) => [key.slice(4),time]) : []);
+    if (event.target === groups) {
+      links.sort((a,b) => selected==='recent'
+        ? (recent.get(b.dataset.id)||0) - (recent.get(a.dataset.id)||0)
+        : phoneAppById.get(a.dataset.id).name.localeCompare(phoneAppById.get(b.dataset.id).name,'en-GB',{numeric:true}));
+      grid.append(...links);
+    }
+    const layout = phonePinLayout();
+    for (const link of links) {
+      const app = phoneAppById.get(link.dataset.id);
+      const shown = !selected || selected === 'group:'+app.category ||
+        (selected === 'pinned' && phonePinSource(layout, app.id)) ||
+        (selected === 'recent' && recent.has(app.id));
+      const alias = app.aliases?.split('|').some(term=>term.startsWith(query));
+      link.hidden = !shown || !(alias || app.name.toLocaleLowerCase().includes(query));
+    }
+    empty.textContent = selected === 'recent' && !recent.size
+      ? (memory.off ? 'Recent apps are off in For you.' : 'Apps you open will appear here.') : 'No matching apps.';
     empty.hidden = links.some(link => !link.hidden);
-  });
+    grid.scrollTop = 0;
+  }
+  input.addEventListener('input', filter);
+  groups?.addEventListener('change', filter);
   input.addEventListener('keydown', event => {
     if (event.isComposing) return;
     if (event.key === 'Enter') {
@@ -152,17 +194,18 @@ function phoneHomeMarkup() {
   const world = discoveryWorld, x = memory ? (memory.x - world.x) / world.w : .5, y = memory ? (memory.y - world.y) / world.h : .5;
   const classic = classicPhonePages();
   const wallpaper = phoneWallpaper();
+  const journey = !classic && typeof journeyHomeCard==='function' && journeyHomeCard();
   return '<div class="phone-home" data-layout="'+(classic ? 'classic' : 'compact')+'" data-wallpaper="'+wallpaper+'"'+(phoneNamesOn() ? ' data-names' : '')+'>' +
     '<div class="phone-wall" style="background-image:'+phoneWallpaperImage(wallpaper)+'" aria-hidden="true"></div>' +
     '<header class="phone-greet"><p data-phone-date>'+esc(date)+'</p><p class="phone-clock" data-phone-clock>'+clock+'</p></header>' +
     // One search on each screen: this bar on a phone's home screen, the button in the top bar everywhere else.
     (phoneDesktop() ? '' : '<button type="button" class="phone-searchbar" data-action="search">'+phoneGlyph('search')+'<span>Search or ask a question</span></button>') +
-    '<a class="phone-map-widget" href="#discover" data-action="phone-map" draggable="false" aria-label="Open the map. '+progress.found+' of '+progress.total.toLocaleString('en-GB')+' locations found.">' +
+    (journey || '<a class="phone-map-widget" href="#discover" data-action="phone-map" draggable="false" aria-label="Open the map. '+progress.found+' of '+progress.total.toLocaleString('en-GB')+' locations found.">' +
     '<span class="phone-map-art" aria-hidden="true" style="background-position:'+(x * 100).toFixed(1)+'% '+(y * 100).toFixed(1)+'%"><i></i></span>' +
     '<span class="phone-map-copy"><small>Map</small><strong>'+(memory ? 'Pick up where you left off' : 'Explore Leonida')+'</strong>' +
     '<span class="phone-meter"><i style="width:'+Math.max(1.5, progress.share * 100).toFixed(1)+'%"></i></span>' +
     '<em>'+progress.found.toLocaleString('en-GB')+' of '+progress.total.toLocaleString('en-GB')+' locations found</em></span>' +
-    '<span class="phone-map-go" aria-hidden="true">'+phoneGlyph('expand')+'</span></a>' +
+    '<span class="phone-map-go" aria-hidden="true">'+phoneGlyph('expand')+'</span></a>') +
     // The one-time "How far are you?" card (app-story.js) stands where the reminder would until it is answered or put away.
     (typeof storyAsking === 'function' && storyAsking() ? storyAskCard() : phoneReminderStrip() || youStrip()) +
     (classic ? classicPhoneGrid() : compactPhoneTools()) +
@@ -500,6 +543,8 @@ async function phoneWakeLock() {
 
 function mountPhoneShell() {
   applyPhoneIconShape();
+  applyPhoneAppearance();
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyPhoneAppearance);
   applyPhoneTextZoom();
   const nav = phoneShell.nav = document.createElement('nav');
   nav.id = 'phone-nav';
@@ -532,6 +577,7 @@ function mountPhoneShell() {
     if (['homePins','dock'].includes(event.detail.key)) syncPhoneShell();
     if (event.detail.key === 'classicPages') syncPhoneShell();
     if (event.detail.key === 'iconShape') applyPhoneIconShape();
+    if (event.detail.key === 'appearance') applyPhoneAppearance();
     // Every launcher that is drawn follows the switch at once, on the page it is showing; one drawn later reads the preference.
     if (event.detail.key === 'appNames') for (const home of document.querySelectorAll('.phone-home')) home.toggleAttribute('data-names', phoneNamesOn());
     if (event.detail.key === 'wake') phoneWakeLock();
@@ -540,9 +586,10 @@ function mountPhoneShell() {
   for (const type of ['online','offline']) window.addEventListener(type, () => {
     for (const node of document.querySelectorAll('[data-phone-network]')) {
       node.innerHTML = phoneGlyph(navigator.onLine ? 'signal' : 'offline');
+      node.hidden = navigator.onLine && !!node.closest('.native-status');
       node.title = navigator.onLine ? 'Online' : 'Offline: saved content only';
     }
-    if (!navigator.onLine) notifyUser('You are offline. Saved content still works.');
+    if (!navigator.onLine && !document.querySelector('.journey-offline') && !location.hash.startsWith('#assistant')) notifyUser('You are offline. Saved content still works.');
   });
   setInterval(() => {
     const {clock, date} = phoneTime();

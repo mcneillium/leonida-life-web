@@ -135,7 +135,7 @@ function lensReady() {
     let cache = null;
     if (!lensInstalled() && 'caches' in window) try {
       cache = await caches.open(lensPack.cache);
-      for (const name of await caches.keys()) if (name.startsWith('leonida-lens-') && name !== lensPack.cache) await caches.delete(name);
+      // Keep older, working packs available until a replacement has been verified.
     } catch { cache = null; }
     const total = Object.values(lensPack.files).reduce((sum, [, bytes]) => sum + bytes, 0);
     let done = 0;
@@ -365,6 +365,12 @@ var lensCover = id => { const cover = gtaBaseById.get(id)?.[5]; return cover && 
 var lensThumb = id => lensCover(id) ? picture(lensCover(id), '', '', false) : '<span class="lens-blank">'+phoneGlyph('lens')+'</span>';
 var lensCorners = ['Top left', 'Top right', 'Bottom right', 'Bottom left'];
 var lensVehicle = id => intelData.vehicles.find(row => row.id === id);
+function lensComparison(id) {
+  const row = lensVehicle(id);
+  const facts = row ? [row.make,row.year,row.cls,row.style,row.seats && row.seats+(row.seats===1?' seat':' seats')].filter(Boolean) : [];
+  const clue = facts.length ? '<small class="lens-clues">'+esc([...new Set(facts)].join(' · '))+'</small>' : '';
+  return '<figure class="lens-large">'+lensThumb(id)+'<figcaption>'+esc(lensName(id))+clue+'</figcaption></figure>';
+}
 function lensPins(id) {
   const row = gtaBaseById.get(id), group = row?.[4] === 'Weapons' ? /weapon/i : row?.[4] === 'Animals' ? /hunt|animal|wildlife|fish/i : /vehicle/i, name = normalise(row?.[1] || '');
   return discoveryRecords().rows.filter(pin => normalise(pin.name) === name && group.test(pin.type+' '+pin.id) && intelPinOk(pin));
@@ -404,7 +410,7 @@ function lensTalkMarkup(talk, live) {
   const asked = (words, answers = '') => '<div class="lens-asked">'+words+'</div>'+(answers || more ? '<div class="lens-foot">'+answers+more+'</div>' : '');
   const {open} = lensVerdict(talk.order, talk.limits), group = open.find(item => item.body === talk.body), {step} = talk;
   const lacks = ['one', 'versions'].includes(step) && lensLacksPlain(group), no = '<p class="lens-quiet">The app has no record of the ordinary version.';
-  if (step === 'one') return asked('<h2>'+(lacks ? 'The closest we have' : 'Is it this?')+'</h2>'+(lacks ? no+' Is it exactly this one?</p>' : '')+'<figure class="lens-large">'+lensThumb(group.list[0].id)+'<figcaption>'+esc(lensName(group.list[0].id))+'</figcaption></figure>',
+  if (step === 'one') return asked('<h2>'+(lacks ? 'The closest we have' : 'Is it this?')+'</h2>'+(lacks ? no+' Is it exactly this one?</p>' : '')+lensComparison(group.list[0].id),
     '<div class="lens-yesno"><button type="button" class="lens-main" data-reply="yes">Yes</button><button type="button" data-reply="no">No</button></div>');
   if (step === 'versions') {
     const plain = group.list.find(item => lensIndex.plain.includes(item.id));
@@ -683,12 +689,15 @@ var lensReader = null;
 var lensSceneFile = ['life/lens/scenes-5f3425ba0b.dat',184949,'5f3425ba0bc35df88c4e629345fea8f1e733ba80be74037654a83fcae9b136d1'];
 // Compare a full screenshot only on request. A close reference frame can help when the
 // bottom line is dialogue. The crop, sample and distances stay out of saved data.
-function lensSceneSample(source) {
+function lensSceneSample(source, box) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 96;
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(source,0,0,96,96);
+  if(box){
+    const [x,y,w,h]=box,sx=source.width/320,sy=source.height/180;
+    ctx.drawImage(source,x*sx,y*sy,w*sx,h*sy,0,0,96,96);
+  }else ctx.drawImage(source,0,0,96,96);
   const pixels = ctx.getImageData(0,0,96,96).data, rgb = new Float32Array(108);
   lensWipe(canvas);
   for (let y=0; y<96; y++) for (let x=0; x<96; x++) {
@@ -1145,6 +1154,142 @@ function lensModeButtons(place=false) {
     '<a href="#app/lens/objective"'+(!place && lensReader ? ' aria-current="page"' : '')+'>'+phoneGlyph('guides')+'Mission objective</a>' +
     '<a href="#app/lens/place"'+(place ? ' aria-current="page"' : '')+'>'+phoneGlyph('pin')+'Places</a></nav>';
 }
+
+// A phone photo of a screen can be both rotated and skewed. Rectify the selected
+// quadrilateral once from the original pixels, never from the scaled preview.
+// Clockwise corners project a unit square onto the source image.
+function lensRectify(source,points) {
+  const [[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=points;
+  const a=x1-x2,b=x3-x2,c=y1-y2,d=y3-y2,e=x0-x1+x2-x3,f=y0-y1+y2-y3;
+  const det=a*d-b*c;
+  if(Math.abs(det)<1e-5)return null;
+  const g=(e*d-b*f)/det,h=(a*f-e*c)/det;
+  const dx=x1-x0+g*x1,dy=y1-y0+g*y1,ex=x3-x0+h*x3,ey=y3-y0+h*y3;
+  const w=source.width, height=source.height;
+  const edge=(i,j)=>Math.hypot((points[i][0]-points[j][0])*w,(points[i][1]-points[j][1])*height);
+  const width=Math.min(lensLongestSide,Math.round(Math.max(edge(0,1),edge(3,2))));
+  const rows=Math.min(lensLongestSide,Math.round(Math.max(edge(0,3),edge(1,2))));
+  if(Math.min(width,rows)<32)return null;
+  const canvas=document.createElement('canvas');
+  canvas.width=width;canvas.height=rows;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const input=source.getContext('2d').getImageData(0,0,w,height).data;
+  const out=ctx.createImageData(width,rows);
+  for(let y=0,m=0;y<rows;y++){
+    const t=(y+.5)/rows;
+    for(let x=0;x<width;x++,m+=4){
+      const s=(x+.5)/width,scale=1/(1+g*s+h*t);
+      const px=clamp((x0+dx*s+ex*t)*scale*w-.5,0,w-1),py=clamp((y0+dy*s+ey*t)*scale*height-.5,0,height-1);
+      const left=Math.floor(px),top=Math.floor(py),u=px-left,v=py-top;
+      const p=(top*w+left)*4,q=left<w-1?p+4:p,stride=top<height-1?w*4:0;
+      for(let ch=0;ch<3;ch++)out.data[m+ch]=
+        (input[p+ch]*(1-u)+input[q+ch]*u)*(1-v)+(input[p+stride+ch]*(1-u)+input[q+stride+ch]*u)*v;
+      out.data[m+3]=255;
+    }
+  }
+  ctx.putImageData(out,0,0);
+  return canvas;
+}
+
+// Offer capture advice only after a miss. These measurements never veto a match.
+function lensCaptureTip(source) {
+  const sample=document.createElement('canvas');
+  sample.width=48;sample.height=32;
+  const ctx=sample.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(source,0,0,48,32);
+  const {data}=ctx.getImageData(0,0,48,32);
+  lensWipe(sample);
+  let sum=0,square=0;
+  for(let i=0;i<data.length;i+=4){
+    const grey=.299*data[i]+.587*data[i+1]+.114*data[i+2];
+    sum+=grey;square+=grey*grey;
+  }
+  const mean=sum/(48*32);
+  if(mean<18)return 'The picture looks dark. Check the camera and try a brighter view.';
+  if(mean>236)return 'The picture looks bright. Avoid glare or lower the screen brightness.';
+  if(square/(48*32)-mean*mean<64)return 'There’s little detail here. Include a building, sign or road.';
+  return '';
+}
+
+function lensFrameEditor(host,source,apply,place=false) {
+  const root=document.createElement('details');
+  root.className='lens-correct';
+  root.innerHTML='<summary>'+lensGlyph('frame')+'Adjust picture</summary>'+
+    '<p class="lens-frame-tip"></p><p>Drag the corners to the edges of the screen. You can also select a corner and tap its new position or use the arrow keys.</p>'+
+    '<div class="lens-trim"><canvas aria-label="Picture with adjustable corners" role="img"></canvas>'+
+    lensCorners.map((name,i)=>'<button type="button" data-edge="'+i+'" aria-label="'+name+' corner"></button>').join('')+'</div>'+
+    '<div class="lens-turns"><button type="button" data-rotate>'+lensGlyph('again')+'Rotate 90°</button><button type="button" data-reset>Reset</button></div>'+
+    '<p class="lens-frame-error" role="alert"></p><button type="button" data-rectify>'+(place?'Compare adjusted picture':'Use adjusted picture')+'</button>';
+  host.append(root);
+  const canvas=root.querySelector('canvas'), handles=[...root.querySelectorAll('[data-edge]')];
+  const error=root.querySelector('.lens-frame-error');
+  let corners,rotation=0,active=0;
+  const reset=()=>{corners=[[0,0],[1,0],[1,1],[0,1]];active=0;rotation=0;};
+  const paint=()=>{
+    const w=rotation%2?source.height:source.width,h=rotation%2?source.width:source.height;
+    const scale=Math.min(1,760/Math.max(w,h));
+    canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+    canvas.parentElement.style.setProperty('--photo-aspect',String(w/h));
+    const ctx=canvas.getContext('2d');
+    ctx.save();ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(rotation*Math.PI/2);
+    ctx.scale(scale,scale);ctx.drawImage(source,-source.width/2,-source.height/2);ctx.restore();
+    ctx.beginPath();
+    corners.forEach(([x,y],i)=>{
+      const button=handles[i];
+      button.style.left=x*100+'%';button.style.top=y*100+'%';
+      button.setAttribute('aria-pressed',String(i===active));
+      button.setAttribute('aria-label',lensCorners[i]+' corner, '+Math.round(x*100)+'% across, '+Math.round(y*100)+'% down');
+      ctx.lineTo(x*canvas.width,y*canvas.height);
+    });
+    ctx.closePath();ctx.strokeStyle='#78ffdb';ctx.lineWidth=3;ctx.stroke();
+    ctx.rect(0,0,canvas.width,canvas.height);ctx.fillStyle='#020b19ad';ctx.fill('evenodd');
+  };
+  const move=(x,y)=>{
+    const next=corners.slice();
+    next[active]=[clamp(x,0,1),clamp(y,0,1)];
+    // Reject inverted, crossed or degenerate selections before sampling any pixels.
+    if(next.some(([ax,ay],i)=>{
+      const [bx,by]=next[(i+1)%4],[cx,cy]=next[(i+2)%4];
+      return (bx-ax)*(cy-ay)-(by-ay)*(cx-ax)<.025 || Math.hypot(ax-bx,ay-by)<.12;
+    })){error.textContent='Keep the corners apart and in order.';return;}
+    corners=next;error.textContent='';paint();
+  };
+  const placeAt=event=>{
+    const r=canvas.getBoundingClientRect();
+    move((event.clientX-r.left)/r.width,(event.clientY-r.top)/r.height);
+  };
+  reset();
+  root.ontoggle=()=>{if(root.open && root.isConnected && source.width)paint();else lensWipe(canvas);};
+  for(const [i,handle] of handles.entries()){
+    handle.onpointerdown=e=>{if(e.button || !e.isPrimary)return;active=i;handle.setPointerCapture(e.pointerId);paint();};
+    handle.onpointermove=e=>{if(handle.hasPointerCapture(e.pointerId))placeAt(e);};
+    handle.onclick=()=>{active=i;paint();};
+    handle.onkeydown=e=>{
+      const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+      if(!delta)return;
+      e.preventDefault();e.stopPropagation();active=i;
+      move(corners[i][0]+delta[0]*.01,corners[i][1]+delta[1]*.01);
+    };
+  }
+  canvas.onclick=placeAt;
+  root.querySelector('[data-rotate]').onclick=()=>{
+    rotation=(rotation+1)%4;
+    corners=corners.map(([x,y])=>[1-y,x]);corners.unshift(corners.pop());
+    active=(active+1)%4;error.textContent='';paint();
+  };
+  root.querySelector('[data-reset]').onclick=()=>{reset();error.textContent='';paint();};
+  root.querySelector('[data-rectify]').onclick=()=>{
+    if(!source.width || !root.isConnected)return;
+    try{
+      let points=corners;
+      for(let i=0;i<rotation;i++)points=points.map(([x,y])=>[y,1-x]);
+      const fixed=lensRectify(source,points);
+      if(!fixed){error.textContent='Select a larger part of the picture.';return;}
+      lensWipe(canvas);apply(fixed);
+    }catch{error.textContent='Couldn’t adjust that picture. Try a smaller photo.';}
+  };
+  return root;
+}
 function lensObjectiveMarkup(error) {
   if (lensNow.phase === 'busy') return '<div class="lens-busy" role="status"><h2>Reading the frame</h2>' +
     '<button type="button" class="lens-wide" data-lens="cancel-text">Cancel</button></div>';
@@ -1210,6 +1355,21 @@ function lensPaint(focus = false) {
   const {phase, source:canvas} = lensNow, shown = page.querySelector('.lens-picture');
   page.dataset.phase = phase;
   page.querySelector('.lens-side').innerHTML = lensSideMarkup();
+  if(canvas && (phase==='framed' || phase==='done' && !lensNow.talk?.pick)){
+    const side=page.querySelector('.lens-side');
+    const edit=lensFrameEditor(side,canvas,fixed=>{
+      ++lensNow.job;
+      if(lensReader)lensObjectiveFrame(fixed);
+      else {
+        const angle=lensNow.angle;
+        lensNewPicture(fixed,'framed',lensMiddle());
+        lensNow.angle=angle;
+      }
+      lensPaint(true);
+      page.querySelector('.lens-finder').scrollIntoView({block:'start'});
+    });
+    side.querySelector(lensReader?'.lens-lede':'.lens-tools')?.after(edit);
+  }
   page.dataset.found = String(phase === 'done' && !['none', 'hidden'].includes(lensNow.talk.say));
   if (shown.lensFrom !== canvas) {
     shown.width = canvas?.width || 1; shown.height = canvas?.height || 1; shown.lensFrom = canvas;
@@ -1947,8 +2107,16 @@ hubScreens.lens = (app, parts = []) => {
   if (!lensReader) lensStored().then(stored => { if (!lensReader && stored !== lensNow.stored) { lensNow.stored = stored; if (['empty', 'framed'].includes(lensNow.phase)) lensPaint(); } });
 };
 
-// Intel Vision is a separate Lens mode. Keep only candidate IDs after each comparison.
+// A photo can be adjusted while Places is open. Never keep a camera frame
+// or pass an image into the return link, local memory or player profile.
 var lensPlaceSession=null, lensPlaceReturn=null;
+function lensPlaceDiscard(s) {
+  if(!s)return;
+  lensWipe(s.photo);s.photo=null;
+  lensWipe(s.editor?.querySelector('canvas'));
+  s.editor?.remove();s.editor=null;
+  s.page.querySelector('[data-orient]').hidden=true;
+}
 function lensPlaceEnd(session=lensPlaceSession) {
   if(!session)return;
   ++session.run;
@@ -1965,12 +2133,13 @@ function lensPlaceAway() {
   if(!s)return;
   if(!s.page.isConnected || document.hidden || s.key!==visionKey() || document.querySelector('dialog[open]')){
     lensPlaceEnd(s);
+    lensPlaceDiscard(s);
     s.status.textContent='Paused. Start again when you’re ready.';
     if(!s.page.isConnected || s.key!==visionKey())lensPlaceSession=null;
   }
 }
 document.addEventListener('visibilitychange',lensPlaceAway);
-window.addEventListener('pagehide',()=>lensPlaceEnd());
+window.addEventListener('pagehide',()=>{lensPlaceEnd();lensPlaceDiscard(lensPlaceSession);});
 function lensPlaceList(session,pins,label) {
   const {results,status}=session;
   status.textContent=label;
@@ -1990,31 +2159,316 @@ function lensPlaceList(session,pins,label) {
     '<div class="vision-votes"><span>How was the first match?</span><button data-rating="yes">Correct</button>'+
     '<button data-rating="near">Close</button><button data-rating="no">Wrong</button><small>Ratings stay on this device.</small></div>');
 }
-async function lensPlaceMatch(source,map) {
-  if(map) {
-    const match=await visionLocate(source);
-    if(!visionAcceptMap(match))return [];
-    return uniqueDiscoveryPlaces(discoveryRows().filter(p=>visionDistance(p,match)<7 && visionPin(p))
-      .sort((a,b)=>visionDistance(a,match)-visionDistance(b,match))).slice(0,3);
+function lensAtlasPins(match) {
+  if(!visionAcceptMap(match))return [];
+  return uniqueDiscoveryPlaces(discoveryRows().filter(p=>visionDistance(p,match)<7 && visionPin(p))
+    .sort((a,b)=>visionDistance(a,match)-visionDistance(b,match))).slice(0,3);
+}
+// A distinct region must not pass independently or erode the accepted margin.
+// Reuse the original gate without changing the normal north-up comparison.
+function lensAtlasWinner(matches) {
+  const [best,...others]=matches.slice().sort((a,b)=>b.score-a.score);
+  if(!visionAcceptMap(best))return null;
+  const rival=others.find(m=>visionDistance(m,best)>4);
+  if(!rival)return best;
+  if(others.some(m=>visionDistance(m,best)>4 && visionAcceptMap(m)))return null;
+  const margin=Math.min(best.margin,best.score-rival.score);
+  return visionAcceptMap({...best,margin})?{...best,margin}:null;
+}
+async function lensAtlasTurns(source,current=()=>true) {
+  const canvas=document.createElement('canvas'),matches=[];
+  try{
+    for(let turn=0;turn<4;turn++){
+      // Yield between passes for Back, a new picture or a change of mode.
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if(!current())return null;
+      if(turn){
+        canvas.width=turn%2?source.height:source.width;
+        canvas.height=turn%2?source.width:source.height;
+        const ctx=canvas.getContext('2d',{willReadFrequently:true});
+        ctx.translate(canvas.width/2,canvas.height/2);
+        ctx.rotate(turn*Math.PI/2);
+        ctx.drawImage(source,-source.width/2,-source.height/2);
+      }
+      const match=await visionLocate(turn?canvas:source);
+      if(match)matches.push({...match,turn});
+    }
+    return current()?lensAtlasWinner(matches):null;
+  }finally{lensWipe(canvas);}
+}
+// A small second opinion for the same recorded view under different lighting.
+// The fit uses disjoint districts and the colour signatures already on the device.
+// Reproduce with review/lens-eval/place-light.py --fit. Never create a new candidate.
+var lensLightModel = {"w":[4.935225,-10.816849,-22.471789,-0.064763,-0.123218],"cut":3.7};
+function lensLightScore(sample,reference) {
+  const x=sample.rgb,y=reference.rgb;
+  let shape=0,chroma=0,total=0,worst=0;
+  for(let i=0;i<36;i++)shape+=sample.unit[i]*reference.unit[i];
+  for(let c=0;c<3;c++) {
+    let xx=0,xy=0,yy=0;
+    for(let i=c;i<108;i+=3){
+      const a=x[i]-sample.mean[c],b=y[i]-reference.mean[c];
+      xx+=a*a;xy+=a*b;yy+=b*b;
+    }
+    const gain=xy/Math.max(1,yy);
+    if(gain<.38 || gain>1.8)return -Infinity;
+    chroma+=xy/Math.sqrt(Math.max(1,xx*yy));
+    for(let i=c;i<108;i+=3){
+      const diff=Math.abs(x[i]-sample.mean[c]-gain*(y[i]-reference.mean[c]));
+      // A brightness change should explain every patch down to a small
+      // allowance for the two 8-bit resizes, including at object edges.
+      if(diff>3)return -Infinity;
+      total+=diff;worst=Math.max(worst,diff);
+    }
   }
+  const w=lensLightModel.w;
+  return w[0]+w[1]*(1-shape)+w[2]*(1-chroma/3)+w[3]*total/108+w[4]*worst;
+}
+// Screen reflections produce a smooth colour slope across an otherwise unchanged
+// scene. Refit with review/lens-eval/place-glare.py --fit. Only examine the
+// reference that passed the same uniqueness and visibility checks as dim scenes.
+var lensGlareModel = {"w":[7.200049,-0.221379,-0.769624,0.191983,-6.773715,-2.423034,0.079687],"cut":5.0};
+function lensGlarePlane(signature) {
+  const dx=[0,0,0],dy=[0,0,0],rgb=new Float64Array(108);
+  // The squared offsets on either axis of the centred 6 x 6 grid sum to 105.
+  for(let i=0;i<108;i++){
+    const cell=Math.floor(i/3), value=signature.rgb[i]/105;
+    dx[i%3]+=value*(cell%6-2.5);
+    dy[i%3]+=value*(Math.floor(cell/6)-2.5);
+  }
+  for(let i=0;i<108;i++){
+    const cell=Math.floor(i/3), c=i%3;
+    rgb[i]=signature.rgb[i]-signature.mean[c]-dx[c]*(cell%6-2.5)-dy[c]*(Math.floor(cell/6)-2.5);
+  }
+  return {dx,dy,rgb};
+}
+// The direct matcher needs a second check for lookalike scenes. The
+// quantised survey uses wider allowances. Refit with place-verifier.py.
+var lensDetailModel = [{"w":[0.120563,0.159493,0.155369,0.171091,12.30729,1.481093],"cut":10.9},{"w":[0.0,0.264363,0.257973,0.0,5.913818,4.309186],"cut":13.5}];
+function lensGlareScore(sample,reference) {return lensColourScore(sample,reference,null);}
+function lensColourScore(sample,reference,detail) {
+  const x=lensGlarePlane(sample),y=lensGlarePlane(reference);
+  const grey=(a,i=0)=>.299*a[i]+.587*a[i+1]+.114*a[i+2];
+  const gains=[],errors=new Float64Array(108);
+  let total=0,peak=0,energy=0,squared=0,luma=0,slope=0;
+  for(let c=0;c<3;c++){
+    // Fit exposure and colour desaturation jointly, with a penalty on mixing.
+    let yy=0,tt=160,yt=0,xy=0,xt=0;
+    for(let i=c;i<108;i+=3){
+      const a=x.rgb[i],b=y.rgb[i],t=grey(y.rgb,i-c)-b;
+      yy+=b*b;tt+=t*t;yt+=b*t;xy+=a*b;xt+=a*t;energy+=a*a;
+    }
+    const mix=Math.min(.46,Math.max(-.22,(xt*yy-xy*yt)/Math.max(1,yy*tt-yt*yt)));
+    const gain=Math.min(1.63,Math.max(.37,(xy-mix*yt)/Math.max(1,yy)));
+    gains.push(gain);
+    const tilt=axis=>x[axis][c]-gain*y[axis][c]-mix*(grey(y[axis])-y[axis][c]);
+    slope=Math.max(slope,Math.hypot(tilt('dx'),tilt('dy')));
+    for(let i=c;i<108;i+=3){
+      const diff=x.rgb[i]-gain*y.rgb[i]-mix*(grey(y.rgb,i-c)-y.rgb[i]);
+      if(!detail && Math.abs(diff)>4.2)return -Infinity;
+      errors[i]=diff;total+=Math.abs(diff);squared+=diff*diff;
+      peak=Math.max(peak,Math.abs(diff));
+    }
+  }
+  if(detail){
+    let high=0,colour=0;
+    for(let i=0;i<108;i+=3){
+      const light=grey(errors,i);
+      high=Math.max(high,Math.abs(light));
+      for(let c=0;c<3;c++)colour=Math.max(colour,Math.abs(errors[i+c]-light));
+    }
+    const features=[Math.sqrt(squared/108),peak,high,colour,Math.sqrt(squared/Math.max(108,energy)),
+      Math.max(...gains)-Math.min(...gains)];
+    return detail===true ? features : features.reduce((sum,value,i)=>sum+detail.w[i]*value,0);
+  }
+  for(let i=0;i<108;i+=3)luma+=Math.abs(grey(errors,i));
+  const w=lensGlareModel.w;
+  return w[0]+w[1]*total/108+w[2]*peak+w[3]*luma/36+w[4]*squared/Math.max(1,energy)+
+    w[5]*(Math.max(...gains)-Math.min(...gains))+w[6]*slope;
+}
+function lensLightCandidate(source,hits) {
+  const top=hits[0];
+  if(top?.kind!=='pin' || !Number.isInteger(top.offset) || top.score<=.029 || top.score>=.068 ||
+      hits.some(hit=>hit.entry!==top.entry && hit.score<top.score+.012) ||
+      !discoveryThumbOk(top.entry) || !visionPin(top.entry))return null;
+  const row=preparedFrameIndex?.find(r=>r.offset===top.offset && r.entry===top.entry);
+  if(!row)return null;
+  // A single screenshot can illustrate several different pins. Check the full
+  // local catalogue before accepting even if one of the pins is story-hidden.
+  const records=window.leonidaFrameSignatures, id='pin/'+top.entry.id;
+  if(!records?.[id])return null;
+  for(const key in records)if(key!==id && records[key]===records[id])return null;
+  const sample=lensSceneSample(source);
+  if(sample.length<50)return null;
+  const best=row.variants.reduce((a,b)=>frameDistance(sample,a)<=frameDistance(sample,b)?a:b);
+  if(lensLightScore(sample,best)>=lensLightModel.cut)return top.entry;
+  if(lensGlareScore(sample,best)>=lensGlareModel.cut)return top.entry;
+  // Resolve only a unique, visible full-frame proposal. Both crops must
+  // agree under the stricter threshold to rescue a previously declined match.
+  if(best!==row.variants[0] || row.variants.length<2 || hits.length!==1)return null;
+  return lensViewScore(lensViews(source,sample),row.variants)<=lensViewModel.cut?top.entry:null;
+}
+// Several pins can share a picture, sometimes across both editions of the
+// photo index. Group their uncropped signatures at the common 4-bit precision.
+// Keep only catalogue references. Never cache the player's sample or story choices.
+var lensSharedImages;
+async function lensSharedReferences() {
+  const bytes=await surveyIndex?.catch(()=>null) || null;
+  if(lensSharedImages?.bytes===bytes)return lensSharedImages.groups;
+  const seen=new Map(),groups=new Map();
+  function register(id,code) {
+    if(!seen.has(code)){seen.set(code,id);return;}
+    const first=seen.get(code);
+    if(!groups.has(first))groups.set(first,[first]);
+    groups.get(first).push(id);
+    groups.set(id,groups.get(first));
+  }
+  for(const [key,str] of Object.entries(window.leonidaFrameSignatures || {})){
+    if(!key.startsWith('pin/'))continue;
+    const raw=atob(str.slice(0,144));
+    register(key.slice(4),raw);
+    let code='';
+    for(let i=0;i<108;i+=2)code+=String.fromCharCode((raw.charCodeAt(i)&240)|(raw.charCodeAt(i+1)>>4));
+    if(!seen.has(code))seen.set(code,key.slice(4));
+  }
+  if(bytes){
+    let start=bytes.length-54*surveyData.pins.length;
+    for(const id of surveyData.pins){
+      const code=String.fromCharCode(...bytes.subarray(start,start+54));
+      const sibling=seen.get(code);
+      // A coarse match cannot distinguish itself from a higher precision
+      // counterpart, while the latter can still resolve a different scene.
+      if(sibling && window.leonidaFrameSignatures?.['pin/'+sibling])groups.set(id,[id,sibling]);
+      else register(id,code);
+      start+=54;
+    }
+  }
+  lensSharedImages={bytes,groups};
+  return groups;
+}
+// Check only matches already visible to the player. An unrecognised
+// reference format cannot supply a new place. Nothing here retains a photo.
+async function lensDirectPlaces(picture,hits) {
+  const offers=hits.filter(hit=>hit.kind==='pin' && hit.score<=.029 &&
+    hit.score<=hits[0].score+(hits[0].kind==='pin' ? .009 : .002) &&
+    discoveryThumbOk(hit.entry) && visionPin(hit.entry));
+  if(!offers.length)return [];
+  const sample=lensSceneSample(picture),pins=[];
+  for(const hit of offers){
+    const packed=!Number.isInteger(hit.offset);
+    let best;
+    if(packed){
+      // Survey pin signatures are the final 54-byte rows in the verified pack.
+      const n=surveyData.pins.indexOf(hit.entry.id);
+      if(n<0)continue;
+      const bytes=await surveyLoad(),start=bytes.length-54*(surveyData.pins.length-n);
+      const rgb=new Uint8Array(108);
+      for(let i=0;i<54;i++){
+        const v=bytes[start+i];
+        rgb[2*i]=(v&240)+8;rgb[2*i+1]=(v&15)*16+8;
+      }
+      best=frameSignature(rgb);
+    }else{
+      const row=preparedFrameIndex.find(r=>r.offset===hit.offset && r.entry===hit.entry);
+      if(!row)continue;
+      best=row.variants.reduce((a,b)=>frameDistance(sample,a)<=frameDistance(sample,b)?a:b);
+    }
+    const model=lensDetailModel[packed?1:0];
+    if(lensColourScore(sample,best,model)<=model.cut)pins.push(hit.entry);
+  }
+  if(!pins.length)return [];
+  // Keep genuine, visible alternatives. A shared reference alone should never
+  // imply one location by default when the other choices are unavailable.
+  const shared=await lensSharedReferences();
+  return pins.filter(pin=>!shared.has(pin.id) || shared.get(pin.id).every(id=>pins.some(p=>discoveryPlaceKey(p.id)===discoveryPlaceKey(id))));
+}
+// All atlas dimensions share the full view and an 84% centre crop. Square
+// crops have different geometry in portrait and landscape and are not used.
+// Refit with review/lens-eval/place-multiview.py using separate districts.
+var lensViewModel = {"w":[0.105376,0.034881,0.041262,0.042615,3.814241,0.0,0.168463,0.054602,0.059729,0.083842,5.733161,0.310424],"cut":2.9,"veto":8.3};
+function lensViewScore(views,variants,model=lensViewModel) {
+  const a=lensColourScore(views[0],variants[0],true),b=lensColourScore(views[1],variants[1],true);
+  let score=0;
+  for(let i=0;i<6;i++)score+=model.w[i]*(a[i]+b[i])/2+model.w[i+6]*Math.max(a[i],b[i]);
+  return score;
+}
+function lensViews(source,sample) {
+  return [sample,lensSceneSample(source,[25,14,269,151])];
+}
+// Only judge existing proposals with an aligned full frame. Cropped pictures
+// and four-bit survey rows have no comparable second measurement.
+function lensCheckViews(source,pins) {
+  let views;
+  return pins.filter(pin=>{
+    const row=preparedFrameIndex?.find(r=>r.kind==='pin' && r.entry===pin);
+    if(!row || row.variants.length<2)return true;
+    views??=lensViews(source,lensSceneSample(source));
+    const d=frameDistance(views[0],row.variants[0]);
+    if(row.variants.some(v=>frameDistance(views[0],v)<d))return true;
+    return lensViewScore(views,row.variants)<=lensViewModel.veto;
+  });
+}
+// When the normal shortlist is empty, check for a dim or unevenly lit screen.
+// Learned from simulated camera views with review/lens-eval/place-camera.py.
+// Cache only the reference shapes, never the player's camera samples.
+var lensCameraModel = {"w":[0.08473,0.02357,0.022469,0.052581,4.157653,0.0,0.204636,0.060697,0.060139,0.105602,6.309073,0.0],"cut":4.0};
+var lensCameraShapes=new WeakMap();
+function lensCameraShape(signature) {
+  const {rgb}=lensGlarePlane(signature),shape=new Float32Array(36);
+  for(let i=0;i<36;i++)shape[i]=.299*rgb[3*i]+.587*rgb[3*i+1]+.114*rgb[3*i+2];
+  const length=Math.hypot(...shape);
+  if(length<20)return null;
+  for(let i=0;i<36;i++)shape[i]/=length;
+  return shape;
+}
+async function lensCameraCandidate(source) {
+  const sample=lensSceneSample(source),shape=lensCameraShape(sample);
+  if(!shape || !preparedFrameIndex)return [];
+  function cosine(x,y){
+    let sum=0;
+    if(x && y)for(let i=0;i<36;i++)sum+=x[i]*y[i];
+    return sum;
+  }
+  let top=0,next=0,best;
+  for(const row of preparedFrameIndex){
+    if(row.kind!=='pin' || row.variants.length<2)continue;
+    if(!lensCameraShapes.has(row))lensCameraShapes.set(row,lensCameraShape(row.variants[0]));
+    const value=cosine(shape,lensCameraShapes.get(row));
+    if(value>top){next=top;top=value;best=row;}
+    else if(value>next)next=value;
+  }
+  if(top<.99 || top-next<.035)return [];
+  const pin=best.entry;
+  if(!storyPinShown(pin) || !discoveryThumbOk(pin) || !visionPin(pin))return [];
+  const views=lensViews(source,sample);
+  if(cosine(lensCameraShape(views[1]),lensCameraShape(best.variants[1]))<.99 ||
+      lensViewScore(views,best.variants,lensCameraModel)>lensCameraModel.cut)return [];
+  return (await lensSharedReferences()).has(pin.id)?[]:[pin];
+}
+async function lensPlaceMatch(source,map) {
+  if(map)return lensAtlasPins(await visionLocate(source));
   const crop=lensFramedScreen(source);
+  let retry;
   try {
     for(const picture of [source,crop].filter(Boolean)){
       const file=await new Promise(resolve=>picture.toBlob(resolve,'image/png'));
       const hits=await matchCatalogueFrame(file);
+      if(picture===source)retry=hits;
       if(!hits.length || hits[0].score>.029)continue;
-      const pins=hits.filter(hit=>hit.kind==='pin' && hit.score<=.029 && hit.score<=hits[0].score+(hits[0].kind==='pin' ? .009 : .002) &&
-        discoveryThumbOk(hit.entry) && visionPin(hit.entry)).map(hit=>hit.entry);
+      const pins=lensCheckViews(picture,await lensDirectPlaces(picture,hits));
       if(pins.length)return lensPersonalPlaces(uniqueDiscoveryPlaces(pins)).slice(0,3);
     }
-    return [];
+    if(retry?.length===0)return lensCameraCandidate(source);
+    const candidate=retry && lensLightCandidate(source,retry);
+    return candidate?lensCheckViews(source,[candidate]):[];
   } finally {lensWipe(crop);}
 }
 function lensPlaces(app) {
   lensPlaceEnd();
+  lensPlaceDiscard(lensPlaceSession);
   main.innerHTML='<article class="vision-page" style="'+appPaint(app)+'"><div class="vision-wrap">'+
-    '<div class="vision-intro">'+lensModeButtons(true)+'<p class="vision-kicker">Intel Vision · Beta</p><h1>Where am I?</h1>'+
-    '<p>Find a starting point in Leonida. Confirm a match to ask Intel about places nearby or plan a short route.</p>'+
+    '<div class="vision-intro">'+lensModeButtons(true)+'<p class="vision-kicker">Lens · Places</p><h1>Where am I?</h1>'+
+    '<p>Confirm a place to ask Intel what’s nearby or plan a route.</p>'+
     '<div class="vision-scope" aria-hidden="true">'+phoneGlyph('pin')+'</div></div>'+
     '<section aria-label="Find a place"><div class="vision-choice"><button aria-pressed="true" data-view="scene">Scene</button>'+
     '<button aria-pressed="false" data-view="map">Map crop</button></div><p class="vision-note"></p>'+
@@ -2022,19 +2476,20 @@ function lensPlaces(app) {
     '<button data-live>Scan live</button><button data-end hidden>Stop</button><button data-open>Choose photo</button>'+
     '<input type="file" accept="image/jpeg,image/png,image/webp" hidden></div>'+
     '<small>Camera and photos stay on this device. No GPS.</small>'+
+    '<button type="button" data-orient hidden>Check all four orientations</button><div class="vision-adjust"></div>'+
     '<label for="vision-name">Or enter a landmark</label><input id="vision-name" type="search" maxlength="100" autocomplete="off" placeholder="Try Ocean View Hotel">'+
-    '<p class="vision-status" role="status"></p><div class="vision-results"></div></section></div></article>';
+    '<p class="vision-status" tabindex="-1" role="status"></p><div class="vision-results"></div></section></div></article>';
   const page=main.querySelector('.vision-page'), get=q=>page.querySelector(q);
   const s=lensPlaceSession={page,key:visionKey(),run:0,video:get('video'),start:get('[data-live]'),stop:get('[data-end]'),
     results:get('.vision-results'),status:get('[role=status]'),map:false};
   const input=get('#vision-name'),file=get('[type=file]');
   const valid=run=>s.run===run && s===lensPlaceSession && page.isConnected && s.key===visionKey();
-  const clear=()=>{lensPlaceEnd(s);s.results.replaceChildren();s.status.textContent='';s.guess='';s.correcting='';input.value='';};
+  const clear=()=>{lensPlaceEnd(s);lensPlaceDiscard(s);s.results.replaceChildren();s.status.textContent='';s.guess='';s.correcting='';input.value='';};
   const mode=map=>{
     clear();s.map=map;
     page.querySelectorAll('[data-view]').forEach(button=>button.setAttribute('aria-pressed',(button.dataset.view==='map')===map));
-    get('.vision-note').textContent=map?'Choose a north-up crop of the Field Atlas overview. Include roads and coastline. Rotated game radar is unsupported.':
-      'Fill the frame with a known view. Lens compares it with archived map photos. A different angle may have no match.';
+    get('.vision-note').textContent=map?'Use the Field Atlas overview with north at the top. Include roads and coastline. Game radar isn’t supported.':
+      'Frame a familiar view straight on. For a TV photo, adjust the corners to remove the border.';
     s.start.hidden=map || !lensCanScan() || !navigator.mediaDevices?.getUserMedia;
   };
   const restored=lensPlaceReturn;
@@ -2048,7 +2503,7 @@ function lensPlaces(app) {
   get('[data-view=map]').onclick=()=>mode(true);
   get('[data-view=scene]').onclick=()=>mode(false);
   input.oninput=()=>{
-    lensPlaceEnd(s);s.guess='';
+    lensPlaceEnd(s);lensPlaceDiscard(s);s.guess='';
     const query=normalise(input.value);
     const pins=query.length<2?[]:uniqueDiscoveryPlaces(discoveryRows().filter(p=>normalise(p.name).includes(query) && visionPin(p))
       .sort((a,b)=>Number(normalise(b.name)===query)-Number(normalise(a.name)===query))).slice(0,5);
@@ -2086,18 +2541,46 @@ function lensPlaces(app) {
       map?'No reliable map match. Try a larger north-up overview crop or enter a landmark.':'No close photo found. Try a different view or enter a landmark.');
   };
   get('[data-open]').onclick=()=>{clear();file.value='';file.click();};
-  file.onchange=async()=>{
-    if(!file.files[0])return;
+  const compare=async (photo,turns=false)=>{
     clear();const run=s.run;
-    s.status.textContent='Comparing on this device…';
+    s.status.textContent=turns?'Checking all four orientations on this device…':'Comparing on this device…';
     let canvas;
     try {
-      const photo=file.files[0];file.value='';canvas=await lensOpen(photo);
+      canvas=photo instanceof HTMLCanvasElement?photo:await lensOpen(photo);
       if(!valid(run))return;
-      const pins=await lensPlaceMatch(canvas,s.map);
-      if(valid(run))show(pins,s.map);
+      const match=turns?await lensAtlasTurns(canvas,()=>valid(run)):null;
+      const pins=turns?lensAtlasPins(match):await lensPlaceMatch(canvas,s.map);
+      if(!valid(run))return;
+      show(pins,s.map);
+      s.photo=canvas;canvas=null;
+      get('[data-orient]').hidden=!s.map || turns;
+      if(turns && pins.length)s.status.textContent='Estimated centre. '+(match.turn?'Turned '+match.turn*90+'° clockwise. ':'North was already at the top. ')+'Choose a nearby pin.';
+      s.editor=lensFrameEditor(get('.vision-adjust'),s.photo,compare,true);
+      if(!pins.length){
+        s.editor.querySelector('.lens-frame-tip').textContent=lensCaptureTip(s.photo) ||
+          (turns?'No clear match in four directions. Try a wider crop with more roads.':
+          s.map?'No map match. Check all four orientations or turn north to the top.':'No match yet. Remove the TV border or try another angle.');
+        s.editor.open=true;
+        s.status.textContent='No confident match. Adjust the picture above, try a new view or enter a landmark.';
+        requestAnimationFrame(()=>{
+          if(!s.editor?.open || !s.page.isConnected || document.activeElement===input)return;
+          const focus=s.map && !turns?get('[data-orient]'):s.editor.querySelector('summary');
+          focus.focus({preventScroll:true});focus.scrollIntoView({block:'start'});
+        });
+      }else if(photo instanceof HTMLCanvasElement && document.activeElement!==input){
+        s.status.focus({preventScroll:true});
+      }
     } catch {if(valid(run))s.status.textContent='Couldn’t compare that photo. Choose a clear JPEG, PNG or WebP, or enter a landmark.';}
     finally {lensWipe(canvas);}
+  };
+  get('[data-orient]').onclick=()=>{
+    if(!s.map || !s.photo || !valid(s.run))return;
+    const photo=s.photo;s.photo=null;
+    compare(photo,true);
+  };
+  file.onchange=()=>{
+    const photo=file.files[0];file.value='';
+    if(photo)compare(photo);
   };
   s.stop.onclick=()=>{clear();s.status.textContent='Camera stopped.';};
   s.start.onclick=async()=>{
@@ -2123,7 +2606,8 @@ function lensPlaces(app) {
           if(!valid(run))return;
           if(pins.length && previous===pins[0].id){show(pins,false);return;}
           previous=pins[0]?.id;
-          s.status.textContent=previous?'Hold still to confirm…':'Looking for a recorded view. Keep the screen in frame.';
+          const tip=previous?'Hold still to confirm…':lensCaptureTip(canvas) || 'Looking for a recorded view. Keep the screen in frame.';
+          if(s.status.textContent!==tip)s.status.textContent=tip;
           s.next=setTimeout(sample,900);
         } catch {if(valid(run))show([],false);}
         finally {lensWipe(canvas);}

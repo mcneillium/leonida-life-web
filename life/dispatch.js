@@ -3,7 +3,6 @@ let dispatchGame = 'auto',
 const lastEngine=savedDispatchEngine();
 if(lastEngine==='reference' || (lastEngine==='pocket' && location.protocol!=='file:') || (lastEngine==='studio' && isHosted))dispatchEngine=lastEngine;
 let dispatchRecall = false,
-  dispatchTurns = [],
   dispatchRun = null,
   dispatchStatus = '',
   pocketLoad = null;
@@ -25,21 +24,6 @@ const gameAliases = {
   online: ['gta online'],
   advance: ['gta advance'],
 };
-async function saveDocument(blob, name) {
-  if (packagedAndroid) {
-    const reader = new FileReader();
-    reader.onload = () => window.LeonidaFiles.save(name, blob.type, String(reader.result).split(',')[1]);
-    reader.onerror = () => notifyUser('Could not read the export.');
-    reader.readAsDataURL(blob);
-    return;
-  }
-  const link = document.createElement('a'),
-    url = URL.createObjectURL(blob);
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
-}
 function detectGames(question) {
   const q = ' ' + normalise(question).replaceAll('grand theft auto', 'gta') + ' ';
   // A numbered game or an explicit title takes precedence over a character or city alias.
@@ -215,7 +199,7 @@ function resetDispatch() {
   stopDispatch();
   if (dispatchStoryFresh()) dispatchCleared = '';
   dispatchTurns = [];
-  visionTrip=null;
+  visionTrip=null; journeyLoaded=''; journeyUndo=null;
   dispatchGame = 'auto';
   dispatchRecall = false;
 }
@@ -408,11 +392,16 @@ async function askDispatch(question, { records = false, selectedOriginAnswer = n
   dispatchTurns.push(turn);
   dispatchTurns = dispatchTurns.slice(-10);
   try {
+    if (window.leonidaMoreTables && ids.includes('vi') && (!initialContext || initialContext.kind==='style') &&
+        dispatchStyleNotes(question,initialContext,prior,true).length) {
+      await completeCatalog().catch(() => {}); // A missing offer still has a named record and a retry link.
+    }
     if (ids.some(id => id !== 'vi') && !baseComplete) await baseLoad();
     if (controller.signal.aborted) return;
-    const result = turn.result = selectedOriginAnswer || (!named.titled && ids.join()==='vi' && visionQuestion(question,initialContext)) || await dispatchLook(question, ids, initialContext, prior, named);
+    const result = turn.result = selectedOriginAnswer || (!named.titled && ids.join()==='vi' && visionQuestion(question,initialContext,named.turn?.result?.vision)) || await dispatchLook(question, ids, initialContext, prior, named);
     if(controller.signal.aborted)return;
     if (asked !== dispatchStoryKey()) { dispatchStoryFresh(); dispatchRefresh(); return; }
+    if(result.vision?.ids.length && !journeyCurrent()?.started)journeyKeep(result.vision);
     const notes = turn.notes = result.lookup || [];
     if (!result.lookup && result.engine === 'intel' && !result.none) { turn.ids = ids = ['vi']; rename(); }
     turn.answer = result.headline;
@@ -588,8 +577,9 @@ function intelTurnsMarkup() {
   const context = dispatchContext(), prompts = context ? dispatchContextPrompts(context).map(text => ({text, glyph:'dispatch'})) : intelGamePrompts() || intelSuggestions();
   const fresh = !dispatchTurns.length, offer = !dispatchRun && (fresh || context && dispatchTurns.at(-1).context !== context.kind+context.id);
   return (dispatchCleared && fresh ? '<div class="intel-cleared"><p>Your story setting changed, so the last conversation was cleared.</p><button type="button" data-action="dispatch-prompt" data-id="'+esc(dispatchCleared)+'">Ask again: '+esc(dispatchCleared)+'</button></div>' : '') +
-    dispatchTurns.map(dispatchBubble).join('') +
+    journeyShortcut() + dispatchTurns.map(dispatchBubble).join('') +
     (offer && context?.kind==='pin' && visionById(context.id) ? '<div class="intel-chips"><button type="button" data-action="dispatch-prompt" data-id="What have I missed nearby?">Unmarked nearby</button><button type="button" data-action="dispatch-prompt" data-id="I have 20 minutes">Plan 20 minutes</button></div>' : '') +
+    (!dispatchRun && context?.kind==='pin' && visionById(context.id) ? journeyOptions(visionById(context.id),dispatchTurns.at(-1)?.result?.vision) : '') +
     (offer && fresh && !context && ['auto','vi'].includes(dispatchGame)
       ? '<a class="vision-launch" href="#app/lens/place">'+phoneGlyph('pin')+'<span><strong>Where am I?</strong><small>Match a photo or choose a place to plan a route.</small></span><span aria-hidden="true">&#8250;</span></a><a class="intel-lens" href="#app/lens/objective">'+phoneGlyph('lens')+'<span><strong>Find my place with Lens</strong><small>Use a screenshot or photo to find your mission.</small></span><span aria-hidden="true">›</span></a>' : '') +
     (offer && prompts.length ? '<section class="dispatch-prompts intel-prompts" aria-label="Questions to start with">'+prompts.map(({text, glyph}) => '<button type="button" data-action="dispatch-prompt" data-id="'+esc(text)+'">'+phoneGlyph(glyph)+'<span>'+esc(text)+'</span></button>').join('')+'</section>' : '');
@@ -605,7 +595,7 @@ function intelComposer() {
 // Draws the conversation again and leaves the rest of the screen alone, so the field keeps its text and focus.
 function intelPaint(done = false) {
   const list = main.querySelector('.dispatch-transcript'); if (route?.view !== 'assistant' || !list) return;
-  list.innerHTML = intelTurnsMarkup(); intelComposer();
+  list.innerHTML = intelTurnsMarkup(); journeyPaint(); intelComposer();
   main.querySelector('.intel').classList.toggle('has-turns', dispatchTurns.length > 0);
   if (!done) return;
   const turn = dispatchTurns.at(-1);
@@ -621,6 +611,8 @@ function renderDispatch() {
   // Start alongside the screen. Weak connections must never block an ordinary answer.
   if (!meaningReady() && !navigator.connection?.saveData) meaningLoad();
   if (lateMissing('intel')) return lateScreen('intel', phoneAppById.get('dispatch'));
+  dispatchStoryFresh();
+  if(location.hash==='#assistant/journey')journeyResumeTurn();
   // The player has confirmed a mission. Never put scan text in the URL or send it to a model.
   const step = location.hash.match(/^#assistant\/step\/([\w-]+)\/(-?\d+)$/);
   if (step) {
@@ -657,11 +649,13 @@ function renderDispatch() {
     ...(fieldModelInstalled?[['field','Records, then Qwen2.5 · installed']]:[]),
     ...(isHosted ? [['studio', 'Records, then Studio AI · this PC']] : []),
   ];
+  queueMicrotask(journeyPaint);
   main.innerHTML =
     '<section class="dispatch-page hub intel'+(dispatchTurns.length ? ' has-turns' : '')+'" data-focus="'+esc(focusKey)+'" style="'+appPaint(app)+'">' +
     '<header class="intel-head"><div><h1>Intel</h1><span class="intel-beta">Beta</span><p>Ask about a mission, a place or your next goal. Intel uses the app’s records and your progress, and does not know everything yet.</p></div></header>' +
     (context?'<div class="dispatch-context"><div><small>'+esc(intelNameless(context.label))+'</small><strong>'+esc(intelNameless(context.title))+'</strong></div>'+
       (context.kind==='unavailable'?'':'<a class="button quiet" href="'+esc(context.path)+'">View entry</a>')+'<a class="button quiet" href="#assistant">Clear focus</a></div>':'')+
+    '<p class="journey-offline" role="status"'+(navigator.onLine?' hidden':'')+'>Offline · Saved content is available</p>'+
     '<div class="dispatch-transcript">' + intelTurnsMarkup() + '</div><p class="sr-only" id="intel-status" role="status"></p>' +
     '<details class="intel-options"><summary>'+intelIcon('tune')+'Options</summary><div class="intel-options-body">' +
     (intelCanRead() ? '<label class="intel-switch"><span>Read answers aloud<small>With a voice that runs on this device.</small></span><span class="set-switch"><input type="checkbox" role="switch" id="intel-auto"'+(shellPrefs().intelRead === true ? ' checked' : '')+'><i aria-hidden="true"></i></span></label>' : '') +

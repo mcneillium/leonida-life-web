@@ -1,6 +1,6 @@
 let dispatchStyleNames;
 const styleFollowupWords=new Set('a an and about already any are at available barber barbers both buy can cheapest checked collected color colors colour colours cost costs did do does edition editions exact exactly find for from get got hair haircut have how i in is it its jason lucia me much my of on own owned owns pay price prices purchase qualify recorded reported sale sell sells seller sellers shop shops shown store stores tell that the their them there these they this those to tried variant variants wear what where which who will with worth would'.split(' '));
-function dispatchStyleNotes(question,context,prior){
+function dispatchStyleNotes(question,context,prior,matchOnly=false){
   const words=normalise(question).split(' '),phrase=' '+words.join(' ')+' ';
   const hero=words.includes('jason')?'Jason':words.includes('lucia')?'Lucia':'';
   let items=[];
@@ -26,7 +26,9 @@ function dispatchStyleNotes(question,context,prior){
     if(context?.kind==='style')items=[styleById.get(context.id)];
     else if(prior?.notes[0]?.styleId)items=prior.notes.map(n=>styleById.get(n.styleId)).filter(Boolean);
   }
-  if(!items.length)return [];
+  if(!items.length || matchOnly)return items;
+  if(window.leonidaMoreTables)return [{title:items[0].name,styleId:items[0].id,sourceName:'Wardrobe',
+    text:'Shopping details could not load. Open the wardrobe record to try again.',localPath:'#catalog/style/'+items[0].id}];
   const matchesHero=items.filter(item=>!hero || styleHeroes(item).includes(hero));
   if(!matchesHero.length)return [{title:items[0].name,text:'This wardrobe archive has no entry for '+items[0].name+' for '+hero+'.',sourceName:'Wardrobe',localPath:'#catalog/style/'+items[0].id,styleId:items[0].id}];
   const colours=matchesHero.filter(item=>item.variant && phrase.includes(' '+normalise(item.variant)+' '));

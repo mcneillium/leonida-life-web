@@ -150,6 +150,7 @@ function readRoute() {
 }
 // Set by a tap on a search result (catalog-search.js): the number of the list the page is opened from.
 let searchTaken = 0;
+const searchLists=new Map();
 function navigate(hash, replace = false, meta = {}) {
   if (location.hash === hash && !replace) return;
   if (history.state?.pauseGroup && !replace && drawerLeaving) {
@@ -202,7 +203,39 @@ function leaveWelcome(id, invoker) {
   else nav('atlas');
 }
 let renderedRouteHash;
+// Only the latest requested destination may take focus when a transfer ends.
+let screenRequest=0,screenToast;
+function cancelScreenRequest() {
+  screenRequest++;
+  if (screenToast && toastTimer===screenToast) toast.hidden=true;
+  screenToast=null;
+}
+function waitForScreens(open) {
+  cancelScreenRequest();
+  const id=screenRequest,hash=location.hash;
+  const current=()=>id===screenRequest && hash===location.hash;
+  const timer=setTimeout(()=>{
+    if(current()){
+      notifyUser('Opening tools…',null,null,30000);
+      screenToast=toastTimer;
+    }
+  },250);
+  window.leonidaLoadScreens().then(()=>{
+    clearTimeout(timer);
+    if(!current())return;
+    cancelScreenRequest();
+    open();
+  },()=>{
+    clearTimeout(timer);
+    if(!current())return;
+    notifyUser('Could not load the tools. Check your connection.',()=>{
+      if(current())waitForScreens(open);
+    },'Retry',30000);
+    screenToast=toastTimer;
+  });
+}
 function applyRoute() {
+  cancelScreenRequest();
   // On wide screens the launcher is the phone device over the map, not a screen of its own.
   if (location.hash.split('/')[0] === '#phone' && !mobileNavigation.matches) {
     setShellPref('phone', 'open');
@@ -216,8 +249,11 @@ function applyRoute() {
     history.replaceState(history.state, '', app && !app.action ? app.route : mobileNavigation.matches ? '#phone' : '#discover');
   }
   const next = readRoute();
+  if (window.leonidaLoadScreens && next.view!=='online' && (!['phone','discover'].includes(next.view) || next.detail ||
+      (next.view==='discover' && discoveryRoute().style)))
+    return waitForScreens(applyRoute);
   const previous = route;
-  if (finderDraft && !/^#app\/story\/find(?:\/|$)/.test(location.hash)) finderDraft = null;
+  if (typeof finderDraft !== 'undefined' && finderDraft && !/^#app\/story\/find(?:\/|$)/.test(location.hash)) finderDraft = null;
   if (previous?.view !== next.view) {
     if (previous) endStudioIntro?.();
     if (previous?.view==='hd' && utilityDialog.open && utilityDialog.dataset.utility==='hd') closeUtility();
@@ -256,6 +292,7 @@ function applyRoute() {
   if (next.view === 'assistant' && previous?.view === 'assistant') renderDispatch();
   if (next.view==='routes' && previous?.view==='routes')renderRouteBook();
   if (next.view === 'friends' && previous?.view === 'friends') renderFriends();
+  if (next.view === 'online' && previous?.view === 'online') renderOnline(true);
   if (next.view === 'app' && previous?.view === 'app') {
     const oldScreen = main.firstElementChild;
     renderHeader(); renderAppHub();
@@ -372,7 +409,11 @@ function renderStudioAbout() {
     '<h1>Behind the studio</h1><p>I built Leonida Life for the way I play GTA. My console runs the game. My phone keeps the map open, remembers the next stop and lets me tick things off as I go.</p>'+
     '<p class="unofficial-notice">Leonida Life is an unofficial fan companion by ELPABLO Studios. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive.</p>'+
     '<a class="button ghost" href="#welcome" data-action="studio-open">Replay character opening</a> <a class="button ghost" href="#credits">Credits and licences</a> <a class="button ghost" href="life/privacy.html">Privacy policy</a></header>'+
-    '<div class="studio-portraits" role="group" aria-label="Personal illustration from ELPABLO Studios">'+
+    '<section class="studio-help" aria-label="Getting started">'+
+    '<a href="#app/lens/place">'+phoneGlyph('lens')+'<strong>Find your starting place</strong><span>In Lens, choose a map picture or type a landmark, then check the suggested match.</span></a>'+
+    '<a href="#assistant">'+phoneGlyph('dispatch')+'<strong>Plan a short trip</strong><span>Tell Intel where to start and how long you have. Check the stops before opening Second Screen.</span></a>'+
+    '<a href="#app/story">'+phoneGlyph('story')+'<strong>Keep surprises hidden</strong><span>Choose your chapter to limit what appears in guides and search. You can change it again as you play.</span></a>'+
+    '</section><div class="studio-portraits" role="group" aria-label="Personal illustration from ELPABLO Studios">'+
     illustration('shore','A surfer in a wetsuit beside a stone wall at the shoreline',960)+'</div></article>';
 }
 function renderIntro() {
@@ -1150,3 +1191,5 @@ function initialise() {
     true,
   );
 }
+
+const catalogAnchor=(path,title,attrs='')=>'<a href="'+esc(path)+'" '+attrs+'>'+esc(title)+'</a>';

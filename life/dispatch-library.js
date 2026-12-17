@@ -67,7 +67,8 @@ function dispatchCitySheets(question,ids){
 }
 
 function dispatchContext() {
-  const [view,kind,raw,extra] = location.hash.slice(1).split('/');
+  const origin=location.hash==='#assistant/journey' && journeyCurrent()?.origin;
+  const [view,kind,raw,extra] = origin ? ['assistant','pin',encodeURIComponent(origin)] : location.hash.slice(1).split('/');
   if(view!=='assistant' || !raw || kind==='ask')return null;
   let id;
   const missing={kind:'unavailable',game:'vi',title:'Reference unavailable',label:'Field desk',path:'#assistant'};
@@ -216,11 +217,6 @@ async function dispatchRecordNote(id,question) {
   return note;
 }
 
-const dispatchPinCredit=pin=>pin.confidence==='unverified'?'Unverified community report':pin.confidence==='press'?'Press reference on the community map':'Community-reported map position';
-// The printed route has no map to open, so it keeps the position in figures. An answer links to the pin instead.
-function dispatchPinText(pin){
-  return [discoveryName(pin),discoveryArea(pin),dispatchPinCredit(pin)+' ('+pin.x+', '+pin.y+')'].filter(Boolean).join(' · ')+'.';
-}
 function dispatchPinNote(pin,extra=''){
   const shown=discoveryShown(pin),kind=shown.type && normalise(shown.type)!==normalise(shown.name)?shown.type:'',area=discoveryArea(pin);
   return {title:shown.name,text:shown.name+(kind?' ('+kind.toLowerCase()+')':'')+' is '+(area?'in '+area:'on the map')+'. '+dispatchPinCredit(pin)+'.'+(extra?' '+extra:''),score:98,pinId:pin.id,

@@ -98,3 +98,41 @@
   .rem-dismiss{min-width:52px}.rem-dismiss span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .rem-row{gap:10px;padding-inline:10px}
 }
+
+/* Coastal progress and award screens. Keep the dark instrument face in either appearance. */
+.hub:is(.prog,.trophies){
+  --sh-text:var(--coast-ink);--sh-dim:var(--coast-quiet);--sh-line:var(--coast-line);
+  background:var(--coast-surface);border-radius:22px
+}
+.prog .hub-progress{display:flex;align-items:center;gap:12px;min-width:0;max-width:245px;text-align:left}
+.prog .hub-progress strong{
+  display:flex;align-items:baseline;justify-content:center;flex:none;line-height:1;
+  font-size:1.6rem;padding:28px 0;width:84px;height:84px;font-variant-numeric:tabular-nums;
+  border-radius:50%;background:radial-gradient(closest-side,#102439 85%,transparent 87%),conic-gradient(#78eed5 var(--complete),#496077 0)
+}
+.prog .hub-progress span{opacity:1;line-height:1.4}
+.prog .prog-tools :is(button:not([aria-pressed=true]),select),.prog .prog-line,.prog .prog-group,.prog .prog-step input,.prog .prog-btn{background:var(--coast-inset)}
+.prog .prog-line.is-done{background:color-mix(in srgb,var(--coast-sea) 10%,var(--coast-inset));border-color:var(--coast-sea)}
+.prog .prog-tools a,.prog .prog-left{color:var(--coast-sea)}
+.prog .prog-tools select option{background:var(--coast-inset);color:var(--coast-ink)}
+.prog .prog-step input,.prog .prog-btn,.prog .prog-link{background:var(--coast-surface)}
+.prog .phone-meter{background:var(--coast-line)}
+.prog .phone-meter i{background:var(--coast-sea)}
+.prog-resume{
+  width:100%;display:flex;align-items:center;gap:10px;text-align:left;margin-top:12px;
+  padding:12px 16px;border-radius:16px;background:var(--coast-inset);border:1px solid var(--coast-line);
+  color:var(--coast-sea);font:600 .84rem/1.4 var(--ll-body);cursor:pointer
+}
+.prog-resume span{flex:1;min-width:0;overflow-wrap:anywhere}
+.prog-resume strong{display:block;color:var(--coast-ink);font-size:1rem}
+.prog-resume b{max-width:40%;overflow-wrap:anywhere;text-align:right}
+.prog-resume .glyph{width:20px;height:20px;flex:none}
+.prog-resume:hover,.prog .prog-btn:hover{border-color:var(--coast-sea)}
+.prog :is(button,input,select,a,summary):focus-visible{outline:3px solid var(--coast-focus);outline-offset:2px}
+@media(max-width:760px){
+  #main .prog .hub-hero{grid-template-columns:minmax(0,1fr) auto;gap:10px}
+  #main .prog .hub-icon{display:none}
+  .prog .hub-progress{grid-column:auto;flex-direction:column;gap:6px;max-width:120px;text-align:center}
+  .prog .hub-progress span{font-size:.76rem}
+}
+@media(max-width:360px){.prog .hub-progress{max-width:95px}}

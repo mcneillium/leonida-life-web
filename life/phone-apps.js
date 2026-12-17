@@ -77,9 +77,10 @@ function renderAppHub() {
   const mapProgress = total ? '<div class="hub-progress"><strong>'+found.toLocaleString('en-GB')+'<small> / '+total.toLocaleString('en-GB')+'</small></strong><span>map locations found</span>'+hubMeter(found, total)+'</div>' : '';
   const mixed = id === 'missions' || id === 'vehicles';
   const links = hubLinks(app);
-  main.innerHTML = '<article class="hub" style="'+appPaint(app)+'">' +
+  main.innerHTML = '<article class="hub hub-catalog" style="'+appPaint(app)+'">' +
     '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p><h1>'+esc(app.name)+'</h1><p>'+esc(app.description)+'</p></div>' +
-    (mixed ? '' : mapProgress) + '</header>' +
+    (mixed ? '<a class="hub-scan" href="#app/lens'+(id === 'missions' ? '/objective' : '')+'">'+phoneGlyph('lens')+
+      (id === 'missions' ? 'Read an objective' : 'Identify a vehicle')+'</a>' : mapProgress) + '</header>' +
     (links.length ? '<section class="hub-links" aria-label="Sections">'+links.map(([title, note, hash]) =>
       '<a class="hub-link" href="'+esc(hash)+'"><span><strong>'+esc(title)+'</strong><small>'+esc(note)+'</small>'+(hubLibraryCount(hash) ? '<em>'+esc(hubLibraryCount(hash))+'</em>' : '')+hubLibraryCovers(hash)+'</span>'+phoneGlyph('chevron')+'</a>').join('')+'</section>' : '') +
     (sets.length ? '<section class="hub-sets" aria-labelledby="hub-sets-title"><h2 id="hub-sets-title">On the map</h2>'+(mixed ? mapProgress : '')+'<ul>'+sets.map(entry =>
@@ -88,6 +89,14 @@ function renderAppHub() {
       '<p class="hub-note">Positions are community-reported and credited in the map. Check individual reports in game.</p></section>' : '') +
     hubAbsentNote(app) +
     (!sets.length && !links.length ? '<p class="hub-note">Nothing is recorded for this app in the current edition.</p>' : '') + '</article>';
+  // Reuse one of the visible, story-filtered covers rather than fetching a separate hero.
+  const cover = main.querySelector('.hub-covers img');
+  if (cover) {
+    cover.className = 'hub-lead';
+    cover.alt = '';
+    cover.loading = 'eager';
+    main.querySelector('.hub-hero').prepend(cover);
+  }
 }
 function renderHubList(app, entry) {
   const key = app.id+'/'+entry.index;
@@ -104,9 +113,10 @@ function renderHubList(app, entry) {
   const list = main.querySelector('.hub-rows'), progress = main.querySelector('.hub-list-progress');
   const draw = () => {
     const found = discoveryFinds(), query = normalise(hubListState.query);
-    const rows = entry.rows.filter(row => (!query || discoveryWords(row).includes(query)) && (!hubListState.district || row.district === hubListState.district) && (!hubListState.hideFound || !found.has(row.id)));
-    const done = entry.rows.filter(row => found.has(row.id)).length;
-    progress.innerHTML = '<strong>'+done+' of '+entry.rows.length.toLocaleString('en-GB')+' found</strong>'+hubMeter(done, entry.rows.length);
+    const scope = entry.rows.filter(row => (!query || discoveryWords(row).includes(query)) && (!hubListState.district || row.district === hubListState.district));
+    const rows = hubListState.hideFound ? scope.filter(row => !found.has(row.id)) : scope;
+    const done = scope.filter(row => found.has(row.id)).length;
+    progress.innerHTML = '<strong>'+done+' of '+scope.length.toLocaleString('en-GB')+' found'+(query?' in results':hubListState.district?' in '+esc(hubListState.district):'')+'</strong>'+hubMeter(done, scope.length);
     list.innerHTML = rows.slice(0, hubListState.limit).map(row =>
       '<li'+(found.has(row.id) ? ' class="is-found"' : '')+'><label class="hub-check"><input type="checkbox" data-hub-found="'+esc(row.id)+'"'+(found.has(row.id) ? ' checked' : '')+' aria-label="Found: '+esc(discoveryName(row))+'"><span aria-hidden="true">'+phoneGlyph('check')+'</span></label>' +
       '<a class="hub-row" href="'+discoveryPinHref(row.id)+'">'+discoveryThumb(row,'hub-thumb')+'<strong>'+esc(discoveryName(row))+'</strong><small>'+esc([discoveryType(row) !== entry.label ? discoveryType(row) : '', discoveryArea(row)].filter(Boolean).join(' · ') || 'Leonida')+'</small></a>' +
@@ -146,6 +156,9 @@ function renderSettings() {
     row('Replay the opening', '', open('Play now', 'data-action="studio-replay"')) +
     row('Interface sounds and radio', 'Volume for taps, cues and station previews.', open('Sound settings', 'data-preferences="sound"')) + '</section>' +
     '<section class="set-group" aria-labelledby="set-phone"><h2 id="set-phone">Phone</h2>' +
+    '<div class="set-row set-stack"><span><strong>Appearance</strong><small>Choose how Home, All apps and navigation look. Automatic follows your device.</small></span>'+
+    '<div class="set-coast" role="radiogroup" aria-label="Appearance">'+phoneAppearances.map(([id,name])=>
+      '<button type="button" role="radio" data-shell-appearance="'+id+'" aria-checked="'+(phoneAppearance()===id)+'" tabindex="'+(phoneAppearance()===id ? 0 : -1)+'"><i aria-hidden="true"></i>'+name+'</button>').join('')+'</div></div>'+
     row('Classic pages', 'Show apps on swipeable Home pages in your saved order. Turn off for the All apps drawer.', toggle('classicPages', classicPhonePages(), 'Classic pages')) +
     '<div class="set-row set-stack"><span><strong>Wallpaper</strong></span><div class="set-walls" role="radiogroup" aria-label="Wallpaper">'+phoneWallpapers.map(([id, name]) =>
       '<button type="button" role="radio" aria-checked="'+(phoneWallpaper() === id)+'" tabindex="'+(phoneWallpaper() === id ? 0 : -1)+'" data-wallpaper="'+id+'" data-shell-wall="'+id+'"><i aria-hidden="true" style="background-image:'+phoneWallpaperImage(id, true)+'"></i><span>'+esc(name)+'</span></button>').join('')+'</div></div>' +
@@ -162,6 +175,7 @@ function renderSettings() {
     ('vibrate' in navigator || phoneHapticBridge() ? row('Haptic feedback', 'A short vibration on taps, where the device supports it.', toggle('haptics', prefs.haptics, 'Haptic feedback')) : '') +
     ('wakeLock' in navigator ? row('Keep the screen awake', 'Handy while the phone sits beside your controller.', toggle('wake', prefs.wake, 'Keep the screen awake')) : '') +
     row('Colour scheme', '', open('Choose', 'data-preferences="palette"')) + '</section>' +
+    deviceSettings()+
     '<section class="set-group" aria-labelledby="set-game"><h2 id="set-game">Game</h2>' +
     row('Story spoilers', 'Now: '+storyLevelSummary()+'.', open('Spoiler settings', 'data-preferences="spoilers"')) +
     row('For you', 'Your console, your interests and what the app remembers.', '<a class="button ghost" href="#app/you" aria-label="Open For you">Open</a>') +
@@ -184,6 +198,8 @@ function renderSettings() {
     row('Version', 'Leonida Life '+leonidaVersion+'. Saved data from earlier versions carries over.', '') +
     '<p class="hub-note">Leonida Life is an unofficial fan companion by ELPABLO Studios. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive. Grand Theft Auto and related marks belong to their owners.</p></section></article>';
   const page = main.querySelector('.settings');
+  wireDeviceSettings(page);
+  wireSettingsFinder(page);
   const which = page.querySelector('[data-order-app]'), where = page.querySelector('[data-order-pos]');
   const drawOrder = selected => {
     const ids = phoneGridOrder();
@@ -236,6 +252,15 @@ function renderSettings() {
     next.click();
   });
   page.addEventListener('click', async event => {
+    const appearance = event.target.closest('[data-shell-appearance]');
+    if (appearance) {
+      setShellPref('appearance',appearance.dataset.shellAppearance);
+      for (const button of page.querySelectorAll('[data-shell-appearance]')) {
+        button.setAttribute('aria-checked',String(button===appearance));
+        button.tabIndex = button===appearance ? 0 : -1;
+      }
+      return;
+    }
     const shape = event.target.closest('[data-shell-shape]');
     if (shape) {
       setShellPref('iconShape', shape.dataset.shellShape);

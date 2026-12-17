@@ -84,15 +84,18 @@ body[data-form=phone][data-launcher-layout=compact] .mw-search-glyph{display:non
 .mw-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px calc(20px + var(--sh-safe-bottom));scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
 .mw-body h3{margin:14px 0 8px;font:700 .75rem/1.2 var(--ll-body);letter-spacing:.14em;text-transform:uppercase;color:var(--sh-dim)}
 .mw-body h3:first-child{margin-top:2px}
-.mw-styles>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.mw-styles>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,4.2rem),1fr));gap:8px;align-items:start}
 .mw-styles button{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;justify-items:center;color:var(--sh-dim);font:600 .75rem/1.15 var(--ll-body);cursor:pointer;text-align:center;overflow-wrap:anywhere}
 .mw-filter-head,.mw-origin{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .mw-filter-head h3{margin:0}
 .mw-reset,.mw-origin button{min-height:44px;padding:0 5px;color:#ffbeab;font:650 .84rem/1.2 var(--ll-body);cursor:pointer}
 .mw-reset:hover,.mw-origin button:hover{text-decoration:underline}
 .mw-origin{margin:-5px 0 6px;color:var(--sh-dim);font:500 .8rem/1.3 var(--ll-body)}
-.mw-styles i{display:block;width:100%;aspect-ratio:1;border-radius:14px;border:2px solid transparent;box-shadow:inset 0 0 0 1px #fff2}
+.mw-styles i{display:block;width:100%;height:clamp(32px,5vh,58px);border-radius:12px;border:2px solid transparent;box-shadow:inset 0 0 0 1px #fff2}
 .mw-styles i[data-style=field]{background:linear-gradient(135deg,#2e6b63 0 45%,#d9c79a 45% 60%,#2d6f9c 60%)}
+.mw-styles i[data-style=coastal],.mw-styles i[data-style=neon]{background:linear-gradient(66deg,transparent 42%,var(--road) 43% 46%,transparent 47%),linear-gradient(158deg,transparent 25%,var(--road) 26% 28%,transparent 29%),linear-gradient(121deg,var(--park) 30%,var(--land) 31% 58%,var(--coast) 59% 61%,var(--sea) 62%)}
+.mw-styles i[data-style=coastal]{--road:#fff7c3;--park:#72b497;--land:#a4b1ad;--coast:#97edda;--sea:#0a5372}
+.mw-styles i[data-style=neon]{--road:#52ded9;--park:#16454c;--land:#403960;--coast:#f59bd0;--sea:#060f25}
 .mw-styles i[data-style=day]{background:linear-gradient(135deg,#6fa04e 0 45%,#e3d6a8 45% 60%,#3aa0c8 60%)}
 .mw-styles i[data-style=night]{background:linear-gradient(135deg,#1c2b3f 0 45%,#3b3550 45% 60%,#0d1826 60%)}
 .mw-styles i[data-style=street]{background:repeating-linear-gradient(45deg,#232b33 0 9px,#e9b85a 9px 11px),#232b33}

@@ -3,7 +3,7 @@
 // sheet (bottom sheet on phones, side panel on wide screens), and remembers the map between apps.
 const MAP_MEMORY_KEY = 'leonida.map.v1';
 const mapQuickLayers = ['Buildings and landmarks','Collectibles','Easter eggs','Hidden packages','Collectible cards','Standout vehicles','Weapon pickups','Races','Stunts and stunt jumps','Safehouses','Shops and services','Food, bars and clubs','Random events','Treasures'];
-const mapStyles = [['field','Atlas'],['day','Daylight'],['night','After dark'],['street','Streets'],['gtadb-day','Road map']];
+const mapStyles = [['field','Atlas'],['coastal','Coastal Atlas'],['neon','Neon Night'],['day','Daylight'],['night','After dark'],['street','Streets'],['gtadb-day','Road map']];
 const MAP_ZERO_PAD = Object.freeze({top:0, right:0, bottom:0, left:0});
 // A phone on its side: the panel stands at the left, under the search, and the map keeps the full height beside it.
 const mapLowLandscape = matchMedia('(pointer:coarse) and (max-height:540px) and (max-width:1024px) and (orientation:landscape)');
@@ -78,8 +78,14 @@ function mapButtonBoxes() {
   if (!ws) return [];
   const key = [ws.stage.clientWidth, ws.stage.clientHeight, ws.page.dataset.sheet, document.body.dataset.mapChrome, map3d.want].join();
   if (ws.boxes?.key !== key) {
-    const a = ws.stage.querySelector('.discovery-map-buttons').getBoundingClientRect(), b = ws.stage.getBoundingClientRect();
-    ws.boxes = {key, list:[[a.left - b.left, a.top - b.top, a.right - b.left, a.bottom - b.top], mapCompassBox()].filter(Boolean)};
+    const b = ws.stage.getBoundingClientRect(), list = [mapCompassBox()].filter(Boolean);
+    for (const node of ws.page.querySelectorAll('.discovery-map-buttons,.mw-search,.mw-chips,.discovery-scale')) {
+      if (!node.offsetWidth) continue;
+      const a = node.getBoundingClientRect();
+      const right = node.classList.contains('discovery-scale') ? Math.max(a.right,a.left+190) : a.right;
+      list.push([a.left-b.left-3, a.top-b.top-3, right-b.left+3, a.bottom-b.top+3]);
+    }
+    ws.boxes = {key, list};
   }
   return ws.boxes.list;
 }
@@ -148,9 +154,9 @@ function mapWorkspaceSync(pane) {
   // A place's set count stays in sight under its name ("1 of 547 found"), not only in the notice after a tap.
   const setRows = row && view.found && !discoveryHeld(row) ? discoveryRows().filter(other => discoveryLayer(other) === discoveryLayer(row)) : [];
   const setCount = setRows.length ? setRows.filter(other => view.found.has(other.id)).length.toLocaleString('en-GB')+' of '+setRows.length.toLocaleString('en-GB')+' found' : '';
-  const reported=surveyPointReport(view.point);
+  const reported=view.point && !window.leonidaLoadScreens && surveyPointReport(view.point);
   peek.innerHTML = row ? '<strong>'+esc(discoveryName(row))+'</strong><small>'+esc([setCount, discoveryType(row), discoveryArea(row)].filter(Boolean).join(' · '))+'</small><span class="mw-landscape-details">Place details</span>' :
-    view.previewTrail ? '<strong>'+esc(view.previewTrail.name)+'</strong><small>Shared itinerary</small>' :
+    view.previewTrail ? '<strong>'+esc(view.previewTrail.name)+'</strong><small>'+(discoveryOwnJourney(view.previewTrail) ? count+(count===1?' stop':' stops') : 'Shared itinerary')+'</small>' :
     reported ? '<strong>'+esc(reported.name)+'</strong><small>Community report · '+esc(reported.category)+'</small>' :
     view.point ? '<strong>Map point</strong><small>'+esc(view.point.x)+' / '+esc(view.point.y)+'</small>' :
     run.length ? '<strong>Your run: '+run.length+' '+(run.length === 1 ? 'stop' : 'stops')+'</strong><small>About '+discoveryLength(mapRunLength(view.run.from, run))+' in straight lines</small>' :

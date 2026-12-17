@@ -117,7 +117,10 @@ window.addEventListener('popstate',event=>{
     openUtility('apps');
   } else if (event.state?.studioDrawer && mobileNavigation.matches) {
     event.stopImmediatePropagation();
-    if (event.state.drawerKind==='search') searchReturn();
+    if (event.state.drawerKind==='search') {
+      if (window.leonidaLoadScreens) openUtility('search');
+      else searchReturn();
+    }
     else if (sheetKinds.has(event.state.drawerKind)) history.back(); // Forward onto a closed sheet's entry: what it showed is gone, so stay on the page
     else showPauseEntry(event.state.pauseGroup);
   } else if (drawerOrigin && drawerOrigin===location.href) {

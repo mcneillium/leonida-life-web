@@ -1,4 +1,3 @@
-const friendEndpoint = 'https://leonida-life-friends.paulmartinmcneill.workers.dev/card';
 const friendToken = /^[A-Za-z0-9_-]{43}$/;
 const friendGroups = {missions:'Missions',objectives:'Mission objectives',steps:'Guide steps',finds:'Map finds',scans:'Vehicle scans'};
 const friendStorage = () => 'leonida-friends-v1:'+STATE_KEY;
@@ -101,6 +100,8 @@ function renderFriends() {
     // There is no report service: the route is a message to the studio on its public page, and the words say so.
     '<p class="crew-report"><a href="'+friendReportPage+'" target="_blank" rel="noopener noreferrer">Report this name</a> opens our Facebook page in your browser, where you can send us a message about it.</p><div class="crew-results"></div>')+'</section></section>';
   const panel=main.querySelector('.crew-page'),status=panel.querySelector('[role=status]');
+  // Keep an incoming invite visible. Returning players can go straight to the comparison.
+  if (selected && !fromHash) panel.append(panel.querySelector('.crew-tools'));
   const message=s=>{if(panel.isConnected)status.textContent=s;};
   const repaint=s=>{if(panel.isConnected){renderFriends();main.querySelector('.crew-status').textContent=s;}};
   async function loadContact(code){
@@ -114,7 +115,13 @@ function renderFriends() {
   }
   async function perform(button,fn){
     button.disabled=true;
-    try{await fn();}catch(e){message(e instanceof TypeError?'Could not connect. Check your connection and try again.':e.message);}
+    try{await fn();}catch(e){
+      if(!button.isConnected)return;
+      // Forms may be several screens from the comparison on a small phone.
+      button.before(status);
+      message(e instanceof TypeError?'Could not connect. Check your connection and try again.':e.message);
+      status.scrollIntoView({block:'center'});
+    }
     finally{button.disabled=false;}
   }
   panel.onsubmit=e=>{

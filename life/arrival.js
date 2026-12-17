@@ -374,7 +374,7 @@ const leonidaScore=window.leonidaScoreEngine||(window.leonidaScoreEngine=(()=>{
   // Browsers that block audible autoplay release audio on the first real gesture.
   function arm(){
     if(armed)return;
-    armed=()=>{if(wanted && ctx)ctx.resume().then(begin,()=>{});};
+    armed=event=>{if(event.target.closest?.('[data-sound]'))return;if(wanted && ctx)ctx.resume().then(begin,()=>{});};
     for(const type of ['pointerdown','keydown','touchend'])document.addEventListener(type,armed,true);
   }
   async function start(){
@@ -435,7 +435,7 @@ function showLeonidaArrival(replay=false) {
   // The opening can be the first thing drawn, before the launcher is mounted: the text zoom factor its stylesheet
   // uses (--sh-unzoom) is measured here first.
   applyPhoneTextZoom();
-  const scenes=arrivalScenes,motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const scenes=[...arrivalScenes.slice(1,2),arrivalScenes[0],...arrivalScenes.slice(2)],motion=matchMedia('(prefers-reduced-motion: reduce)');
   const glyph=path=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';
   const speaker='<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>';
   const dialog=document.createElement('dialog');
@@ -459,8 +459,8 @@ function showLeonidaArrival(replay=false) {
   const sound=dialog.querySelector('[data-sound]'),pause=dialog.querySelector('[data-pause]');
   const events=new AbortController(),on=(el,type,fn,options={})=>el.addEventListener(type,fn,{signal:events.signal,...options});
   const hold=7200;
-  // Start on Lucia or Jason. With reduced motion the slides wait for Next instead of advancing on their own.
-  let index=Math.floor(Math.random()*2)*2%scenes.length,timer=0,paused=motion.matches,queued=null,swipe=null;
+  // Start on the coast. With reduced motion the slides wait for Next instead of advancing on their own.
+  let index=0,timer=0,paused=motion.matches,queued=null,swipe=null;
   if(paused){pause.setAttribute('aria-pressed','true');pause.setAttribute('aria-label','Resume the slideshow');}
   const file=(scene,wide)=>'life/assets/arrival-cast/scene-'+scene.id+(wide?'-wide':'')+'.webp';
   const wide=()=>innerWidth>=innerHeight;
@@ -474,8 +474,8 @@ function showLeonidaArrival(replay=false) {
     frame.className='cast-frame move-'+scene.move;
     frame.style.setProperty('--focal',Math.round(scene.focal*100)+'%');
     const source=document.createElement('source');source.media='(min-aspect-ratio: 1/1)';source.srcset=file(scene,true);
-    const image=new Image();image.alt='';image.decoding='async';image.src=file(scene,false);
-    frame.append(source,image);frames.append(frame);
+    const image=new Image();image.alt='';image.decoding='async';
+    frame.append(source,image);image.src=file(scene,false);frames.append(frame);
     // Keep the outgoing frame under the incoming one for the length of the crossfade.
     while(frames.children.length>2)frames.firstElementChild.remove();
     dialog.style.setProperty('--accent',scene.accent);
@@ -489,16 +489,17 @@ function showLeonidaArrival(replay=false) {
     dialog.querySelector('.cast-copy').classList.remove('is-in');
     void dialog.offsetWidth;
     dialog.querySelector('.cast-copy').classList.add('is-in');
-    queued=preload(index+1);
+    queued=paused || navigator.connection?.saveData?null:preload(index+1);
   }
   function schedule(){
     clearTimeout(timer);
     dialog.classList.toggle('is-paused',paused);
-    if(paused)return;
+    if(paused || document.hidden)return;
+    const expected=index;
     timer=setTimeout(async()=>{
       // Wait for the next frame so the crossfade never reveals a blank layer.
       try{await Promise.race([queued?.decode?.(),new Promise(resolve=>setTimeout(resolve,2500))]);}catch{/* A missing frame falls back to the shade. */}
-      if(!dialog.isConnected || paused)return;
+      if(!dialog.isConnected || paused || document.hidden || expected!==index)return;
       go(1,false);
     },hold);
   }
@@ -513,8 +514,8 @@ function showLeonidaArrival(replay=false) {
     const state=leonidaScore.status();
     sound.setAttribute('aria-pressed',String(state!=='off'));
     sound.dataset.state=state;
-    sound.querySelector('span').textContent=state==='off'?'Music off':state==='waiting'?'Tap for music':'Music on';
-    sound.setAttribute('aria-label',state==='off'?'Turn opening music on':'Turn opening music off');
+    sound.querySelector('span').textContent=state==='off'?'Music off':state==='waiting'?'Mute music':'Music on';
+    sound.setAttribute('aria-label',state==='playing'?'Music on. Turn opening music off':state==='waiting'?'Mute music before entering':'Music off. Turn opening music on');
     dialog.querySelector('[data-enter] span').textContent=welcomeRadio && shellPrefs().music?'Enter with radio':'Enter Leonida';
   }
   function dismiss(){
@@ -575,11 +576,11 @@ function showLeonidaArrival(replay=false) {
   on(window,'hashchange',dismiss);
   endStudioIntro=dismiss;
   document.body.append(dialog);paint();dialog.showModal();schedule();reflect();
-  if(prefs.music)leonidaScore.start();
+  if(prefs.music){leonidaScore.start();reflect();}
 }
 
 function revealSection(node){
   if(!node || reduced.matches || !node.animate || document.documentElement.classList.contains('entering-atlas'))return;
-  node.animate([{opacity:.4,transformOrigin:'50% 18vh',transform:'translateY(5px) scale(1.027)'},{opacity:1,transformOrigin:'50% 18vh',transform:'none'}],
+  node.animate([{opacity:.4,transformOrigin:'50% 18vh',transform:'translateY(5px) scale(.985)'},{opacity:1,transformOrigin:'50% 18vh',transform:'none'}],
     {duration:275,easing:'cubic-bezier(.18,.76,.25,1)'});
 }

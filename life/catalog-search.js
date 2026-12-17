@@ -1,5 +1,43 @@
 /* A single local index serves the header search, guide search and browsable collections. */
 let companionIndex,catalogTexts=null; // life/build-meaning.py sets a Map here to be given the words of each record
+// Hosted Home and map start with complete save keys and the pilot wardrobe.
+// Local source and Android already have every row.
+let moreCatalog;
+function completeCatalog() {
+  if (!window.leonidaMoreTables) return Promise.resolve();
+  return moreCatalog ||= window.leonidaMoreTables().then(data => {
+    const lists = {styleItems, meowStyleItems, detailTables};
+    const records = {meowStyleOffers, meowStylePhotos, meowGarmentPhotos};
+    if (!Object.keys(lists).every(k => Array.isArray(data[k]) && data[k].length) ||
+        !Object.keys(records).every(k => plain(data[k]))) throw Error('Incomplete catalogue');
+    for (const [key, list] of Object.entries(lists)) {
+      list.length = 0;
+      for (const row of data[key]) list.push(row);
+    }
+    for (const [key, obj] of Object.entries(records)) Object.assign(obj, data[key]);
+    indexStyles();
+    dispatchStyleNames = null;
+    companionIndex = null;
+    delete window.leonidaMoreTables;
+    performance.mark('catalog-complete');
+  }).finally(() => { moreCatalog = null; });
+}
+function catalogWait(host, retry) {
+  if (!window.leonidaMoreTables) return false;
+  host.innerHTML = '<section class="catalog-wait"><p role="status">Loading the full catalogue…</p></section>';
+  const box = host.firstElementChild;
+  const resume = () => { if (box.isConnected) retry(); };
+  completeCatalog().then(resume, () => {
+    if (!box.isConnected) return;
+    box.firstElementChild.textContent = 'The catalogue download was interrupted. Check your connection and try again.';
+    const button = document.createElement('button');
+    button.className = 'button';
+    button.textContent = 'Try again';
+    button.onclick = resume;
+    box.append(button);
+  });
+  return true;
+}
 const catalogPlates=[...betaPlates,{
   id:'gtadb-leonida-v15',title:'Leonida coastline revisions, community map version 15',group:'Maps',variant:'Community map comparison',
   edition:'August 2026',author:'GTADB.ORG and contributors',size:[4000,4000],
@@ -412,7 +450,7 @@ function catalogGather(list,wanted) {
   }
   return [...out];
 }
-const catalogAnchor=(path,title,attrs='')=>'<a href="'+esc(path)+'" '+attrs+'>'+esc(title)+'</a>';
+
 const catalogPlateFile=(plate,thumb=false)=>ASSETS+'plates/'+plate.id+(thumb?'-thumb':'')+'.webp';
 let catalogAsked=[]; // the words of the search on screen
 // One short line that helps to choose: what it is, then the one thing that tells it from the next. The game comes first if it is an older one.
@@ -461,7 +499,6 @@ const catalogRealNote=(doc,terms)=>{
 // Back from a result returns to the list it came from, with the same words, order and place, so that results can be compared. The lists
 // are kept for this visit only. The history entry Search was open on has the number of its list: on a phone that is Search's own entry
 // (mobile-navigation.js), on a wide screen the page under it. Going back adds no entry.
-const searchLists=new Map();
 const searchScroller=()=>[utilityDialog,...utilityDialog.querySelectorAll('*')].find(node=>node.scrollHeight>node.clientHeight+1 && /auto|scroll/.test(getComputedStyle(node).overflowY));
 function searchKeep() {
   const field=document.getElementById('global-search'),id=history.state?.searchList;
@@ -748,6 +785,7 @@ function renderCatalog() {
   if (!baseComplete && !local) return baseWait(renderCatalog);
   if(parts[1]?.split('?')[0]==='gtabase')return parts[2]?renderBaseRecord(parts[2],parts[3]==='heatmap'):renderBaseLibrary();
   if(parts[1]==='assets') return renderMediaIndex();
+  if(!['plate','card','florida','study','control'].includes(parts[1]) && catalogWait(main,renderCatalog)) return;
   const decode=value=>{try{return decodeURIComponent(value||'').slice(0,160);}catch{return '';}};
   if(['plate','card','record','style','florida','study','control'].includes(parts[1])) {
     const doc=catalogIndex().byPath.get(location.hash);

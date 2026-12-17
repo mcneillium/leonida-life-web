@@ -216,9 +216,9 @@
 @media (hover:hover){.phone-story :is(.phone-story-row,.story-sure) button:hover,.phone-story-all:hover span{background-color:#ffffff3d}}
 .phone-home:has(.phone-story) .phone-greet{display:none}
 @container phone (min-height:770.1px){
-  .phone-home:has(.phone-story) .phone-map-widget{min-height:0;height:61.84px;padding-block:5px;box-sizing:border-box}
-  .phone-home:has(.phone-story) .phone-map-art{width:46px;height:46px;border-radius:12px}
-  .phone-home:has(.phone-story) .phone-map-copy .phone-meter{display:none}
+  .phone-home[data-layout=classic]:has(.phone-story) .phone-map-widget{min-height:0;height:61.84px;padding-block:5px;box-sizing:border-box}
+  .phone-home[data-layout=classic]:has(.phone-story) .phone-map-art{width:46px;height:46px;border-radius:12px}
+  .phone-home[data-layout=classic]:has(.phone-story) .phone-map-copy .phone-meter{display:none}
 }
 @container phone (max-height:770px){
   .phone-home:not([data-layout=compact]):has(.phone-story) .phone-map-widget{display:none}
@@ -250,4 +250,54 @@ body[data-phone=open] #toast{z-index:31}
   .story-spine .is-here i{background:Highlight;color:HighlightText}
   .story-tick input:checked+span{background:Highlight;color:HighlightText}
   .story-loses li::before,.story-line>li::before,.story-line>li::after{background:CanvasText}
+}
+
+/* Chapter choices use the same touch areas as the confirmation actions.
+   Keep a gap below the close control, even on the narrow desktop phone. */
+.phone-story{background:var(--coast-surface);border-color:var(--coast-line);color:var(--coast-ink)}
+.phone-story :is(button,h2,.phone-story-go){color:var(--coast-ink)}
+.phone-story h2{padding-left:12px;font-size:calc(.95rem*var(--sh-unzoom))}
+.phone-story small{color:var(--coast-quiet);font-size:calc(.76rem*var(--sh-unzoom))}
+.phone-story :is(h2,.phone-story-go)>.glyph{color:var(--coast-coral)}
+.phone-story-all span{color:var(--coast-coral);border-color:var(--coast-line);padding:9px 7px}
+.phone-story-row{background:linear-gradient(var(--coast-line) 0 0) center/80% 1px no-repeat}
+.phone-story-row button{border:none;background:radial-gradient(circle,var(--coast-inset) 16px,transparent 17px)}
+.phone-story-row button:is(:first-child,:last-child){background:var(--coast-inset);color:var(--coast-ink)}
+.phone-story .story-sure button{background:var(--coast-inset)}
+.phone-story-row button:focus-visible,.phone-story .story-sure button:focus-visible{outline-color:var(--coast-focus)}
+.phone-story-row button:active,.phone-story .story-sure button:active{background:var(--coast-sea);color:var(--coast-surface)}
+@container phone (max-width:409px){.phone-story h2>.glyph{display:none}}
+@container phone (max-width:347px) and (min-height:691px){
+  .phone-home{padding-inline:4px}
+  .phone-story h2{padding-left:6px}
+}
+@container phone (min-height:691px){
+  .phone-home[data-layout=compact] .phone-story{height:114px;padding-inline:clamp(0px,(100cqw - 354px)/2,10px)}
+}
+@media(hover:hover){
+  .phone-story .phone-story-row button:hover,.phone-story .story-sure button:hover,.phone-story-all:hover span{background:var(--coast-sea);color:var(--coast-surface)}
+}
+
+/* The chapter rail keeps seven full hit areas on small screens. */
+.hub.story{
+  --sh-text:#f8fbff;--sh-dim:#c0d0df;--sh-line:#98bbd14a;--a:#ffb29c;
+  background:#0b1829;border-radius:22px
+}
+.story .story-head{padding:clamp(16px,3vw,30px);border:1px solid var(--sh-line);border-radius:18px;background:linear-gradient(115deg,#162d45,#153e4b)}
+.hub.story .story-head h1{font-size:clamp(2.55rem,10vw,5rem);line-height:.98;text-wrap:balance}
+.hub.story .story-head .story-brow{color:#84efd7}
+.story .story-spine{margin-top:10px}
+.story .story-spine button:not(.is-here) i{background:#182f45;border-color:#7d9aaf}
+.story .story-spine button.is-past i{border-color:var(--a)}
+.story .find-entry,.story .story-before,.story .story-gate{background:#172b40;border-color:var(--sh-line);border-radius:16px}
+.story .find-entry{margin-top:6px}
+.story .find-entry .glyph{color:#84efd7}
+.story .story-seal .story-num{color:#9eb4ca}
+.story .story-seal .button{background:#1b3046;color:var(--sh-text);border-color:var(--sh-line);border-radius:14px}
+.story .story-out{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:350px){
+  .story .story-spine{margin-inline:calc(6px - var(--pad))}
+  .story .story-spine button.is-here i{min-width:38px;height:38px;font-size:1.1rem}
+  .story .story-seal{grid-template-columns:25px minmax(0,1fr);gap:6px;padding:10px 0}
+  .story .story-seal .button{grid-column:2;width:100%}
 }

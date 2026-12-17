@@ -5,6 +5,11 @@
 //
 // A row is [name, address, what it gave, licence]. Every outside address in the data tables must belong to a row here.
 const creditGroups = [
+  ['Online and add-ons', [
+    ['Rockstar Games Support · Editions','https://support.rockstargames.com/articles/4QfG4FmZCf5W1gS8jy4UVT/grand-theft-auto-vi-platform-editions-and-versions','Edition upgrade availability and purchase bonuses.'],
+    ...onlineDirectory.packs.map(pack=>['Rockstar Games Support · '+pack.name,pack.source,'Where to check the requirements for story rewards.']),
+    ...onlineFacts.rows.filter(row=>['playstation-one-player','xbox-single-player'].includes(row.id)).map(row=>[row.source,row.url,'Console store listing for GTA VI player support.'])
+  ]],
   ['Showroom lighting and surfaces', [
     ['Poly Haven · Clean Asphalt', 'https://polyhaven.com/a/clean_asphalt', 'Clean Asphalt. Surface detail for Vice night.', 'CC0 1.0', 'https://creativecommons.org/publicdomain/zero/1.0/'],
     ['Poly Haven · Wood Planks Grey', 'https://polyhaven.com/a/wood_planks_grey', 'Wood Planks Grey. Boardwalk detail for Keys sunset.', 'CC0 1.0', 'https://creativecommons.org/publicdomain/zero/1.0/'],
@@ -130,21 +135,29 @@ function renderCredits() {
     '<p class="unofficial-notice">Leonida Life is an unofficial fan companion by ELPABLO Studios. It is not affiliated with, or endorsed by, Rockstar Games or Take-Two Interactive. None of the people and sites below are connected with it either.</p>' +
     '<p>'+menuLink('about', 'About ELPABLO Studios')+'</p>' +
     '<p>The interface, studio identity, companion symbols, colour presets, shopping illustrations and the music of the opening are studio work. Grand Theft Auto VI, its map, art, characters and music belong to Rockstar Games, Take-Two Interactive and their respective owners.</p>' +
-    '<label>Find a credit<input id="credit-query" type="search" maxlength="100" placeholder="A name, or what it gave"></label><p id="credit-count" role="status"></p><div id="credit-list">' +
+    '<nav class="credit-jump" aria-label="Sections"><button type="button">Find a credit</button><button type="button">Pictures</button><button type="button">Licences</button></nav>'+
+    '<label>Find a credit<input id="credit-query" type="search" maxlength="100" placeholder="A name or subject"></label><p id="credit-count" role="status"></p><div id="credit-list">' +
     creditGroups.map(([title, rows]) => '<section><h2>'+esc(title)+'</h2><ul>'+rows.map(row).join('')+'</ul></section>').join('') +
     '<section><h2>Also read</h2><p>Guides, press and player projects read for a fact or two, or to compare guides with one another.</p><ul class="credit-reading">'+creditReading.map(row).join('')+'</ul></section></div>' +
-    '<h2>Pictures, one by one</h2>' +
+    '<h2 id="credit-pictures" tabindex="-1">Pictures, one by one</h2>' +
     listed('Photographs of Florida', 'The photographs were resized and converted for the app. Each copy keeps the licence of its original.', florida) +
     listed('Wildlife photographs, from iNaturalist', 'Real animals, not the game’s. All are CC0.', wildlife) +
     listed('Animal photographs in the library', 'Real animals, not the game’s. Reduced for the app, and some cropped. The reduced copies keep the licence of the original.', animalPhotos.credits) +
     listed('Vehicle pictures from the wiki', 'In-game images. The name is the person who added the picture.', [...wiki.values()]) +
     listed('Pictures and maps from the earlier games', 'The artwork belongs to Rockstar Games.', [...earlier.values()]) +
-    '<h2>Licences and notices</h2>' +
+    '<h2 id="credit-notices" tabindex="-1">Licences and notices</h2>' +
     communityReference.notices.map((notice, index) => '<details class="source-box"><summary>'+esc(['Vehicle compendium · NotHGM', 'Chapter reminders and cheat requirements · HintAtlas', 'San Andreas cheat inputs · Th3ryks'][index]) +
       '</summary><p>'+link(repositoryURL(index), repositoryURL(index))+'</p><pre class="reference-license">'+esc(notice.license)+'</pre></details>').join('') +
     licenceText('Map licence and attribution', openMapData.license)+licenceText('Map symbol licence', openMapData.iconLicense) +
     '<p><a href="life/assets/reference-data-notices.txt">Bundled data and licence notices</a> · <a href="review/asset-provenance.json">Asset provenance</a> · <a href="#style" data-action="nav" data-id="style">Production style guide</a></p></div>';
   const search = main.querySelector('#credit-query'), count = main.querySelector('#credit-count'), items = [...main.querySelectorAll('#credit-list li')];
+  const targets = [search, main.querySelector('#credit-pictures'), main.querySelector('#credit-notices')];
+  main.querySelectorAll('.credit-jump button').forEach((button, i) => {
+    button.onclick = () => {
+      targets[i].focus({preventScroll:true});
+      targets[i].scrollIntoView({block:'start'});
+    };
+  });
   search.oninput = () => {
     const words = normalise(search.value).split(' ').filter(Boolean);
     let shown = 0;

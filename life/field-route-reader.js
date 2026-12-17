@@ -2,7 +2,7 @@ function fieldRoutePath(trail,pin){
   return '#routes/field/'+encodeURIComponent(trail.id)+(pin?'/'+encodeURIComponent(pin.id):'');
 }
 function fieldVisibleStops(trail){
-  return trail.stops.map(id=>discoveryRecords().byId.get(id)).filter(pin=>pin && catalogVisible({data:{pin}}));
+  return trail.stops.map(id=>discoveryRecords().byId.get(id)).filter(pin=>pin && (!state.spoilers || storyPinShown(pin)));
 }
 function readableStops(trail, visible = fieldVisibleStops(trail)){
   return discoveryStopIds(visible.map(pin=>pin.id)).map(id=>discoveryRecords().byId.get(id));
@@ -65,4 +65,10 @@ function renderFieldRoute(){
     renderFieldRoute();
     main.querySelector('#field-mark').focus({preventScroll:true});
   };
+}
+
+const dispatchPinCredit=pin=>pin.confidence==='unverified'?'Unverified community report':pin.confidence==='press'?'Press reference on the community map':'Community-reported map position';
+// The printed route has no map to open, so it keeps the position in figures. An answer links to the pin instead.
+function dispatchPinText(pin){
+  return [discoveryName(pin),discoveryArea(pin),dispatchPinCredit(pin)+' ('+pin.x+', '+pin.y+')'].filter(Boolean).join(' · ')+'.';
 }

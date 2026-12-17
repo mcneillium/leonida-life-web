@@ -393,6 +393,7 @@
 }
 .field-saved{margin-block:1rem 1.5rem;border-block:1px solid var(--edge);padding-block:1rem}
 .field-saved h2{margin:0 0 .7rem}.field-saved ul{list-style:none;margin:0;padding:0;display:flex;gap:.6rem;flex-wrap:wrap}
+.field-saved li,.field-saved a,.field-saved a>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .field-saved a{display:grid;gap:.25rem;text-decoration:none;color:var(--ll-bone);border-inline-start:3px solid var(--ll-tide);background:var(--surface);padding:.7rem 1rem;min-height:44px}
 .field-saved small,.field-stop-page header span,.field-stop-page figcaption{color:var(--ll-muted)}
 .field-stop-page{max-width:64rem;margin:auto;padding:clamp(1rem,3vw,2.5rem);color:var(--ll-bone)}

@@ -2,7 +2,7 @@
 const privatePinKey = id => 'pin/' + id;
 function visibleNotePin(id) {
   const pin = id && discoveryRecords().byId.get(id);
-  return pin && catalogVisible({data:{pin}}) ? pin : null;
+  return pin && (!state.spoilers || storyPinShown(pin)) ? pin : null;
 }
 function privatePinText(id) {
   const text = state.notes?.[privatePinKey(id)];

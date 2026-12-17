@@ -114,7 +114,9 @@ function moveMuseum(id) {
   save();
   if (location.hash.startsWith('#legacy/game/')) history.replaceState(history.state, '', '#legacy/game/'+id);
   renderLegacy();
-  document.querySelector('#museum-title').focus({ preventScroll: true });
+  const title = main.querySelector('#museum-title');
+  title.focus({ preventScroll: true });
+  title.closest('.museum-exhibit').scrollIntoView({block:'nearest'});
 }
 function renderLegacy() {
   const [, kind, id, context, mode] = location.hash.slice(1).split('/');
@@ -151,7 +153,8 @@ function renderLegacy() {
     kicker('ELPABLO Studios') +
     '<h1>The GTA legacy</h1></div><label>Jump to a release<select id="museum-select">' +
     choices(select, game.id) +
-    '</select></label></header>' +
+    '</select></label><button type="button" class="passport-jump">'+phoneGlyph('legacy')+
+    'Passport · '+state.legacy.stamps.length+' / '+legacyGames.length+'</button></header>' +
     '<nav class="cast-entry" aria-label="Legacy collections">' + castLink('#legacy/cast','Browse the classic cast →') +
     castLink('#legacy/map','Browse classic city maps →') + castLink('#legacy/people','GTA VI People & Places →') + '</nav>' +
     '<nav class="era-tabs" aria-label="Series eras">' +
@@ -190,7 +193,14 @@ function renderLegacy() {
     '</p><p class="museum-cast">' +
     esc(game.people) +
     '</p>' +
-    '</div></article>' + classicMapForRelease(game) + museumCastShelf(game) +
+    '</div></article>' +
+    '<div class="museum-controls">' +
+    (i ? action('museum-go', '← Previous', '', legacyGames[i - 1].id) : '') +
+    action('museum-ask', 'Ask about ' + game.short, '', game.id) +
+    (i < legacyGames.length - 1
+      ? action('museum-go', 'Next release →', 'primary', legacyGames[i + 1].id)
+      : namedView('atlas', 'Explore Leonida', 'primary')) +
+    '</div>' + classicMapForRelease(game) + museumCastShelf(game) +
     '<div class="museum-challenge"><div>' +
     kicker('ON YOUR NEXT PLAYTHROUGH') +
     '<p>' +
@@ -198,16 +208,9 @@ function renderLegacy() {
     '</p></div>' +
     action('museum-stamp', seen ? 'Stamped ✓' : 'Stamp my passport', seen ? '' : 'primary', game.id) +
     '</div>' +
-    '<div class="museum-controls">' +
-    (i ? action('museum-go', '← Previous', '', legacyGames[i - 1].id) : '') +
-    action('museum-ask', 'Ask about ' + game.short, '', game.id) +
-    (i < legacyGames.length - 1
-      ? action('museum-go', 'Next release →', 'primary', legacyGames[i + 1].id)
-      : namedView('atlas', 'Explore Leonida', 'primary')) +
-    '</div>' +
     (game.id==='sa'?'<section class="city-return"><h2>Cheats for San Andreas</h2><a href="#classic-codes">Browse keyboard and PlayStation inputs</a></section>':'') +
     museumConnections(game) +
-    '<section class="passport"><div><h2>My passport</h2><span>' +
+    '<section class="passport"><div><h2 tabindex="-1">My passport</h2><span>' +
     state.legacy.stamps.length +
     ' / ' +
     legacyGames.length +
@@ -228,6 +231,11 @@ function renderLegacy() {
       )
       .join('') +
     '</ol></section></div>';
+  main.querySelector('.passport-jump').onclick=()=>{
+    const target=main.querySelector('.passport h2');
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'start'});
+  };
 }
 const museumActions = {
   'museum-photo': link => navigate(link.hash,false,{hdImageEntry:true}),

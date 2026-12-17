@@ -119,7 +119,13 @@ function completionLineMarkup(line) {
 }
 function completionHeadline(estimate) {
   const percent = completionPercent(estimate.percent);
-  return '<strong>'+percent+'<small>%</small></strong><span>Estimate. Compare with Progress in the game.</span>'+completionMeter(estimate.percent / 100, 'Estimated '+percent+'% complete');
+  return '<strong style="--complete:'+estimate.percent+'%">'+percent+'<small>%</small></strong><span>Estimate. Compare with Progress in the game.</span>';
+}
+// Use the same ordering as “Closest to done”. A fresh playthrough has no best match yet.
+function completionResume(lines) {
+  const next = lines.filter(line => !line.done && line.share > 0).sort((a,b) => b.share - a.share || b.weight - a.weight)[0];
+  return next ? '<button type="button" class="prog-resume" data-resume="'+esc(next.id)+'"><span>Closest to done<strong>'+
+    esc(next.label)+'</strong></span><b>'+completionNumber(next.value)+' / '+completionNumber(next.target)+'</b>'+phoneGlyph('chevron')+'</button>' : '';
 }
 function completionGroupMarkup(entry) {
   return '<li class="prog-group"><strong>'+esc(entry.name)+'</strong><b>'+completionPercent(entry.earned)+'<small> of '+entry.weight+'%</small></b>' +
@@ -171,6 +177,7 @@ function completionRefresh() {
   if (!page) return;
   const lines = completionLines(), estimate = completionEstimate(lines);
   page.querySelector('.hub-progress').innerHTML = completionHeadline(estimate);
+  page.querySelector('.prog-continue').innerHTML = completionResume(lines);
   page.querySelector('.prog-groups').innerHTML = estimate.groups.map(completionGroupMarkup).join('');
   completionList(page, lines);
   for (const line of lines) {
@@ -189,6 +196,7 @@ function renderCompletion(app, parts) {
   main.innerHTML = '<article class="hub prog" style="'+appPaint(app)+'">' +
     '<header class="hub-hero"><span class="hub-icon">'+phoneGlyph(app.icon)+'</span><div><p class="hub-brow">'+esc(app.category)+'</p><h1>'+esc(app.name)+'</h1><p>'+esc(app.description)+'</p></div>' +
     '<div class="hub-progress">'+completionHeadline(estimate)+'</div></header>' +
+    '<div class="prog-continue">'+completionResume(lines)+'</div>' +
     '<div class="prog-tools"><div role="group" aria-label="Filter goals">'+
     [['all','All'],['todo','To do'],['done','Done']].map(([key,name]) => '<button type="button" data-progress-filter="'+key+'" aria-pressed="'+(filter === key)+'">'+name+' <span></span></button>').join('')+
     '</div><select id="prog-order" aria-label="Goal order"><option value="groups">By category</option><option value="closest"'+(filter === 'todo' ? ' selected' : '')+'>Closest to done</option></select>'+
@@ -208,6 +216,14 @@ function renderCompletion(app, parts) {
     if (!completionWrite(id, event.target.value)) completionRefresh();
   });
   page.addEventListener('click', event => {
+    const resume = event.target.closest('[data-resume]');
+    if (resume) {
+      page.querySelector('[data-progress-filter="todo"]').click();
+      const input = page.querySelector('[data-prog-line="'+resume.dataset.resume+'"]');
+      input?.closest('[data-line]').scrollIntoView({block:'center'});
+      input?.focus({preventScroll:true});
+      return;
+    }
     const choice = event.target.closest('[data-progress-filter]');
     if (choice) {
       for (const item of page.querySelectorAll('[data-progress-filter]')) item.setAttribute('aria-pressed', String(item === choice));

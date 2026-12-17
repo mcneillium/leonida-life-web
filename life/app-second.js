@@ -8,7 +8,6 @@
 
 const secondScreen = {open:false, lock:null, asking:false, wake:'idle', deadline:0, timer:0, observer:null, reader:null};
 const secondSleepChoices = [15, 30, 60];
-const secondHash = (...parts) => '#app/second'+parts.map(part => '/'+encodeURIComponent(part)).join('');
 const secondSleepMinutes = () => secondSleepChoices.includes(shellPrefs().secondSleep) ? shellPrefs().secondSleep : 30;
 const secondPad = () => shellPrefs().platform === 'xbox' ? 'xbox' : 'ps5';
 const secondPadName = pad => pad === 'xbox' ? 'Xbox Series X|S' : 'PlayStation 5';
@@ -193,7 +192,7 @@ function secondNotice(app, title, text, links) {
 function secondHome(app) {
   const resume = secondResumeLink(), guide = secondCurrentGuides()[0], trail = activeDiscoveryTrail(), codes = secondCodes(), minutes = secondSleepMinutes();
   const stops = trail ? secondStops(trail) : [];
-  const session=visionTrail(visionTrip);
+  const session=visionTrail(journeyCurrent());
   const sources = [
     ...(session ? [['Resume Intel route', session.name+' / stop '+visionTrip.position+' of '+session.stops.length, secondHash('vision',visionTrip.position)]] : []),
     ['Guide steps', guide ? guide.title+' · '+readProgress(guide).done+' of '+guide.steps.length+' steps done' : 'Pick a guide and read it one step at a time', secondHash('guide')],
@@ -281,6 +280,52 @@ function secondFit(stage) {
   // Still too long at the smallest size: the card scrolls up and down, so it has to be reachable by keyboard.
   if (card.scrollHeight > card.clientHeight + 1) card.tabIndex = 0; else card.removeAttribute('tabindex');
 }
+// Only a local English voice may receive a place name. Never use the system default online voice.
+function secondNarrator(stage,read) {
+  const synth=window.speechSynthesis;
+  let utterance=null;
+  const button=()=>stage.querySelector('[data-second=listen]');
+  const pause=()=>stage.querySelector('[data-second=pause]');
+  const voice=()=>synth?.getVoices().find(v=>v.localService===true && /^en(?:-|_|$)/i.test(v.lang));
+  function ready(){
+    if(!button())return;
+    const show=!!(window.SpeechSynthesisUtterance && voice());
+    if(button().hidden===show){button().hidden=!show;secondFit(stage);}
+  }
+  function stop(){
+    if(utterance){utterance=null;synth.cancel();}
+    if(pause()){pause().hidden=true;pause().textContent='Pause';}
+  }
+  function action(key){
+    if(key==='pause' && utterance) {
+      if(synth.paused){synth.resume();pause().textContent='Pause';}
+      else{synth.pause();pause().textContent='Continue';}
+      return;
+    }
+    const local=voice();
+    if(!local || !button() || document.hidden)return;
+    stop();
+    const line=new SpeechSynthesisUtterance(read());
+    line.voice=local;line.lang=local.lang;line.rate=.94;
+    utterance=line;
+    button().textContent='Repeat';pause().hidden=false;
+    line.onend=line.onerror=event=>{
+      if(utterance!==line)return;
+      utterance=null;pause().hidden=true;pause().textContent='Pause';
+      if(event.type==='error')notifyUser('This device could not read the stop aloud.');
+      secondFit(stage);
+    };
+    if(synth.paused)synth.resume();
+    synth.speak(line);secondFit(stage);
+  }
+  synth?.addEventListener?.('voiceschanged',ready);
+  document.addEventListener('visibilitychange',stop);
+  window.addEventListener('pagehide',stop);
+  return {stop,ready,action,end(){
+    stop();synth?.removeEventListener?.('voiceschanged',ready);
+    document.removeEventListener('visibilitychange',stop);window.removeEventListener('pagehide',stop);
+  }};
+}
 function secondReader(view) {
   const total = view.items.length, unit = view.unit;
   let index = Math.min(Math.max(view.index, 0), total - 1);
@@ -294,11 +339,14 @@ function secondReader(view) {
     '<p class="sr-only" role="status" aria-live="polite" data-second-live></p></article>';
   const stage = main.querySelector('.second-stage'), card = stage.querySelector('.second-card'), live = stage.querySelector('[data-second-live]');
   const back = stage.querySelector('.second-back'), next = stage.querySelector('.second-next');
+  const narrator=view.journey?secondNarrator(stage,()=>unit+' '+(index+1)+' of '+total+'. '+view.say(view.items[index])):null;
   const paint = (announce, note = '') => {
+    narrator?.stop();
     const item = view.items[index], place = unit+' '+(index + 1)+' of '+total, flag = view.flag?.(item, index) || '';
     card.innerHTML = '<div class="second-place"><h1 id="second-count" class="second-count">'+place+'</h1>'+(flag ? '<span class="second-flag">'+esc(flag)+'</span>' : '') +
       '<span class="second-meter" aria-hidden="true"><i style="width:'+((index + 1) / total * 100).toFixed(1)+'%"></i></span></div>' +
       '<div class="second-text">'+view.card(item, index)+'</div>';
+    narrator?.ready();
     card.scrollTop = 0;
     back.setAttribute('aria-disabled', String(index === 0));
     next.setAttribute('aria-disabled', String(index === total - 1));
@@ -323,7 +371,8 @@ function secondReader(view) {
   stage.addEventListener('click', event => {
     const button = event.target.closest('[data-second]'), action = button?.dataset.second;
     if (!action) return;
-    if (action === 'back') move(-1);
+    if (action === 'listen'||action === 'pause')narrator?.action(action);
+    else if (action === 'back') move(-1);
     else if (action === 'next') move(1);
     else if (action === 'wake') secondActive(true);
     else {
@@ -357,7 +406,7 @@ function secondReader(view) {
   document.addEventListener('keydown', keys);
   const sizes = new ResizeObserver(() => secondFit(stage));
   sizes.observe(stage);
-  secondScreen.reader = {end:() => { document.removeEventListener('keydown', keys); sizes.disconnect(); }};
+  secondScreen.reader = {end:() => { narrator?.end();document.removeEventListener('keydown', keys); sizes.disconnect(); }};
   paint(false);
   secondWakePaint();
   document.fonts?.ready.then(() => { if (stage.isConnected) secondFit(stage); });
@@ -399,28 +448,41 @@ function secondGuide(app, id, position) {
     }});
 }
 function secondRoute(app, position, vision=false) {
-  const trail = vision ? visionTrail(visionTrip) : activeDiscoveryTrail();
+  const trail = vision ? visionTrail(journeyCurrent()) : activeDiscoveryTrail();
   if(vision && !trail)return secondNotice(app, 'Plan expired', 'Open Intel to plan another trip for this playthrough.', [['Intel', 'Choose a starting point', '#app/lens/place']]);
   const links = [['Route book', 'Saved routes and itineraries', '#routes'], ['Map', 'Choose a pin and select Add to itinerary', '#discover']];
   if (!trail) return secondNotice(app, 'No active route', 'No itinerary is selected on the map. Build one from map pins, or pick one under My itineraries, then come back here.', links);
   const {stops,indexAt,position:sourcePosition} = secondRoutePositions(trail);
   let found = discoveryFinds();
   if (!stops.length) return secondNotice(app, trail.name, trail.stops.length ? 'Your spoiler settings hide the stops on this itinerary.' : 'This itinerary has no stops yet. Choose a map pin and select Add to itinerary.', links);
-  const asked = indexAt(Number(position)), unfound = stops.findIndex(pin => !found.has(pin.id));
-  secondReader({source:'route', unit:'Stop', kicker:trail.name, items:stops,
+  // A numeric history position can refer to another stop after the reader returns from an edit.
+  const mark=vision && history.state?.journeyStop;
+  if(mark && mark.created!==visionTrip.created)
+    return secondNotice(app,'Journey changed','Open your current journey to continue.',[['Current journey','Review stops','#assistant/journey']]);
+  const restored=mark && stops.find(pin=>pin.id===mark.id);
+  const asked = indexAt(mark?(restored?sourcePosition(restored):visionTrip.position):Number(position)), unfound = stops.findIndex(pin => !found.has(pin.id));
+  secondReader({source:'route', journey:vision, unit:'Stop', kicker:trail.name, items:stops,
     index:asked>=0 ? asked : Math.max(unfound, 0),
     hash:pin => {
-      if(vision)visionTrip.position=sourcePosition(pin);
+      if(vision){
+        history.replaceState({...history.state,journeyStop:{created:visionTrip.created,id:pin.id}},'');
+        visionTrip.position=sourcePosition(pin);visionTrip.started=true;journeyKeep(visionTrip);
+      }
       return secondHash(vision?'vision':'route',sourcePosition(pin));
     },
     last:vision?null:pin => ['route', trail.id, sourcePosition(pin)],
     flag:pin => found.has(pin.id) ? 'Found' : '',
     say:pin => [discoveryName(pin), discoveryType(pin), discoveryArea(pin)].filter(Boolean).join('. '),
-    card:pin => '<p class="second-main">'+esc(discoveryName(pin))+'</p><p class="second-sub">'+esc([discoveryType(pin), discoveryArea(pin)].filter(Boolean).join(' · ') || 'Leonida')+'</p>' +
+    card:pin => (vision?'<div class="second-scene" aria-hidden="true" style="--sx:'+((pin.x-discoveryWorld.x)/discoveryWorld.w*100)+'%;--sy:'+((pin.y-discoveryWorld.y)/discoveryWorld.h*100)+'%">'+discoveryThumb(pin,'second-photo')+'</div>':'')+
+      '<p class="second-main">'+esc(discoveryName(pin))+'</p><p class="second-sub">'+esc([discoveryType(pin), discoveryArea(pin)].filter(Boolean).join(' · ') || 'Leonida')+'</p>' +
       (discoveryShown(pin).description ? '<p class="second-body">'+esc(discoveryShown(pin).description)+'</p>' : '') +
       '<p class="second-actions"><button type="button" class="second-chip" data-second="found" aria-pressed="'+found.has(pin.id)+'">'+phoneGlyph('check')+
       '<span>'+(found.has(pin.id) ? 'Undo find' : 'Mark as found')+'</span></button>'+
-      '<a class="second-chip" href="'+esc(discoveryPinHref(pin.id))+'">'+phoneGlyph('pin')+'<span>Show on map</span></a></p>',
+      '<a class="second-chip" href="'+esc(discoveryPinHref(pin.id))+'">'+phoneGlyph('pin')+'<span>Show on map</span></a>' +
+      (vision?'<a class="second-chip" href="#assistant/journey">Edit journey</a>'+
+        '<button class="second-chip" type="button" data-second="listen" hidden>Read aloud</button>'+
+        '<button class="second-chip" type="button" data-second="pause" hidden>Pause</button>':'')+'</p>' +
+      (vision && stops.every(row=>found.has(row.id))?'<p class="second-sub" role="status">Journey complete · All '+stops.length+' stops found</p>':''),
     act:(action, pin) => {
       if (action !== 'found') return;
       const next = !found.has(pin.id);

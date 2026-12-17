@@ -28,20 +28,173 @@ function onlineMenuLink() {
 function onlineDate(iso) {
   return new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'});
 }
-function renderOnline() {
-  main.replaceChildren(document.querySelector('#online-template').content.cloneNode(true));
+const onlineCount = bits => (bits||0).toString(2).split('1').length-1;
+function onlineSession(plan) {
+  const places=[...new Set(discoveryRows().map(p=>p.district).filter(d=>d && storyTextOk(d)))].sort();
+  const select=(name,label,list,value)=>'<label>'+label+'<select name="'+name+'">'+list.map(([id,text])=>
+    '<option value="'+esc(String(id))+'"'+(id===value?' selected':'')+'>'+esc(text)+'</option>').join('')+'</select></label>';
+  const form='<form class="online-editor">'+
+    select('district','District',places.map(d=>[d,d]),plan?.district || 'Vice Beach')+
+    select('goal','Activity',Object.entries(onlineGoals),plan?.goal || 'tour')+
+    select('minutes','Time',onlineTimes.map(t=>[t,t+' minutes']),plan?.minutes || 30)+
+    select('players','Taking turns',[1,2,3,4].map(n=>[n,n===1?'Just me':n+' people']),plan?.players || 1)+
+    '<button class="online-primary">'+(plan?'Replace session':'Build session')+'</button>'+
+    '<p class="online-error" role="alert" tabindex="-1"></p></form>';
+  const head='<h2 tabindex="-1">Story session</h2><p>Play solo or take turns on one console. Each person gets the same number of stops. No online lobby is created.</p>';
+  if(!plan)return head+form;
+  const {minutes,players,district,ids,done,goal}=plan;
+  const rows=ids.map(id=>visionById(id));
+  const safe=places.includes(district) && rows.every(p=>onlineEligible(p,goal) && p.district===district);
+  const change='<details class="online-archive"'+(safe?'':' open')+'><summary>Edit session</summary>'+form+'</details>'+
+    '<button type="button" data-online-clear>Clear session</button>';
+  if(!safe)return head+'<p role="status">This session has unavailable stops. Check your chapter or choose a new plan.</p><a class="online-link" href="#app/story">Review Chapters</a>'+change;
+  const trail={name:'Story · '+onlineGoals[goal],stops:ids};
+  return head+'<section class="online-route"><div class="online-route-head"><span>'+esc(district)+' · '+minutes+' min</span>'+
+    '<h3>'+onlineGoals[goal]+'</h3><span data-online-progress role="status">'+onlineCount(done)+' of '+ids.length+' stops</span></div>'+
+    '<a class="online-primary" href="'+esc(discoveryTrailHash(trail))+'">View route on map</a></section>'+
+    '<p>Times are a suggested budget including travel. The route uses straight lines. Session ticks leave your map finds unchanged.</p>'+
+    '<div class="online-stops">'+rows.map((p,i)=>{
+      const time=Math.floor(minutes*(i+1)/ids.length)-Math.floor(minutes*i/ids.length);
+      return '<div><label><input type="checkbox" data-online-tick="'+i+'"'+(done & (1<<i)?' checked':'')+'><span><small>'+
+        (players>1?'Player '+(i%players+1):'Stop '+(i+1))+' · '+time+' min</small><strong>'+esc(discoveryName(p))+'</strong></span></label>'+
+        '<a class="online-link" href="'+esc(discoveryPinHref(p.id))+'" aria-label="Map for '+esc(discoveryName(p))+'">Map</a></div>';
+    }).join('')+'</div>'+change;
+}
+function wireOnline(host,book,pack) {
+  const session=!pack, progress=host.querySelector('[data-online-progress]');
+  const ticks=[...host.querySelectorAll('[data-online-tick]')];
+  const error=host.querySelector('.online-error');
+  const saveLocal=(plan,checks,paint=false)=>{
+    if(book.key!==onlineStorageKey() || !host.isConnected)return false;
+    try {
+      if(book.raw!==localStorage.getItem(book.key)) {
+        renderOnline(true);notifyUser('This plan changed in another tab. Check the latest progress.');return false;
+      }
+      const raw=JSON.stringify({version:1,plan,checks});
+      localStorage.setItem(book.key,raw);
+      Object.assign(book,{plan,checks,raw});
+    } catch {notifyUser('Could not save. Check device storage and try again.');return false;}
+    if(paint){
+      renderOnline();
+      const title=main.querySelector('[data-session] h2');
+      if(title){title.focus({preventScroll:true});title.scrollIntoView({block:'start'});}
+    }
+    return true;
+  };
+  const show=bits=>{
+    ticks.forEach((t,i)=>t.checked=!!(bits & (1<<i)));
+    progress.textContent=onlineCount(bits)+' of '+ticks.length+(session?' stops':' steps');
+    if(pack)main.querySelector('.online-packs [aria-current] b').textContent=progress.textContent;
+  };
+  const tick=bits=>{
+    if(saveLocal(session?{...book.plan,done:bits}:book.plan,session?book.checks:{...book.checks,[pack.id]:bits}))show(bits);
+    else if(host.isConnected)show(session?book.plan.done:book.checks[pack.id]);
+  };
+  for(const box of ticks)box.onchange=()=>tick(ticks.reduce((bits,t,i)=>bits | (Number(t.checked)<<i),0));
+  host.querySelector('[data-online-clear]')?.addEventListener('click',()=>{
+    if(pack){
+      const bits=book.checks[pack.id]||0;
+      if(bits && saveLocal(book.plan,{...book.checks,[pack.id]:0})){
+        const reset=book.raw;
+        show(0);notifyUser('Bonus checklist cleared.',()=>{
+          if(host.isConnected && book.raw===reset)tick(bits);
+          else notifyUser('The checklist changed since then.');
+        });
+      }
+      return;
+    }
+    const old=book.plan;
+    if(saveLocal(null,book.checks,true))onlineUndoSession(old);
+  });
+  function onlineUndoSession(old) {
+    const {raw,key}=book;
+    notifyUser('Session updated.',()=>{
+      if(key!==onlineStorageKey() || location.hash!=='#online/plans')return;
+      const fresh=onlineRead();
+      if(fresh.raw!==raw)return notifyUser('This session has changed since then.');
+      const target=main.querySelector('[data-session]');
+      if(!target)return;
+      try{localStorage.setItem(key,JSON.stringify({version:1,checks:fresh.checks,plan:old}));}
+      catch{return notifyUser('Could not restore the session.');}
+      renderOnline(true);
+    });
+  }
+  const form=host.querySelector('.online-editor');
+  if(form)form.onsubmit=e=>{
+    e.preventDefault();
+    const {district,goal,minutes,players}=Object.fromEntries(new FormData(form));
+    if(!onlineTimes.includes(+minutes) || ![1,2,3,4].includes(+players) || !Object.hasOwn(onlineGoals,goal))return;
+    const plan=onlineRoute(district,goal,+minutes,+players);
+    if(!plan) {
+      if (state.spoilers && !discoveryRows().some(row=>onlineEligible(row,goal))) {
+        error.innerHTML='No stops for this activity are visible in any district at your chapter. Choose another activity or <a href="#app/story">review Chapters</a>.';
+      } else {
+        error.textContent='Too few visible stops. Try a different district or activity, or fewer players.';
+      }
+      error.focus();return;
+    }
+    const old=book.plan;
+    if(saveLocal(plan,book.checks,true) && old)onlineUndoSession(old);
+  };
+}
+function renderOnline(switched=false) {
+  const book=onlineRead();
+  const sections = [['status','Online'],['addons','Add-ons'],['membership','GTA+'],['plans','Plans']];
+  const [,name,packId] = location.hash.split('/');
+  const section = sections.some(([key])=>key===name) ? name : 'status';
+  const pack = section==='addons' && onlineDirectory.packs.find(item=>item.id===packId);
+  const page=document.querySelector('#online-template').content.cloneNode(true);
+  // The phone header is decorative. Its local preview also works in airplane mode.
+  if (!packagedAndroid && !mobileNavigation.matches && navigator.onLine && !navigator.connection?.saveData)
+    page.querySelector('.online-hero img').src='https://mcneillium.github.io/leonida-life-media/life/assets/hd/vice-city-26-screen.webp';
+  main.replaceChildren(page);
   const slot = main.querySelector('[data-online-facts]');
-  if (!slot || typeof onlineFacts === 'undefined') return;
-  slot.innerHTML = '<p class="online-checked">Checked on '+esc(onlineDate(onlineFacts.checked))+'.</p>' +
-    onlineFacts.groups.map(group => {
-      const rows = onlineFacts.rows.filter(row => row.group === group.id);
-      if (!rows.length) return '';
-      return '<section class="online-group" aria-labelledby="online-'+group.id+'"><h2 id="online-'+group.id+'">'+esc(group.title)+'</h2>' +
-        '<p>'+esc(group.intro)+'</p><ul>'+rows.map(row =>
-          '<li><span class="online-status" data-status="'+row.status+'">'+(row.status === 'official' ? 'Official' : 'Press report')+'</span>' +
-          '<h3>'+esc(row.title)+'</h3><p>'+esc(row.summary)+'</p>' +
-          (row.published ? '<p class="online-source">Published '+esc(onlineDate(row.published))+'</p>' : '')+'</li>').join('')+'</ul></section>';
-    }).join('');
+  main.querySelector('.online-plan').hidden=section!=='plans';
+  const nav = '<nav class="online-sections" aria-label="Online and add-ons">'+sections.map(([key,label])=>
+    '<a href="'+(key==='status'?'#online':'#online/'+key)+'"'+(section===key?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>';
+  const reviewed='<p class="online-checked">Checked '+esc(onlineDate(onlineDirectory.reviewed))+'</p>';
+  const snapshot=onlineFacts.groups.filter(group=>section==='status'?group.id!=='membership':group.id===section).map(group=>{
+    const rows=onlineFacts.rows.filter(row=>row.group===group.id);
+    return '<section class="online-group"><h2>'+esc(group.title)+'</h2><p>'+esc(group.intro)+'</p><ul>'+rows.map(row=>{
+      const hidden=row.id==='gta-plus-benefits' && state.spoilers && (storyChapter()<3 || !storyTextOk(row.summary));
+      return '<li><span class="online-status" data-status="'+row.status+'">'+(row.status==='official'?'Official':'Press report')+'</span>'+
+        '<h3>'+esc(row.title)+'</h3>'+(hidden?'<p>Some rewards are hidden by your chapter setting.</p><a href="#app/story">Review Chapters</a>':'<p>'+esc(row.summary)+'</p>')+
+        (row.published?'<p class="online-source">Published '+esc(onlineDate(row.published))+'</p>':'')+'</li>';
+    }).join('')+'</ul></section>';
+  }).join('');
+  let panel='';
+  if(section==='status'){
+    panel='<section class="online-lead"><p class="online-label">Multiplayer availability</p><h2>Single player</h2>'+
+      '<p>'+esc(onlineDirectory.availability)+'</p>'+reviewed+'</section>'+
+      '<a class="online-feature" href="#online/addons">'+phoneGlyph('story')+'<strong>Find your edition bonuses</strong>'+phoneGlyph('chevron')+'</a>'+
+      '<a class="online-feature" href="#online/plans">'+phoneGlyph('routes')+'<strong>'+(book.plan?'Resume Story session':'Plan a Story session')+'</strong>'+phoneGlyph('chevron')+'</a>'+
+      '<details class="online-archive"><summary>Launch information and earlier reports</summary>'+snapshot+'</details>';
+  }else if(section==='addons'){
+    panel='<section class="online-addons"><h2>Story add-ons</h2><p>Choose your pack to check how to claim a bonus. This guide cannot see your purchases.</p>'+
+      '<div class="online-packs">'+onlineDirectory.packs.map(item=>
+        '<a href="#online/addons/'+item.id+'"'+(item===pack?' aria-current="page"':'')+'><small>'+esc(item.type)+'</small><strong>'+esc(item.name)+'</strong><span>'+esc(item.summary)+'</span><b>'+onlineCount(book.checks[item.id])+' of 3 steps</b></a>').join('')+'</div>'+
+      (pack?'<section class="online-lead" tabindex="-1"><p class="online-label">Claim a bonus</p><h3>'+esc(pack.name)+'</h3><p>'+esc(pack.guide)+'</p></section>'+
+        '<section class="online-tracker"><h3>My checklist</h3><span role="status" data-online-progress>'+onlineCount(book.checks[pack.id])+' of 3 steps</span>'+
+        onlineSteps.map((step,i)=>'<label><input type="checkbox" data-online-tick="'+i+'"'+(book.checks[pack.id] & (1<<i)?' checked':'')+'>'+esc(step)+'</label>').join('')+
+        '<button type="button" data-online-clear>Reset checklist</button></section>':'')+
+      '<p>Looking for story DLC? We have no confirmed expansion date to list.</p>'+reviewed+'</section>';
+  }else if(section==='membership'){
+    panel='<p class="online-checked">Membership information checked '+esc(onlineDate(onlineFacts.checked))+'. Check your console for current terms.</p>'+snapshot;
+  }
+  slot.innerHTML=nav+panel;
+  if(section==='plans'||pack){
+    const host=pack?slot.querySelector('.online-tracker'):main.querySelector('[data-session]');
+    if(!pack)host.innerHTML=onlineSession(book.plan);
+    host.insertAdjacentHTML('beforeend','<p class="online-checked">Progress stays on this device for this playthrough only.</p>');
+    wireOnline(host,book,pack);
+  }
+  // The router restores focus and scroll after rendering, including on a cold deep link.
+  if(switched || pack) requestAnimationFrame(()=>{
+    if(!slot.isConnected)return;
+    const active=pack?slot.querySelector('.online-lead'):slot.querySelector('.online-sections [aria-current]');
+    active.focus({preventScroll:true});
+    active.scrollIntoView({block:pack?'center':'nearest'});
+  });
 }
 
 function resumeItem() {
@@ -158,6 +311,7 @@ function renderGuideResults() {
   const output = main.querySelector('#library-results');
   if (!output) return;
   if (normalise(guideSearch)) {
+    if (catalogWait(output, renderGuideResults)) return;
     output.innerHTML = catalogGlobal(guideSearch, true);
     if (!baseComplete) {
       const query = guideSearch;
@@ -557,8 +711,8 @@ function stationToggle(id) {
     return;
   }
   if (fullRadio) stopFullRadio();
-  if (briefingShow.id && briefingShow.loaded !== briefingShow.id) briefingClear();
-  if (intelReading || intelListening) {
+  if (typeof briefingShow!=="undefined" && briefingShow.id && briefingShow.loaded !== briefingShow.id) briefingClear();
+  if (typeof intelReading!=="undefined" && (intelReading || intelListening)) {
     intelQuiet();
     if (route?.view === 'assistant') intelPaint();
   } else stopReading();
@@ -647,7 +801,9 @@ const stationAction = () =>
     error: 'Retry preview',
   })[radioPhase];
 function renderRadio() {
-  main.innerHTML='<div class="page-shell radio-page">'+pageHeading('LEONIDA AIRWAVES','Radio','23 stations across Leonida.')+
+  main.innerHTML='<div class="page-shell radio-page">'+pageHeading('LEONIDA AIRWAVES','Radio','Choose a preview or browse all stations and programmes.')+
+    '<div class="air-presets" role="group" aria-label="Stations with previews">'+stations.map(station=>
+      '<button type="button" data-preset="'+esc(station.id)+'">'+picture(station.art,'','',false)+'<span>'+esc(station.title)+'</span></button>').join('')+'</div>'+
     '<div class="air-dial"><label for="station-dial">Stations and programmes</label><select id="station-dial"></select></div><section id="station-panel"></section>'+
     '<p class="radio-source">The radio plays seven station previews. Use Next station to change the music.</p>'+broadcastTabs()+'</div>';
   mountRadioDirectory();
@@ -699,7 +855,6 @@ const gallery = [
   [ASSETS + 'brian-heder.webp', 'Brian Heder'],
 ];
 const featuredCount=gallery.length;
-gallery.push(...photoArchive.map(p=>[p.file,p.title]));
 function renderGallery() {
   if(photoGroup!=='Featured'||photoQuery)return renderPhotoGallery();
   main.innerHTML =
@@ -809,15 +964,36 @@ function keysPanel() {
     group('Map, with the map itself in focus', [[key('←')+' '+key('↑')+' '+key('↓')+' '+key('→'), 'Move the map. Hold Shift to move further'], [key('+')+' '+key('−'), 'Zoom in or out'],
       [key('Home'), 'Fit every matching place'], [key('Enter'), 'Open what is at the centre'], solid ? [key('Page Up')+' '+key('Page Down'), '3D: tilt'] : null]);
 }
+// Keep the original input and its focus while the hosted search tools arrive.
+function prepareHostedSearch(input) {
+  const output=utilityDialog.querySelector('#global-results');
+  const current=()=>input.isConnected && utilityDialog.open && utilityKind==='search';
+  output.innerHTML='<p role="status">Opening search…</p>';
+  window.leonidaLoadScreens().then(()=>{
+    if (!current()) return;
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    loadSearchLibrary(input);
+  },()=>{
+    if (!current()) return;
+    output.innerHTML='<p role="alert">Search could not load. Check your connection.</p><button class="button" type="button">Retry search</button>';
+    output.querySelector('button').onclick=()=>{
+      input.focus();
+      if(window.leonidaLoadScreens)prepareHostedSearch(input);
+      else input.dispatchEvent(new Event('input',{bubbles:true}));
+    };
+  });
+}
+function loadSearchLibrary(input) {
+  if (!navigator.connection?.saveData && !meaningReady()) meaningLoad();
+  if (!baseComplete) baseLoad().then(ok => {
+    if (!input.isConnected || !utilityDialog.open || utilityKind !== 'search') return;
+    if (ok && input.value) input.dispatchEvent(new Event('input', {bubbles:true}));
+    else if (!ok) notifyUser('Only the local English GTA VI library is available.');
+  });
+}
 function openUtility(kind, data = null) {
-  if (kind === 'search' && !baseComplete) {
-    baseLoad().then(ok => {
-      const field = document.getElementById('global-search');
-      if (!field || !utilityDialog.open || utilityKind !== 'search') return;
-      if (ok && field.value) field.dispatchEvent(new Event('input', {bubbles:true}));
-      else if (!ok) notifyUser('Only the local English GTA VI library is available.');
-    });
-  }
+  if (window.leonidaLoadScreens && !['search','apps','menu','sound','keys','install','qr','spoilers','capture'].includes(kind))
+    return waitForScreens(()=>openUtility(kind,data));
   if (!utilityDialog.open) utilityInvoker = document.activeElement;
   utilityKind = kind;
   const titles = {
@@ -862,7 +1038,7 @@ function openUtility(kind, data = null) {
       icon('search') +
       '<input id="global-search" type="search" aria-label="Search or ask a question" maxlength="120" placeholder="Search or ask a question"></label>' +
       '<div id="global-results">' +
-      youSearchStart() +
+      (window.leonidaLoadScreens?'':youSearchStart()) +
       '</div>',
     spoilers: () =>
       '<div class="settings-list"><label class="settings-row"><span>Where you are</span><select data-field="chapter">' +
@@ -895,7 +1071,7 @@ function openUtility(kind, data = null) {
     import: () =>
       '<p>Preview then merge stops, checklist progress and notes by their stable IDs.</p><input type="file" accept="application/json,.json" data-field="import" aria-label="Choose session export">' +
       '<p id="transfer-preview" role="status"></p><button type="button" class="button primary" data-action="apply-import" disabled>Merge session</button>',
-    hd: hdViewer,
+    hd: () => hdViewer(),
     capture: () => '<p>' + esc(data.alt) + ' · ' + data.naturalWidth + ' × ' + data.naturalHeight + '</p>' +
       '<label class="capture-scale"><input type="checkbox"> View actual pixels</label>' +
       '<div class="capture-viewport" tabindex="0" aria-label="Pan enlarged photograph"><img referrerpolicy="no-referrer" src="' + esc(data.src) + '" alt="' + esc(data.alt) + '"></div>',
@@ -935,6 +1111,8 @@ function openUtility(kind, data = null) {
   }
   else if (kind === 'search') {
     const input = utilityDialog.querySelector('#global-search');
+    if(window.leonidaLoadScreens)prepareHostedSearch(input);
+    else loadSearchLibrary(input);
     // A player can widen a map search without typing the same name again.
     const mapQuery = route?.view === 'discover' && document.querySelector('#discovery-search')?.value.trim();
     if (mapQuery) {
@@ -977,9 +1155,11 @@ function closeUtility() {
 function changeSpoilers() {
   refreshPhoneHome(); // the strip may name a record that is now hidden
   shellTabTitle(); // the tab's title may name a record that is now hidden
-  briefingStory();
-  resetDispatch();
-  dispatchRefresh();
+  if (!window.leonidaLoadScreens) {
+    briefingStory();
+    resetDispatch();
+    dispatchRefresh();
+  }
   save();
   if (atlas) renderAtlasPanels();
   if (route.view === 'catalog') renderCatalog();
@@ -1277,10 +1457,14 @@ document.addEventListener('input', (event) => {
     guideSearch = input.value;
     renderGuideResults();
   }
-  if (input.id === 'global-search')
-    utilityDialog.querySelector('#global-results').innerHTML = normalise(input.value)
-      ? catalogGlobal(input.value)
-      : youSearchStart();
+  if (input.id === 'global-search') {
+    if (window.leonidaLoadScreens) return;
+    const output = utilityDialog.querySelector('#global-results');
+    if (!normalise(input.value)) output.innerHTML = youSearchStart();
+    else if (!catalogWait(output, () => {
+      if (utilityDialog.open && input.isConnected) input.dispatchEvent(new Event('input', {bubbles:true}));
+    })) output.innerHTML = catalogGlobal(input.value);
+  }
   if (input.id === 'map-query' || input.id === 'sheet-query') {
     state.map.query = input.value;
     for (const other of atlas.frame.querySelectorAll('input[type="search"]'))
@@ -1416,13 +1600,19 @@ for (const dialog of [detailDialog, utilityDialog])
       else closeUtility();
     }
   });
-Object.assign(clickActions,editionActions,tripActions,museumActions,dispatchActions,flagActions,hdActions,phoneActions);
+Object.assign(clickActions,editionActions,tripActions,phoneActions);
+function registerReferenceScreens() {
+  gallery.push(...photoArchive.map(p=>[p.file,p.title]));
+  if (window.leonidaLoadScreens) indexMissionScenes();
+  Object.assign(clickActions,museumActions,dispatchActions,flagActions,hdActions);
+}
+if (!window.leonidaLoadScreens) registerReferenceScreens();
 function startCompanion() {
   initialise();
   initEdition();
   firstRadio();
   restoreMobileDrawer();
-  setTimeout(lateFetchAll, 2500);
+  if (!window.leonidaLoadScreens) setTimeout(lateFetchAll, 2500);
 }
 if (window.leonidaStartCompanion) window.leonidaStartCompanion(startCompanion);
 else startCompanion();

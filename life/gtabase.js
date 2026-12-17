@@ -17,7 +17,30 @@ function baseRegister(rows) {
   for (const [id, stays] of Object.entries(gtaBaseMoved)) gtaBaseById.set(id, gtaBaseById.get(stays));
 }
 baseRegister(gtaBaseRows);
+function restoreStarterLibrary(rows) {
+  gtaBaseRows.splice(0,gtaBaseRows.length,...rows);
+  baseRegister(gtaBaseRows);
+}
 let baseComplete = false, baseLoading = null;
+// Only the non-startup cover overrides and the map-photo labels are deferred.
+// If the art table fails, keep text searchable and hide unclassified images.
+let artworkLoading, pendingCovers;
+function baseArtwork() {
+  if (!window.leonidaLibraryArt) return Promise.resolve();
+  return artworkLoading ||= window.leonidaLibraryArt().then(({covers,maps}) => {
+    if (!plain(covers) || !Array.isArray(maps)) throw Error('Missing artwork index');
+    Object.assign(gtaBaseCovers.covers,covers);
+    for (const id of maps) gtaBaseMapPhotos.add(id);
+    if (pendingCovers) {
+      for (const [row,original] of pendingCovers) {
+        const cover=covers[row[0]];
+        row[5]=cover === undefined ? original : cover || '';
+      }
+      pendingCovers=null;
+    }
+    delete window.leonidaLibraryArt;
+  }).finally(() => { artworkLoading=null; });
+}
 async function baseExpand(retry) {
   const path = ASSETS+'gtabase/library.json';
   const response = await fetch(path+(retry ? '?again='+Date.now() : ''));
@@ -31,12 +54,22 @@ async function baseExpand(retry) {
   let index = 0;
   const rows = JSON.parse(new TextDecoder().decode(bytes)).map(row => row ?? gtaBaseRows[index++]);
   if (index !== gtaBaseRows.length || rows.some(row => !Array.isArray(row) || row.length < 7)) throw Error('Incomplete library');
+  try { await baseArtwork(); } catch {
+    pendingCovers=new Map();
+    for (const row of rows) {
+      if (gtaBaseById.has(row[0]) || officialFrameTable.covers[row[0]] !== undefined) continue;
+      pendingCovers.set(row,row[5]);
+      row[5]='';
+    }
+  }
   baseRegister(rows);
   gtaBaseRows.splice(0, gtaBaseRows.length, ...rows);
   companionIndex = dispatchTitles = youWeights = null;
   baseComplete = true;
 }
 function baseLoad() {
+  if (window.leonidaLoadScreens) return window.leonidaLoadScreens().then(()=>baseLoad(),()=>false);
+  if (baseComplete && pendingCovers) return baseArtwork().then(()=>true,()=>true);
   return baseLoading ||= baseExpand(false).catch(() => baseExpand(true)).then(() => true, () => {
     baseLoading = null;
     return false;
@@ -468,9 +501,16 @@ async function renderBaseRecord(id,openHeatmap=false){
   const heading=main.querySelector('h1');heading.tabIndex=-1;if([document.body,main].includes(document.activeElement))heading.focus({preventScroll:true});
   const host=main.querySelector('#base-detail');
   try{
-    const data=await baseRecordData(row[0]);
+    const [data]=await Promise.all([baseRecordData(row[0]),baseArtwork().catch(()=>{})]);
     if(!host.isConnected)return;
-    drawLibraryRecord(host,row,data,openHeatmap); // life/library-page.js
+    const partial=!!window.leonidaLibraryArt;
+    drawLibraryRecord(host,row,partial?{...data,photos:[]}:data,openHeatmap); // life/library-page.js
+    if (partial) {
+      const retry=document.createElement('button');
+      retry.type='button'; retry.className='button'; retry.textContent='Retry missing pictures';
+      retry.onclick=()=>renderBaseRecord(id,openHeatmap);
+      host.prepend(retry);
+    }
   }catch{
     if(host.isConnected){host.innerHTML='<p>This record could not load.'+(navigator.onLine?'':' You are offline, and it has not been opened on this device before.')+'</p><button type="button" class="button">Retry</button>';host.querySelector('button').onclick=()=>renderBaseRecord(id);}
   }

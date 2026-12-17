@@ -21,3 +21,52 @@
 .crew-rules {margin:.75rem 0 0;color:#c9cfcf}
 .crew-report {margin:0 0 .9rem;line-height:1.5;color:#c9cfcf}
 .crew-report a {display:inline-flex;align-items:center;min-height:44px;color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+
+/* Coastal progress cards. Keep the current share and its visibility rules together. */
+.page-shell.crew-page{max-width:88rem;padding-top:clamp(18px,3vw,44px);overflow-wrap:anywhere}
+.crew-page .page-heading{margin-bottom:18px;padding-bottom:14px}
+.crew-page .page-heading h1{font-size:clamp(2.45rem,5vw,4.1rem)}
+.crew-page .page-heading .kicker{color:#81ecd7}
+.crew-page .page-heading p:last-child{max-width:60ch}
+.crew-page .crew-tools{gap:14px}
+.crew-tools>section,.crew-page .crew-compare{
+  background:var(--coast-surface);color:var(--coast-ink);border:1px solid var(--coast-line);
+  border-radius:20px;padding:clamp(16px,2vw,26px);min-width:0
+}
+.crew-page :is(.crew-tools section,.crew-compare)>h2{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:clamp(1.7rem,3vw,2.1rem)}
+.crew-page :is(.crew-tools section,.crew-compare)>h2::before{content:'';flex:none;width:5px;height:1em;border-radius:6px;background:var(--coast-sea)}
+.crew-page .crew-tools section+section>h2::before{background:var(--coast-sky)}
+.crew-page .crew-compare>h2::before{background:var(--coast-coral)}
+.crew-page :is(.crew-tools,.crew-compare) p{color:var(--coast-quiet);line-height:1.48;margin:.65rem 0}
+.crew-page .crew-tools :is(.crew-rules,.crew-report){font-size:.94rem}
+.crew-page label{min-width:0;margin-top:10px;line-height:1.4;gap:6px}
+.crew-page :is(input,select){font-size:1rem;min-height:48px;color:var(--coast-ink);background:var(--coast-inset);border:1px solid var(--coast-line);border-radius:12px}
+.crew-page button{min-height:46px;border-radius:12px;background:#81ecd7;color:#0b2931}
+.crew-page button+button{color:var(--coast-ink);background:var(--coast-inset);border:1px solid var(--coast-line)}
+.crew-page [data-crew=remove],.crew-page [data-crew=stop]{color:var(--coast-coral)}
+.crew-page .crew-tools form button{margin-top:.5rem}
+.crew-page .crew-status{min-height:0;color:#95efe1;font-weight:600;margin:14px 0}
+.crew-page .crew-status:empty{margin:0;height:14px}
+.crew-page .crew-report a{color:var(--coast-sea)}
+.crew-page .crew-compare :is(td,th){border-color:var(--coast-line)}
+.crew-page .crew-compare thead{background:var(--coast-inset)}
+.crew-page .crew-compare th:first-child{padding-left:.65rem}
+.crew-page .crew-compare td:last-child{font-weight:700;color:var(--coast-sea)}
+.crew-page .crew-filters{margin-top:6px}
+.crew-page :is(input,select,a,button):focus-visible{outline:3px solid var(--coast-focus);outline-offset:2px}
+@media(min-width:1024px){
+  .crew-page:has(.crew-select){display:grid;grid-template-columns:minmax(16rem,2fr) minmax(0,3fr);column-gap:20px;align-items:start}
+  .crew-page:has(.crew-select) .page-heading{grid-column:1/-1;margin-bottom:4px}
+  .crew-page:has(.crew-select) .crew-status{grid-column:1/-1;grid-row:2}
+  .crew-page:has(.crew-select) .crew-tools{grid-template-columns:1fr;grid-row:3}
+  .crew-page:has(.crew-select) .crew-compare{grid-column:2;grid-row:3}
+  .crew-page:has(.crew-compare .crew-select):has(.crew-compare + .crew-tools){grid-template-columns:minmax(0,3fr) minmax(16rem,2fr)}
+  .crew-page:has(.crew-select) .crew-compare:has(+ .crew-tools){grid-column:1}
+  .crew-page:has(.crew-select) .crew-compare + .crew-tools{grid-column:2}
+}
+@media(max-width:460px){
+  .crew-page .crew-compare{padding:13px}
+  .crew-page .crew-compare table{font-size:.88rem}
+  .crew-page .crew-compare th:first-child{padding-left:4px}
+  .crew-page .crew-actions button{flex:1 1 100%}
+}

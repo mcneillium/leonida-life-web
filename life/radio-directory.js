@@ -166,6 +166,14 @@ function mountRadioDirectory() {
   dial.value = dialTitle;
   function selectStation() {
     dialTitle = dial.value;
+    for (const button of main.querySelectorAll('[data-preset]')) {
+      const station = stations.find(s => s.id === button.dataset.preset);
+      button.setAttribute('aria-pressed', String(stationCredit(station)?.title === dialTitle));
+      if (button.getAttribute('aria-pressed') === 'true') {
+        const strip = button.parentElement;
+        strip.scrollLeft = button.offsetLeft - strip.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2;
+      }
+    }
     const row = radioCredits.find(r => r.title === dialTitle);
     const sample = stations.find(s => dialTitle === s.title.toUpperCase() || dialTitle.startsWith(s.title.toUpperCase()+' '));
     const editorial = editorialStationPlaylists[dialTitle];
@@ -194,6 +202,15 @@ function mountRadioDirectory() {
   dial.onchange = () => {
     const next = selectStation();
     if (next && next.id !== currentStation().id && ['loading','playing'].includes(radioPhase)) stationToggle(next.id);
+  };
+  main.querySelector('.air-presets').onclick = event => {
+    const button = event.target.closest('[data-preset]');
+    if (!button) return;
+    const station = stations.find(s => s.id === button.dataset.preset);
+    const credit = stationCredit(station);
+    if (!credit) return;
+    dial.value = credit.title;
+    dial.onchange();
   };
   selectStation();
 }

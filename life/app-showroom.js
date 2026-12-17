@@ -559,7 +559,7 @@ function showroomStage(host, hooks) {
   host.prepend(canvas);
   let closed = false, lost = false, queued = 0, last = 0, slow = 0, timed = 0;
   let kit = null, setDirty = true, region = null, actors = [], leaving = [], scene = showroomScene();
-  let wanted = showroomQuality(), level = wanted === 'auto' ? (matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) < 6 ? 'medium' : 'high') : wanted;
+  let wanted = showroomQuality(), level = wanted === 'auto' ? showroomAutoLevel() : wanted;
   if (wanted === 'auto' && typeof phoneShell !== 'undefined' && phoneShell.battery && !phoneShell.battery.charging && phoneShell.battery.level < .2) level = 'low';
   const pose = {turn:0, aim:0, speed:0, tilt:0, tiltAim:0, held:false, setTurn:9};
   const textures = new Map();
@@ -992,8 +992,364 @@ function showroomClose() {
   page.stage?.close();
 }
 
+function showroomAutoLevel() {
+  if (typeof qualityTier === 'function') return ['low','low','medium','high','high'][qualityTier()] || 'medium';
+  return matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) < 6 ? 'medium' : 'high';
+}
+
+// A purpose-built model. No game geometry, coordinates or factual record are involved.
+// Faces carry separate daytime and evening material colours. The fallback shares the geometry.
+function pavilionMesh(study='pier') {
+  const faces = [];
+  const plaster=['f8deb1','8183b9'], white=['eee4ce','a5b5d7'], mint=['43bcae','2395a0'],
+    brass=['efac68','f49958'], rail=['225767','324881'], glass=['337c92','18264b'],
+    rose=['ed7370','ff699d'], aqua=['bcfff1','51ffe6'], beam=['793f41','402855'],
+    wood=['dd9866','7e5874'], dark=['184453','192045'];
+  const rgb = (colour,light) => [0,2,4].map(i=>Math.min(1,parseInt(colour.slice(i,i+2),16)*light/255));
+  function face(a,b,c,d,material,light=1) {
+    faces.push({v:d?[a,b,c,d]:[a,b,c],day:rgb(material[0],light),night:rgb(material[1],light)});
+  }
+  function box(x,y,z,w,h,d,mat) {
+    const a=x-w/2,b=x+w/2,c=z-d/2,e=z+d/2,t=y+h;
+    face([a,y,e],[b,y,e],[b,t,e],[a,t,e],mat,.93);
+    face([a,y,c],[b,y,c],[b,t,c],[a,t,c],mat,.69);
+    face([a,y,c],[a,y,e],[a,t,e],[a,t,c],mat,.8);
+    face([b,y,c],[b,y,e],[b,t,e],[b,t,c],mat,.63);
+    face([a,t,c],[b,t,c],[b,t,e],[a,t,e],mat,1.02);
+  }
+  // Tapered rings and elliptical drum segments, lit by their surface direction.
+  function ring(x,y,z,r,R,h,m,n=28,stretch=1){
+    const step=2*Math.PI/n;
+    function point(i,top){
+      const radius=top?R:r;
+      return [x+Math.cos(i*step)*radius,y+(top?h:0),z+Math.sin(i*step)*radius*stretch];
+    }
+    for(let i=0;i<n;i++){
+      const paint=typeof m==='function'?m(i):m;
+      face(point(i,0),point(i+1,0),point(i+1,1),point(i,1),paint,.83+.21*Math.sin((i+.5)*step-.55));
+      if(R)face(point(i,1),point(i+1,1),[x,y+h,z],null,paint,1.04);
+    }
+  }
+  if(study==='beacon'){
+    const stone=['807b70','263957'],coral=['d74938','ce4466'],lamp=['ffe987','fff69f'];
+    ring(0,-.56,0,4.3,3.8,.84,stone,18,.76);
+    for(let k=0;k<29;k++){
+      const a=k*2.4,d=3.97+Math.cos(k*3.2)*.34;
+      ring(Math.cos(a)*d,-.54,Math.sin(a)*d*.77,.48+.27*Math.sin(k),.23,.64+.21*Math.cos(k*3.7),k%2?stone:rail,6);
+    }
+    ring(0,.28,0,3.83,3.72,.13,plaster,32,.76);
+    // White and coral taper, alternating slit windows, railed lantern and copper roof.
+    for(let j=0;j<6;j++){
+      const r=1.14-j*.085;
+      ring(-1.2,.41+j*.63,0,r,r-.085,.63,j%2?white:coral);
+      if(j%2)box(-1.2,.49+j*.63,r-.05,.2,.31,.12,glass);
+    }
+    ring(-1.2,4.19,0,.76,1.02,.25,rail);
+    ring(-1.2,4.44,0,1.06,1.06,.11,white);
+    for(let j=0;j<16;j++){
+      const a=j*Math.PI/8;
+      box(-1.2+.97*Math.cos(a),4.55,.97*Math.sin(a),.045,.33,.045,rail);
+    }
+    ring(-1.2,4.55,0,.64,.64,.8,i=>i%3?lamp:rail,24);
+    ring(-1.2,5.35,0,.85,.17,.48,mint);
+    ring(-1.2,5.83,0,.09,.04,.38,brass,10);
+    box(-1.2,.41,1.075,.46,.81,.14,rail);
+    box(1.26,.41,-.55,2.64,1.12,1.78,white);
+    for(const s of [-1,1]){
+      face([-.27,1.47,-.55+s*1.14],[2.78,1.47,-.55+s*1.14],[2.78,2.24,-.55],[-.27,2.24,-.55],coral,s>0?1:.68);
+      const x=1.26+s*1.32;
+      face([x,1.53,-1.44],[x,1.53,.34],[x,2.24,-.55],null,plaster);
+      box(x,.7,-.55,.06,.54,.7,lamp);
+    }
+    for(const x of [.44,1.26,2.08])box(x,.62,.37,.48,.68,.09,glass);
+    box(2.14,1.67,-.86,.32,.8,.31,beam);
+    for(let i=0;i<15;i++)box(.48,.35-i*.026,1.36+i*.235,1.42,.1,.22,wood);
+    for(let k=0;k<4;k++)for(const side of [-1,1])box(.48+side*.72,-.52,1.5+k*1.05,.13,1.04-k*.06,.14,beam);
+    return faces;
+  }
+  if(study==='tide'){
+    // Tidal concert hall. A pleated shell roof covers a glazed oval on a stepped pier.
+    for(let j=0;j<4;j++)ring(0,-.52+j*.27,0,5.17-.24*j,5.16-.24*j,.27,j%2?white:mint,48,.71);
+    ring(0,.56,0,3.72,3.72,1.95,i=>i%6===0?brass:glass,48,.69);
+    for(let j=0;j<48;j++){
+      const a=j*Math.PI/24;
+      box(Math.cos(a)*3.74,.56,Math.sin(a)*2.57,.07,2.02,.07,white);
+    }
+    ring(0,2.5,0,3.84,4.12,.26,rail,48,.69);
+    ring(0,2.76,0,4.14,4.14,.09,aqua,48,.69);
+    function sail(i,t){
+      const a=i*Math.PI/48,fold=Math.sin(4*a),r=4.18-3.38*t;
+      const y=2.85+Math.sin(t*Math.PI*.76)*1.45+fold*fold*(1-t)*1.6+(i%2?.085:0);
+      return [Math.cos(a)*r,y,Math.sin(a)*r*.69];
+    }
+    for(let k=0;k<96;k++){
+      const paint=k%24<2?brass:k%24<6?mint:white;
+      for(let i=0;i<6;i++){
+        const a=sail(k,i/6),b=sail(k+1,i/6),c=sail(k+1,(i+1)/6),d=sail(k,(i+1)/6);
+        face(a,b,c,null,paint,k%2?.8:1);face(a,c,d,null,paint,k%2?.84:1.03);
+      }
+      face(sail(k,0),sail(k+1,0),[sail(k+1,0)[0],2.84,sail(k+1,0)[2]],[sail(k,0)[0],2.84,sail(k,0)[2]],k%3?glass:aqua,.78);
+    }
+    ring(0,3.75,0,.87,.49,.66,mint,32,.69);
+    ring(0,4.41,0,.52,.44,.13,aqua,32,.69);
+    for(let j=0;j<7;j++)box(0,.49-j*.09,2.79+j*.27,3.1+j*.12,.12,.28,plaster);
+    for(const s of [-1,1])for(let j=0;j<6;j++){
+      const x=s*(2+j*.35),z=2.39-j*.24;
+      box(x,.55,z,.12,.8,.12,rail);box(x,1.35,z,.15,.26,.15,aqua);
+    }
+    return faces;
+  }
+  // Deck, fenders, timber pier and landing steps.
+  box(0,-.48,0,9.6,.53,7.3,dark);
+  box(0,-.14,0,9.68,.26,7.4,plaster);
+  for(let i=-9;i<=9;i++)box(i*.5,.12,0,.485,.035,7.25,wood);
+  for(const side of [-1,1])for(let i=-4;i<=4;i+=2)box(i,-.53,3.64*side,.16,.88,.19,beam);
+  for(let i=0;i<5;i++)box(.2,-.06*i,3.8+i*.22,2,.15,.23,plaster);
+  // Striped chamfered fascia, two glazed storeys and a roof terrace.
+  for(let k=0;k<2;k++){
+    const y=.16+k*1.74, w=6.38-k*1.48, x=-.36+k*.38, z=-.45-k*.36, d=3.8-k*.8;
+    box(x,y,z,w,1.48,d,glass);
+    for(const side of [-1,1]){
+      for(let i=-3;i<=3;i++){
+        const u=x+w*i/6;
+        box(u,y,z+side*d/2,.075,1.48,.1,white);
+        if(i<3 && (i+side+k)%3===0)box(u+w/12,y+.19,z+side*(d/2+.012),w/6-.1,1.04,.016,['6ebec3','ffd599']);
+      }
+      for(let i=-2;i<=2;i++)box(x+side*w/2,y,z+d*i/4,.1,1.48,.07,brass);
+      box(x,y+1.23,z+side*(d/2+.02),w,.07,.06,white);
+    }
+    box(x,y+1.45,z,w+.95,.28,d+.94,white);
+    box(x,y+1.53,z,w+.99,.08,d+.98,k?rose:mint);
+    box(x,y+1.68,z,w+1,.03,d+1,k?rose:aqua);
+    for(const side of [-1,1]) {
+      for(let j=-4;j<=4;j++) box(x+j*w/8,y+1.73,z+side*(d/2+.35),.032,.36,.032,rail);
+      box(x,y+2.07,z+side*(d/2+.35),w+.04,.035,.048,white);
+    }
+  }
+  // Vertical fins, illuminated trim and an open slatted canopy.
+  box(-1.88,.16,1.14,1.04,4.42,.85,plaster);
+  for(let i=0;i<3;i++)box(-2.17+i*.29,.16,1.6,.14,4.73-i*.21,.18,i===1?rose:mint);
+  for(const x of [-1.24,1.88])for(const z of [-1.71,.22])box(x,3.64,z,.09,1.01,.09,white);
+  box(.32,3.642,-.74,3.28,.017,2.19,['cbad8d','626698']);
+  for(let i=0;i<10;i++)box(-1.14+i*.31,3.66,-.74,.158,.007,2.17,['ddc7a7','696c9f']);
+  for(let i=0;i<13;i++)box(-1.48+i*.3,4.65,-.74,.175,.09,2.57,brass);
+  // Shaded benches, tiled planters, shade umbrellas and two staggered palms.
+  for(const side of [-1,1]){
+    const x=side*2.46,z=side*2.66;
+    box(x,.16,z,1.57,.27,.48,plaster);
+    box(x,.43,z,1.54,.13,.45,rose);
+    box(x,.16,z-.5,.048,1.46,.048,white);
+    for(let i=0;i<10;i++){
+      const edge=j=>[x+1.09*Math.cos(j*Math.PI/5),1.27,z-.5+.93*Math.sin(j*Math.PI/5)];
+      face([x,1.69,z-.5],edge(i),edge(i+1),null,i%2?rose:white);
+    }
+    const a=side*3.99,b=-side*1.11, h=side===1?4.17:5.02;
+    box(a,.16,b,1.05,.43,1.05,plaster);
+    box(a,.59,b,.93,.04,.93,['327961','165258']);
+    for(let j=0;j<11;j++)box(a+side*j*.026,.63+j*h/11,b,.17,h/11,.17,j%2?wood:beam);
+    for(let i=0;i<11;i++){
+      const angle=i*2.4, x=a+side*.26, y=h+.63, reach=i%2?1.19:1.56;
+      const leaf=(r,lift,s)=>[x+r*Math.cos(angle)-s*Math.sin(angle),y+lift,b+r*Math.sin(angle)+s*Math.cos(angle)];
+      const tip=leaf(reach,i%2?-.54:-.85,0), ridge=leaf(reach*.48,i%2?.26:.02,0);
+      for(const edge of [-1,1]){
+        const mid=leaf(reach*.58,i%2?.09:-.15,edge*.23);
+        face([x,y,b],mid,ridge,null,['2d8966','286471'],edge===1?1:.78);
+        face(mid,ridge,tip,null,['52ae78','297779'],edge===1?1:.8);
+      }
+    }
+  }
+  return faces;
+}
+
+// Orthographic orbit. A depth buffer keeps railings, glazing and palm fronds correctly occluded.
+function pavilionStage(canvas,faces) {
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true});
+  if(!gl)return null;
+  const program=gl.createProgram(), buffer=gl.createBuffer();
+  function shader(type,source){
+    const part=gl.createShader(type);
+    gl.shaderSource(part,'#version 300 es\n'+source);
+    gl.compileShader(part);gl.attachShader(program,part);gl.deleteShader(part);
+  }
+  shader(gl.VERTEX_SHADER,`
+    in vec3 point, sun, moon;
+    uniform vec2 turn, tilt, fit;
+    uniform float night,reflection;
+    out vec3 shade;
+    void main(){
+      float x=dot(point.xz,vec2(turn.x,-turn.y)), z=dot(point.xz,turn.yx), y=point.y-2.15;
+      y=mix(y,-y-5.36,reflection);
+      gl_Position=vec4(vec2(x,y*tilt.x-z*tilt.y)*fit,-(z*tilt.x+y*tilt.y)*.08,1.);
+      shade=mix(sun,moon,night);
+    }`);
+  shader(gl.FRAGMENT_SHADER,`
+    precision highp float;
+    in vec3 shade;
+    out vec4 colour;
+    uniform float reflection;
+    void main(){
+      float ripples=.12+.07*sin(gl_FragCoord.y*.9+sin(gl_FragCoord.x*.028));
+      colour=vec4(shade,mix(1.,ripples,reflection));
+    }`);
+  gl.linkProgram(program);
+  const close=()=>{gl.deleteProgram(program);gl.deleteBuffer(buffer);gl.getExtension('WEBGL_lose_context')?.loseContext();};
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){close();return null;}
+  const data=[];
+  for(const {v,day,night} of faces)for(const i of v.length===3?[0,1,2]:[0,1,2,0,2,3])data.push(...v[i],...day,...night);
+  gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+  ['point','sun','moon'].forEach((name,i)=>{
+    const at=gl.getAttribLocation(program,name);
+    gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,3,gl.FLOAT,false,36,i*12);
+  });
+  const uniform=name=>gl.getUniformLocation(program,name);
+  const turn=uniform('turn'),tilt=uniform('tilt'),fit=uniform('fit'),night=uniform('night'),reflection=uniform('reflection');
+  return {close,draw(angle,pitch,scale,dark){
+    gl.viewport(0,0,canvas.width,canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.uniform2f(turn,Math.cos(angle),Math.sin(angle));
+    gl.uniform2f(tilt,Math.cos(pitch),Math.sin(pitch));
+    gl.uniform2f(fit,scale*2/canvas.width,scale*2/canvas.height);
+    gl.uniform1f(night,Number(dark));
+    gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform1f(reflection,1);gl.drawArrays(gl.TRIANGLES,0,data.length/9);
+    gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(reflection,0);
+    gl.drawArrays(gl.TRIANGLES,0,data.length/9);
+  }};
+}
+
+// Fixed view for battery saving, disabled WebGL and lost contexts. No remote poster required.
+function pavilionStill(canvas,faces,scale,dark) {
+  const ctx=canvas.getContext('2d');
+  if(!ctx)return false;
+  const project=([x,y,z])=>{
+    const depth=x*.5+z*.866;
+    return [canvas.width/2+(x*.866-z*.5)*scale,canvas.height/2+((2.15-y)*.94+depth*.342)*scale,depth*.94+y*.342];
+  };
+  // Face sorting alone puts parts of the long deck through its planks and through the windows.
+  // A small software depth buffer costs at most 4 MB and is released after this one picture.
+  const {width:w,height:h}=canvas, image=ctx.createImageData(w,h), depth=new Float32Array(w*h).fill(-Infinity);
+  function triangle([x,y,z],[u,v,r],[a,b,c],rgb){
+    const left=Math.max(0,Math.floor(Math.min(x,u,a))),right=Math.min(w,Math.ceil(Math.max(x,u,a)));
+    const top=Math.max(0,Math.floor(Math.min(y,v,b))),bottom=Math.min(h,Math.ceil(Math.max(y,v,b)));
+    const det=(v-b)*(x-a)+(a-u)*(y-b);
+    if(Math.abs(det)<.00001)return;
+    for(let j=top;j<bottom;j++)for(let i=left;i<right;i++){
+      const p=((v-b)*(i+.5-a)+(a-u)*(j+.5-b))/det;
+      const q=((b-y)*(i+.5-a)+(x-a)*(j+.5-b))/det;
+      if(p<0||q<0||p+q>1)continue;
+      const k=j*w+i,distance=z*p+r*q+c*(1-p-q);
+      if(distance<=depth[k])continue;
+      depth[k]=distance;
+      image.data.set(rgb,k*4);
+    }
+  }
+  for(const f of faces){
+    const [a,b,c,d]=f.v.map(project),rgb=[...(dark?f.night:f.day).map(v=>Math.round(v*255)),255];
+    triangle(a,b,c,rgb);
+    if(d)triangle(a,c,d,rgb);
+  }
+  ctx.putImageData(image,0,0);
+  return true;
+}
+
+function showroomPavilion(previous,selection) {
+  const studies=[
+    ['pier','Coastal pavilion','A waterfront pavilion with two glazed floors, a rooftop canopy and twin palms.'],
+    ['beacon','Coral beacon','A striped lighthouse above a rocky breakwater, with a cottage and landing pier.'],
+    ['tide','Tidal hall','A fluted shell roof and glazed oval concert hall above a stepped pier.']
+  ];
+  const [study,title,description]=studies.find(([id])=>id===selection)||studies[0];
+  const back='#app/showroom'+(showroomHas(previous)?'/'+esc(previous):'');
+  const button=(id,label,visible)=>'<button type="button" data-pavilion="'+id+'" aria-label="'+label+'">'+visible+'</button>';
+  main.innerHTML='<article class="pavilion" data-light="day"><section class="pavilion-stage">'+
+    '<div class="pavilion-sea" aria-hidden="true"></div><div class="pavilion-art" role="img" aria-label="'+esc(description)+'"><canvas></canvas></div>'+
+    '<a href="'+back+'">'+phoneGlyph('back')+' Vehicles</a><span class="pavilion-bearing" aria-hidden="true"></span></section>'+
+    '<section class="pavilion-panel"><small>3D studio</small><h1>'+title+'</h1>'+
+    '<nav aria-label="Architectural studies">'+studies.map(([key,name])=>'<a href="#app/showroom/pavilion/'+(showroomHas(previous)?esc(previous):'all')+'/'+key+'"'+(key===study?' aria-current="page"':'')+'>'+name+'</a>').join('')+'</nav>'+
+    '<p>Original architectural study. This fictional building is separate from the game map.</p>'+
+    '<div class="pavilion-light" role="group" aria-label="Lighting">'+button('day','Daylight','Daylight')+button('night','Night','Night')+'</div>'+
+    '<div class="pavilion-tools" role="group" aria-label="View controls">'+button('left','Turn left','↶')+button('right','Turn right','↷')+
+    button('out','Zoom out','−')+button('in','Zoom in','+')+button('reset','Reset view','Reset')+'</div>'+
+    '<p class="pavilion-hint"></p><span class="sr-only" role="status"></span></section></article>';
+  const page=main.querySelector('.pavilion'),art=page.querySelector('.pavilion-art'),tools=page.querySelector('.pavilion-tools');
+  const hint=page.querySelector('.pavilion-hint'), bearing=page.querySelector('.pavilion-bearing');
+  const over=new AbortController(),on=(node,name,act)=>node.addEventListener(name,act,{signal:over.signal});
+  const live=showroomLive.page={over,watch:null,stage:null,ready:Promise.resolve()};
+  live.watch=new MutationObserver(()=>{if(!page.isConnected && showroomLive.page===live)showroomClose();});
+  live.watch.observe(main,{childList:true});
+  const faces=pavilionMesh(study),quality=showroomQuality(),level=quality==='auto'?showroomAutoLevel():quality;
+  let canvas=art.querySelector('canvas'),angle=30,pitch=20,zoom=1,dark=false,frame=0,drag=null;
+  if(level!=='still')try {live.stage=pavilionStage(canvas,faces);} catch {live.stage=null;}
+  function still(){
+    const old=live.stage;live.stage=null;drag=null;
+    const poster=document.createElement('canvas');
+    canvas.replaceWith(poster);canvas=poster;
+    old?.close();tools.hidden=true;bearing.hidden=true;art.removeAttribute('tabindex');
+    art.classList.remove('can-turn');
+    hint.textContent=level==='still'?'Still view is selected in Showroom picture quality.':'3D is unavailable here. Showing a fixed illustration.';
+    draw();
+  }
+  function draw(){
+    if(!page.isConnected)return;
+    const w=art.clientWidth,h=art.clientHeight;
+    if(!w||!h)return;
+    const ratio=Math.min(devicePixelRatio||1,showroomLevels[level]?.ratio||1.5,Math.sqrt((live.stage?3500000:1000000)/(w*h)));
+    if(canvas.width!==Math.round(w*ratio))canvas.width=Math.round(w*ratio);
+    if(canvas.height!==Math.round(h*ratio))canvas.height=Math.round(h*ratio);
+    const scale=Math.min(canvas.width/13.65,canvas.height/10.35)*(study==='beacon'?.91:1);
+    if(live.stage)live.stage.draw(angle*Math.PI/180,pitch*Math.PI/180,scale*zoom,dark);
+    else if(!pavilionStill(canvas,faces,scale,dark))hint.textContent='Illustration unavailable. '+description;
+    const value=Math.round(angle)%360+'° · '+Math.round(zoom*100)+'%';
+    bearing.textContent=value;
+    if(!drag)page.querySelector('[role=status]').textContent=live.stage?value:'';
+  }
+  function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw();});}
+  function change(nextAngle,nextPitch,nextZoom){
+    if(!live.stage)return;
+    angle=(nextAngle%360+360)%360;pitch=Math.max(6,Math.min(56,nextPitch));zoom=Math.max(.7,Math.min(1.85,nextZoom));queue();
+  }
+  function light(night){
+    dark=night;page.dataset.light=dark?'night':'day';
+    for(const b of page.querySelectorAll('.pavilion-light button'))b.setAttribute('aria-pressed',String(b.dataset.pavilion===page.dataset.light));
+    queue();
+  }
+  on(page,'click',e=>{
+    const id=e.target.closest('[data-pavilion]')?.dataset.pavilion;
+    if(id==='day'||id==='night')light(id==='night');
+    if(id==='left'||id==='right')change(angle+(id==='left'?-30:30),pitch,zoom);
+    if(id==='out'||id==='in')change(angle,pitch,zoom+(id==='out'?-.15:.15));
+    if(id==='reset')change(30,20,1);
+  });
+  if(live.stage){
+    art.tabIndex=0;art.classList.add('can-turn');art.setAttribute('aria-describedby','pavilion-help');
+    hint.id='pavilion-help';hint.textContent='Drag or use arrow keys to turn and tilt. Use + and − to zoom.';
+    on(canvas,'webglcontextlost',()=>{if(live.stage)still();});
+    on(art,'pointerdown',e=>{
+      if(!live.stage||!e.isPrimary||e.button!==0)return;
+      art.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,angle,pitch};
+    });
+    on(art,'pointermove',e=>{
+      if(e.pointerId!==drag?.id)return;
+      change(drag.angle-(e.clientX-drag.x)*250/art.clientWidth,drag.pitch+(e.clientY-drag.y)*80/art.clientHeight,zoom);
+    });
+    on(art,'lostpointercapture',()=>{drag=null;queue();});
+    on(art,'keydown',e=>{
+      if(!live.stage||e.altKey||e.metaKey||e.ctrlKey)return;
+      const turn={ArrowLeft:-15,ArrowRight:15}[e.key],tilt={ArrowUp:5,ArrowDown:-5}[e.key],by={'+':.15,'=':.15,'-':-.15}[e.key];
+      if(!turn&&!tilt&&!by)return;
+      e.preventDefault();change(angle+(turn||0),pitch+(tilt||0),zoom+(by||0));
+    });
+  } else still();
+  const size=new ResizeObserver(queue);size.observe(art);
+  over.signal.addEventListener('abort',()=>{size.disconnect();cancelAnimationFrame(frame);});
+  light(false);
+}
+
 hubScreens.showroom = (app, parts) => {
   showroomClose();
+  if (parts[0] === 'pavilion') return showroomPavilion(parts[1],parts[2]);
   const comparing = parts[0] === 'compare';
   const asked = [...new Set((comparing ? parts.slice(1) : parts.slice(0, 1)).filter(Boolean))];
   let ids = asked.filter(showroomHas).slice(0, 3), missing = asked.filter(id => !showroomHas(id)).length, named = Boolean(asked.length);
@@ -1086,6 +1442,7 @@ hubScreens.showroom = (app, parts) => {
   function paintData() {
     data.innerHTML = !comparing ? showroomFacts(current(), index) : ids.length > 1 ? showroomVersus(ids.map(id => showroomById.get(id)))
       : '<div class="show-versus"><p class="show-empty">Choose '+(ids.length ? 'another vehicle' : 'two or three vehicles')+' from the row below to see them side by side.</p></div>';
+    if (!comparing) data.insertAdjacentHTML('afterbegin', '<a class="show-study" href="#app/showroom/pavilion/'+esc(current().id)+'">'+phoneGlyph('showroom')+'<span>3D studio · Coastal pavilion</span>'+phoneGlyph('chevron')+'</a>');
     data.innerHTML += '<details class="show-sources"><summary>Image and data sources</summary><p class="show-credit">'+showroomCredit()+'</p></details>';
     data.scrollTop = 0;
     paintTight();

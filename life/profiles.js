@@ -599,6 +599,8 @@ async function clearAccountCache(who) {
   for (const p of rows) {
     localStorage.removeItem(p.key);
     localStorage.removeItem('leonida-dispatch-reports-' + p.key);
+    localStorage.removeItem(journeyStorageKey(p.key));
+    localStorage.removeItem(onlineStorageKey(p.key));
     youDrop(p.key);
   }
   for (const k of ['profiles', 'selected']) localStorage.removeItem(accountKey(k, who));
@@ -614,4 +616,20 @@ function downloadProfile() {
     save: state,
   };
   saveDocument(new Blob([JSON.stringify(body)], {type:'application/json'}),'Leonida Life-playthrough.json');
+}
+
+async function saveDocument(blob, name) {
+  if (packagedAndroid) {
+    const reader = new FileReader();
+    reader.onload = () => window.LeonidaFiles.save(name, blob.type, String(reader.result).split(',')[1]);
+    reader.onerror = () => notifyUser('Could not read the export.');
+    reader.readAsDataURL(blob);
+    return;
+  }
+  const link = document.createElement('a'),
+    url = URL.createObjectURL(blob);
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }

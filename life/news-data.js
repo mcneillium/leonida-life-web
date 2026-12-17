@@ -8,6 +8,9 @@ const newsFacts = {
   checked: '2026-12-15',
   more: 'https://www.rockstargames.com/newswire',
   rows: [
+    {id:'app-285', date:'2026-12-16', verified:'2026-12-16', kind:'app', title:'Plan a trip from a photo',
+      summary:'Choose Places in Lens. Check the suggested landmark, then tell Intel how much time you have. You can open the stops on the map or follow them in Second Screen.',
+      source:'Leonida Life', url:null},
     {id:'app-283', date:'2026-12-13', kind:'app', title:'Make Home your own',
       summary:'In Leonida Life 2.8.3 beta, hold an icon in All apps and drag it to Home or the dock. Drop it on another shortcut to swap places. Prefer tapping? Choose Arrange apps instead.',
       source:'Leonida Life', url:null},
